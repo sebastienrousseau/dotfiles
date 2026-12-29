@@ -17,7 +17,8 @@ import (
 // wrappers run the command that follows them, after options of their own.
 var wrappers = map[string]bool{
 	"sudo": true, "doas": true, "env": true, "command": true, "exec": true, "builtin": true,
-	"nice": true, "ionice": true, "nohup": true, "time": true, "timeout": true,
+	"nice": true, "ionice": true, "nohup": true, "time": true, "timeout": true, "watch": true,
+	"pkexec": true, "busybox": true,
 }
 
 // runners do so too: xargs, and the shells with their -c.
@@ -25,6 +26,9 @@ var runners = map[string]bool{
 	"xargs": true, "setsid": true, "stdbuf": true, "eval": true,
 	"sh": true, "bash": true, "dash": true, "ksh": true, "zsh": true, "fish": true,
 }
+
+// toolRuns are the words of mise exec that a command comes after.
+var toolRuns = map[string]bool{"--": true, "-c": true, "--command": true}
 
 // findRuns are find's actions that run the command after them.
 var findRuns = map[string]bool{"-exec": true, "-execdir": true, "-ok": true, "-okdir": true}
@@ -43,6 +47,7 @@ const (
 	afterWrapper              // the same, or an option of the wrapper
 	afterOption               // the same, or the value of that option
 	inFind                    // find's own words, up to -exec
+	inTools                   // the tools mise puts on PATH, up to "--" or -c
 	inCase                    // the words of a case, up to the ")" of a pattern
 	inArguments               // the words of a command that runs no other
 )
@@ -67,6 +72,20 @@ func commandStarts(words []string) []int {
 	return out
 }
 
+// settingStarts is the index of each NAME=value where a command may start:
+// it is set for the command after it.
+func settingStarts(words []string) []int {
+	var out []int
+	at := atCommand
+	for i, w := range words {
+		if at <= afterOption && assignWordRe.MatchString(strings.TrimLeft(unquote(w), "(")) {
+			out = append(out, i)
+		}
+		at, _ = at.next(w)
+	}
+	return out
+}
+
 // next is where the word w leads to, and whether w may start a command.
 func (p place) next(w string) (to place, starts bool) {
 	switch p {
@@ -77,6 +96,11 @@ func (p place) next(w string) (to place, starts bool) {
 			return atCommand, false
 		}
 		return inFind, false
+	case inTools:
+		if toolRuns[w] {
+			return atCommand, false
+		}
+		return inTools, false
 	case inCase:
 		if strings.HasSuffix(w, ")") {
 			return atCommand, false
@@ -107,6 +131,10 @@ func (p place) run(w string) place {
 		return inCase
 	case name == "find":
 		return inFind
+	case name == "mise":
+		return inTools
+	case name == "coproc": // the word after it may be a name for it
+		return afterOption
 	case wrappers[name] || runners[name] || p == afterOption || (p == afterWrapper && valueRe.MatchString(w)):
 		return afterWrapper
 	}
@@ -120,25 +148,4 @@ func commandName(word string) string {
 
 func unquote(s string) string {
 	return strings.NewReplacer(`"`, "", `'`, "").Replace(s)
-}
-
-var redirectRe = regexp.MustCompile(`[0-9]*&?>>?[|&]?\s*[^\s(]\S*`)
-
-// plainCommand is cmd on one line for each command, without redirections.
-func plainCommand(cmd string) string {
-	return redirectRe.ReplaceAllString(strings.ReplaceAll(cmd, "\\\n", " "), " ")
-}
-
-// commandForms is how each command that a part may start reads without
-// quotes and spare blanks: as written, and by its bare name.
-func commandForms(seg string) []string {
-	var out []string
-	words := strings.Fields(seg)
-	for _, i := range commandStarts(words) {
-		rest := strings.Fields(unquote(strings.Join(words[i+1:], " ")))
-		for _, first := range []string{strings.TrimLeft(unquote(words[i]), "("), commandName(words[i])} {
-			out = append(out, strings.Join(append([]string{first}, rest...), " "))
-		}
-	}
-	return out
 }

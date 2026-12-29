@@ -66,6 +66,7 @@ func TestEveryCommandInALineIsFound(t *testing.T) {
 	for in, want := range map[string][]int{
 		"": nil, "ls": {0}, "then ls x": {1}, "sudo -u root rm x": {0, 2, 3}, "sudo git add rm": {0, 1},
 		"find . -exec rm x ;": {0, 3}, "case x in a) ls": {0, 4}, "timeout $T rm": {0, 1, 2}, "xargs -r": {0},
+		"mise x a -- rm": {0, 4}, "coproc N rm": {0, 1, 2}, "A=1 env B=2 rm": {1, 3},
 	} {
 		if got := commandStarts(strings.Fields(in)); !reflect.DeepEqual(got, want) {
 			t.Errorf("commandStarts(%q) = %v, want %v", in, got, want)

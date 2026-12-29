@@ -111,6 +111,9 @@ func decideTool(r Rules, tool, class string) string {
 
 // decideShell applies the policy's lists, then the system guard (system.go).
 func decideShell(r Rules, cmd string, env Env) string {
+	if tangled(cmd) {
+		return "a command that may start in so many places cannot be checked"
+	}
 	if why := decideCommand(r, cmd); why != "" {
 		return why
 	}
@@ -119,20 +122,15 @@ func decideShell(r Rules, cmd string, env Env) string {
 
 func decideCommand(r Rules, cmd string) string {
 	segs := commandSegments(cmd)
-	denied := append([]string{strings.TrimSpace(cmd)}, segs...)
-	for _, s := range commandSegments(plainCommand(cmd)) {
-		denied = append(denied, commandForms(s)...)
-	}
-	for _, s := range denied {
-		if matchAny(r.CommandsDeny, s, false) {
-			return fmt.Sprintf("command %q is denied", s)
-		}
+	if s, ok := anyMatch(denyGlobs(r.CommandsDeny), commandTexts(cmd, segs)...); ok {
+		return fmt.Sprintf("command %q is denied", s)
 	}
 	if len(r.CommandsAllow) == 0 {
 		return ""
 	}
+	allow := globs(r.CommandsAllow, false)
 	for _, s := range segs {
-		if !matchAny(r.CommandsAllow, s, false) {
+		if _, ok := anyMatch(allow, s); !ok {
 			return fmt.Sprintf("command %q is not allowed", s)
 		}
 	}
@@ -151,22 +149,36 @@ func decideHost(r Rules, h string) string {
 
 var segmentSplit = regexp.MustCompile(`&&|\|\||[;|&\n]|[$<>]\(|` + "`")
 
-var assignRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=\S*\s+`)
+var assignRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=(?:(?:"[^"]*"|'[^']*'|[^\s"'])*|\S*)\s+`)
 
-// commandSegments splits a shell command at ; && || | & newlines, $( <( >(
-// and backticks, and drops leading VAR=value assignments from each part. It is
-// a guardrail, not a shell parser: quoting is not understood, so a
-// separator inside quotes splits too (which only makes it stricter).
+// commandSegments is the parts of a shell command, without the settings
+// before them.
 func commandSegments(cmd string) []string {
 	var out []string
-	for _, s := range segmentSplit.Split(cmd, -1) {
-		s = strings.TrimSpace(strings.TrimRight(strings.TrimSpace(s), ")"))
-		for assignRe.MatchString(s) {
-			s = assignRe.ReplaceAllString(s, "")
-		}
-		if s != "" {
+	for _, s := range splitCommand(cmd) {
+		if s = dropSettings(s); s != "" {
 			out = append(out, s)
 		}
 	}
 	return out
+}
+
+// splitCommand splits a shell command at ; && || | & newlines, $( <( >( and
+// backticks. It is a guardrail, not a shell parser: quoting is not
+// understood, so a separator inside quotes splits too (which only makes it
+// stricter).
+func splitCommand(cmd string) []string {
+	parts := segmentSplit.Split(cmd, -1)
+	for i, s := range parts {
+		parts[i] = strings.TrimSpace(strings.TrimRight(strings.TrimSpace(s), ")"))
+	}
+	return parts
+}
+
+// dropSettings is a part without the NAME=value words before its command.
+func dropSettings(s string) string {
+	for assignRe.MatchString(s) {
+		s = assignRe.ReplaceAllString(s, "")
+	}
+	return s
 }

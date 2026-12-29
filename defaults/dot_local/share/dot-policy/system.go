@@ -52,10 +52,12 @@ var (
 
 // decideSystem returns why cmd is denied, or "".
 func decideSystem(cmd string, env Env) string {
-	for _, seg := range commandSegments(plainCommand(cmd)) {
-		for _, m := range mutations(strings.Fields(seg)) {
-			if why := m.denied(env); why != "" {
-				return why
+	for _, reading := range readings(cmd) {
+		for _, seg := range commandSegments(reading) {
+			for _, m := range mutations(strings.Fields(seg)) {
+				if why := m.denied(env); why != "" {
+					return why
+				}
 			}
 		}
 	}

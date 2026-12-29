@@ -77,6 +77,18 @@ func foldGlobs(pats []string) []*regexp.Regexp {
 	return out
 }
 
+// denyGlobs is globs for commands that are denied: options may stand at each
+// blank of the pattern, so "git push*" covers "git -C /x push" too. An
+// option may have a value of its own.
+func denyGlobs(pats []string) []*regexp.Regexp {
+	out := make([]*regexp.Regexp, 0, len(pats))
+	for _, p := range pats {
+		re := strings.ReplaceAll(globRegexp(p, false).String(), " ", ` (?:-\S*\s(?:[^-\s]\S*\s)?)*`)
+		out = append(out, regexp.MustCompile(re))
+	}
+	return out
+}
+
 // anyMatch is the first of texts that one of the patterns matches.
 func anyMatch(pats []*regexp.Regexp, texts ...string) (string, bool) {
 	for _, s := range texts {

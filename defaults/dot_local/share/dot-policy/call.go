@@ -30,7 +30,8 @@ var commandKeys = []string{"command", "cmd"}
 func callCommands(c Call) []string {
 	var out []string
 	for _, k := range commandKeys {
-		if v := str(c.Input, k); v != "" && !(k == "command" && c.Tool == "apply_patch") {
+		patch := k == "command" && c.Tool == "apply_patch"
+		if v := str(c.Input, k); v != "" && !patch {
 			out = append(out, v)
 		}
 	}
