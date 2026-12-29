@@ -8,6 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/plugin-faults.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -227,7 +228,38 @@ if command -v jq >/dev/null 2>&1; then
   rm -f "$WORK/timeouts"
   PATH="$WORK/slow:$PATH" bash "$REPO_ROOT/plugins/ai/libexec/inventory.sh" show --json >/dev/null 2>&1
   assert_contains "timeout 8" "$(cat "$WORK/timeouts" 2>/dev/null)" "so that one that hangs is given up"
+
+  test_start "the_inventory_asks_a_tool_that_mise_does_not_know"
+  mkdir -p "$WORK/mise/shims"
+  standin "$WORK/mise/shims/claude" 'echo 2.1.3'
+  standin "$WORK/mise/shims/mise" 'exit 1'
+  assert_contains '"version":"2.1.3"' \
+    "$(PATH="$WORK/mise/shims:$PATH" bash "$REPO_ROOT/plugins/ai/libexec/inventory.sh" show --json 2>/dev/null)" "for its version"
 fi
+
+test_start "the_gateway_s_export_needs_python"
+out="$(PATH="$(host_path_without "$WORK/sys" python3)" "$BASH" "$REPO_ROOT/plugins/ai/libexec/gateway.sh" export 2>&1)"
+assert_equals "1" "$?" "it fails without it"
+assert_contains "needs python3" "$out" "and says so"
+
+# after_apply PICKED...: what dot apply offers when these are picked, with an
+# installer that fails.
+after_apply() {
+  (
+    source "$REPO_ROOT/plugins/ai/libexec/hooks/on-apply.sh" >/dev/null
+    set +e
+    picked=("$@")
+    mise() { :; }
+    _on_apply_choose() { _to_install=(${picked[@]+"${picked[@]}"}); }
+    ai_install_tool() { return 1; }
+    ai_install_report() { echo "$1: $3"; }
+    _missing=(claude)
+    DOT_HOOK_INTERACTIVE=1 _on_apply_offer
+  ) </dev/null
+}
+test_start "apply_installs_what_was_picked_and_no_more"
+assert_equals "1" "$(after_apply | wc -l | tr -d ' ')" "nothing picked, nothing said"
+assert_contains "claude: 1" "$(after_apply claude)" "one that failed is not reported as installed"
 
 test_start "an_agent_budget_without_dot_policy_fails"
 out="$(bash "$REPO_ROOT/plugins/agent/libexec/budget.sh" show 2>&1)"
