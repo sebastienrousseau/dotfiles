@@ -219,9 +219,9 @@ assert_file_contains "$WORK/err" "deprecated" "help warns too"
 assert_dir_not_exists "$WORK/home/.local/state/dot" "but records nothing: help writes no file"
 
 test_start "deprecated_name_warns_without_a_state_folder"
-# XDG_STATE_HOME is not set on most machines; names.sh runs under set -u.
+# XDG_STATE_HOME is not set on most machines; old-names.sh runs under set -u.
 rc=0
-warned="$(env -u XDG_STATE_HOME HOME="$WORK/home" "$BASH_BIN" -uc "source '$WORK/names.sh'; _NAME_UNTIL=9.9.9; _dot_warn_deprecated old new ''" 2>&1)" || rc=$?
+warned="$(env -u XDG_STATE_HOME HOME="$WORK/home" "$BASH_BIN" -uc "source '$REPO_ROOT/lib/dot/old-names.sh'; _NAME_UNTIL=9.9.9; _dot_warn_deprecated old new ''" 2>&1)" || rc=$?
 assert_equals "0 dot: 'dot old' is deprecated; use 'dot new' (it stops working in 9.9.9)" "$rc $warned" "the default folder is used"
 rm -rf "$WORK/home/.local/state/dot"
 
