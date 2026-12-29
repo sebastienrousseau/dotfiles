@@ -12,25 +12,25 @@ object: agent budget	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/
 object: agent delegate	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent run	Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.no_unknown_profile,Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Dispatch.command_runs_its_handler	modes-start	tests/unit/proofs/test_modes_model.sh
 command: agent suspend	Dotfiles.Incident.this_command_goes_on,Dotfiles.Incident.only_agents_are_chosen,Dotfiles.Incident.no_agent_is_chosen_twice,Dotfiles.Incident.only_its_own_are_paused,Dotfiles.Incident.everything_below_is_paused,Dotfiles.Incident.parents_come_first,Dotfiles.Incident.paused_means_all_of_them,Dotfiles.Dispatch.command_runs_its_handler	incident-roots,incident-tree,incident-signals,incident-sent	tests/unit/proofs/test_incident_model.sh
 command: agent resume	Dotfiles.Incident.only_what_was_paused_goes_on,Dotfiles.Dispatch.command_runs_its_handler	incident-signals,incident-sent	tests/unit/proofs/test_incident_model.sh
 command: agent export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent mode set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent mode set	Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.the_role_stays,Dotfiles.Modes.the_sandbox_stays,Dotfiles.Modes.the_profile_is_the_one_asked_for,Dotfiles.Dispatch.command_runs_its_handler	modes-start,modes-keep	tests/unit/proofs/test_modes_model.sh
 command: agent context show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent card show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent log show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent checkpoint list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent checkpoint save	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent checkpoint save	Dotfiles.Modes.a_checkpoint_is_the_same_run,Dotfiles.Modes.no_way_around_the_role,Dotfiles.Dispatch.command_runs_its_handler	modes-save,modes-start	tests/unit/proofs/test_modes_model.sh
 command: agent policy show	Dotfiles.Profile.both_systems_agree,Dotfiles.Profile.hidden_is_hidden,Dotfiles.Profile.protected_is_not_writable,Dotfiles.Profile.only_the_plan_is_writable,Dotfiles.Profile.cannot_be_moved_away,Dotfiles.Profile.nothing_starts_outside,Dotfiles.Profile.no_network_means_none,Dotfiles.Profile.sockets_are_out_of_reach,Dotfiles.Dispatch.command_runs_its_handler	profile-rules,profile-answers	tests/unit/proofs/test_profile_model.sh
 command: agent budget show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent delegate list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent delegate run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent context check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent context apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent mode run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent delegate run	Dotfiles.Modes.delegates_are_known,Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.no_unknown_profile,Dotfiles.Dispatch.command_runs_its_handler	modes-start	tests/unit/proofs/test_modes_model.sh
+command: agent context check	Dotfiles.Context.apply_then_check,Dotfiles.Dispatch.command_runs_its_handler	context-body	tests/unit/proofs/test_modes_model.sh
+command: agent context apply	Dotfiles.Context.no_rule_is_lost,Dotfiles.Context.no_rule_is_lost_below_a_comment,Dotfiles.Context.apply_then_check,Dotfiles.Dispatch.command_runs_its_handler	context-body	tests/unit/proofs/test_modes_model.sh
+command: agent mode run	Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.no_unknown_profile,Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Dispatch.command_runs_its_handler	modes-start	tests/unit/proofs/test_modes_model.sh
 command: agent card check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: ai	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ai pattern	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -970,8 +970,8 @@ option: agent suspend --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispa
 option: agent resume --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: agent skill	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent skill check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent skill install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: agent skill install --force	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent skill install	Dotfiles.Context.another_skill_is_not_replaced,Dotfiles.Context.twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	skill-copies	tests/unit/proofs/test_modes_model.sh
+option: agent skill install --force	Dotfiles.Context.another_skill_is_not_replaced,Dotfiles.Context.twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	skill-copies	tests/unit/proofs/test_modes_model.sh
 option: agent skill install --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent skill list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent skill list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

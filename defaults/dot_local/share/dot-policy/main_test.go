@@ -112,6 +112,11 @@ func TestCheckModeSources(t *testing.T) {
 	if _, out, _ := f.run(writeCall, "check"); out != "" {
 		t.Fatalf("the state file's last mode (apply) denied: %q", out)
 	}
+	f.env["XDG_CONFIG_HOME"] = filepath.Dir(f.write("elsewhere/dotfiles/ai-policy.toml", samplePolicy)) + "/.."
+	if _, out, _ := f.run(writeCall, "check"); out != "" {
+		t.Fatalf("with $XDG_CONFIG_HOME set, the mode that dot agent mode set wrote (apply) denied: %q", out)
+	}
+	delete(f.env, "XDG_CONFIG_HOME")
 	f.env["AGENT_STATE_FILE"] = f.write("state.env", "DOT_AGENT_PROFILE=ask\n")
 	if _, out, _ := f.run(writeCall, "check"); out == "" {
 		t.Fatal("$AGENT_STATE_FILE (ask) allowed a write")

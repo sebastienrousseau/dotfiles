@@ -1,13 +1,6 @@
 # Commands that change something and whose own theorem is still to be written.
 # This list only shrinks, and no release is made while it has a line.
 # tools/ci/check-proof-coverage.py refuses any other such command.
-command: agent checkpoint save
-command: agent context apply
-command: agent delegate run
-command: agent mode run
-command: agent mode set
-command: agent run
-command: agent skill install
 command: ai install
 command: ai login
 command: ai pattern edit

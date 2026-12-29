@@ -354,7 +354,8 @@ _dot_agent_checkpoint_write() {
   mkdir -p "$checkpoint_dir" 2>/dev/null || return 0
 
   if [[ "$#" -gt 0 ]] && command -v jq >/dev/null 2>&1; then
-    argv_json="$(printf '%s\n' "$@" | jq -R . | jq -s .)"
+    # Each word as it is: one can hold a newline.
+    argv_json="$(jq -cn '$ARGS.positional' --args -- "$@")"
   fi
 
   if command -v jq >/dev/null 2>&1; then

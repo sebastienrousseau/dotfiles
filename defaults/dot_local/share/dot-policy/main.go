@@ -123,7 +123,8 @@ func activeMode(o opts, p *Policy, getenv func(string) string) string {
 	}
 	state := getenv("AGENT_STATE_FILE")
 	if state == "" {
-		state = filepath.Join(configHome(getenv), "dotfiles", "agent-mode.env")
+		// Where dot agent mode set writes it, whatever $XDG_CONFIG_HOME says.
+		state = filepath.Join(getenv("HOME"), ".config", "dotfiles", "agent-mode.env")
 	}
 	if m := lastProfile(state); m != "" {
 		return m

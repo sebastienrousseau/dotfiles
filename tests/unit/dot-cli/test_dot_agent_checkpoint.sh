@@ -126,6 +126,11 @@ assert_equals 0 "$RC" "rc"
 assert_contains "hello world" "$OUT" "replayed command output"
 assert_file_contains "$SESSIONS" '"event":"session_checkpoint_replay_finish"' "logged"
 
+test_start "checkpoint_replay_keeps_each_word"
+DOT_AGENT_CHECKPOINT_ID=cp-words meta agent checkpoint save plan printf '<%s>' $'two\nlines' "" -n 'a  b' '"q\u0000"' --args
+meta agent checkpoint replay cp-words
+assert_equals $'<two\nlines><><-n><a  b><"q\\u0000"><--args>' "$OUT" "a newline, a blank and an empty word are as they were"
+
 test_start "checkpoint_replay_propagates_failure"
 meta agent checkpoint replay cp-two
 assert_equals 7 "$RC" "rc from replayed command"

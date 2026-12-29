@@ -349,7 +349,7 @@ _inc_open() {
     jq -r --arg file "$file" '$ARGS.positional as $ids | .agents | to_entries[]
       | select(.value.resumed == null)
       | select(($ids | length) == 0 or (.value | any(.agent, (.pid | tostring); IN($ids[]))))
-      | [$file, .key, .value.agent, .value.pid] | @tsv' --args "$@" <"$file" || ui_err "Unreadable" "$file" >&2
+      | [$file, .key, .value.agent, .value.pid] | @tsv' --args -- "$@" <"$file" || ui_err "Unreadable" "$file" >&2
   done
 }
 

@@ -1,0 +1,32 @@
+		ask	PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+		apply	PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+	--no-sandbox	ask	SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+	--no-sandbox	apply	SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+PROFILE=ask		ask	PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+PROFILE=ask		apply	PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+PROFILE=ask	--no-sandbox	ask	SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+PROFILE=ask	--no-sandbox	apply	SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=admin PROFILE=ask		ask	ROLE=admin PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=admin PROFILE=ask		apply	ROLE=admin PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=admin PROFILE=ask	--no-sandbox	ask	ROLE=admin SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=admin PROFILE=ask	--no-sandbox	apply	ROLE=admin SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+SANDBOX=off PROFILE=ask		ask	SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+SANDBOX=off PROFILE=ask		apply	SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+SANDBOX=off PROFILE=ask	--no-sandbox	ask	SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+SANDBOX=off PROFILE=ask	--no-sandbox	apply	SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=admin SANDBOX=on PROFILE=ask APPROVAL=manual		ask	ROLE=admin SANDBOX=on PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=admin SANDBOX=on PROFILE=ask APPROVAL=manual		apply	ROLE=admin SANDBOX=on PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=admin SANDBOX=on PROFILE=ask APPROVAL=manual	--no-sandbox	ask	ROLE=admin SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=admin SANDBOX=on PROFILE=ask APPROVAL=manual	--no-sandbox	apply	ROLE=admin SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=viewer ROLE=admin		ask	ROLE=admin PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=viewer ROLE=admin		apply	ROLE=admin PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=viewer ROLE=admin	--no-sandbox	ask	ROLE=admin SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=viewer ROLE=admin	--no-sandbox	apply	ROLE=admin SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=admin ROLE=		ask	PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=admin ROLE=		apply	PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+ROLE=admin ROLE=	--no-sandbox	ask	SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+ROLE=admin ROLE=	--no-sandbox	apply	SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+SANDBOX=on SANDBOX=off		ask	SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+SANDBOX=on SANDBOX=off		apply	SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6
+SANDBOX=on SANDBOX=off	--no-sandbox	ask	SANDBOX=off PROFILE=ask APPROVAL=manual FILESYSTEM=read-only NETWORK=off MCP_PROFILE=strict MAX_STEPS=1
+SANDBOX=on SANDBOX=off	--no-sandbox	apply	SANDBOX=off PROFILE=apply APPROVAL=on-request FILESYSTEM=workspace-write NETWORK=on MCP_PROFILE=strict MAX_STEPS=6

@@ -34,10 +34,14 @@ _agent_sandbox_choice() {
   esac
 }
 
-# _agent_ready PROFILE COMMAND: export PROFILE's settings, and set DOT_SANDBOX
-# for COMMAND and DOT_AGENT_SANDBOX_USED, which its checkpoint records.
+# _agent_ready PROFILE COMMAND: refuse a PROFILE that is not there, or that the
+# role may not use; else export its settings, and set DOT_SANDBOX for COMMAND
+# and DOT_AGENT_SANDBOX_USED, which its checkpoint records. Whatever starts a
+# command under a profile comes through here: run, delegate and replay.
 # shellcheck disable=SC2034 # dot_agent_checkpoint_create (log.sh) reads it
 _agent_ready() {
+  _agent_profile_exists "$1" || die "Unknown agent profile: $1"
+  _agent_enforce_rbac "$1"
   _agent_apply_profile_env "$1" || return
   dot_sandbox_prepare "$2" || return
   DOT_AGENT_SANDBOX_USED=off

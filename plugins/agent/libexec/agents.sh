@@ -89,20 +89,19 @@ agy	$root/.agy/AGY.md
 EOF
 }
 
-# Strip the leading HTML comment header (everything up to the first blank
-# line after the `-->`), the H1 title line (which differs by design
+# Strip the leading HTML comment header (of one line or more, with the blank
+# line below it), the H1 title line (which differs by design
 # between CLAUDE.md / AGENTS.md), and the trailing cross-reference
 # block. Leaves the comparable content body.
 _agents_body() {
   local file="$1"
   awk '
     BEGIN { in_header = 0; saw_close = 0; emit = 0 }
-    /^<!--/ && NR <= 5 { in_header = 1; next }
+    /^<!--/ && NR <= 5 { in_header = ($0 !~ /-->/); if (!in_header) saw_close = 1; next }
     in_header && /-->/ { in_header = 0; saw_close = 1; next }
     in_header { next }
     saw_close && /^$/ && !emit { emit = 1; next }
-    saw_close && emit { print }
-    !saw_close { emit = 1; print }
+    { emit = 1; print }
   ' "$file" |
     # Drop the H1 (`# CLAUDE.md ...` or `# AGENTS.md ...`) and the
     # trailing "Need richer context?" footer if present.
@@ -152,8 +151,8 @@ _agents_check() {
   # ignore flags, which made `check` report drift on a tree it had
   # just rendered. Stripping the blank lines here is implementation-
   # independent.
-  claude_body="$(_agents_body "$claude_md" | grep -v '^[[:space:]]*$')"
-  agents_body="$(_agents_body "$agents_md" | grep -v '^[[:space:]]*$')"
+  claude_body="$(_agents_body "$claude_md" | sed '/^[[:space:]]*$/d')"
+  agents_body="$(_agents_body "$agents_md" | sed '/^[[:space:]]*$/d')"
   if [[ "$claude_body" == "$agents_body" ]]; then
     ui_ok "AGENTS.md" "in sync with CLAUDE.md"
     return 0

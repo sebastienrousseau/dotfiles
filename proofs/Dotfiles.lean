@@ -36,3 +36,5 @@ import Dotfiles.Uninstall
 import Dotfiles.Incident
 import Dotfiles.Consent
 import Dotfiles.Capture
+import Dotfiles.Modes
+import Dotfiles.Context

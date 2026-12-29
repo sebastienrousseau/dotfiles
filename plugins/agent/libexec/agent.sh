@@ -386,9 +386,9 @@ _agent_checkpoint_replay() {
   checkpoint_file="$(_agent_checkpoint_file "$checkpoint_id")"
   [[ -f "$checkpoint_file" ]] || die "Checkpoint not found: $checkpoint_id"
   replay_profile="$(jq -r '.profile' "$checkpoint_file")"
-  while IFS= read -r item; do
+  while IFS= read -r -d '' item; do
     replay_argv+=("$item")
-  done < <(jq -r '.argv[]' "$checkpoint_file")
+  done < <(jq -j '.argv[] + "\u0000"' "$checkpoint_file")
   [[ "${#replay_argv[@]}" -gt 0 ]] || die "Checkpoint has no replayable command: $checkpoint_id"
   _agent_sandbox_replay "$checkpoint_file"
   _agent_ready "$replay_profile" "${replay_argv[0]}" || return
@@ -476,10 +476,7 @@ _agent_mode_delegate() {
   delegate_profile="$(jq -r --arg d "$delegate_name" '.delegation.allowedDelegates[$d].profile' "$profiles_file")"
   delegate_timeout="$(jq -r --arg d "$delegate_name" '.delegation.allowedDelegates[$d].timeout // 300' "$profiles_file")"
   delegate_max_steps="$(jq -r --arg d "$delegate_name" '.delegation.allowedDelegates[$d].maxSteps // 4' "$profiles_file")"
-  # A delegate runs under its own profile, so the caller's role must be
-  # allowed that profile too; otherwise delegation sidesteps RBAC.
-  _agent_enforce_rbac "$delegate_profile"
-  # Apply delegate profile env
+  # The delegate's own profile, which the caller's role must be allowed too.
   _agent_ready "$delegate_profile" "$1" || return
   export DOT_AGENT_MAX_STEPS="$delegate_max_steps"
   export DOT_AGENT_DELEGATE="$delegate_name"
