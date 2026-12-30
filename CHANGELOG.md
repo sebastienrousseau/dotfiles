@@ -26,6 +26,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot ai cost` knows the price of OpenAI's models of today, `gpt-6.1-terra` and eight more, and takes `gpt-5.6-sol` at its new price. Prompts to Codex over 272,000 tokens, and what it writes to the cache, count at their own price.
 - After an update of a mise install, the checks no longer warn that `dot` is found in mise's folder: that is where it belongs.
 - `dot ai update` updates the tools also where mise installed the dotfiles: the newest release becomes your own pin, until the dotfiles pin that one or a newer. It says "up to date" only of the newest release, names what it moved from and to, and shows what mise says only when an install fails.
 - `dot ai list` and `dot ai check` no longer hang on an agent that gives no answer to `--version`, or that leaves an updater running: each has 8 seconds, on macOS too.

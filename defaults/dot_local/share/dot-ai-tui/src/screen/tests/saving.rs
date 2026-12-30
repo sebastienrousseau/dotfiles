@@ -171,10 +171,12 @@ fn only_the_latest_agents_with_nothing_to_do_stay_loaded() {
     };
     send(&mut test, "wait here");
     wait(&mut test, "Working on it");
-    for n in 0..7 {
+    // No digits: the folder of a test has some, and is searched too.
+    let all = ["ant", "bee", "cow", "dog", "elk", "fox", "gnu"];
+    for name in all {
         test.type_text("/clear");
         press(&mut test, "enter");
-        send(&mut test, &format!("hello {n}"));
+        send(&mut test, name);
         for _ in 0..4000 {
             let live = test.model().live.last().unwrap();
             if !live.talk.is_busy() && !live.counting {
@@ -185,18 +187,11 @@ fn only_the_latest_agents_with_nothing_to_do_stay_loaded() {
         }
     }
     // The one at work, the one shown, and four at rest.
-    let want = [
-        "wait here",
-        "hello 2",
-        "hello 3",
-        "hello 4",
-        "hello 5",
-        "hello 6",
-    ];
+    let want = ["wait here", "cow", "dog", "elk", "fox", "gnu"];
     assert_eq!(loaded(test.model()), want);
     // One that rests goes on with what it knew.
     press(&mut test, "left");
-    test.type_text("hello 0");
+    test.type_text("ant");
     press(&mut test, "enter");
     send(&mut test, "and more");
     for _ in 0..4000 {
@@ -226,8 +221,12 @@ fn rest(test: &mut TestProgram<Screen>) {
 fn a_thread_that_rests_is_read_again_from_disk_when_it_is_shown() {
     let stage = Stage::new(AGENT);
     let mut test = stage.open(120, 40);
-    for n in 0..9 {
-        send(&mut test, &format!("hello {n}"));
+    // No digits: the folder of a test has some, and is searched too.
+    let all = [
+        "ant", "bee", "cow", "dog", "elk", "fox", "gnu", "hen", "ibex",
+    ];
+    for name in all {
+        send(&mut test, name);
         rest(&mut test);
         test.type_text("/clear");
         press(&mut test, "enter");
@@ -235,14 +234,13 @@ fn a_thread_that_rests_is_read_again_from_disk_when_it_is_shown() {
     let open = test.model().live.iter().map(|l| l.talk.head.title.clone());
     let open: Vec<String> = open.filter(|t| !t.is_empty()).collect();
     // Four at rest, and the one that was shown when the last turn ended.
-    let want = ["hello 4", "hello 5", "hello 6", "hello 7", "hello 8"];
-    assert_eq!(open, want);
+    assert_eq!(open, all[4..]);
     assert_eq!(test.model().heads.len(), 9, "all stay in the list");
     press(&mut test, "left");
-    test.type_text("hello 1");
+    test.type_text("bee");
     press(&mut test, "enter");
     settle(&mut test);
-    assert_eq!(test.model().talk().head.title, "hello 1");
+    assert_eq!(test.model().talk().head.title, "bee");
     let ran = |i: &Item| matches!(i, Item::Agent(_));
     assert!(test.model().talk().items.iter().any(ran));
 }

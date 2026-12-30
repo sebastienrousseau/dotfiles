@@ -26,6 +26,19 @@ pub(super) struct Meter {
     current: String,
     /// The tokens of each Codex thread so far: an agent has helpers.
     threads: HashMap<String, Tokens>,
+    /// Codex's faster service, "" for the usual one.
+    tier: String,
+}
+
+/// How many times the list price `tier` costs, when that is known
+/// (developers.openai.com/api/docs/pricing, read 2026-12-30).
+fn times(tier: &str, model: &str) -> Option<f64> {
+    match tier {
+        "" | "default" | "auto" | "standard" => Some(1.0),
+        "fast" | "priority" if model == "gpt-5.5" => Some(2.5),
+        "fast" | "priority" => Some(2.0),
+        _ => None,
+    }
 }
 
 #[derive(Debug, Default)]
@@ -44,12 +57,15 @@ fn count(v: &Value, key: &str) -> i64 {
 /// The later word on a message has all its output, and may leave out the
 /// input.
 fn claude_tokens(usage: &Value, so_far: &Tokens) -> Tokens {
-    let written = count(usage, "cache_creation_input_tokens");
-    let long = count(usage.get("cache_creation"), "ephemeral_1h_input_tokens").min(written);
+    let known = so_far.cache_write_5m + so_far.cache_write_1h;
+    let written = count(usage, "cache_creation_input_tokens").max(known);
+    // Only the first word says how long the cache is kept.
+    let long = count(usage.get("cache_creation"), "ephemeral_1h_input_tokens");
+    let long = long.max(so_far.cache_write_1h).min(written);
     Tokens {
         input: count(usage, "input_tokens").max(so_far.input),
-        cache_write_5m: (written - long).max(so_far.cache_write_5m),
-        cache_write_1h: long.max(so_far.cache_write_1h),
+        cache_write_5m: written - long,
+        cache_write_1h: long,
         cache_read: count(usage, "cache_read_input_tokens").max(so_far.cache_read),
         output: count(usage, "output_tokens").max(so_far.output),
     }
@@ -117,6 +133,11 @@ impl Meter {
         Some(self.tell().unwrap_or(Event::Spent(Some(0))))
     }
 
+    /// The service that Codex uses from now on.
+    pub fn serve(&mut self, tier: &Value) {
+        tier.as_str().clone_into(&mut self.tier);
+    }
+
     /// The tokens of a Codex thread. What a thread gone on with had used
     /// before is not counted: `is_old` of one that has not worked here yet.
     pub fn codex(
@@ -128,8 +149,10 @@ impl Meter {
     ) -> Option<Event> {
         let tokens = |v: &Value| {
             let cached = count(v, "cachedInputTokens");
+            let written = count(v, "cacheWriteInputTokens");
             Tokens {
-                input: (count(v, "inputTokens") - cached).max(0),
+                input: (count(v, "inputTokens") - cached - written).max(0),
+                cache_write_5m: written,
                 cache_read: cached,
                 output: count(v, "outputTokens"),
                 ..Tokens::default()
@@ -153,7 +176,8 @@ impl Meter {
         if tokens.prompt() + tokens.output <= 0 {
             return None;
         }
-        let Some(cost) = price_of(Vendor::Codex, model, tokens, 1.0) else {
+        let times = times(&self.tier, model);
+        let Some(cost) = times.and_then(|t| price_of(Vendor::Codex, model, tokens, t)) else {
             return Some(Event::Spent(None));
         };
         self.total += cost;
@@ -258,12 +282,23 @@ mod tests {
         let model = "gpt-5.6-sol";
         let mut told =
             |thread, total, last, is_old| meter.codex(thread, model, &usage(total, last), is_old);
-        // 1000 of it: 500 at $4, 500 at $0.40, 1000 at $20.
-        let thousand = Some(Event::Spent(Some(22_200)));
+        // 1000 of it: 500 at $5, 500 at $0.50, 1000 at $30.
+        let thousand = Some(Event::Spent(Some(32_750)));
         assert_eq!(told("a", 9000, 1000, true), None, "spent another day");
         assert_eq!(told("a", 10_000, 1000, false), thousand);
         assert_eq!(told("a", 10_000, 1000, false), None, "told again");
         assert_eq!(told("helper", 1000, 1000, false), thousand);
+        for (tier, cost) in [
+            ("priority", Some(65_500)),
+            ("ultrafast", None),
+            ("", Some(32_750)),
+        ] {
+            let mut meter = Meter::default();
+            meter.serve(&Value::from(tier));
+            let told = meter.codex("a", model, &usage(1000, 1000), false);
+            assert_eq!(told, Some(Event::Spent(cost)), "{tier}");
+        }
+        assert_eq!(times("fast", "gpt-5.5"), Some(2.5));
         let more = meter.codex("b", "new", &usage(10, 10), false);
         assert_eq!(more, Some(Event::Spent(None)));
     }

@@ -118,3 +118,76 @@ fn a_long_title_is_cut_to_one_line() {
     assert_eq!(first_line("abc", 3), "abc");
     assert_eq!(first_line("", 3), "");
 }
+
+#[test]
+fn codex_costs_what_its_tokens_cost() {
+    // The totals of three short turns of Codex 0.175.0, and one that writes
+    // to the cache.
+    let mut wire = super::wire("codex", Setup::default());
+    wire.greet();
+    let begun = r#"{"id":3,"result":{"thread":{"id":"t"},"model":"gpt-6.1-terra"}}"#;
+    let mut spent = 0;
+    let calls = [
+        (14_106, 12_032, 0, 5, 14_106, 12_032, 0, 5),
+        (28_237, 26_135, 0, 33, 14_131, 14_103, 0, 28),
+        (42_491, 40_263, 0, 38, 14_254, 14_128, 0, 5),
+        (56_762, 54_444, 0, 43, 14_271, 14_181, 0, 5),
+        (66_762, 54_444, 10_000, 43, 10_000, 0, 10_000, 0),
+    ];
+    let usage = |i, c, w, o| {
+        format!(
+            r#"{{"inputTokens":{i},"cachedInputTokens":{c},"cacheWriteInputTokens":{w},"outputTokens":{o}}}"#
+        )
+    };
+    let turn = r#"{"method":"turn/started","params":{"threadId":"t","turn":{"id":"u"}}}"#;
+    let mut lines = vec![begun.to_owned(), turn.to_owned()];
+    for (a, b, c, d, e, f, g, h) in calls {
+        let (total, last) = (usage(a, b, c, d), usage(e, f, g, h));
+        lines.push(format!(
+            r#"{{"method":"thread/tokenUsage/updated","params":{{"threadId":"t","tokenUsage":{{"total":{total},"last":{last}}}}}}}"#
+        ));
+    }
+    for line in lines {
+        for event in wire.read(&line).events {
+            if let Event::Spent(more) = event {
+                spent += more.expect("the price is known");
+            }
+        }
+    }
+    // 2,318 of input at $1, 54,444 read at $0.05, 43 of output at $5 and
+    // 10,000 written at $1.25; each call is rounded up.
+    assert!(spent.abs_diff(17_755) <= 5, "{spent}");
+}
+
+#[test]
+fn the_faster_service_of_codex_costs_double_from_when_it_is_chosen() {
+    let mut wire = super::wire("codex", Setup::default());
+    let usage = |total: u64| {
+        let of = |n: u64| format!(r#"{{"inputTokens":{n},"outputTokens":0}}"#);
+        let (total, last) = (of(total), of(1000));
+        format!(
+            r#"{{"method":"thread/tokenUsage/updated","params":{{"threadId":"t","tokenUsage":{{"total":{total},"last":{last}}}}}}}"#
+        )
+    };
+    let chosen = |thread: &str| {
+        format!(
+            r#"{{"method":"thread/settings/updated","params":{{"threadId":"{thread}","threadSettings":{{"serviceTier":"priority"}}}}}}"#
+        )
+    };
+    let mut spent = Vec::new();
+    for line in [
+        r#"{"id":3,"result":{"thread":{"id":"t"},"model":"gpt-6.1-terra"}}"#.to_owned(),
+        r#"{"method":"turn/started","params":{"threadId":"t","turn":{"id":"u"}}}"#.to_owned(),
+        usage(1000),
+        chosen("helper"),
+        usage(2000),
+        chosen("t"),
+        usage(3000),
+    ] {
+        spent.extend(wire.read(&line).events.into_iter().filter_map(|e| match e {
+            Event::Spent(more) => more,
+            _ => None,
+        }));
+    }
+    assert_eq!(spent, [1000, 1000, 2000]);
+}

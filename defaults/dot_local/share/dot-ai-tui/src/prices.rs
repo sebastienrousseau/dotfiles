@@ -10,8 +10,9 @@
 //! 5-minute cache write is 1.25x input and a 1-hour one 2x; a cache read is
 //! the model's own read price. Fast mode doubles a price, and US-only
 //! inference adds 10%. Checked against Claude Code's own cost-state: see the
-//! tests. Codex: `OpenAI`'s Standard tier, short context
-//! (developers.openai.com/api/docs/pricing, read 2026-11-09).
+//! tests. Codex: `OpenAI`'s Standard tier (developers.openai.com/api/docs/pricing,
+//! read 2026-12-30); what it writes to the cache is taken for the kind kept
+//! 30 minutes, 1.25x input, as Codex does not say which.
 
 use crate::format::float;
 
@@ -99,16 +100,27 @@ const CLAUDE: [Price; 23] = [
     ("claude-haiku-4-5", (1.0, 5.0, 0.10), None),
 ];
 
-const CODEX: [Price; 13] = [
-    (
-        "gpt-5.5",
-        (5.0, 30.0, 0.50),
-        Some((272_000, (10.0, 45.0, 1.0))),
-    ),
-    ("gpt-5.6-sol", (4.0, 20.0, 0.40), None),
-    ("gpt-5.6-terra", (2.0, 12.0, 0.20), None),
-    ("gpt-5.6-luna", (0.20, 1.20, 0.02), None),
-    ("gpt-5.4", (2.50, 15.0, 0.25), None),
+/// The model, its input, output and cache read; a prompt over 272,000 tokens
+/// costs twice the input and one and a half times the output.
+const fn openai(model: &'static str, input: f64, output: f64, read: f64) -> Price {
+    let long = (input * 2.0, output * 1.5, read * 2.0);
+    (model, (input, output, read), Some((272_000, long)))
+}
+
+const CODEX: [Price; 21] = [
+    openai("gpt-6.3-astra", 8.0, 40.0, 0.4),
+    openai("gpt-6.2-astra", 8.0, 40.0, 0.4),
+    openai("gpt-6.2-sol", 2.0, 10.0, 0.1),
+    openai("gpt-6.1-sol", 2.0, 10.0, 0.1),
+    openai("gpt-6.1-terra", 1.0, 5.0, 0.05),
+    openai("gpt-6-astra", 10.0, 50.0, 1.0),
+    openai("gpt-6-sol", 2.0, 10.0, 0.2),
+    openai("gpt-6-luna", 0.1, 0.5, 0.01),
+    openai("gpt-5.6-sol", 5.0, 30.0, 0.5),
+    openai("gpt-5.6-terra", 2.0, 12.0, 0.2),
+    openai("gpt-5.6-luna", 0.2, 1.2, 0.02),
+    openai("gpt-5.5", 5.0, 30.0, 0.5),
+    openai("gpt-5.4", 2.5, 15.0, 0.25),
     ("gpt-5.4-mini", (0.75, 4.50, 0.075), None),
     ("gpt-5.4-nano", (0.20, 1.25, 0.02), None),
     ("gpt-5.3-codex", (1.75, 14.0, 0.175), None),
@@ -267,7 +279,16 @@ mod tests {
     fn each_codex_model_has_a_price() {
         let used = tokens(100_000, 0, 0, 100_000, 100_000);
         for (model, want) in [
-            ("gpt-5.6-sol", 2.44),
+            ("gpt-6.3-astra", 4.84),
+            ("gpt-6.2-astra", 4.84),
+            ("gpt-6.2-sol", 1.21),
+            ("gpt-6.1-sol", 1.21),
+            ("gpt-6.1-terra", 0.605),
+            ("gpt-6-astra", 6.1),
+            ("gpt-6-sol", 1.22),
+            ("gpt-6-luna", 0.061),
+            ("gpt-5.6-sol", 3.55),
+            ("gpt-5.5", 3.55),
             ("gpt-5.6-terra", 1.42),
             ("gpt-5.6-luna", 0.142),
             ("gpt-5.4", 1.775),
@@ -282,6 +303,23 @@ mod tests {
         ] {
             near(want, price_of(Vendor::Codex, model, &used, 1.0), model);
         }
+    }
+
+    #[test]
+    fn a_long_prompt_to_codex_costs_more_and_so_does_its_cache() {
+        let over = tokens(272_001, 0, 0, 0, 1_000_000);
+        let want = 0.544_002 + 7.5;
+        near(
+            want,
+            price_of(Vendor::Codex, "gpt-6.1-terra", &over, 1.0),
+            "long",
+        );
+        let kept = tokens(0, 100_000, 0, 0, 0);
+        near(
+            0.125,
+            price_of(Vendor::Codex, "gpt-6.1-terra", &kept, 1.0),
+            "kept",
+        );
     }
 
     #[test]

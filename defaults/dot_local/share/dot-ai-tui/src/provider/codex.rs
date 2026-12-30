@@ -120,6 +120,7 @@ impl Codex {
             Some(THREAD) if failed.is_empty() => {
                 result.at("thread.id").as_str().clone_into(&mut self.thread);
                 out.event(Event::Session(self.thread.clone()));
+                self.meter.serve(result.get("serviceTier"));
                 result
                     .get("model")
                     .as_str()
@@ -164,6 +165,12 @@ impl Codex {
     fn notification(&mut self, method: &str, params: &Value, out: &mut Reply) {
         let delta = || params.get("delta").as_str().to_owned();
         match method {
+            "thread/settings/updated" => {
+                let is_own = params.get("threadId").as_str() == self.thread;
+                if is_own {
+                    self.meter.serve(params.at("threadSettings.serviceTier"));
+                }
+            }
             "turn/started" => {
                 params.at("turn.id").as_str().clone_into(&mut self.turn);
                 if std::mem::take(&mut self.stop_asked) {
