@@ -107,13 +107,11 @@ impl Project {
             .env("GIT_DIR", &self.store)
             .env("GIT_WORK_TREE", &self.root)
             .env("GIT_INDEX_FILE", index.map_or(&none, |i| &i.place.0));
-        // What the project has need not be written again. One with names of
-        // another kind has nothing to read here.
-        if view::kind(&self.common, "objectformat").is_none_or(|kind| kind == "sha1") {
-            let theirs = self.common.join("objects").to_string_lossy().into_owned();
-            let quoted = theirs.replace('\\', "\\\\").replace('"', "\\\"");
-            command.env("GIT_ALTERNATE_OBJECT_DIRECTORIES", format!("\"{quoted}\""));
-        }
+        // What the project has need not be written again. Git passes over what
+        // has names of another kind.
+        let theirs = self.common.join("objects").to_string_lossy().into_owned();
+        let quoted = theirs.replace('\\', "\\\\").replace('"', "\\\"");
+        command.env("GIT_ALTERNATE_OBJECT_DIRECTORIES", format!("\"{quoted}\""));
         command
     }
 

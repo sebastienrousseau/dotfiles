@@ -459,6 +459,8 @@ fn a_repository_with_other_names_goes_on_working() {
     git(f, &["init", "-q", "-b", "main", "--object-format=sha256"]);
     folder.write("a.txt", "one\n");
     commit(f);
+    // Packed, so that git would open what it cannot read.
+    git(f, &["repack", "-q", "-a", "-d"]);
     let before = snapshot(f).unwrap();
     folder.write("a.txt", "two\n");
     let after = snapshot(f).unwrap();
