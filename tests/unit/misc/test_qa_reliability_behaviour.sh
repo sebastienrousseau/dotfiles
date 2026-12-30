@@ -6,6 +6,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 audit_script="$REPO_ROOT/scripts/qa/reliability-audit.sh"
 
@@ -13,7 +14,7 @@ make_stub_repo() {
   local dir
   dir="$(mktemp -d)"
   mkdir -p "$dir/scripts/qa" "$dir/tests/framework" "$dir/tests/unit/dot-cli" "$dir/examples"
-  cp "$audit_script" "$dir/scripts/qa/reliability-audit.sh"
+  trace_copy "$audit_script" "$dir/scripts/qa/reliability-audit.sh"
 
   cat >"$dir/tests/framework/test_runner.sh" <<'EOF'
 #!/usr/bin/env bash
