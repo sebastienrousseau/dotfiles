@@ -89,7 +89,7 @@ step_agent() {
   mkdir -p "$WORK/project"
   # `|| return`: with -e, bash 3.2 goes on after a ( ) that failed.
   (
-    cd "$WORK/project" || exit 1
+    cd "$WORK/project" || exit
     # shellcheck disable=SC2016 # the sandboxed shell expands it
     ! dot agent run sh -c 'echo in >inside; echo out >"$HOME/drill-outside"' ||
       fail "writing outside the project was not refused"
