@@ -74,11 +74,10 @@ SEED = {
 
 
 def read_commands(tree):
-    """The built commands whose verb reads, in the order of the table."""
-    effects = {v["name"]: v["effect"] for v in json.loads((tree / "schemas/cli/verbs.json").read_text())["verbs"]}
+    """The built commands that say they only read, in the order of the table."""
     table = json.loads((tree / "lib/dot/data/commands.json").read_text())
     return [c["spelling"] for d in table["domains"] for c in d["commands"]
-            if c["built"] and effects[c["spelling"].split()[-1]] == "read"]
+            if c["built"] and c["effect"] == "read"]
 
 
 def runs(names):
