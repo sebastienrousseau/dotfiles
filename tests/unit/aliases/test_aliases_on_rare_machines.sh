@@ -75,4 +75,11 @@ first="$(sed -n 1p <<<"$OUT")"
 assert_equals "0|yes|$first" "$RC|$([[ ":$first:" == *":$WORK/brew/bin:$WORK/brew/sbin:"* ]] && echo yes)|$(sed -n 2p <<<"$OUT")" \
   "with its programs in PATH, and a second login adds nothing"
 
+# python.aliases.sh put /opt/homebrew/bin first again, before mise and
+# ~/.local/bin, each time it was read. No Homebrew needed to see it: the name
+# of a function with a / in it is found like a program.
+test_start "the_python_aliases_leave_path_alone"
+with_lib "$A/python/python.aliases.sh" 'PATH=/first:/usr/bin; function /opt/homebrew/bin/python3 { :; }; source "$1"; echo "$PATH"'
+assert_equals "0|/first:/usr/bin" "$RC|$OUT" "with a python3 of Homebrew's there"
+
 print_summary

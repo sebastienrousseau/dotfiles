@@ -32,13 +32,6 @@ if command -v uv &>/dev/null; then
   alias uvv='uv venv'
 fi
 
-# Add Python 3.12 or the Homebrew Python to PATH
-if command -v /opt/homebrew/bin/python3 >/dev/null; then
-  export PATH="/opt/homebrew/bin:${PATH}"
-elif command -v /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 >/dev/null; then
-  export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:${PATH}"
-fi
-
 if command -v 'python3' >/dev/null; then
   # Python Version Management
   python() {
