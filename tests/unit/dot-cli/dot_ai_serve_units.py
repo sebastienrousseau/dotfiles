@@ -420,14 +420,22 @@ class HttpHardening(unittest.TestCase):
 
     def test_a_request_line_that_is_none_is_answered(self):
         self.start("cat >/dev/null")
-        # As in Python 3.14, wherever this runs.
-        with (mock.patch.object(self.srv.Handler, "default_request_version", "HTTP/0.9"),
-              mock.patch.object(self.httpd, "handle_error") as failed,
+        with (mock.patch.object(self.httpd, "handle_error") as failed,
               socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock):
             sock.sendall(b"a b c d\r\n\r\n")
             answer = b"".join(iter(lambda: sock.recv(4096), b""))
         self.assertTrue(answer.startswith(b"HTTP/1.1 400"), answer)
         failed.assert_not_called()
+
+    def test_an_error_has_a_status_line_in_any_version(self):
+        """Python 3.12 leaves an unreadable request at HTTP/0.9, which has none."""
+        handler = self.srv.Handler.__new__(self.srv.Handler)
+        for version, answered in (("HTTP/0.9", "HTTP/1.1"), ("HTTP/1.0", "HTTP/1.0")):
+            handler.request_version = version
+            with mock.patch("http.server.BaseHTTPRequestHandler.send_error") as answer:
+                handler.send_error(400, "what?")
+            answer.assert_called_once_with(400, "what?")
+            self.assertEqual(handler.request_version, answered)
 
     def test_oversized_body_is_rejected_before_reading(self):
         self.start("cat >/dev/null")
