@@ -10,6 +10,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"testing"
@@ -157,6 +158,9 @@ func isOpen(fd uint64) bool {
 // applyWith applies with room for that many more open files.
 func applyWith(t *testing.T, e *transaction.Engine, more uint64) error {
 	t.Helper()
+	// The collector closes files that nobody holds any more: in the middle of
+	// this, that would make room and pass over a step.
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	limit := uint64(0) // that many numbers below it are free, also between open files
 	for free := uint64(0); free < more || isOpen(limit); limit++ {
 		if !isOpen(limit) {
