@@ -66,13 +66,13 @@ fn replaced(old: &str, new: &str) -> String {
     let first = same(&mut was.iter().zip(&is));
     let last = same(&mut was[first..].iter().rev().zip(is[first..].iter().rev()));
     let (gone, made) = (&was[first..was.len() - last], &is[first..is.len() - last]);
-    if gone.is_empty() && made.is_empty() {
-        // Not a line differs, but the end of one, or nothing at all.
-        return format!("{}\n{}", signed('-', old.lines()), signed('+', new.lines()));
-    }
     let before = &was[first.saturating_sub(BESIDE)..first];
     let after = &was[was.len() - last..][..last.min(BESIDE)];
-    let parts = [(' ', before), ('-', gone), ('+', made), (' ', after)];
+    let mut parts = [(' ', before), ('-', gone), ('+', made), (' ', after)];
+    if gone.is_empty() && made.is_empty() {
+        // Not a line differs, but the end of one, or nothing at all.
+        parts = [('-', &was), ('+', &is), (' ', &[]), (' ', &[])];
+    }
     let parts = parts.map(|(sign, lines)| signed(sign, lines.iter().copied()));
     let parts: Vec<String> = parts.into_iter().filter(|part| !part.is_empty()).collect();
     parts.join("\n")
@@ -164,7 +164,7 @@ fn pair(members: &[(Part, &String, &Value)]) -> Option<String> {
         }
     };
     let (old, new) = (only(Part::Old)?, only(Part::New)?);
-    (!old.is_empty() && !new.is_empty()).then(|| replaced(old, new))
+    Some(replaced(old, new))
 }
 
 /// What a call of the agent client protocol asks for: the changes it says it
@@ -336,5 +336,17 @@ mod tests {
             assert!(shown(&given).ends_with("\n@@ -0 +1 @@\n+1"), "{kind}");
         }
         assert_eq!(shown(r#"{"path":"b"}"#), "b");
+    }
+
+    #[test]
+    fn a_text_for_another_shows_only_what_differs() {
+        let show = |old: &str, new: &str| {
+            let given = [("old_string", old.into()), ("new_string", new.into())];
+            input("/w", Kind::Edit, &Value::object(given))
+        };
+        assert_eq!(show("a\nb\nc", "a\nX\nc"), " a\n-b\n+X\n c");
+        assert_eq!(show("", "a\nb"), "+a\n+b");
+        assert_eq!(show("a\nb", ""), "-a\n-b");
+        assert_eq!(show("", ""), "");
     }
 }
