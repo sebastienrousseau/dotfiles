@@ -10,7 +10,7 @@
 # _ai_status_rows <entries...>: one row per CLI from the status cache;
 # fills the caller's installed (name|bin|role) and missing (name|bin).
 _ai_status_rows() {
-  local entry category role name bin desc ver current_category="" st_installed st_ver
+  local entry category role name bin desc ver current_category="" row st_installed st_ver
   for entry in "$@"; do
     IFS='|' read -r category role name bin desc <<<"$entry"
     if [[ "$category" != "$current_category" ]]; then
@@ -18,11 +18,10 @@ _ai_status_rows() {
       ui_section "$category"
       current_category="$category"
     fi
-    # One awk over the cache row; no row (EOF, `|| true`) reads as not installed.
-    st_installed="" st_ver=""
-    IFS=$'\t' read -r st_installed st_ver < <(
-      awk -F'\t' -v b="$bin" '$1==b{print $2"\t"$3;exit}' "$AI_STATUS_CACHE_FILE" 2>/dev/null
-    ) || true
+    # One awk over the cache row; no row reads as not installed. Not < <( ): in
+    # bash 3.2 its end interrupts the row that is being printed, which is an error.
+    row="$(awk -F'\t' -v b="$bin" '$1==b{print $2"\t"$3;exit}' "$AI_STATUS_CACHE_FILE" 2>/dev/null)" || true
+    IFS=$'\t' read -r st_installed st_ver <<<"$row"
     if [[ "$st_installed" == "1" ]]; then
       ver="${st_ver:-installed}"
       [[ "$bin" == "claude" ]] && ver="${ver%% *}"
