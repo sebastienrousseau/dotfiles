@@ -9,6 +9,7 @@ ai list	.cache/dotfiles/ai/status.tsv	which agents are installed, kept for a sho
 ai open	.cache/dotfiles/ai/status.tsv	without a terminal it prints what "ai list" does, and keeps the same short-lived list
 ai ask	.claude/*	it starts an agent, whose missing settings are made first, empty, so that the sandbox can lock them
 ai ask	.local/state/dot/cli/agents	it starts an agent, whose hooks say there what it is doing
+ai ask	.local/state/dot-ai/snapshots	made so that the sandbox can hide it: an agent could read the copies that undo keeps in one made later
 ai ask	Code/app/.git/commondir	made so that the sandbox can lock it: a file of this name could make git run a program
 ai ask	Code/app/.git/config.worktree	made so that the sandbox can lock it: a file of this name could make git run a program
 ai pattern export	.config/herdr-core/templates/review.md	the templates the export is asked to write
