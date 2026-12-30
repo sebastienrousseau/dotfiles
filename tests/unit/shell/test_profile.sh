@@ -55,6 +55,12 @@ for SH in "${shells[@]}"; do
   test_start "${name}_the_language_has_a_default"
   assert_equals "en_US.UTF-8 en_US.UTF-8" "$(login 'echo $LANG $LC_ALL')" "when none is set"
   assert_equals "fr_FR.UTF-8 C" "$(login 'echo $LANG $LC_ALL' LANG=fr_FR.UTF-8 LC_ALL=C)" "not over one that is"
+  assert_equals "de_DE.UTF-8 de_DE.UTF-8" "$(login 'echo $LANG $LC_ALL' LANG=de_DE.UTF-8 2>/dev/null | tail -n 1)" "the one that is set, where no program can say what there is"
+  mkdir -p "$WORK/locale"
+  printf '#!/bin/sh\necho UTF-8\n' >"$WORK/locale/locale"
+  chmod 755 "${WORK:?}/locale/locale"
+  assert_equals "de_DE.UTF-8 none" "$(login 'echo $LANG ${LC_ALL:-none}' LANG=de_DE.UTF-8 PATH="$WORK/locale")" \
+    "a language that this machine has stays, and no other is put over its formats"
 
   test_start "${name}_new_files_are_private_to_change"
   assert_contains "022" "$(login umask)" "others can read them, not write them"

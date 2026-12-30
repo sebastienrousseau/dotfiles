@@ -9,10 +9,21 @@ export INPUTRC="${HOME}/.inputrc"
 {{- $uname := lookPath "uname" }}
 export OS_ARCH='{{ if $uname }}{{ output $uname "-m" | trim }}{{ else }}{{ .chezmoi.arch }}{{ end }}'
 export OS_NAME='{{ if $uname }}{{ output $uname | trim }}{{ else }}{{ .chezmoi.os }}{{ end }}'
+{{- /* The kernel changes with an update, long after these files were written. */}}
+{{- if eq .chezmoi.os "linux" }}
+export OS_VERSION="$(</proc/sys/kernel/osrelease)"
+{{- else }}
 export OS_VERSION='{{ if $uname }}{{ output $uname "-r" | trim }}{{ end }}'
+{{- end }}
+{{- /* In a public image, the language, the terminal's name and whether it is
+       dark or light are for the person and the desktop to say. */}}
+{{- $isImage := eq (default "" (index . "profile")) "beonux" }}
+{{- if not $isImage }}
 export USER_LANGUAGE="en_GB.UTF-8"
+{{- end }}
 export ARCHFLAGS="-arch ${OS_ARCH}"
 export DOTFILES_VERSION='{{ .dotfiles_version }}'
+{{- if not $isImage }}
 
 # _dot_env_locale LOCALE...: export the first of these that this machine has.
 # With one that it lacks, bash and perl warn at every start. zsh stays in the
@@ -43,6 +54,7 @@ export AIDER_USER_INPUT_COLOR="{{ $t.term.c2 }}"
 export AIDER_TOOL_ERROR_COLOR="{{ $t.term.c1 }}"
 export AIDER_TOOL_WARNING_COLOR="{{ $t.term.c3 }}"
 export AIDER_ASSISTANT_OUTPUT_COLOR="{{ $t.term.c4 }}"
+{{- end }}
 
 # fnm multishell path for environments without /run/user/... access
 if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then

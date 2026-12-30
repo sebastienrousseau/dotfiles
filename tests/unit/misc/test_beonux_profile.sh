@@ -79,6 +79,19 @@ for flags in "" "$every_flag"; do
   assert_equals "" "$(cz beonux "$flags" managed --include scripts,externals 2>&1)" "nothing runs, nothing is loaded"
 done
 
+if [[ "$(uname -s)" == Linux ]]; then
+  mkdir -p "$W/files.d"
+  cz beonux "" archive --format tar --exclude scripts,externals 2>/dev/null | tar -xf - -C "$W/files.d"
+
+  test_start "nothing_of_the_computer_that_builds_the_image"
+  for own in "$(uname -n)" "$(uname -r)" "$H" "${USER:-$(id -un)}@"; do
+    assert_equals "" "$(grep -rlF -- "$own" "$W/files.d")" "no file holds $own"
+  done
+
+  test_start "the_person_and_the_desktop_choose"
+  assert_equals "" "$(grep -rnE '^ *(export|set -gx) (LANG|LC_ALL|LANGUAGE|TERM|COLORFGBG)[= ]' "$W/files.d/.config")" "the language, the terminal, dark or light"
+fi
+
 test_start "other_profiles_are_not_cut"
 assert_true "[[ $(EXTERNALS=0 cz laptop "" managed --include files --exclude externals 2>/dev/null | wc -l) -gt 300 ]]" "a laptop gets all its files"
 
@@ -194,8 +207,6 @@ session() {
 }
 
 if [[ "$(uname -s)" == Linux ]]; then
-  mkdir -p "$W/files.d"
-  cz beonux "" archive --format tar --exclude scripts,externals 2>/dev/null | tar -xf - -C "$W/files.d"
   system_files "$W"
   for shell in bash zsh fish; do
     command -v "$shell" >/dev/null 2>&1 || continue
