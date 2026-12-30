@@ -94,7 +94,8 @@ reports() {
 pinned="$(sed -n 's/^"\{0,1\}node"\{0,1\} = "\([^"]*\)".*/\1/p' "$TREES/9.9.1/defaults/dot_config/mise/conf.d/00-dotfiles.toml")"
 test_start "reports_read_the_release_that_is_applied"
 reports "beside an old checkout"
-if command -v zstd >/dev/null 2>&1 && tar --zstd --version >/dev/null 2>&1; then
+# With what that home finds: on a Mac, zstd is in Homebrew's folder.
+if on_home sh -c "command -v zstd" >/dev/null 2>&1 && tar --zstd --version >/dev/null 2>&1; then
   run dot config export "$WORK/export"
   assert_contains "cd $TREES/9.9.1 && ./install.sh --force" "$OUT" "an export is restored with its own installer"
   lacks "Adding: $H/.dotfiles" "$OUT" "and does not carry the old checkout"
@@ -127,7 +128,7 @@ fi
 # 9.9.2, in a session that had VALUE.
 start() {
   sed -e "s#{{ template \"dotfiles-dir\" . }}#\"\$HOME\"'${TREES#"$H"}/9.9.2'#" -e '/^{{/d' \
-    "$TREES/9.9.1/defaults/dot_config/$2" | sed -n '/^\(case\|if\).*DOTFILES_DIR/,/^\(esac\|end\)$/p' >"$H/start"
+    "$TREES/9.9.1/defaults/dot_config/$2" | sed -nE '/^(case|if).*DOTFILES_DIR/,/^(esac|end)$/p' >"$H/start"
   on_home DOTFILES_DIR="$3" "$(command -v "$1")" -c '. "$HOME/start"; echo "$DOTFILES_DIR"'
 }
 home session
