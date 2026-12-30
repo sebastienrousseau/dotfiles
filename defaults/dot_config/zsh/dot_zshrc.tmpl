@@ -787,7 +787,8 @@ if [[ "${DOTFILES_FAST}" != "1" ]]; then
       _dotfiles_load_heavy_layers
       return 0
     fi
-    "$HOME/.local/bin/dot" "$@"
+    # Without the dotfiles it may be another program, such as the one of graphviz.
+    if [[ -x "$HOME/.local/bin/dot" ]]; then "$HOME/.local/bin/dot" "$@"; else command dot "$@"; fi
   '
 fi
 

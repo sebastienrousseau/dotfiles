@@ -7,11 +7,17 @@
        that mise installed has no .git, and chezmoi then takes the first
        folder above it that has one, such as a home that is kept in git.
 
+       A public image (profile beonux) is rendered on a build machine, whose
+       path means nothing on a person's computer, or worse: a folder there
+       that somebody else can make, and new shells run a file of it.
+
        Usage: DOTFILES_DIR={{`{{ template "dotfiles-dir" . }}`}}
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
 {{- $tree := dir .chezmoi.sourceDir -}}
-{{- if hasPrefix (printf "%s/" $home) $tree -}}
+{{- if eq (default "" (index . "profile")) "beonux" -}}
+"$HOME"'/.dotfiles'
+{{- else if hasPrefix (printf "%s/" $home) $tree -}}
 "$HOME"{{ squote (trimPrefix $home $tree) }}
 {{- else -}}
 {{ squote $tree }}

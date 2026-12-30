@@ -83,9 +83,26 @@ if [[ "$(uname -s)" == Linux ]]; then
   cz beonux "" archive --format tar --exclude scripts,externals 2>/dev/null | tar -xf - -C "$W/files.d"
 
   test_start "nothing_of_the_computer_that_builds_the_image"
-  for own in "$(uname -n)" "$(uname -r)" "$H" "${USER:-$(id -un)}@"; do
+  for own in "$(uname -n)" "$(uname -r)" "$H" "$REPO_ROOT" "${USER:-$(id -un)}@"; do
     assert_equals "" "$(grep -rlF -- "$own" "$W/files.d")" "no file holds $own"
   done
+
+  # New shells run files of this folder: it must be one only the person makes.
+  test_start "the_dotfiles_are_looked_for_in_the_home"
+  cp -R "$W/files.d" "$W/skel"
+  for sh in bash zsh fish; do
+    command -v "$sh" >/dev/null 2>&1 || continue
+    said="$(env -i HOME="$W/skel" PATH="$PATH" TERM=dumb "$sh" -ic 'echo "at:$DOTFILES_DIR"' </dev/null 2>/dev/null)"
+    assert_contains "at:$W/skel/.dotfiles" "$said" "$sh"
+  done
+  if command -v zsh >/dev/null 2>&1; then
+    test_start "dot_is_another_program_without_the_dotfiles"
+    mkdir -p "$W/bin"
+    printf '#!/bin/sh\necho "graphviz $1"\n' >"$W/bin/dot"
+    chmod 755 "${W:?}/bin/dot"
+    said="$(env -i HOME="$W/skel" PATH="$W/bin:$PATH" TERM=dumb zsh -ic 'path=("$1" $path); dot -V' zsh "$W/bin" </dev/null 2>/dev/null)"
+    assert_contains "graphviz -V" "$said" "zsh passes it on"
+  fi
 
   test_start "the_person_and_the_desktop_choose"
   assert_equals "" "$(grep -rnE '^ *(export|set -gx) (LANG|LC_ALL|LANGUAGE|TERM|COLORFGBG)[= ]' "$W/files.d/.config")" "the language, the terminal, dark or light"
@@ -232,7 +249,7 @@ if [[ "$(uname -s)" == Linux ]]; then
     assert_equals "" "$(diff "$W/out.$shell.before" "$W/out.$shell.after" | grep -v 'DOTFILES_DIR=\|^[0-9,]*c[0-9,]*$\|^---$')" "every name and variable means what it did"
 
     test_start "${shell}_reads_these_files"
-    assert_file_contains "$W/out.$shell.after" "DOTFILES_DIR=$REPO_ROOT" "they say where they come from"
+    assert_equals 1 "$(grep -c '^DOTFILES_DIR=/.*/\.dotfiles$' "$W/out.$shell.after")" "they say where a person has them"
 
     test_start "${shell}_starts_each_tool_once"
     assert_equals 4 "$(grep -c '^started_[a-z]*=x$' "$W/out.$shell.after")" "mise, atuin, starship and zoxide"
