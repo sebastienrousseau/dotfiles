@@ -268,7 +268,7 @@ step_prune() {
 step_new_shells() {
   local shell
   ask_doctor shells
-  if grep -q '~/.bash_profile hides .* add this line to it: \. ~/\.profile' "$WORK/shells.json"; then
+  if grep -q '/\.bash_profile hides .* add this line to it: \. ~/\.profile' "$WORK/shells.json"; then
     echo "drill: adding the line that dot doctor asks for to ~/.bash_profile"
     echo '. ~/.profile' >>"$HOME/.bash_profile"
   fi
