@@ -278,9 +278,9 @@ The top-level provider shortcuts were removed in 0.2.538: each now exits 127 and
 | `dot ai-query` | `dot ai ask` |
 | `dot patterns` | `dot ai pattern` |
 
-These forms still work and name the new command. The words after `dot ai` say so once per terminal, and stop working in 0.2.582. <!-- version-sync:keep --> The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
+The words after `dot ai` were removed in 0.2.582: <!-- version-sync:keep --> each names the new command and runs nothing. `--pattern` still works. The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
 
-| Deprecated | Use instead |
+| Old | Use instead |
 |------------|-------------|
 | `dot ai dashboard` / `dot ai dash` | `dot ai` (the cockpit) |
 | `dot ai proxy …` / `dot ai local on\|off` | `dot ai gateway serve` (`stop` ends it); `dot-ai-proxy` has the single steps |

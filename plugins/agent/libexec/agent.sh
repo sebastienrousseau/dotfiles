@@ -540,7 +540,7 @@ _agent_mode_dispatch_ext() {
   case "$sub" in
     card) _agent_mode_card "$@" ;; log) _agent_mode_log "$@" ;;
     checkpoint) _agent_mode_checkpoint "$@" ;; delegate) _agent_delegate "$@" ;;
-    a2a-card) _agent_mode_a2a_card "$@" ;; conformance) _agent_mode_conformance "$@" ;;
+    conformance) _agent_mode_conformance "$@" ;;
     *)
       echo "Usage: dot agent mode list|show|set|run; see 'dot help agent'" >&2
       exit 1

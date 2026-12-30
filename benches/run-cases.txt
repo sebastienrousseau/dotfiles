@@ -175,7 +175,7 @@ agent-checkpoint-list|agent checkpoint list|0|70|240
 agent-delegate-usage|agent delegate list|0|70|210
 agent-a2a-card|agent card show --a2a|0|80|250
 agent-a2a-card-json|agent card show --a2a --json|0|80|290
-agent-a2a-card-validate|agent card check --strict|0|140|590
+agent-card-check-strict|agent card check --strict|0|140|590
 agent-conformance|agent card check|0|180|670
 agent-conformance-json|agent card check --json|0|150|580
 agent-export|agent export|0|3750|4770

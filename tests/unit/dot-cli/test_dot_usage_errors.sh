@@ -94,14 +94,10 @@ legacy_help() {
   dot "$domain" "$@"
   assert_equals "0" "$RC" "dot $domain $* exits 0"
   assert_contains "dot $domain" "$OUT" "and shows the domain's help"
-  assert_equals "$ENDS" "$ERR" "with nothing on stderr, or only that the word ends"
+  assert_equals "" "$ERR" "with nothing on stderr"
 }
-ENDS=""
 legacy_help ai delegate --help
 legacy_help ai claude --help
-ENDS="dot: 'dot ai chat' is deprecated; use 'dot ai start' (it stops working in 0.2.582)"
-legacy_help ai chat -h
-ENDS=""
 legacy_help fleet enforce --help
 legacy_help theme toggle --help
 legacy_help system tune --help

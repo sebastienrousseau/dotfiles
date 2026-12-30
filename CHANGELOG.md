@@ -12,6 +12,11 @@ This file documents all notable changes to this project. The format follows [Kee
 ### Fixed
 
 - After an update of a mise install, the checks no longer warn that `dot` is found in mise's folder: that is where it belongs.
+- `dot ai list` and `dot ai check` no longer hang on an agent that gives no answer to `--version`, or that leaves an updater running: each has 8 seconds, on macOS too.
+
+### Removed
+
+- The old words of `dot ai` that 0.2.581 announced: `chat`, `serve`, `watch`, `dashboard`, `dash`, `proxy` and `local`, and `dot agent a2a-card`. Each names its new command and exits with 127.
 
 ## [0.2.581] - 2026-12-30
 
@@ -2918,6 +2923,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.582]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.581...v0.2.582
 [0.2.581]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.580...v0.2.581
 [0.2.580]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.579...v0.2.580
 [0.2.579]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.578...v0.2.579

@@ -397,7 +397,7 @@
     {
      "name": "agent a2a-card",
      "target": "agent card show --a2a",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
@@ -927,43 +927,43 @@
     {
      "name": "ai chat",
      "target": "ai start",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai serve",
      "target": "ai gateway serve",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai watch",
      "target": "ai status --watch",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai dashboard",
      "target": "ai",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai dash",
      "target": "ai",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai proxy",
      "target": "ai gateway serve",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai local",
      "target": "ai gateway serve",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     }
    ]

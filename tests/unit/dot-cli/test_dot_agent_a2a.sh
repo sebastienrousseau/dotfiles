@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural coverage for the `a2a-card`, `conformance` and unknown-command
+# Behavioural coverage for the `card show --a2a`, `conformance` and unknown-command
 # arms of plugins/agent/libexec/agent.sh (`cmd_mode`), driven through the real
 # dispatcher (plugins/agent/dot-agent, once `meta.sh agent …`) inside the coverage sandbox. Split from
 # test_dot_agent_dispatch.sh to stay inside the coverage runner's 60s
@@ -57,27 +57,22 @@ meta() {
   run_cmd bash "$META" "$@"
 }
 
-# ── a2a-card (real card) ────────────────────────────────────────────────
+# ── card show --a2a (real card) ────────────────────────────────────────────────
 test_start "a2a_card_renders_summary"
-meta agent a2a-card
+meta agent card show --a2a
 assert_equals 0 "$RC" "rc"
 assert_contains "A2A v0.3 Agent Card" "$OUT" "header"
 assert_contains "Skills" "$OUT" "skills row"
 
 test_start "a2a_card_json"
-meta agent a2a-card --json
+meta agent card show --a2a --json
 assert_equals 0 "$RC" "rc"
 assert_equals "0.3" "$(printf '%s' "$OUT" | jq -r .specVersion)" "raw card"
 
-test_start "a2a_card_validate_shipped_card_passes"
-meta agent a2a-card --validate ignored-positional
-assert_equals 0 "$RC" "rc"
-assert_contains "specVersion" "$OUT" "validation rows"
-
-# ── a2a-card (broken card via a fake repo root) ─────────────────────────
+# ── card show --a2a (no card, via a fake repo root) ─────────────────────────
 # resolve_source_dir() derives the repo root from lib/dot's own location, so
 # a fake root that symlinks lib/ + scripts/dot/ back to the repo lets us
-# swap in a deliberately broken .well-known/agent-card.json.
+# take away .well-known/agent-card.json.
 #
 # The fake root deliberately lives OUTSIDE the sandbox tmpdir: the coverage
 # aggregator resolves each traced BASH_SOURCE path after the test exits, and
@@ -101,36 +96,9 @@ fmeta() {
   AGENT_PROFILE_CONFIG="$REAL_PROFILES" run_cmd bash "$FAKE_META" "$@"
 }
 
-test_start "a2a_card_validate_invalid_json_exits_1"
-printf '{oops' >"$FAKE/.well-known/agent-card.json"
-fmeta agent a2a-card --strict
-assert_equals 1 "$RC" "rc"
-assert_contains "invalid" "$ERR" "JSON invalid row (an error: stderr)"
-
-test_start "a2a_card_validate_reports_every_missing_field"
-printf '{"specVersion":"0.2","skills":[]}' >"$FAKE/.well-known/agent-card.json"
-fmeta agent a2a-card -s
-assert_equals 1 "$RC" "strict exit"
-assert_contains "expected 0.3, got 0.2" "$ERR" "specVersion (failed rows are errors: stderr)"
-assert_contains "missing or empty" "$ERR" "skills"
-assert_contains "authentication" "$ERR" "authentication row"
-assert_contains "missing method" "$ERR" "signing"
-
-# Each check on its own must fail strict validation: a card whose only
-# defect is its specVersion still exits 1.
-test_start "a2a_card_validate_spec_version_alone_fails"
-jq '.specVersion = "0.2"' "$REPO_ROOT/.well-known/agent-card.json" >"$FAKE/.well-known/agent-card.json"
-fmeta agent a2a-card -s
-assert_equals 1 "$RC" "strict exit on a wrong specVersion alone"
-
-test_start "a2a_card_validate_signing_alone_fails"
-jq 'del(.signing)' "$REPO_ROOT/.well-known/agent-card.json" >"$FAKE/.well-known/agent-card.json"
-fmeta agent a2a-card -s
-assert_equals 1 "$RC" "strict exit on a missing signing method alone"
-
 test_start "a2a_card_missing_file"
 rm -f "$FAKE/.well-known/agent-card.json"
-fmeta agent a2a-card
+fmeta agent card show --a2a
 assert_equals 1 "$RC" "rc"
 assert_contains "A2A v0.3 card not found" "$ERR" "error"
 

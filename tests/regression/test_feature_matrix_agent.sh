@@ -856,21 +856,6 @@ test_fm_agent_a2a_card_json() {
   fm_expect_out '"specVersion"'
 }
 
-test_fm_agent_a2a_card_validate() {
-  test_start "fm_agent_a2a_card_validate"
-  fm_run agent a2a-card --validate
-  fm_expect_rc 0
-  test_start "fm_agent_a2a_card_validate_checks_each_field"
-  fm_expect_any "specVersion" "skills" "authentication" "signing"
-  # --strict must turn any validation issue into a non-zero exit; on the
-  # shipped card there is none, so it passes and prints the same report.
-  test_start "fm_agent_a2a_card_validate_strict"
-  fm_run agent a2a-card --strict
-  fm_expect_rc 0
-  test_start "fm_agent_a2a_card_validate_strict_reports"
-  fm_expect_out "A2A v0.3 Card Validation"
-}
-
 test_fm_agent_conformance() {
   # Cross-checks the checkout's A2A card, legacy doc, internal card and
   # profile registry against each other: all tracked files, hence "healthy".
@@ -1086,7 +1071,6 @@ test_fm_agent_delegate_disabled
 test_fm_agent_delegate_usage
 test_fm_agent_a2a_card
 test_fm_agent_a2a_card_json
-test_fm_agent_a2a_card_validate
 test_fm_agent_conformance
 test_fm_agent_conformance_json
 test_fm_agent_unknown

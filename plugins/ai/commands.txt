@@ -102,13 +102,13 @@ alias|opencode|removed|ai run opencode|0.2.538
 alias|aider|removed|ai run aider|0.2.538
 alias|autohand|removed|ai run autohand|0.2.538
 alias|qwen|removed|ai run qwen|0.2.538
-alias|ai chat|deprecated|ai start|0.2.582
-alias|ai serve|deprecated|ai gateway serve|0.2.582
-alias|ai watch|deprecated|ai status --watch|0.2.582
-alias|ai dashboard|deprecated|ai|0.2.582
-alias|ai dash|deprecated|ai|0.2.582
-alias|ai proxy|deprecated|ai gateway serve|0.2.582
-alias|ai local|deprecated|ai gateway serve|0.2.582
+alias|ai chat|removed|ai start|0.2.582
+alias|ai serve|removed|ai gateway serve|0.2.582
+alias|ai watch|removed|ai status --watch|0.2.582
+alias|ai dashboard|removed|ai|0.2.582
+alias|ai dash|removed|ai|0.2.582
+alias|ai proxy|removed|ai gateway serve|0.2.582
+alias|ai local|removed|ai gateway serve|0.2.582
 hook|on-apply|ai|libexec/hooks/on-apply.sh|AI provider CLI checks (optional)
 nolock|ai start||
 nolock|ai run||

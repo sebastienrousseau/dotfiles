@@ -457,41 +457,41 @@ summary = "Stop waiting after this long (default 180)"
 [[aliases]]
 name = "ai chat"
 target = "ai start"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai serve"
 target = "ai gateway serve"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai watch"
 target = "ai status --watch"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai dashboard"
 target = "ai"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai dash"
 target = "ai"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai proxy"
 target = "ai gateway serve"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai local"
 target = "ai gateway serve"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
