@@ -237,7 +237,8 @@ def main():
             if args.show:
                 print(f"# {result[2]} dot {result[0]} {' '.join(result[1])}: {result[3].strip()[-90:]!r}")
     faults += faults_of(("the checkout", [], 0, "", changes(tree_before, look(args.tree))), entries, used)
-    if not args.only and all(shutil.which(tool) for tool in ("zsh", "zstd")):  # else two of them end early
+    # A Mac's sandbox needs none of the files made for that of Linux.
+    if not args.only and sys.platform != "darwin" and all(shutil.which(tool) for tool in ("zsh", "zstd")):  # else two of them end early
         faults += [f"no command needs this allowance any more: {e[0]} {e[1]}" for e in entries if e not in used]
     print("\n".join(faults or [f"{len(names)} read commands, {len(waiting)} runs: nothing changed"]))
     return 1 if faults else 0
