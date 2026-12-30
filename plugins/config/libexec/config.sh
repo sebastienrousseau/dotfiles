@@ -166,7 +166,7 @@ _host_profile() {
   local cfg
   cfg="$(_chezmoi_config)"
   [[ -f "$cfg" ]] || return 0
-  awk '/^[[:space:]]*\[/ { in_data = ($0 ~ /^[[:space:]]*\[data\][[:space:]]*$/) }
+  awk '/^[[:space:]]*\[/ { in_data = ($0 ~ /^[[:space:]]*\[[[:space:]]*data[[:space:]]*\][[:space:]]*(#.*)?$/) }
     in_data && /^[[:space:]]*profile[[:space:]]*=/ {
       sub(/^[^=]*=[[:space:]]*"/, ""); sub(/".*$/, ""); print; exit
     }' "$cfg"
@@ -184,7 +184,7 @@ _set_host_profile() {
     function put() { print "profile = \"" p "\""; done = 1 }
     /^[[:space:]]*\[/ {
       if (in_data && !done) put()
-      in_data = ($0 ~ /^[[:space:]]*\[data\][[:space:]]*$/)
+      in_data = ($0 ~ /^[[:space:]]*\[[[:space:]]*data[[:space:]]*\][[:space:]]*(#.*)?$/)
     }
     in_data && !done && /^[[:space:]]*profile[[:space:]]*=/ { put(); next }
     { print }
@@ -204,7 +204,8 @@ _profile_set() {
   if [[ -z "$new_profile" ]]; then
     dot_usage_error "missing profile name" "$usage"
   fi
-  if [[ " $_PROFILES " != *" $new_profile "* && "$new_profile" != "$(_host_profile)" ]]; then
+  if [[ "$new_profile" == *" "* || " $_PROFILES " != *" $new_profile "* ]] &&
+    [[ "$new_profile" != "$(_host_profile)" ]]; then
     dot_usage_error "'$new_profile' is not a profile" "$usage"
   fi
   _set_host_profile "$new_profile"

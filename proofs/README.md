@@ -38,7 +38,7 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **176 features have a theorem about a decision of their own**, such as which
+- **178 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
 - **87 commands have a contract** and no theorem of their own: they only
   read. `Reads` gives for each what it needs, and a test runs the real
@@ -47,7 +47,7 @@ report counts them apart:
   it was, and its exit status says whether it worked. That is seen in those
   runs, not proved for all; what the command prints is tested elsewhere. What
   is proved is that no reading command is without a contract.
-- **747 have one only about the way there**: the command is reached with its
+- **745 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it.
 
@@ -105,6 +105,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `AiTools` | `dot ai install` installs only what is missing, by name or after a yes; `update` moves a pin in both files or in neither, never back, and one that was killed is finished by the next; a failed installer is no success; `login` fails unless each tool you named is ready; a pattern is a file in the folder of patterns, whatever its name |
 | `Whole` | A backup, a snapshot and an encrypted file are under their own name only when finished, and never over one that is there; a run that was cut short is no dead end; no backup holds the backups before it, and all else but caches and the bin is in it; a home in use can be saved |
 | `Seal` | `dot secret new` and `key new` succeed only with an encrypted file there, never write over one, and leave nothing in the way when age fails; two SSH keys of different names go to two files |
+| `Host` | `dot config profile set` sets the profile that is read afterwards and changes no other setting of this computer; a name that is neither offered nor in use is refused; `dot secret init` never replaces a key, tells chezmoi of it when it succeeds, and leaves the settings alone when it fails |
 | `Caches` | `dot shell clean` removes the start-up code that shells keep from their tools and no other file, and says "cleared" only when none is left; after `dot shell update` each such file is of that run |
 | `Fonts` | `dot theme font install` succeeds when every font you named is installed; one that fails stops no other and leaves the font you had; nothing is unpacked before its checksum is right; a word that is no font name stops all before anything is done |
 | `Heal` | `dot doctor fix` succeeds only when each thing it found wrong is mended, declined by you or told to be yours; a fix is counted when the thing is right again; "healthy" is said when all is; a preview names what a run would try; the run after a full repair finds nothing |

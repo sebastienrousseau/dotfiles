@@ -1,0 +1,35 @@
+server		;[data];profile = "server"
+server	# mine;color = "on"	# mine;color = "on";;[data];profile = "server"
+server	[data];email = "a";;[edit];profile = "vi"	[data];email = "a";;profile = "server";[edit];profile = "vi"
+server	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	[edit];profile = "vi";[data] # mine;profile = "server";email = "a"
+server	[data];profile = "laptop";profile = "server"	[data];profile = "server";profile = "server"
+server	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a";profile = "server"
+server	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	[data];email = "a";encryption = "age";profile = "server";[age] # mine;recipient = "old"
+mine		refused
+mine	# mine;color = "on"	refused
+mine	[data];email = "a";;[edit];profile = "vi"	refused
+mine	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"
+mine	[data];profile = "laptop";profile = "server"	refused
+mine	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	refused
+mine	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	refused
+laptop desktop		refused
+laptop desktop	# mine;color = "on"	refused
+laptop desktop	[data];email = "a";;[edit];profile = "vi"	refused
+laptop desktop	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	refused
+laptop desktop	[data];profile = "laptop";profile = "server"	refused
+laptop desktop	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	refused
+laptop desktop	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	refused
+nonsense		refused
+nonsense	# mine;color = "on"	refused
+nonsense	[data];email = "a";;[edit];profile = "vi"	refused
+nonsense	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	refused
+nonsense	[data];profile = "laptop";profile = "server"	refused
+nonsense	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	refused
+nonsense	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	refused
+		refused
+	# mine;color = "on"	refused
+	[data];email = "a";;[edit];profile = "vi"	refused
+	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	refused
+	[data];profile = "laptop";profile = "server"	refused
+	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	refused
+	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	refused

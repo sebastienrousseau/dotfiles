@@ -52,6 +52,7 @@ import Vectors.Modules
 import Vectors.AiTools
 import Vectors.Whole
 import Vectors.Seal
+import Vectors.Host
 import Vectors.Caches
 import Vectors.Fonts
 import Vectors.Heal
@@ -183,6 +184,8 @@ def main : IO Unit := do
   write "whole-tar" WholeVectors.tars
   write "seal-make" SealVectors.makes
   write "seal-name" SealVectors.names
+  write "host-profile" HostVectors.profiles
+  write "host-init" HostVectors.inits
   write "caches-clear" CachesVectors.rows
   write "fonts-install" FontsVectors.rows
   write "heal-report" HealVectors.rows

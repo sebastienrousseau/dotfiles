@@ -55,6 +55,7 @@ import Dotfiles.Modules
 import Dotfiles.AiTools
 import Dotfiles.Whole
 import Dotfiles.Seal
+import Dotfiles.Host
 import Dotfiles.Caches
 import Dotfiles.Fonts
 import Dotfiles.Heal

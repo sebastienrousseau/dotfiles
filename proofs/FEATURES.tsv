@@ -99,7 +99,7 @@ command: config export	Dotfiles.Reads.every_reading_command_has_its_contract,Dot
 command: config uninstall	Dotfiles.Uninstall.only_what_is_at_the_remote_is_deleted,Dotfiles.Uninstall.your_own_refs_never_hide_work,Dotfiles.Uninstall.work_inside_keeps_the_folder,Dotfiles.Uninstall.no_answer_deletes_nothing,Dotfiles.Uninstall.only_what_dot_wrote_is_deleted,Dotfiles.Dispatch.command_runs_its_handler	uninstall,uninstall-commands	tests/unit/proofs/test_uninstall_model.sh
 command: config path show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: config profile show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
-command: config profile set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config profile set	Dotfiles.Host.the_profile_you_set_is_read,Dotfiles.Host.your_other_settings_stay,Dotfiles.Host.no_unknown_profile,Dotfiles.Dispatch.command_runs_its_handler	host-profile	tests/unit/proofs/test_host_model.sh
 command: config import	Dotfiles.Config.import_writes_where_it_said,Dotfiles.Dispatch.command_runs_its_handler	config-import	tests/unit/proofs/test_config_model.sh
 domain: doctor	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: doctor score	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -150,7 +150,7 @@ object: secret key	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/un
 object: secret cert	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: secret provider	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
-command: secret init	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret init	Dotfiles.Host.your_key_stays,Dotfiles.Host.success_has_a_key,Dotfiles.Host.a_failure_leaves_the_settings,Dotfiles.Host.age_is_what_is_read,Dotfiles.Host.encryption_changes_nothing_else,Dotfiles.Dispatch.command_runs_its_handler	host-init	tests/unit/proofs/test_host_model.sh
 command: secret edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret new	Dotfiles.Seal.success_is_encrypted,Dotfiles.Seal.your_secrets_stay,Dotfiles.Seal.a_failure_is_no_dead_end,Dotfiles.Dispatch.command_runs_its_handler	seal-make	tests/unit/proofs/test_seal_model.sh
 command: secret list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh

@@ -1,0 +1,56 @@
+old	new	yes		old	encryption = "age";;;[age];identity = "KEY";recipient = "age1standin"	no
+old	new	yes	# mine;color = "on"	old	# mine;color = "on";encryption = "age";;;[age];identity = "KEY";recipient = "age1standin"	no
+old	new	yes	[data];email = "a";;[edit];profile = "vi"	old	encryption = "age";;[data];email = "a";;[edit];profile = "vi";;[age];identity = "KEY";recipient = "age1standin"	no
+old	new	yes	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	old	encryption = "age";;[edit];profile = "vi";[data] # mine;profile = "mine";email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+old	new	yes	[data];profile = "laptop";profile = "server"	old	encryption = "age";;[data];profile = "laptop";profile = "server";;[age];identity = "KEY";recipient = "age1standin"	no
+old	new	yes	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	old	;encryption = "age";;[data];email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+old	new	yes	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	old	encryption = "age";;[data];email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+old	new	no		old		yes
+old	new	no	# mine;color = "on"	old	# mine;color = "on"	yes
+old	new	no	[data];email = "a";;[edit];profile = "vi"	old	[data];email = "a";;[edit];profile = "vi"	yes
+old	new	no	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	old	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	yes
+old	new	no	[data];profile = "laptop";profile = "server"	old	[data];profile = "laptop";profile = "server"	yes
+old	new	no	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	old	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	yes
+old	new	no	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	old	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	yes
+old	none	yes		old	encryption = "age";;;[age];identity = "KEY";recipient = "age1standin"	no
+old	none	yes	# mine;color = "on"	old	# mine;color = "on";encryption = "age";;;[age];identity = "KEY";recipient = "age1standin"	no
+old	none	yes	[data];email = "a";;[edit];profile = "vi"	old	encryption = "age";;[data];email = "a";;[edit];profile = "vi";;[age];identity = "KEY";recipient = "age1standin"	no
+old	none	yes	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	old	encryption = "age";;[edit];profile = "vi";[data] # mine;profile = "mine";email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+old	none	yes	[data];profile = "laptop";profile = "server"	old	encryption = "age";;[data];profile = "laptop";profile = "server";;[age];identity = "KEY";recipient = "age1standin"	no
+old	none	yes	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	old	;encryption = "age";;[data];email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+old	none	yes	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	old	encryption = "age";;[data];email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+old	none	no		old		yes
+old	none	no	# mine;color = "on"	old	# mine;color = "on"	yes
+old	none	no	[data];email = "a";;[edit];profile = "vi"	old	[data];email = "a";;[edit];profile = "vi"	yes
+old	none	no	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	old	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	yes
+old	none	no	[data];profile = "laptop";profile = "server"	old	[data];profile = "laptop";profile = "server"	yes
+old	none	no	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	old	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	yes
+old	none	no	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	old	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	yes
+none	new	yes		new	encryption = "age";;;[age];identity = "KEY";recipient = "age1standin"	no
+none	new	yes	# mine;color = "on"	new	# mine;color = "on";encryption = "age";;;[age];identity = "KEY";recipient = "age1standin"	no
+none	new	yes	[data];email = "a";;[edit];profile = "vi"	new	encryption = "age";;[data];email = "a";;[edit];profile = "vi";;[age];identity = "KEY";recipient = "age1standin"	no
+none	new	yes	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	new	encryption = "age";;[edit];profile = "vi";[data] # mine;profile = "mine";email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+none	new	yes	[data];profile = "laptop";profile = "server"	new	encryption = "age";;[data];profile = "laptop";profile = "server";;[age];identity = "KEY";recipient = "age1standin"	no
+none	new	yes	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	new	;encryption = "age";;[data];email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+none	new	yes	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	new	encryption = "age";;[data];email = "a";;[age];identity = "KEY";recipient = "age1standin"	no
+none	new	no		new		yes
+none	new	no	# mine;color = "on"	new	# mine;color = "on"	yes
+none	new	no	[data];email = "a";;[edit];profile = "vi"	new	[data];email = "a";;[edit];profile = "vi"	yes
+none	new	no	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	new	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	yes
+none	new	no	[data];profile = "laptop";profile = "server"	new	[data];profile = "laptop";profile = "server"	yes
+none	new	no	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	new	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	yes
+none	new	no	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	new	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	yes
+none	none	yes		none		yes
+none	none	yes	# mine;color = "on"	none	# mine;color = "on"	yes
+none	none	yes	[data];email = "a";;[edit];profile = "vi"	none	[data];email = "a";;[edit];profile = "vi"	yes
+none	none	yes	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	none	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	yes
+none	none	yes	[data];profile = "laptop";profile = "server"	none	[data];profile = "laptop";profile = "server"	yes
+none	none	yes	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	none	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	yes
+none	none	yes	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	none	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	yes
+none	none	no		none		yes
+none	none	no	# mine;color = "on"	none	# mine;color = "on"	yes
+none	none	no	[data];email = "a";;[edit];profile = "vi"	none	[data];email = "a";;[edit];profile = "vi"	yes
+none	none	no	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	none	[edit];profile = "vi";[data] # mine;profile = "mine";email = "a"	yes
+none	none	no	[data];profile = "laptop";profile = "server"	none	[data];profile = "laptop";profile = "server"	yes
+none	none	no	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	none	encryption = "gpg";;[age];identity = "old";# old;[data];email = "a"	yes
+none	none	no	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	none	[data];email = "a";encryption = "age";[age] # mine;recipient = "old"	yes
