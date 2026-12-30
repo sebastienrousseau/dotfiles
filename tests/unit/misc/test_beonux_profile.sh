@@ -47,7 +47,6 @@ allowed=".bashrc
 .config/fish/functions/_cached_eval.fish
 .config/fzf/fzf.zsh
 .config/inputrc
-.config/ripgrep/ripgreprc
 .config/shell/00-core-paths.sh
 .config/shell/05-core-safety.sh
 .config/shell/40-fzf-defaults.sh
@@ -149,6 +148,8 @@ system_files() {
     echo 'eval "$(mise activate $_s)"'
     for n in atuin starship zoxide; do echo "eval \"\$($n init \$_s)\""; done
     echo 'function cd { builtin cd "$@"; WENT=beonux; }'
+    # Its choice of the keys: zsh takes those of vi where EDITOR names one.
+    echo '[ "$_s" = bash ] || bindkey -e'
   } >"$1/names.sh"
   {
     echo 'set -gx EDITOR nvim; set -gx VISUAL nvim; set -gx TERMINAL kitty; set -gx BAT_PAGING never'
@@ -171,6 +172,7 @@ asked() {
   echo 'cd /'
   for n in $vars; do echo "echo \"$n=\$$n\""; done
   echo 'echo "DOTFILES_DIR=$DOTFILES_DIR"'
+  [[ "$1" != zsh ]] || echo 'echo "keys: $(bindkey -lL main)"'
 }
 
 # session <shell> <before|after>: an interactive shell of an account, with

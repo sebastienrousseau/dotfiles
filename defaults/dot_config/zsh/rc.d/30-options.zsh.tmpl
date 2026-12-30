@@ -20,7 +20,10 @@ setopt PUSHD_IGNORE_DUPS
 setopt PUSHD_SILENT
 setopt NO_BEEP
 
+{{- /* Beonux has chosen the keys already. */}}
+{{- if ne (default "" (index . "profile")) "beonux" }}
 bindkey -v
+{{- end }}
 
 # Fix: prevent auto-indent when pasting multi-line content (vi mode)
 autoload -Uz bracketed-paste-magic
