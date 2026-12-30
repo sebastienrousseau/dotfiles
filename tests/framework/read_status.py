@@ -70,7 +70,7 @@ FILES = {
 # Always there, in place of this machine's /etc: its firewall may be off.
 ETC = {"ufw/ufw.conf": "ENABLED=yes\n", "default/ufw": 'DEFAULT_INPUT_POLICY="DROP"\n', "resolv.conf": "nameserver 1.1.1.1\n"}
 # What the environment says; a made-up key, which only the stand-in curl gets.
-SETTINGS = {"_DOT_PLATFORM_ID": "linux", "XDG_CURRENT_DESKTOP": "GNOME", "SHELL": "/bin/zsh"}
+SETTINGS = {"_DOT_PLATFORM_ID": "linux", "OSTYPE": "linux-gnu", "XDG_CURRENT_DESKTOP": "GNOME", "SHELL": "/bin/zsh"}
 IN_STEP = """case "$*" in *no-such*) exit 1 ;; esac
 case "$1" in source-path) echo "$HOME/.dotfiles/defaults" ;; --version) echo "chezmoi version v2.75.0" ;;
   managed) echo .zshrc ;; data) echo '{"profile": "laptop", "theme": "macos-blue-dark"}' ;; esac"""
