@@ -420,7 +420,9 @@ class HttpHardening(unittest.TestCase):
 
     def test_a_request_line_that_is_none_is_answered(self):
         self.start("cat >/dev/null")
-        with (mock.patch.object(self.httpd, "handle_error") as failed,
+        # As in Python 3.14, wherever this runs.
+        with (mock.patch.object(self.srv.Handler, "default_request_version", "HTTP/0.9"),
+              mock.patch.object(self.httpd, "handle_error") as failed,
               socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock):
             sock.sendall(b"a b c d\r\n\r\n")
             answer = b"".join(iter(lambda: sock.recv(4096), b""))

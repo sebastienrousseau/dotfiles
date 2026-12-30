@@ -499,6 +499,13 @@ class Handler(BaseHTTPRequestHandler):
         hosts = self.headers.get_all("host") or []
         return len(hosts) == 1 and hosts[0].strip().lower() in allowed_hosts()
 
+    def send_error(self, *args, **kwargs):
+        # A request line that cannot be read names no version. Older Pythons
+        # take that for HTTP/0.9, whose answers have no status line.
+        if self.request_version == "HTTP/0.9":
+            self.request_version = self.protocol_version
+        super().send_error(*args, **kwargs)
+
     def parse_request(self):
         if not super().parse_request():
             return False
