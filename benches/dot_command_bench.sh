@@ -155,9 +155,14 @@ fi
 # timing.
 # ---------------------------------------------------------------------------
 
-# With no link in its path, as a home has none: a Mac's temporary folder is
-# behind one, and its tar unpacks through none.
-BENCH_SANDBOX="$(cd "$(mktemp -d -t dot-bench.XXXXXX)" && pwd -P)"
+# make_sandbox: a new folder, printed with no link in its path, as a home has
+# none: a Mac's temporary folder is behind one, and its tar unpacks through none.
+make_sandbox() {
+  local folder
+  folder="$(mktemp -d -t dot-bench.XXXXXX)"
+  (cd "$folder" && pwd -P)
+}
+BENCH_SANDBOX="$(make_sandbox)"
 cleanup() { rm -rf "$BENCH_SANDBOX"; }
 trap cleanup EXIT
 
