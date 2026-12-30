@@ -275,7 +275,7 @@ jobs:
           docker run --rm -e VERSION -v "$PWD:/src:ro" \
             debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c bash -euo pipefail -c '
             apt-get update -qq
-            apt-get install -y -qq --no-install-recommends lintian dpkg-dev debhelper git >/dev/null
+            apt-get install -y -qq --no-install-recommends lintian build-essential debhelper git >/dev/null
             mkdir /work && cd /work
             cp "/src/dist/dot-$VERSION.tar.gz" "dotfiles-cli_$VERSION.orig.tar.gz"
             tar -xzf "dotfiles-cli_$VERSION.orig.tar.gz"
