@@ -7,7 +7,7 @@ Implementation Plan · Workstation Distro and Agent Governance
 
 Scored after a full audit on 2026-12-29: 6.2 for engineering, 7.3 for the repository. Four audits found 137 faults. v0.2.581 fixes all of them, rewrites the terminal programs in Rust, and gives `dot ai` a new screen.
 
-This plan, version 9.1, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
+This plan, version 9.2, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
 
 **Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.2
 
@@ -246,6 +246,10 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | D34 | `dot ai` is a list of threads, a conversation and one box, for every provider alike; it follows T3 Code's layout and behaviour, never its name or logo | 2026-12-29 | P1.49; `dot ai` stays its own program, so P2.9 no longer removes it |
 | D35 | A new thread starts supervised: the agent asks before it runs a command or changes a file. Full access is chosen each time | 2026-12-29 | P1.49 |
 | D36 | Every release follows the latest release of the owner's standards | 2026-12-29 | P1.52; v0.0.31 for v0.2.581 |
+| D37 | `dot ai` moves to a repository of its own, `dot-ai`, one version after its redesign; until then it is a part of the dotfiles that can be switched off (changes D4 for this plugin only) | 2026-12-30 | P1.53 in v0.2.582, then P2.12 for dot-ai |
+| D38 | `dot ai` takes Claude Code's commands and keys, the same for every AI CLI, and translates them where a CLI has its own | 2026-12-30 | P1.53 |
+| D39 | Agents run in tmux and go on when the window closes. A phone reaches them over SSH in the same screen, and through an AI's own remote session where it has one | 2026-12-30 | P1.53 |
+| D40 | SSH uses post-quantum key exchange only; a server without it is refused unless it is named as an exception | 2026-12-30 | `defaults/private_dot_ssh/private_config.tmpl` |
 
 ## 3. Snapshot
 
@@ -683,6 +687,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.50 `dot-ui` in Rust (WP-UI2) | Added | Partial | The same pickers, tables and prompts on petitcarnets; release archives for each platform; no Go needed for a terminal program | The tests of the Go program pass against the Rust one, and an apply without Go or Rust installs both from the release |
 | P1.51 A speed budget for each command (WP-S1) | Added | Partial | Fewer processes at the start of `dot`, a budget of two to three times the median for each command that reads | `dot-cli-bench` fails a planted slow command, by name |
 | P1.52 Names as the standards ask (WP-ST1) | Added | Partial | `check_names.py` of standards v0.0.31 in CI; 364 names to change | The check passes with no list of exceptions |
+| P1.53 `dot ai`: many agents, one set of keys (WP-UI3) | Added | Partial | Claude Code's commands and keys for every AI CLI; agents that need the person on top, with the reason; an answer without opening the agent; agents that go on in tmux; undo to an earlier point; a spending or time limit | Each command and key does the same with each protocol; an agent works on after the window closes and is answered from a window of phone size over post-quantum SSH; undo gives the files back; a limit stops a stand-in agent |
 
 ### P2: Differentiators Backed by Research (M7 to M10, from 0.2.575 and when unblocked)
 
@@ -1365,6 +1370,19 @@ dot cli verify <plugin>
 - **Rollback:** revert.
 - **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
 
+#### P1.53. dot ai: Many Agents, One Set of Keys (WP-UI3)
+
+- **Problem:** the owner works with several AI CLIs all day, and each has its own commands and keys. `dot ai` adds a third set: Ctrl+D shows changes where Claude Code leaves. An agent ends when its window closes, and a phone cannot reach it.
+- **Change:** one table of commands and keys, Claude Code's, translated for each protocol; the list puts what needs the person first and says why; the screen runs in tmux; undo and limits. Nothing else is added: the owner asked not to overload it.
+- **Files:** `defaults/dot_local/share/dot-ai-tui/src/`, `plugins/ai/`, `docs/AI.md`.
+- **Interface:** `dot ai` and the commands typed after `/`. The old keys of v0.2.581 are gone where Claude Code uses them for something else.
+- **Test first:** `/clear` finds nothing in the menu today, and Ctrl+D opens the changes.
+- **Done when:** as in the table.
+- **Gate:** the crate's tests, clippy (pedantic) and mutation in CI; the proofs of what decides.
+- **Breaking:** Ctrl+N, Ctrl+P, Ctrl+K, Ctrl+G, Ctrl+B and Ctrl+D change their meaning.
+- **Rollback:** the program of the previous tag.
+- **Effort:** L · **Depends on:** P1.49 · **Owner:** Sebastien Rousseau
+
 #### P2.1. Org .github Repository and the Nightly Family Check (WP-G8.3)
 
 - **Problem:** F45.
@@ -1811,6 +1829,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 9.2 | 2026-12-30 | The numbers of the release branch in section 1; tasks N12 to N14 and what the night did in section 15. Scores not changed |
 | 9.1 | 2026-12-29 | Section 15: the work of the night to 2026-12-30, who does it, what proves it and what each line can reach; proposed to the owner |
 | 9 | 2026-12-29 | D33 to D36 and P1.49 to P1.52: the terminal programs in Rust, `dot ai` as threads for every provider, a speed budget for each command, the names of standards v0.0.31; P2.9 keeps `dot ai`; what v0.2.581 cannot reach by itself. Scores not changed: they move when a release has passed |
+| 9.2 | 2026-12-30 | D37 to D40 and P1.53, for v0.2.582: `dot ai` for many agents with Claude Code's commands and keys, its own repository one version later, agents that a phone reaches, post-quantum SSH only. Scores not changed |
 | 8 | 2026-12-29 | v0.2.580 recorded; four audits (137 findings) and what they cost: 6.2 and 7.3; "What 100% Means" defines tested, benchmarked, documented and proved; v0.2.581 is for the findings alone |
 | 7 | 2026-12-29 | Both cards scored again by a stricter rule, 7.4 and 7.9; the "Fix Forward" table; the owner's decisions of 2026-12-29 (sandbox by default, `.github` repository, Doc Drift required, family release, the cockpit's move after v0.2.580, packages prepared for two distributions); status of v0.2.578 and v0.2.579 |
 | 6 | 2026-12-28 | Every Done row checked against what runs; 21 rows restated, 6 more Done; both cards scored again, 9.0 and 9.0 on the release branch of v0.2.577; stale blockers removed |
