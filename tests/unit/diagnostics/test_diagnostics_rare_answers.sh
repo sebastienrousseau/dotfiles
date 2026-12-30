@@ -46,6 +46,12 @@ with_functions scripts/diagnostics/doctor/platform.sh "_doctor_mac_memory _docto
   sw_vers() { echo 15.0; }; sysctl() { echo 0; }; system_profiler() { :; }; vm_stat() { :; }; _doctor_detect_macos 2>/dev/null; echo "$_os, packages: $_packages"'
 assert_equals "0|macOS 15.0, packages: 0 (brew)" "$RC|$OUT" "it counts nothing"
 
+test_start "a_file_that_hides_our_profile_from_bash_is_named"
+hides='_doctor_login_bash; echo "export A=1 # not .bashrc" >.bash_login; _doctor_login_bash; echo ". ~/.bashrc" >.bash_profile; _doctor_login_bash; echo "# . ~/.bashrc" >.bash_profile; _doctor_login_bash'
+with_functions scripts/diagnostics/doctor/platform.sh _doctor_login_bash "$say"'; pretty_path() { echo "~/${1##*/}"; }; '"$hides"
+assert_equals "0|warn|login bash|~/.bash_login hides ~/.profile, so a new bash may not find dot; add this line to it: . ~/.profile
+warn|login bash|~/.bash_profile hides ~/.profile, so a new bash may not find dot; add this line to it: . ~/.profile" "$RC|$OUT" "the first one there, unless it reads ours"
+
 test_start "a_windows_folder_is_called_slow"
 with_functions scripts/diagnostics/doctor/platform.sh _doctor_check_wsl "$say"'; PWD=/mnt/c/work; _doctor_check_wsl; PWD=/home/a/mnt/c; _doctor_check_wsl'
 assert_contains "warn|WSL filesystem|/mnt causes IO latency" "$OUT" "under /mnt"

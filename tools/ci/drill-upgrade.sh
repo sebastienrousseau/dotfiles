@@ -262,8 +262,16 @@ step_prune() {
 }
 
 # The old release cannot be mended any more, but this one starts without a word.
+# A ~/.bash_profile that hides our ~/.profile, as GitHub's Ubuntu has one, is
+# the owner's: dot changes nothing there, dot doctor says which line to add, and
+# the person of this drill adds it.
 step_new_shells() {
   local shell
+  ask_doctor shells
+  if grep -q '~/.bash_profile hides .* add this line to it: \. ~/\.profile' "$WORK/shells.json"; then
+    echo "drill: adding the line that dot doctor asks for to ~/.bash_profile"
+    echo '. ~/.profile' >>"$HOME/.bash_profile"
+  fi
   for shell in $SHELLS; do
     same "dot $NEW" "$(version_in "$shell")" "dot --version in a new $shell"
     same "" "$(cat "$WORK/warned")" "what a new $shell has dot warn of"

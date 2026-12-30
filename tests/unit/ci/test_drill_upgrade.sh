@@ -59,7 +59,8 @@ case "$*" in
     ;;
   "doctor --json")
     [[ "$wrong:$(cat "$fake/version")" != doctor:2.0.0 ]] && status=pass || status=warn
-    printf '{"results":[{"check":"fish","status":"warn","message":"optional"},{"check":"jobs","status":"%s","message":"m"}]}' "$status"
+    [[ "$wrong" != hidden || -s "$HOME/.profile_read" ]] || hidden='{"check":"login bash","status":"warn","message":"~/.bash_profile hides ~/.profile, so a new bash may not find dot; add this line to it: . ~/.profile"},'
+    printf '{"results":['"${hidden:-}"'{"check":"fish","status":"warn","message":"optional"},{"check":"jobs","status":"%s","message":"m"}]}' "$status"
     [[ "$wrong:$(cat "$fake/version")" != doctor_status:2.0.0 ]]
     ;;
   "config update")
@@ -101,6 +102,12 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >"$HOME/.zprofile"
 # As 0.2.580 on GitHub's Ubuntu: bash finds dot only once a newer one is there.
 echo '[ "$(cat "$HOME/.fake/version")" = 1.0.0 ] || export PATH="$HOME/.local/bin:$PATH"' >"$HOME/.bash_profile"
 echo 'setopt noclobber # as in our own zsh' >>"$HOME/.zprofile"
+case "$(cat "$HOME/.wrong")" in hidden*)
+  mv "$HOME/.bash_profile" "$HOME/.profile"
+  echo 'echo read >|"$HOME/.profile_read"' >>"$HOME/.profile"
+  echo ': an installer made this' >"$HOME/.bash_profile"
+  ;;
+esac
 [ "$(cat "$HOME/.wrong")" != install ] || echo 0.9.0 >"$HOME/.fake/version"
 EOF
 cat >"$WORK/mise" <<'EOF'
@@ -239,6 +246,13 @@ drill mise prune
 assert_contains "still there after a prune" "$OUT" "a prune that leaves the old release"
 drill clone new_shells
 assert_contains 'what a new zsh has dot warn of: expected "", got "bash: warning: setlocale"' "$OUT" "a warning that the new release still gives"
+
+test_start "the_advice_of_dot_doctor_is_followed"
+drill clone hidden
+assert_equals 0 "$RC" "a ~/.bash_profile that hides ours gets the line that it asks for"
+assert_equals ". ~/.profile" "$(tail -1 "$WORK/home-$RUNS/.bash_profile")" "at its end"
+drill clone hidden_and_not_said
+assert_contains "stopped at the step new_shells" "$OUT" "without the advice, a bash that does not find dot stops the drill"
 
 test_start "a_machine_with_dotfiles_is_not_fresh"
 mkdir -p "$WORK/home-$((RUNS + 1))/.dotfiles"

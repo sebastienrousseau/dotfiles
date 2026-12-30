@@ -577,6 +577,7 @@ _doctor_main() {
   _doctor_ai_clis
   _doctor_environment
   _doctor_path_shadow
+  _doctor_login_bash
   _doctor_platform
   _doctor_os_specific_detection
   _doctor_state

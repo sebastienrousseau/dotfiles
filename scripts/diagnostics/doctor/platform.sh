@@ -47,6 +47,18 @@ _doctor_mac_packages() {
   printf '%s (brew)' "$(brew list --formula 2>/dev/null | wc -l | tr -d ' ')"
 }
 
+# _doctor_login_bash: a bash that logs in reads the first of these files alone.
+# Installers make one, and ~/.profile, with our PATH, is then never read.
+_doctor_login_bash() {
+  local file
+  for file in "$HOME/.bash_profile" "$HOME/.bash_login"; do
+    [[ -r "$file" ]] || continue
+    grep -qE '^[^#]*\.(profile|bashrc)' "$file" ||
+      _warn "login bash" "$(pretty_path "$file") hides ~/.profile, so a new bash may not find dot; add this line to it: . ~/.profile"
+    return 0
+  done
+}
+
 # --- OS-specific detection ---
 # macOS: model, CPU, GPU, memory, display, packages
 _doctor_detect_macos() {
