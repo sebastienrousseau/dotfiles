@@ -123,10 +123,35 @@ fn an_agent_that_does_not_listen_is_ended() {
     settle(&mut test);
     shows(&test, "The limit of 30m is reached.");
     assert!(test.model().talk().is_busy(), "it is asked to stop");
-    NOW.fetch_add(5, Ordering::Relaxed);
+    NOW.fetch_add(2, Ordering::Relaxed);
     finish(&mut test);
     assert!(test.model().live[0].process.is_none(), "and then made to");
-    assert_eq!(limit_of(&test).1.seconds, 1805);
+    assert_eq!(limit_of(&test).1.seconds, 1802);
+}
+
+#[test]
+fn a_person_does_not_wait_for_an_agent_that_does_not_listen() {
+    static NOW: AtomicU64 = AtomicU64::new(1_000_000);
+    let stage = Stage::new(SPENDER);
+    let mut test = open_at(&stage, || NOW.load(Ordering::Relaxed));
+    send(&mut test, "deaf");
+    wait(&mut test, "make");
+    press(&mut test, "esc");
+    NOW.fetch_add(1, Ordering::Relaxed);
+    settle(&mut test);
+    assert!(test.model().talk().is_busy(), "it has a moment to stop");
+    // Asking again does not begin the wait anew.
+    press(&mut test, "esc");
+    NOW.fetch_add(1, Ordering::Relaxed);
+    finish(&mut test);
+    shows(&test, "Stopped");
+    assert!(test.model().live[0].process.is_none(), "it is made to");
+    // It goes on as before, and the next turn has its own time.
+    send(&mut test, "deaf");
+    wait(&mut test, "Working for 0s");
+    NOW.fetch_add(60, Ordering::Relaxed);
+    settle(&mut test);
+    assert!(test.model().talk().is_busy());
 }
 
 #[test]

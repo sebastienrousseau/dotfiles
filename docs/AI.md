@@ -179,7 +179,7 @@ The commands and keys are Claude Code's, and do the same whichever AI is loaded.
 | `Ctrl+R`, `Ctrl+G` | An earlier message; write the message in your editor |
 | `Ctrl+O`, `Ctrl+T`, `Ctrl+L` | Show or fold what the agent did; the panel; draw anew |
 | `PgUp`, `PgDn` | Scroll |
-| `Esc` | Stop the agent; twice: empty the box |
+| `Esc` | Stop the agent, within two seconds also when it does not listen; twice: empty the box |
 | `Ctrl+C`; `Ctrl+D` | Close, empty the box, stop, then leave; leave |
 
 ### Without a network

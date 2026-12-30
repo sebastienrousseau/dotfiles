@@ -208,7 +208,7 @@ impl Screen {
         self.unload_the_oldest();
         let live = &mut self.live[at];
         live.clock(now);
-        live.held = None;
+        (live.held, live.halted) = (None, None);
         live.talk
             .items
             .push(Item::Worked(now.saturating_sub(live.began)));
@@ -274,8 +274,10 @@ impl Screen {
         };
         self.take(at, steps);
         if !self.live[at].talk.is_busy() {
-            self.finished(at);
+            return self.finished(at);
         }
+        let now = (self.world.now)();
+        self.live[at].halted.get_or_insert(now);
     }
 
     fn stopped(&self, at: usize) -> bool {

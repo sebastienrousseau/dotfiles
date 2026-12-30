@@ -52,7 +52,7 @@ or when a row names none.
 | a tool that waits in silence shows what it says beside an answer, such as where to sign in | `a_tool_that_waits_for_the_person_says_so` `what_a_process_says_while_it_waits_is_known` |
 | an answer typed too soon is confirmed by Enter | `enter_confirms_an_answer_that_came_too_soon` `enter_confirms_no_word_and_nothing_without_a_question` |
 | a message during a turn steers the agent, or waits | `a_message_during_a_turn_steers_or_waits_its_turn` `a_message_during_a_codex_turn_steers_it` `what_is_written_to_a_busy_agent_that_cannot_be_steered_waits` |
-| `Esc` stops it; what waited comes back to the box | `escape_stops_the_turn` `a_stopped_turn_leaves_no_tool_running` `what_waited_comes_back_to_the_box_after_a_stop` |
+| `Esc` stops it, within two seconds also when the agent does not listen; what waited comes back to the box | `escape_stops_the_turn` `a_person_does_not_wait_for_an_agent_that_does_not_listen` `a_stopped_turn_leaves_no_tool_running` `what_waited_comes_back_to_the_box_after_a_stop` |
 | the diff of the turn, of the project only | `the_diff_of_a_turn_is_shown` `a_turn_s_changes_are_counted_by_file` `a_snapshot_leaves_the_person_s_index_as_it_was` |
 | a bell for a person who looks elsewhere | `a_person_who_looks_elsewhere_hears_a_bell` |
 | leaving while an agent works is asked twice | `leaving_while_an_agent_works_is_asked_twice` `a_closed_thread_ends_its_process` |

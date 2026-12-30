@@ -131,7 +131,7 @@ struct Live {
     since: u64,
     /// What that is, when it was last noted.
     was: State,
-    /// Since when it is being stopped for its limit.
+    /// Since when it is being stopped.
     halted: Option<u64>,
     /// The turn is over and its changes are being counted.
     counting: bool,

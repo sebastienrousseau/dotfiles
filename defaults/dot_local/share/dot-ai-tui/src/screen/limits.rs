@@ -14,7 +14,7 @@ use crate::threads::Item;
 
 /// How long an agent may take to stop, in seconds, before its process is
 /// ended.
-const PATIENCE: u64 = 5;
+const PATIENCE: u64 = 2;
 
 const HOW: &str = "Write a limit as $5, 30m or 50 steps, or some of them together; or off.";
 
@@ -78,8 +78,9 @@ impl Screen {
         false
     }
 
-    /// Stops the agent of the thread `at` if it is over its limit, and ends
-    /// its process if it does not stop.
+    /// Stops the agent of the thread `at` if it is over its limit. Ends its
+    /// process if it does not stop, whoever asked it to: the next message
+    /// takes its session up again.
     pub(super) fn keep_the_limit(&mut self, at: usize) {
         if !self.live[at].talk.is_busy() {
             self.live[at].halted = None;
@@ -93,7 +94,6 @@ impl Screen {
                 self.finished(at);
             }
         } else if let Some(why) = self.over(at) {
-            self.live[at].halted = Some(now);
             self.live[at].talk.items.push(Item::Note(why));
             self.stop_at(at);
         }
