@@ -53,7 +53,7 @@ main() {
     shift $(($# > 1 ? 2 : 1))
   done
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "--version X.Y.Z is required" 2
-  tar --version 2>/dev/null | grep -q GNU || die "GNU tar is required"
+  grep -q GNU <<<"$(tar --version 2>/dev/null)" || die "GNU tar is required"
   command -v zip >/dev/null 2>&1 || die "zip is required"
 
   name="dot-$version"

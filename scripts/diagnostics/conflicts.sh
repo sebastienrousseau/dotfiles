@@ -37,7 +37,7 @@ ui_section "Duplicate alias definitions"
 # _branches FILE FIRST LAST: an else or elif stands between the two lines, so
 # only one of the definitions is ever made.
 _branches() {
-  [[ -r "$1" ]] && sed -n "$2,$3p" "$1" | grep -Eq '^[[:space:]]*(else|elif)([[:space:]]|$)'
+  [[ -r "$1" ]] && grep -Eq '^[[:space:]]*(else|elif)([[:space:]]|$)' <<<"$(sed -n "$2,$3p" "$1")"
 }
 
 # _real_dupes: the names with two different values, both of which are set.
