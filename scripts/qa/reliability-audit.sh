@@ -156,37 +156,39 @@ run_test_step() {
   fi
 }
 
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --quick)
-      mode="quick"
-      ;;
-    --unit-only)
-      mode="unit"
-      ;;
-    --with-integration)
-      run_integration=1
-      ;;
-    --half)
-      half="${2:-}"
-      [[ "$half" == [12] ]] || {
-        echo "--half takes 1 or 2" >&2
+take_half() {
+  half="$1"
+  [[ "$half" == [12] ]] || {
+    echo "--half takes 1 or 2" >&2
+    exit 1
+  }
+}
+
+parse_options() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --quick) mode="quick" ;;
+      --unit-only) mode="unit" ;;
+      --with-integration) run_integration=1 ;;
+      --half)
+        take_half "${2:-}"
+        shift
+        ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      *)
+        printf 'Unknown option: %s\n' "$1" >&2
+        usage >&2
         exit 1
-      }
-      shift
-      ;;
-    -h | --help)
-      usage
-      exit 0
-      ;;
-    *)
-      printf 'Unknown option: %s\n' "$1" >&2
-      usage >&2
-      exit 1
-      ;;
-  esac
-  shift
-done
+        ;;
+    esac
+    shift
+  done
+}
+
+parse_options "$@"
 
 if [ "$mode" = "full" ]; then
   run_integration=1
