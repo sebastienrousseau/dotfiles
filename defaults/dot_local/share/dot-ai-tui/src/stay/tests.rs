@@ -82,8 +82,10 @@ fn tmux_says_whether_the_screen_runs_on() {
 
 #[test]
 fn what_is_asked_in_one_window_is_heard_by_the_screen() {
-    let (_folder, make) = home("");
-    let environment = make(&[]);
+    let (folder, make) = home("");
+    // A socket's path is 104 bytes at most on macOS, whose folder for
+    // temporary files takes most of them.
+    let environment = make(&[("XDG_STATE_HOME", folder.path.to_str().unwrap())]);
     let here = Path::new("/w/two words");
     assert!(!ask(&environment, Ask::Here, here), "nobody hears it");
     let (tell, told) = channel();

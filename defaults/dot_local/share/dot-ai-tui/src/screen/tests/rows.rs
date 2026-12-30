@@ -175,7 +175,8 @@ fn a_menu_for_a_word_keeps_its_place_until_the_word_changes() {
 
 #[test]
 fn a_command_typed_in_the_box_is_not_left_there() {
-    let mut test = Stage::new("").open(120, 30);
+    let stage = Stage::new("");
+    let mut test = stage.open(120, 30);
     test.type_text("/hide");
     press(&mut test, "enter");
     assert_eq!(test.model().composer.value(), "");
@@ -220,7 +221,8 @@ fn an_agent_that_was_stopped_is_not_heard_any_more() {
 
 #[test]
 fn a_thread_learns_its_branch() {
-    let mut screen = screen();
+    let stage = Stage::new("");
+    let mut screen = Screen::new(stage.world(), "");
     screen.live[0].talk.head.id = "a".into();
     let _ = screen.hear(vec![News::Branch("a".into(), "main".into())]);
     assert_eq!(screen.talk().head.branch, "main");

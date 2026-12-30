@@ -292,7 +292,8 @@ impl std::io::Write for Closed {
 #[test]
 fn a_reader_that_left_is_no_error_and_a_full_disk_is() {
     use std::io::ErrorKind;
-    let environment = Home::new().environment();
+    let home = Home::new();
+    let environment = home.environment();
     let write = |kind| super::run(&[], &environment, &mut Closed(kind));
     assert_eq!(write(ErrorKind::BrokenPipe), Ok(()));
     assert!(write(ErrorKind::StorageFull).is_err());

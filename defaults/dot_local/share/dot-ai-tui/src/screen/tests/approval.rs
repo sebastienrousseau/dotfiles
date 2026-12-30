@@ -152,7 +152,8 @@ fn a_question_names_the_tool_it_is_about() {
         r#""tool_name":"Bash","input":{"command":"make install"}"#,
         r#""tool_name":"mcp__bank__transfer","input":{"amount":5}"#,
     );
-    let test = asked(&Stage::new(&tool));
+    let stage = Stage::new(&tool);
+    let test = asked(&stage);
     let picture = text(&test);
     assert!(
         picture.contains("mcp__bank__transfer") && picture.contains("amount: 5"),
@@ -163,7 +164,8 @@ fn a_question_names_the_tool_it_is_about() {
 #[test]
 fn an_allowance_for_the_session_is_given_only_where_it_is_offered() {
     let once = AGENT.replace(r#","permission_suggestions":[{"type":"x"}]"#, "");
-    let mut test = asked(&Stage::new(&once));
+    let stage = Stage::new(&once);
+    let mut test = asked(&stage);
     assert!(!text(&test).contains("[a "));
     settle(&mut test);
     test.type_text("a");
@@ -177,7 +179,8 @@ fn what_is_hidden_in_a_question_is_marked() {
         "make install",
         r"make\u200b \u202einstall\u001b[2K #\u000d\u00a0x\udb40\udc41",
     );
-    let mut test = asked(&Stage::new(&hidden));
+    let stage = Stage::new(&hidden);
+    let mut test = asked(&stage);
     let marked = "make<U+200B> <U+202E>install<U+001B>[2K #<U+000D><U+00A0>x<U+E0041>";
     assert!(text(&test).contains(marked), "{}", text(&test));
     settle(&mut test);

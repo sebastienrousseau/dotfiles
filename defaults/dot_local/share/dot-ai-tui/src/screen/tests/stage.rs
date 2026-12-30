@@ -191,10 +191,12 @@ pub(super) fn command(test: &mut TestProgram<Screen>, name: &str) {
     press(test, "enter");
 }
 
-/// Until no agent works.
+/// Until no agent works and the screen shows it.
 pub(super) fn finish(test: &mut TestProgram<Screen>) {
     for _ in 0..4000 {
         if !test.model().live.iter().any(|l| l.talk.is_busy()) {
+            // What is known may be a frame ahead of what is drawn.
+            test.advance(Duration::from_millis(20));
             return;
         }
         std::thread::sleep(Duration::from_millis(5));

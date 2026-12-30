@@ -242,7 +242,8 @@ fn what_is_not_offered_does_nothing() {
 
 #[test]
 fn a_turn_that_changed_no_file_says_nothing_of_changes() {
-    let mut screen = Screen::new(Stage::new("").world(), "");
+    let stage = Stage::new("");
+    let mut screen = Screen::new(stage.world(), "");
     let live = &mut screen.live[0];
     live.talk.head = Stage::head("a", "Kept", 60);
     live.counting = true;
