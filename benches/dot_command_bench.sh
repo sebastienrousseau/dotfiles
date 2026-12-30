@@ -155,7 +155,9 @@ fi
 # timing.
 # ---------------------------------------------------------------------------
 
-BENCH_SANDBOX="$(mktemp -d -t dot-bench.XXXXXX)"
+# With no link in its path, as a home has none: a Mac's temporary folder is
+# behind one, and its tar unpacks through none.
+BENCH_SANDBOX="$(cd "$(mktemp -d -t dot-bench.XXXXXX)" && pwd -P)"
 cleanup() { rm -rf "$BENCH_SANDBOX"; }
 trap cleanup EXIT
 

@@ -116,8 +116,8 @@ in_workshop() {
   local -x HOME="$WORKSHOP/home" PATH="$WORKSHOP/tools" CHEZMOI_SOURCE_DIR="$WORKSHOP/source"
   local -x XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
   local -x XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache" TMPDIR="$HOME/tmp"
-  # Without it `dot system settings apply` only says that it is off.
-  local -x DOTFILES_TUNING=1 XDG_RUNTIME_DIR="$HOME/tmp"
+  # Without them `dot system settings apply` changes nothing.
+  local -x DOTFILES_TUNING=1 DOTFILES_PROFILE=laptop XDG_RUNTIME_DIR="$HOME/tmp"
   "$@"
 }
 

@@ -147,7 +147,7 @@ theme-current|theme show|0|70|270
 theme-font-list|theme font list|0|220|550
 ui-show|ui show|0|50|170
 ui-table-show|ui table show|0|50|150
-session-list|session list|0|50|60
+session-list|session list|0/1|50|60
 intelligence|top|0|60|230
 ai-tools|ai list|0|100|410
 ai-doctor|ai check|0/1|590|700
@@ -227,7 +227,7 @@ completion-fish|cli completion show fish|0|350|440
 completion-nu|cli completion show nu|0|340|430
 completion-usage|cli completion show|0|80|170
 secret-audit|secret check|0/1|80|300
-secret-status|secret status|1|160|200
+secret-status|secret status|0/1|160|200
 secret-key-list|secret key list|0|130|360
 secrets-provider|secret provider show|0|110|260
 secrets-list|secret list|0|110|230
