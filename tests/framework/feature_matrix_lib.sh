@@ -167,7 +167,7 @@ fm_sandbox_isolate() {
   rm -f "$copy"
   mkdir -p "$copy"
   (cd "$REPO_ROOT" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$REPO_ROOT" && tar --null -T - -cf -) | (cd "$copy" && tar -xf -) || return 1
+    (cd "$REPO_ROOT" && tar --null -T - -cf -) | (cd "$copy" && tar -xf - && cat >/dev/null) || return 1
   git -C "$copy" init -q &&
     git -C "$copy" add -A &&
     git -C "$copy" -c user.name=fm -c user.email=fm@example.invalid \
