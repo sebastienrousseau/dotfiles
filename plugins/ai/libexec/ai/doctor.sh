@@ -11,6 +11,8 @@ _DOT_LIB_AI_DOCTOR_LOADED=1
 
 # shellcheck source=../../../../lib/dot/parts.sh
 source "${DOT_SDK:-$_AI_COMMANDS_DIR/../../../../lib/dot}/parts.sh"
+# shellcheck source=ai-probe.sh
+source "$_AI_COMMANDS_DIR/ai-probe.sh" # _ai_probe_version
 
 # cmd_ai_doctor [--on <host>] — health-check the roster + gateway in one
 # place, or run the check on a fleet host.
@@ -28,7 +30,7 @@ _ai_doctor_claude() {
   if ! has_command claude; then
     claude=warn
     ui_warn "claude CLI" "not installed (the gateway engine needs it)"
-  elif version="$(claude --version 2>/dev/null </dev/null)" && [[ -n "$version" ]]; then
+  elif version="$(_ai_probe_version claude)" && [[ -n "$version" ]]; then
     ui_ok "claude CLI" "${version%%$'\n'*}"
   else
     claude=unknown

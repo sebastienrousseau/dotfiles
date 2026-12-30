@@ -211,6 +211,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_AI` | `1` | `0` turns the AI helpers of the shells off, and does not install `dot-ai-tui`. | `dot` and others |
 | `DOTFILES_AI_STATUS_TTL` | `300` | Seconds `dot ai list` remembers which tools are installed. | `dot ai` |
 | `DOTFILES_AI_PROBE_JOBS` | one per processor | How many tools `dot ai list` looks at together. | `dot ai` |
+| `DOT_AI_PROBE_SECONDS` | `8` | Seconds that `dot ai list` waits for a tool to say its version. | `dot ai` |
 | `DOTFILES_OLLAMA_MODEL` | `qwen3.5:4b` | Model that `dot ai run ollama` starts. | `dot ai` |
 | `DOT_AI_RAW` | unset | Any value leaves out the banner of the `dot ai` commands. | `dot ai`, `dot-ai-tui` |
 | `DOT_AI_POLICY` | `~/.config/dotfiles/ai-policy.toml` | Policy file that says what agents may do. | `dot agent`, `dot ai`, `dot cli`, `dot fleet`, `dot-ai-serve`, `dot-policy` |
