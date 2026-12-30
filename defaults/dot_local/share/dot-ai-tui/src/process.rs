@@ -67,8 +67,8 @@ fn let_go(hold: &Mutex<Option<ChildStdin>>) {
 }
 
 impl Process {
-    /// Starts `program` with `words` in `folder`; `tell` hears of each line and
-    /// of the end, from another thread.
+    /// Starts `program` with `words` in `folder`, with `variables` besides its
+    /// own; `tell` hears of each line and of the end, from another thread.
     ///
     /// # Errors
     ///
@@ -77,6 +77,7 @@ impl Process {
         program: &str,
         words: &[String],
         folder: &str,
+        variables: &[(&str, &str)],
         tell: impl Fn(Signal) + Send + 'static,
     ) -> std::io::Result<Self> {
         // The guard is there first: at no moment does an agent run without it.
@@ -86,6 +87,7 @@ impl Process {
         let child = Command::new(program)
             .args(words)
             .current_dir(folder)
+            .envs(variables.iter().copied())
             .env("DOT_AI_RAW", "1")
             .env("DOT_AGENT_NO_TMUX", "1")
             .stdin(Stdio::piped())
@@ -233,7 +235,10 @@ mod tests {
         let tell = move |signal| {
             let _ = to.send(signal);
         };
-        (Process::start("sh", &words, "/", tell).unwrap(), from)
+        (
+            Process::start("sh", &words, "/", &[("GIVEN", "yes")], tell).unwrap(),
+            from,
+        )
     }
 
     fn next(from: &Receiver<Signal>) -> Signal {
@@ -273,6 +278,12 @@ mod tests {
     }
 
     #[test]
+    fn a_process_gets_the_variables_it_is_given() {
+        let (_p, from) = shell("echo $GIVEN $DOT_AI_RAW");
+        assert_eq!(next(&from), Signal::Line("yes 1".into()));
+    }
+
+    #[test]
     fn a_dropped_process_is_ended() {
         let (p, from) = shell("exec sleep 60");
         drop(p);
@@ -289,7 +300,7 @@ mod tests {
 
     #[test]
     fn a_program_that_is_not_there_is_an_error() {
-        assert!(Process::start("/no/such/program", &[], "/", |_| ()).is_err());
+        assert!(Process::start("/no/such/program", &[], "/", &[], |_| ()).is_err());
     }
 
     #[test]

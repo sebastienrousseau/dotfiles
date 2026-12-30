@@ -9,6 +9,7 @@ use crate::changes;
 use crate::conversation::{Conversation, Step};
 use crate::decide;
 use crate::process::{Process, Signal};
+use crate::provider::asks;
 use crate::threads::{Head, Item, sort};
 use petitcarnets as tea;
 use std::path::PathBuf;
@@ -102,7 +103,12 @@ impl Screen {
         } else {
             &self.world.program
         };
-        match Process::start(program, words, &live.talk.head.folder, tell) {
+        let head = &live.talk.head;
+        let variables = asks::variables(&head.agent, head.access);
+        // An agent that cannot be made to ask does not start.
+        let started = asks::prepare(&head.agent, head.access, &self.world.home)
+            .and_then(|()| Process::start(program, words, &head.folder, variables, tell));
+        match started {
             Ok(mut process) => {
                 if once {
                     process.finish_input();

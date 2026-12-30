@@ -8,14 +8,16 @@
 
 use super::meter::Meter;
 mod places;
+mod unasked;
 
 use super::{
-    Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire, first_line,
-    own_commands, text_of,
+    Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
+    asks, first_line, own_commands, text_of,
 };
 use crate::decide::{self, passes_unasked};
 use crate::json::Value;
 use places::is_outside;
+use unasked::Unasked;
 
 const HELLO: u64 = 1;
 const SESSION: u64 = 2;
@@ -36,6 +38,7 @@ pub struct Acp {
     replaying: bool,
     /// The questions open: the id to answer, and the choices there are.
     open: Vec<(String, Value, Value)>,
+    unasked: Unasked,
     meter: Meter,
 }
 
@@ -53,6 +56,7 @@ impl Acp {
             waiting: None,
             replaying: false,
             open: Vec::new(),
+            unasked: Unasked::default(),
             meter: Meter::default(),
         }
     }
@@ -169,7 +173,14 @@ impl Acp {
         match update.get("sessionUpdate").as_str() {
             "agent_message_chunk" => out.event(Event::Text(text())),
             "agent_thought_chunk" => out.event(Event::Thought(text())),
-            "tool_call" | "tool_call_update" => out.event(Event::Tool(tool(update))),
+            "tool_call" | "tool_call_update" => {
+                let tool = tool(update);
+                let is_news = self.unasked.saw(&tool);
+                out.event(Event::Tool(tool));
+                if is_news && self.setup.access == Access::Supervised {
+                    out.event(Event::Note(unasked::note(&self.agent)));
+                }
+            }
             "available_commands_update" => {
                 out.event(Event::Commands(own_commands(
                     update.get("availableCommands"),
@@ -207,6 +218,7 @@ impl Acp {
         let (call, options) = (v.at("params.toolCall"), v.at("params.options"));
         let asked = tool(call);
         let id = v.get("id").to_string();
+        self.unasked.asked(&asked.id);
         // An id used again is a new question: the old one is not answered.
         self.open.retain(|(open, ..)| *open != id);
         self.open
@@ -236,7 +248,10 @@ impl Acp {
 impl Wire for Acp {
     fn command(&self) -> Vec<String> {
         let words = self.words.iter().map(|w| (*w).to_owned());
-        std::iter::once(self.agent.clone()).chain(words).collect()
+        let asks = asks::words(&self.agent, self.setup.access).iter();
+        let asks = asks.map(|w| (*w).to_owned());
+        let agent = std::iter::once(self.agent.clone());
+        agent.chain(words).chain(asks).collect()
     }
 
     fn greet(&mut self) -> Reply {
@@ -289,6 +304,9 @@ impl Wire for Acp {
             return out;
         };
         let (_, id, options) = self.open.remove(at);
+        if answer == Answer::Session {
+            self.unasked.for_good();
+        }
         let outcome = match chosen(&options, answer) {
             Some(option) => {
                 Value::object([("outcome", "selected".into()), ("optionId", option.into())])

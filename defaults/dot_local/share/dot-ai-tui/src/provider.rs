@@ -8,6 +8,7 @@
 //! gives it lines and reads what comes out. The process is `process.rs`'s.
 
 pub mod acp;
+pub mod asks;
 pub mod beonux;
 pub mod claude;
 pub mod codex;
@@ -236,6 +237,8 @@ pub enum Event {
     /// It cost so much more, in millionths of a US dollar; `None` when the
     /// price of its model is not known.
     Spent(Option<u64>),
+    /// Something the person should know.
+    Note(String),
     /// The turn is over.
     Done(Outcome),
 }

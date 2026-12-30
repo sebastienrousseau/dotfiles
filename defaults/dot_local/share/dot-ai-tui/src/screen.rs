@@ -32,8 +32,7 @@ mod work;
 
 pub use commands::Command;
 
-use crate::conversation::State;
-use crate::conversation::{Conversation, Step};
+use crate::conversation::{Conversation, State, Step};
 use crate::decide;
 use crate::process::Process;
 use crate::provider::Access;
@@ -70,6 +69,8 @@ pub struct World {
     pub program: String,
     /// This program, which carries the talk to Beonux's own AI.
     pub itself: String,
+    /// The home directory.
+    pub home: PathBuf,
     /// Where the threads are.
     pub store: Store,
     /// The folder the person is in.

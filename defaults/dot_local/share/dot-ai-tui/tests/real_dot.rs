@@ -134,6 +134,7 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
     let world = World {
         program: base.join("bin/dot").to_string_lossy().into_owned(),
         itself: "true".into(),
+        home: base.join("home"),
         store: Store::new(base.join("threads")),
         folder: base.join("project"),
         agents: vec![Agent {

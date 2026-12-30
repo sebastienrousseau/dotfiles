@@ -65,7 +65,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai cost show [--by agent\|host\|day\|model\|session] [--session ID] [--days N] [--json]` | What agent sessions cost (`dot ai cost`) |
 | `dot ai policy show [--agent A] [--mode M]` | The [enforced policy](#enforced-policy)'s rules in force for an agent (`dot ai policy`) |
 | `dot ai policy check` | Validate the policy and name the active mode |
-| `dot ai login [tool]` | Sign in to a tool with its own login; without a name it asks before each one. Copilot and Antigravity sign in inside the sandbox: they would keep the sign-in in the desktop's keyring, where their agent cannot read it |
+| `dot ai login [tool]` | Sign in to a tool with its own login; without a name it asks before each one. Copilot and Antigravity sign in inside the sandbox: they would keep the sign-in in the desktop's keyring, where their agent cannot read it. Copilot asks whether it may keep it in a file; it needs a yes. New shells tell Antigravity to leave its file there, or its next run outside the sandbox would move it |
 | `dot ai check [--on <host>]` | Health-check the roster and the gateway (`dot ai doctor`); `--on` runs it on a host in `fleet.toml` |
 | `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the tmux status bar shows the count (`3 agents · 1 blocked`) |
 | `dot ai status --watch` | Follow agents' states live; a desktop notification when one is blocked |
@@ -116,12 +116,12 @@ The agent, the model and the access stand in the box; click on one, or use its k
 | Agent | How the cockpit speaks to it | Approvals |
 | --- | --- | --- |
 | `claude`, `codex` | their own protocols | yes |
-| `goose`, `kimi`, `agy`, `opencode`, `copilot`, `qwen` | the [Agent Client Protocol](https://agentclientprotocol.com) | yes, where the agent asks |
+| `goose`, `kimi`, `agy`, `opencode`, `copilot`, `qwen` | the [Agent Client Protocol](https://agentclientprotocol.com) | yes |
 | any other in the [roster](#the-roster) | as `dot ai run`: a message and its answer, as text | no |
 
 ### Approvals
 
-A new thread starts supervised: the agent asks before it runs a command or changes a file. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
+A new thread starts supervised: the agent asks before it runs a command or changes a file. Antigravity, Goose, OpenCode and Qwen do that only when told to, so `dot ai` tells them at each start; their own settings files stay as they are. Commands that your own settings of an agent allow still need no question. Should an agent change a file without asking all the same, the conversation says so. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
 
 `Shift+Tab` changes the access: supervised, auto-accept edits, auto, full access. A new thread takes the access used last, except full access, which you choose each time.
 

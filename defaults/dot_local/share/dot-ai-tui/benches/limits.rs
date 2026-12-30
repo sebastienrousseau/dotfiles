@@ -114,6 +114,7 @@ impl Folder {
         World {
             program: program.to_string_lossy().into_owned(),
             itself: "true".into(),
+            home: self.0.join("home"),
             store: Store::new(self.0.join(threads)),
             folder: project,
             agents: vec![Agent {

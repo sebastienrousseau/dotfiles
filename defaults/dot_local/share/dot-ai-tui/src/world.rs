@@ -57,6 +57,7 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         store: Store::new(base("XDG_STATE_HOME", ".local/state").join("dot-ai/threads")),
         agents: agents.map(agent).chain(ours).collect(),
         skills: skills(&home),
+        home,
         editor: ["VISUAL", "EDITOR"]
             .into_iter()
             .filter_map(|name| environment.variable(name))

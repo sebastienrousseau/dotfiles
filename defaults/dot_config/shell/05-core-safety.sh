@@ -50,3 +50,10 @@ dot_confirm_destructive() {
   fi
   return 1
 }
+
+# Whoever signed in to Antigravity with `dot ai login` has the sign-in in this
+# file, where the sandbox can read it. Without this, the next agy that runs
+# outside the sandbox moves it into the keyring, and the agent is signed out.
+if [[ -f "$HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified" ]]; then
+  export AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1
+fi

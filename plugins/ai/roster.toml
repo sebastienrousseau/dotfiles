@@ -175,7 +175,7 @@ role = "agent"
 login = "agy login"
 login_boxed = true
 state = [".gemini/"]
-protect = [".gemini/settings.json", ".gemini/GEMINI.md"]
+protect = [".gemini/settings.json", ".gemini/GEMINI.md", ".gemini/antigravity-cli/settings.json", ".gemini/antigravity-cli/dot-ai/settings.json"]
 keys = ["GEMINI_API_KEY", "GOOGLE_API_KEY"]
 
 [[tool]]

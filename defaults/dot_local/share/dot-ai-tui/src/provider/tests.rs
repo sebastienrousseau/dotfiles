@@ -62,7 +62,8 @@ fn every_agent_has_a_wire_that_starts_it_by_name() {
         ("qwen", "--acp"),
     ] {
         let command = wire(agent, Setup::default()).command();
-        assert_eq!(command, [agent, word]);
+        assert_eq!(command[..2], [agent, word]);
+        assert_eq!(command[2..], *asks::words(agent, Access::Supervised));
     }
     assert_eq!(accesses("claude").len(), 4);
     assert!(!accesses("kimi").contains(&Access::Auto));

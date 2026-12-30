@@ -493,6 +493,8 @@
 .local/share/dot-ai-tui/src/provider/acp.rs
 .local/share/dot-ai-tui/src/provider/acp/places.rs
 .local/share/dot-ai-tui/src/provider/acp/tests.rs
+.local/share/dot-ai-tui/src/provider/acp/unasked.rs
+.local/share/dot-ai-tui/src/provider/asks.rs
 .local/share/dot-ai-tui/src/provider/beonux.rs
 .local/share/dot-ai-tui/src/provider/beonux/tests.rs
 .local/share/dot-ai-tui/src/provider/claude.rs

@@ -372,6 +372,7 @@ impl Conversation {
                 self.head.used.money += more.unwrap_or_default();
                 self.priced = Some(more.is_some());
             }
+            Event::Note(text) => self.items.push(Item::Note(text)),
             Event::Done(outcome) => self.end_turn(outcome),
         }
     }

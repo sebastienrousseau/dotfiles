@@ -34,6 +34,7 @@ impl Stage {
         World {
             program: self.folder.path.join("dot").to_string_lossy().into_owned(),
             itself: "true".into(),
+            home: self.folder.path.join("home"),
             store: Store::new(self.folder.path.join("threads")),
             folder: self.folder.path.join("harbor"),
             agents: vec![
