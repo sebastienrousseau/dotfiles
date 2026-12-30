@@ -707,6 +707,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.51 A speed budget for each command (WP-S1) | Added | Partial | Fewer processes at the start of `dot`, a budget of two to three times the median for each command that reads | `dot-cli-bench` fails a planted slow command, by name |
 | P1.52 Names as the standards ask (WP-ST1) | Added | Partial | `check_names.py` of standards v0.0.31 in CI; 364 names to change | The check passes with no list of exceptions |
 | P1.53 `dot ai`: many agents, one set of keys (WP-UI3) | Added | Partial | Claude Code's commands and keys for every AI CLI; agents that need the person on top, with the reason; an answer without opening the agent; agents that go on in tmux; undo to an earlier point; a spending or time limit | Each command and key does the same with each protocol; an agent works on after the window closes and is answered from any other window; undo gives the files back; a limit stops a stand-in agent; each category of the scorecard under P1.53 has its 9 |
+| P1.54 `dot ai` in its own repository (WP-UI4) | Added | Next | The screen moves to `dot-ai` with its history, and the dotfiles pin a release of it. Then the commands, the roster and the sandbox follow, so that it runs without the dotfiles | A machine without the dotfiles runs a turn, and one with them notices nothing |
 
 ### P2: Differentiators Backed by Research (M7 to M10, from 0.2.575 and when unblocked)
 
@@ -1439,6 +1440,22 @@ Seven of ten categories have their 9. The others need a restart of the computer 
 What a review by the session of the Beonux terminal found on 2026-12-30, repaired on the branch: an agent could make a repository inside the project whose settings name a program, and the snapshot for undo ran it outside of the sandbox; undo removed what the person had put in the place of a deleted file, and the files of a repository inside the project; the page with all of a question cut long lines at the right edge, and a yes counted although their end was never in sight; a wrong key closed that page, and the next `Esc` stopped the agent.
 
 What these trials found, all repaired on the branch: "auto-accept edits" let Claude and Codex run commands unasked, and now means the same for each AI; Codex asked eight times in one trial to read a file spelled with `~`, which it reads unasked as `/home/…`, and is let to: nine questions became two, and 37 s became 22; Codex was told that all is read-only and gave up in three of four trials instead of asking, and nobody told it to ask the person and not a model of its own; the question before a change was raw data with Copilot and Antigravity, and only the name of the file with Codex; a stop waited for the agent to confirm it, however long that took, and is over within two seconds now; Antigravity, Goose, OpenCode and Qwen changed files without asking in a supervised thread, the last three seen with a stand-in model; a run of Antigravity outside the sandbox took away the sign-in of the one in it; an agent took a second longer to start than it had to (1,070 ms; with the start of the tool itself Claude Code takes 112 ms now, Codex 109 ms and Antigravity 228 ms); `dot ai login` signed nobody in; the sign-ins of Copilot and Antigravity could not be read in the sandbox; a tool that waited for a sign-in showed only the clock; an early `y` went to the agent as a message; inside a tmux the colours were the nearest of 256.
+
+#### P1.54. dot ai in Its Own Repository (WP-UI4)
+
+- **Problem:** `dot ai` is a part of the dotfiles (D37). Whoever wants it alone has to take all of them. `features.dot_ai = false` already leaves it out.
+- **Change:** in two steps, each a release of its own.
+  1. The screen. `defaults/dot_local/share/dot-ai-tui` becomes the repository `dot-ai`, with its history. The dotfiles name a tag of it with its commit, and their release builds the program from there into the same signed archive. Nothing changes for a user.
+  2. The commands. `plugins/ai`, the roster and the sandbox follow. `dot agent` uses the same sandbox, so it has to be a part that both load. From then on `dot-ai` runs without the dotfiles.
+- **Tried on 2026-12-30:** a draft of step 1, on one computer and not published: 74 commits and 160 files. It builds on its own and its 675 tests pass. The tests through the real `dot` are left out there; they stay in the dotfiles.
+- **Files:** `defaults/dot_local/share/dot-ai-tui/`, `defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl`, `lib/dot/install-go-helper.sh`, `tools/release/build-go-helpers.sh`; then `plugins/ai/`, `lib/dot/agent-sandbox*.sh`.
+- **Interface:** unchanged.
+- **Test first:** a build from the pinned tag gives the same bytes as the one from the tree.
+- **Done when:** a machine without the dotfiles runs a turn, and one with them notices nothing.
+- **Gate:** the crate's own workflow in the new repository; the release rehearsal here.
+- **Breaking:** none.
+- **Rollback:** the folder of the previous tag.
+- **Effort:** S for step 1, L for step 2 · **Depends on:** v0.2.582; the owner creates the repository · **Owner:** Sebastien Rousseau
 
 #### P2.1. Org .github Repository and the Nightly Family Check (WP-G8.3)
 
