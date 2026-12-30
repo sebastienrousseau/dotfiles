@@ -37,8 +37,9 @@ fn add_paths<'a>(value: &'a Value, is_named: bool, paths: &mut Vec<&'a str>) {
 }
 
 /// Whether `path` is not one of the project's own files: outside `folder`, or
-/// in git's, where a change can make git run a program. An agent may take `..`
-/// as it is written or as the system does, behind a link: neither may leave.
+/// hidden. A change in `.git`, `.claude` or `.envrc` can make a program run
+/// later. An agent may take `..` as it is written or as the system does, behind
+/// a link: neither may leave.
 fn is_outside(folder: &str, path: &str) -> bool {
     let path = path.strip_prefix("file://").unwrap_or(path);
     if path.starts_with('~') {
@@ -49,14 +50,14 @@ fn is_outside(folder: &str, path: &str) -> bool {
     let whole = folder.join(path);
     let is_own = |place: PathBuf| {
         let inside = place.strip_prefix(folder).or(place.strip_prefix(&real));
-        inside.is_ok_and(|inside| !is_of_git(inside))
+        inside.is_ok_and(|inside| !is_hidden(inside))
     };
     !is_own(as_written(&whole)) || !followed(&whole).is_some_and(is_own)
 }
 
-fn is_of_git(path: &Path) -> bool {
+fn is_hidden(path: &Path) -> bool {
     let mut parts = path.components();
-    parts.any(|part| part.as_os_str().eq_ignore_ascii_case(".git"))
+    parts.any(|part| part.as_os_str().as_encoded_bytes().starts_with(b"."))
 }
 
 /// `path` without its `..`, and without a look at what is there.

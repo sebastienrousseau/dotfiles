@@ -351,6 +351,11 @@ fn claude_edits_the_project_unasked_and_asks_before_the_rest() {
             "Write",
             r#"{"file_path":".git/hooks/pre-commit","content":"x"}"#,
         ),
+        (
+            "Write",
+            r#"{"file_path":"./src/../.claude/settings.json","content":"x"}"#,
+        ),
+        ("Edit", r#"{"file_path":".envrc"}"#),
         ("Write", r#"{"content":"x"}"#),
         ("Bash", r#"{"command":"date > a.txt"}"#),
         ("WebFetch", r#"{"url":"https://a.example"}"#),
