@@ -1434,9 +1434,9 @@ Five of ten categories have their 9. Speed needs a run of 8 hours; the others ne
 | Offline | The own AI of a Beonux, from a fresh image, without a network |
 | First run | Three newcomers of three, on Beonux, a Mac and another Linux |
 
-**Tried with the real AIs on 2026-12-30**, through the screen and the sandbox of the branch: Claude Code (80x45) and Codex (53x45) asked, were allowed, wrote the file, stopped within 0.1 s and remembered it. Ollama and Aider answered. Perplexity did too. Antigravity, Copilot, Kimi, Amp, Goose and Continue wait for a sign-in or a model on that computer, and say so with the command. Crush was refused by its provider. OpenCode was too slow with its local model of 30B. The model of Beonux answered in 0.25 to 0.8 s and stopped in 0.1 s.
+**Tried with the real AIs on 2026-12-30**, through the screen and the sandbox of the branch: Claude Code (80x45) and Codex (53x45) asked, were allowed, wrote the file, stopped within 0.1 s and remembered it. Ollama and Aider answered. Perplexity did too. Antigravity and Copilot answered outside the sandbox and wait in it for the owner's sign-in. Kimi, Qwen, Amp, Goose and Continue wait for a sign-in or a model on that computer, and say so. Crush was refused by its provider. OpenCode did not answer in 60 s with its local model of 30B. The model of Beonux answered in 0.25 to 0.8 s and stopped in 0.1 s.
 
-What these trials found, all repaired on the branch: an agent took a second longer to start than it had to (1,070 ms, now 171 ms); `dot ai login` signed nobody in; the sign-ins of Copilot and Antigravity could not be read in the sandbox; a tool that waited for a sign-in showed only the clock; an early `y` went to the agent as a message; inside a tmux the colours were the nearest of 256.
+What these trials found, all repaired on the branch: an agent took a second longer to start than it had to (1,070 ms; with the start of the tool itself Claude Code takes 112 ms now, Codex 109 ms and Antigravity 228 ms); `dot ai login` signed nobody in; the sign-ins of Copilot and Antigravity could not be read in the sandbox; a tool that waited for a sign-in showed only the clock; an early `y` went to the agent as a message; inside a tmux the colours were the nearest of 256.
 
 #### P2.1. Org .github Repository and the Nightly Family Check (WP-G8.3)
 
