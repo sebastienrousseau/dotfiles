@@ -140,6 +140,13 @@ impl Screen {
         let words: Vec<String> = words.iter().map(|(w, _)| theme.muted.paint(w)).collect();
         let talk = self.talk();
         let right = match (talk.is_busy(), self.composer.value().trim().is_empty()) {
+            (true, false) if self.answer_in_the_box().is_some() => {
+                theme.accent.paint(match self.answer_in_the_box() {
+                    Some(Answer::Decline) => "⏎ decline",
+                    Some(Answer::Session) => "⏎ allow all",
+                    _ => "⏎ allow",
+                })
+            }
             (true, true) => theme.bad.paint("■ stop"),
             (true, false) if !talk.steers() => theme.accent.paint("⏎ next"),
             (_, false) => theme.accent.paint("⏎ send"),

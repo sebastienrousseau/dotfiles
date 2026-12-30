@@ -28,6 +28,9 @@
 #   login      the command `dot ai login` runs to authenticate it, as words;
 #              absent when signing in happens on first use (it then runs
 #              `<bin> --version`)
+#   login_boxed  true for a tool that would keep its sign-in in the desktop's
+#              keyring, where the sandbox cannot read it: it signs in inside
+#              the sandbox, and then keeps it in a file of its own state
 # For `--sandbox` (lib/dot/agent-sandbox.sh), paths from the home directory:
 #   state      what the agent writes there; a directory ends in /
 #   protect    paths in its state that stay read-only: they name programs the
@@ -46,6 +49,7 @@ native = "install_claude_native"
 aliases = ["cl"]
 group = "agents"
 role = "agent"
+login = "claude auth login"
 state = [".claude/", ".claude.json"]
 protect = [".claude/settings.json", ".claude/settings.local.json", ".claude/CLAUDE.md", ".claude/hooks", ".claude/plugins", ".claude/skills", ".claude/commands", ".claude/agents"]
 sign_in = [".claude/.credentials.json", ".claude.json"]
@@ -59,6 +63,7 @@ title = "Codex CLI"
 summary = "OpenAI's autonomous coding agent"
 group = "agents"
 role = "agent"
+login = "codex login"
 package = "codex"
 state = [".codex/"]
 protect = [".codex/config.toml", ".codex/hooks.json", ".codex/AGENTS.md", ".codex/plugins", ".codex/packages"]
@@ -72,6 +77,8 @@ title = "Copilot CLI"
 summary = "GitHub Copilot in the terminal"
 group = "agents"
 role = "agent"
+login = "copilot login"
+login_boxed = true
 package = "npm:@github/copilot"
 state = [".copilot/"]
 protect = [".copilot/installed-plugins"]
@@ -85,6 +92,7 @@ summary = "Block's open-source coding agent"
 native = "install_goose_native"
 group = "agents"
 role = "agent"
+login = "goose configure"
 state = [".config/goose/", ".local/share/goose/", ".local/state/goose/"]
 protect = [".config/goose/config.yaml"]
 keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"]
@@ -96,6 +104,7 @@ title = "Crush"
 summary = "Charm's glamorous TUI coding agent"
 group = "agents"
 role = "agent"
+login = "crush login"
 package = "aqua:charmbracelet/crush"
 state = [".config/crush/", ".local/share/crush/"]
 protect = [".config/crush/crush.json"]
@@ -109,6 +118,7 @@ summary = "Sourcegraph's agentic coder"
 native = "install_amp_native"
 group = "agents"
 role = "agent"
+login = "amp login"
 state = [".config/amp/", ".local/share/amp/"]
 protect = [".config/amp/settings.json"]
 keys = ["AMP_API_KEY"]
@@ -136,6 +146,7 @@ summary = "Moonshot AI's terminal coding agent"
 native = "install_kimi_native"
 group = "agents"
 role = "agent"
+login = "kimi login"
 state = [".kimi-code/"]
 protect = [".kimi-code/bin"]
 keys = ["KIMI_API_KEY", "MOONSHOT_API_KEY"]
@@ -161,6 +172,8 @@ summary = "Google's Antigravity agent"
 native = "install_agy_native"
 group = "general"
 role = "agent"
+login = "agy login"
+login_boxed = true
 state = [".gemini/"]
 protect = [".gemini/settings.json", ".gemini/GEMINI.md"]
 keys = ["GEMINI_API_KEY", "GOOGLE_API_KEY"]
@@ -184,6 +197,7 @@ title = "OpenCode"
 summary = "Open-source terminal coding agent"
 group = "coding"
 role = "coding"
+login = "opencode auth login"
 package = "opencode"
 state = [".config/opencode/", ".local/share/opencode/", ".local/state/opencode/"]
 protect = [".config/opencode/opencode.json", ".config/opencode/opencode.jsonc", ".local/share/opencode/bin"]

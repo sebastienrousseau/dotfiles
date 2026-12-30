@@ -14,7 +14,7 @@ use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
 
 /// Columns and rows of the tiles of a laptop's and a large screen.
-fn tiles() -> Vec<(u16, u16)> {
+pub(super) fn tiles() -> Vec<(u16, u16)> {
     let mut tiles = vec![(LEAST_COLUMNS, LEAST_ROWS)]
         .into_iter()
         .map(|(c, r)| (u16::try_from(c).unwrap(), u16::try_from(r).unwrap()))
@@ -29,7 +29,7 @@ fn tiles() -> Vec<(u16, u16)> {
     tiles
 }
 
-fn box_is_whole(test: &TestProgram<Screen>, at: &str) {
+pub(super) fn box_is_whole(test: &TestProgram<Screen>, at: &str) {
     let picture = text(test);
     for part in ["╭", "╮", "╰", "╯"] {
         assert!(picture.contains(part), "{at}: no {part} in:\n{picture}");

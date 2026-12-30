@@ -7,7 +7,9 @@
 #![warn(missing_docs)]
 
 use super::super::*;
-use super::stage::{AGENT, Stage, click, click_with, command, press, send, settle, text, wait};
+use super::stage::{
+    AGENT, Stage, click, click_with, command, hides, press, send, settle, shows, text, wait,
+};
 use petitcarnets::testing::TestProgram;
 
 /// A screen whose agent waits for an answer, that very moment.
@@ -235,4 +237,38 @@ fn a_yes_to_what_is_not_all_in_sight_shows_it_first() {
     settle(&mut test);
     test.type_text("y");
     wait(&mut test, "It ran.");
+}
+
+#[test]
+fn enter_confirms_an_answer_that_came_too_soon() {
+    for (letter, says, then) in [("y", "⏎ allow", "It ran."), ("a", "⏎ allow all", "It ran.")] {
+        let stage = Stage::new(AGENT);
+        let mut test = stage.open(100, 30);
+        send(&mut test, "ask me");
+        wait(&mut test, "Approval needed");
+        // Before anybody can have read it.
+        test.type_text(letter);
+        shows(&test, says);
+        press(&mut test, "enter");
+        shows(&test, "Approval needed");
+        settle(&mut test);
+        press(&mut test, "enter");
+        wait(&mut test, then);
+        shows(&test, "Ask anything");
+    }
+}
+
+#[test]
+fn enter_confirms_no_word_and_nothing_without_a_question() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(100, 30);
+    send(&mut test, "ask me");
+    wait(&mut test, "Approval needed");
+    test.type_text("yes");
+    assert!(test.model().answer_in_the_box().is_none());
+    hides(&test, "⏎ allow");
+    let mut test = stage.open(100, 30);
+    test.type_text("y");
+    assert!(test.model().answer_in_the_box().is_none());
+    shows(&test, "⏎ send");
 }

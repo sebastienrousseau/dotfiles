@@ -9,6 +9,7 @@ mod choices;
 mod commands;
 mod corners;
 mod door;
+mod every_ai;
 mod hostile;
 mod keys;
 mod limits;

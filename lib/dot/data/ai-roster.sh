@@ -19,7 +19,9 @@ AI_ROSTER_PACKAGE_OF=$'codex=codex\ncopilot=npm:@github/copilot\ncrush=aqua:char
 # binary=native installer function
 AI_ROSTER_NATIVE_OF=$'claude=install_claude_native\ngoose=install_goose_native\namp=install_amp_native\nkimi=install_kimi_native\nperplexity=install_perplexity_native\nagy=install_agy_native\nherdr-core=install_hc_native\n'
 # binary=the command `dot ai login` runs (absent: <binary> --version)
-AI_ROSTER_LOGIN_OF=$'perplexity=perplexity login\n'
+AI_ROSTER_LOGIN_OF=$'claude=claude auth login\ncodex=codex login\ncopilot=copilot login\ngoose=goose configure\ncrush=crush login\namp=amp login\nkimi=kimi login\nperplexity=perplexity login\nagy=agy login\nopencode=opencode auth login\n'
+# Tools that sign in inside the sandbox, or it could not read the sign-in.
+AI_ROSTER_LOGIN_BOXED=(copilot agy)
 # For lib/dot/agent-sandbox.sh, binary=a:b:c, paths from the home directory:
 # what the agent writes, what of that stays read-only, its sign-in files, and
 # the environment variables that sign it in.

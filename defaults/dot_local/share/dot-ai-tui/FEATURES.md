@@ -33,6 +33,7 @@ or when a row names none.
 | :--- | :--- |
 | only installed agents are offered | `only_what_is_installed_is_offered` |
 | each is started through `dot`, with its sandbox and policy | `a_first_message_starts_the_agent_through_dot` `claude_code_works_through_the_real_dot` `codex_works_through_the_real_dot` `an_agent_of_the_client_protocol_works_through_the_real_dot` |
+| every AI works with every access in every tile, with the same keys, and the talk goes on from each kind to each other | `every_ai_works_with_every_access_in_every_tile` `an_ai_without_accesses_says_so_and_keeps_none` `the_talk_goes_on_from_each_kind_of_ai_to_each_other` |
 | an agent without a protocol is run once for each message | `an_agent_without_a_protocol_is_run_for_each_message` `an_agent_without_a_protocol_only_prints_its_answer` `every_agent_has_a_wire_that_starts_it_by_name` |
 | on Beonux its own AI is offered too, last: a model on this computer behind a socket, never started or loaded by `dot ai` | `beonux_offers_its_own_ai_last` `beonux_answers_on_the_screen` `beonux_is_started_by_this_program_and_told_a_little` `beonux_answers_in_pieces_and_remembers_the_talk` `beonux_is_sent_the_latest_of_the_talk_that_fits` `beonux_uses_the_room_that_its_model_has` `the_model_says_how_much_fits` `an_answer_in_chunks_is_put_together` `the_socket_is_the_persons_own` |
 | its answer can be stopped; it says what to do when it is off, silent, loading, or was sent too much | `beonux_can_be_stopped_and_keeps_what_it_had_said` `an_answer_is_stopped_halfway_and_the_next_one_comes` `beonux_says_what_to_do_when_it_cannot_answer` `a_model_that_is_off_or_silent_is_said` `a_beonux_without_an_ai_says_how_to_get_one` |
@@ -47,6 +48,7 @@ or when a row names none.
 | :--- | :--- |
 | an answer is shown as it comes, once | `an_answer_in_pieces_is_one_item` `claude_text_sent_in_pieces_is_shown_once` |
 | a question waits for a yes or no, by key or click | `a_question_waits_for_a_yes_or_no_that_is_no_letter_of_a_message` `an_approval_can_be_clicked_and_read_in_full` `a_question_is_answered_once_and_the_work_goes_on` |
+| an answer typed too soon is confirmed by Enter | `enter_confirms_an_answer_that_came_too_soon` `enter_confirms_no_word_and_nothing_without_a_question` |
 | a message during a turn steers the agent, or waits | `a_message_during_a_turn_steers_or_waits_its_turn` `a_message_during_a_codex_turn_steers_it` `what_is_written_to_a_busy_agent_that_cannot_be_steered_waits` |
 | `Esc` stops it; what waited comes back to the box | `escape_stops_the_turn` `a_stopped_turn_leaves_no_tool_running` `what_waited_comes_back_to_the_box_after_a_stop` |
 | the diff of the turn, of the project only | `the_diff_of_a_turn_is_shown` `a_turn_s_changes_are_counted_by_file` `a_snapshot_leaves_the_person_s_index_as_it_was` |

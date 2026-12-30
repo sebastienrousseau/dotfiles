@@ -65,7 +65,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai cost show [--by agent\|host\|day\|model\|session] [--session ID] [--days N] [--json]` | What agent sessions cost (`dot ai cost`) |
 | `dot ai policy show [--agent A] [--mode M]` | The [enforced policy](#enforced-policy)'s rules in force for an agent (`dot ai policy`) |
 | `dot ai policy check` | Validate the policy and name the active mode |
-| `dot ai login [tool]` | Authenticate a tool |
+| `dot ai login [tool]` | Sign in to a tool with its own login; without a name it asks before each one. Copilot and Antigravity sign in inside the sandbox: they would keep the sign-in in the desktop's keyring, where their agent cannot read it |
 | `dot ai check [--on <host>]` | Health-check the roster and the gateway (`dot ai doctor`); `--on` runs it on a host in `fleet.toml` |
 | `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the tmux status bar shows the count (`3 agents · 1 blocked`) |
 | `dot ai status --watch` | Follow agents' states live; a desktop notification when one is blocked |

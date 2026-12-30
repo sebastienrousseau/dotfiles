@@ -44,11 +44,11 @@ fn beonux_answers_in_pieces_and_remembers_the_talk() {
         turn(
             &mut wire,
             "hi",
-            &[&piece("Hel"), "no json", &piece("lo"), usage]
+            &[&piece("good "), "no json", &piece("day"), usage]
         ),
         [
-            Event::Text("Hel".into()),
-            Event::Text("lo".into()),
+            Event::Text("good ".into()),
+            Event::Text("day".into()),
             Event::Context(38, ROOM),
             Event::Spent(Some(0)),
             Event::Done(Outcome::Finished),
@@ -59,7 +59,7 @@ fn beonux_answers_in_pieces_and_remembers_the_talk() {
     let next = wire.prompt("and?");
     assert_eq!(
         sent(&next),
-        pairs(&[("user", "hi"), ("assistant", "Hello"), ("user", "and?")])
+        pairs(&[("user", "hi"), ("assistant", "good day"), ("user", "and?")])
     );
 }
 

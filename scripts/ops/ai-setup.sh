@@ -4,7 +4,7 @@
 # `dot ai login [tool…]`: authenticate the installed AI tools, every roster
 # tool or the ones named. The tools and their login commands come from the
 # roster (plugins/ai/roster.toml, `login`); a tool that signs in on first use
-# is checked with `<bin> --version`.
+# is checked with `<bin> --version`. Without a name it asks before each login.
 
 set -euo pipefail
 
@@ -13,6 +13,36 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$SCRIPT_DIR/../lib/dot/ui.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/dot/ai-roster.sh"
+
+# _boxed <bin>: whether it signs in inside the sandbox. It would keep its
+# sign-in in the desktop's keyring otherwise, where its agent cannot read it.
+_boxed() {
+  local b
+  for b in ${AI_ROSTER_LOGIN_BOXED[@]+"${AI_ROSTER_LOGIN_BOXED[@]}"}; do [[ "$b" != "$1" ]] || return 0; done
+  return 1
+}
+
+# _run_login <bin> CMD...: the login, in an empty folder where it is boxed.
+_run_login() {
+  local bin="$1" empty rc=0
+  shift
+  if [[ "${2:-}" == --version ]] || ! _boxed "$bin"; then
+    "$@"
+    return
+  fi
+  empty="$(mktemp -d "${TMPDIR:-/tmp}/dot-login.XXXXXX")" || return 1
+  bash "$SCRIPT_DIR/../lib/dot/agent-sandbox.sh" --agent "$bin" --workspace "$empty" -- "$@" || rc=$?
+  rm -rf "${empty:?}"
+  return "$rc"
+}
+
+# _skips_login <title>: with no tool named, a no leaves this one out.
+_skips_login() {
+  local rc=0
+  [[ ${#WANT[@]} -eq 0 ]] || return 1
+  ui_confirm "Sign in to $1?" n || rc=$?
+  ((rc == 1))
+}
 
 # setup_tool <title> <bin>: run the tool's login command, or its version
 # probe; a login needs a terminal. False when the tool is not ready.
@@ -30,8 +60,12 @@ setup_tool() {
     ui_info "$name" "non-interactive shell; skipping login. Run '$login' in a terminal."
     return 1
   fi
+  if [[ -n "$login" ]] && _skips_login "$name"; then
+    ui_info "$name" "left as it is"
+    return 1
+  fi
   ui_info "Tool found, initiating authentication..."
-  if ! "${argv[@]}"; then
+  if ! _run_login "$bin" "${argv[@]}"; then
     ui_warn "$name" "Setup/Auth skipped or failed."
     return 1
   fi

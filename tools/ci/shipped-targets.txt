@@ -534,6 +534,7 @@
 .local/share/dot-ai-tui/src/screen/tests/commands.rs
 .local/share/dot-ai-tui/src/screen/tests/corners.rs
 .local/share/dot-ai-tui/src/screen/tests/door.rs
+.local/share/dot-ai-tui/src/screen/tests/every_ai.rs
 .local/share/dot-ai-tui/src/screen/tests/hostile.rs
 .local/share/dot-ai-tui/src/screen/tests/keys.rs
 .local/share/dot-ai-tui/src/screen/tests/limits.rs

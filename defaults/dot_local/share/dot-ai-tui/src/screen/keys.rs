@@ -289,6 +289,7 @@ impl Screen {
     fn composer_key(&mut self, name: &str, key: tea::Key) -> tea::Cmd<Message> {
         let empty = self.composer.value().trim().is_empty();
         match name {
+            "enter" if self.answers_from_the_box() => {}
             "enter" if !empty => {
                 let text = self.composer.value();
                 if let Some(cmd) = self.run_text(&text) {
