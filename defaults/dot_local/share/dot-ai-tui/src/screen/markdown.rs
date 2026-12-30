@@ -281,8 +281,16 @@ mod tests {
             "[a] (b)",
             "#tag",
             "a**",
+            "a ****",
+            "a `` b",
+            "x ** a** y",
+            "x **a ** y",
+            "|\n|-|",
+            "| a |\n| b |",
+            "| a |\n| b-c |",
+            "| a |\n-----x",
         ] {
-            assert_eq!(plain(text, 80), [text]);
+            assert_eq!(plain(text, 80), text.lines().collect::<Vec<_>>());
         }
     }
 
@@ -318,5 +326,34 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn only_a_number_with_a_dot_begins_an_item() {
+        for (text, shown) in [
+            ("12 apples and pears", ["12 apples", "and pears"]),
+            ("12. apples pears", ["12. apples", "    pears"]),
+            ("2026. A good year", ["2026. A", "good year"]),
+        ] {
+            assert_eq!(plain(text, 10), shown);
+        }
+        assert_eq!(plain("1", 10), ["1"]);
+        let deep = format!("{}- x", " ".repeat(40));
+        assert_eq!(plain(&deep, 30), [format!("{}\u{2022} x", " ".repeat(10))]);
+    }
+
+    #[test]
+    fn the_widest_columns_give_way_until_all_have_room() {
+        for (widths, room, fit) in [
+            (vec![3, 3], 6, vec![3, 3]),
+            (vec![5, 2], 6, vec![4, 2]),
+            (vec![9, 2, 4], 7, vec![3, 2, 2]),
+            (vec![3, 1], 1, vec![1, 1]),
+        ] {
+            assert_eq!(fitted(widths, room), fit);
+        }
+        let table = plain("| a | b | c | d |\n|-|-|-|-|", 80);
+        assert_eq!(table, ["a   b   c   d", &"\u{2500}".repeat(13)]);
+        assert_eq!(plain("| a |\n|-|", 80), ["a", "\u{2500}"]);
     }
 }

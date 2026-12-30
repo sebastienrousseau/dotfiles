@@ -199,4 +199,21 @@ mod tests {
             assert!(!style.paint("x").contains("38;2") && !style.paint("x").contains("48;2"));
         }
     }
+
+    #[test]
+    fn a_project_has_the_same_colour_every_time() {
+        let theme = Theme::new(true, "");
+        for (project, letters, colour) in [("dotfiles", "DO", 2), ("shell", "SH", 1)] {
+            let wanted = theme.projects[colour].paint(letters);
+            assert_eq!(theme.badge(project, Style::new()), wanted);
+        }
+    }
+
+    #[test]
+    fn a_colour_has_six_digits() {
+        assert_eq!(rgb("#0102ff"), Some((1, 2, 255)));
+        for other in ["#12345", "#a\u{e9}bcd", "010203", "#01020g"] {
+            assert_eq!(rgb(other), None, "{other}");
+        }
+    }
 }

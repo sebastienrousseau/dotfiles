@@ -240,3 +240,52 @@ fn a_thread_has_one_line_in_the_list() {
     let titles: Vec<&str> = screen.heads.iter().map(|h| &*h.title).collect();
     assert_eq!(titles, ["New", "Two"]);
 }
+
+#[test]
+fn what_is_cut_off_above_takes_its_clicks_along() {
+    let mut list = Part::new(9);
+    for (n, row) in ["a", "b", "c", "d"].iter().enumerate() {
+        list.click(row, frame::Click::Entry(n));
+    }
+    let mut part = Part::new(9);
+    part.line("");
+    part.add_from(list, 2);
+    let rows: Vec<usize> = part.clicks.iter().map(|click| click.0).collect();
+    assert_eq!(
+        (rows, plain(&part)),
+        (vec![1, 2], ["", "c", "d"].map(String::from).into())
+    );
+}
+
+#[test]
+fn a_new_thread_greets_in_the_middle() {
+    let picture = text(&Stage::new("").open(70, 41));
+    let greeting = "What should we build in harbor?";
+    let mut rows = picture.lines().enumerate();
+    let (y, line) = rows.find(|(_, line)| line.contains(greeting)).unwrap();
+    assert!((14..=20).contains(&y), "{y}\n{picture}");
+    assert_eq!(line.find(greeting), Some((70 - greeting.len()) / 2));
+}
+
+#[test]
+fn a_hint_is_shown_where_it_just_fits() {
+    let screen = screen();
+    for (columns, shown) in [(12, ""), (13, " enter send")] {
+        let mut part = Part::new(columns);
+        frame::footer(&screen, 0, &mut part);
+        assert_eq!(plain(&part), [shown]);
+    }
+}
+
+#[test]
+fn the_panel_leaves_out_what_is_not_known() {
+    let mut screen = screen();
+    let said = |screen: &Screen| plain(&frame::panel_part(screen, 30)).concat();
+    screen.live[0].talk.context = Some((5, 0));
+    let nothing = said(&screen);
+    assert!(!nothing.contains("Context") && !nothing.contains("Active"));
+    screen.live[0].talk.context = Some((5, 1000));
+    screen.live[0].talk.head.updated = 1;
+    let all = said(&screen);
+    assert!(all.contains("Context") && all.contains("Active"), "{all}");
+}

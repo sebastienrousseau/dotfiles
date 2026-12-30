@@ -245,12 +245,28 @@ fn a_zone_is_named_by_its_file_but_not_from_outside_the_folders() {
 #[test]
 fn what_a_file_says_of_leap_seconds_is_passed_over() {
     let mut file = zone_file(&[(3600, 0)], &[], "XXX-2");
-    // The counts of the second block: each of the first three is 1 now.
-    for count in [71, 75, 79] {
+    // The first three counts of each block are 1 now.
+    for count in [20, 24, 28, 71, 75, 79] {
         assert_eq!(file[count..count + 4], [0; 4]);
         file[count + 3] = 1;
     }
     let rule = file.len() - "\nXXX-2\n".len();
     file.splice(rule..rule, [0; 12 + 1 + 1]);
+    file.splice(51..51, [0; 8 + 1 + 1]);
     assert_eq!(Zone::from_file(&file).unwrap().offset(0), 7200);
+}
+
+#[test]
+fn a_rule_may_count_its_days_and_minutes() {
+    assert_eq!(zone_of("AAA-5:30:15").offset(0), 5 * 3600 + 30 * 60 + 15);
+    // The 60th day is March 1, also in a year whose February has 29.
+    for (rule, year) in [("J60/0", 2026), ("J59/0", 2026), ("J60/0", 2028)] {
+        let zone = zone_of(&format!("AAA0BBB,{rule},300/0"));
+        let day = if rule == "J60/0" { "03-01" } else { "02-28" };
+        let turn = at(&format!("{year}-{day}T00:00:00Z"));
+        assert_eq!([turn - 1, turn].map(|s| zone.offset(s)), [0, 3600], "{day}");
+    }
+    // A summer that ends as it begins is none.
+    let zone = zone_of("AAA0BBB,10/0,10/1");
+    assert_eq!(zone.offset(at("2026-06-01T00:00:00Z")), 0);
 }

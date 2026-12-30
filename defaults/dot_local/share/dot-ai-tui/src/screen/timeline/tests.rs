@@ -186,3 +186,63 @@ fn no_row_is_wider_than_asked() {
 fn a_duration_reads_as_a_person_says_it() {
     assert_eq!([5, 134, 3720].map(duration), ["5s", "2m 14s", "1h 2m"]);
 }
+
+/// The rows a timeline has after `items` were drawn in it.
+fn rows_after(t: &mut Timeline, items: &[Item], open: &HashSet<usize>) -> usize {
+    let theme = Theme::plain();
+    let look = Look {
+        columns: 40,
+        theme: &theme,
+        open,
+        running: None,
+    };
+    t.draw(items, look);
+    t.rows().len()
+}
+
+#[test]
+fn a_turn_before_the_last_is_unfolded_once_all_is_forgotten() {
+    let two = [items(), vec![Item::User("again".into())]].concat();
+    let mut t = Timeline::default();
+    let folded = rows_after(&mut t, &two, &HashSet::new());
+    let open = HashSet::from([0]);
+    assert_eq!(rows_after(&mut t, &two, &open), folded, "it is kept");
+    t.clear();
+    assert!(rows_after(&mut t, &two, &open) > folded);
+}
+
+#[test]
+fn only_the_last_turn_runs() {
+    let two = [items(), items()].concat();
+    let rows = drawn(&two, &[], Some(("*", None)));
+    let count = |what: &str| rows.iter().filter(|r| r.contains(what)).count();
+    assert_eq!((count("Worked for"), count("* Working")), (1, 1));
+}
+
+#[test]
+fn a_turn_without_work_does_not_say_that_it_worked() {
+    let talk = [Item::User("hi".into()), Item::Agent("hello".into())];
+    let rows = drawn(&talk, &[], None);
+    assert!(!rows.concat().contains("Worked"), "{rows:?}");
+}
+
+#[test]
+fn a_long_message_takes_three_quarters_of_the_width() {
+    let rows = drawn(&[Item::User("word ".repeat(40))], &[], None);
+    let wide = rows.iter().map(|r| r.trim_start().len()).max();
+    assert_eq!(wide, Some(24), "{rows:?}");
+}
+
+#[test]
+fn files_are_counted_only_when_there_are_too_many_to_show() {
+    let file = |n: usize| File {
+        path: format!("f{n}"),
+        added: 1,
+        removed: 0,
+    };
+    for (count, is_counted) in [(SHOWN, false), (SHOWN + 1, true)] {
+        let files = (0..count).map(file).collect();
+        let rows = drawn(&[Item::Changes("a".into(), "b".into(), files)], &[], None);
+        assert_eq!(rows.concat().contains("more"), is_counted, "{count}");
+    }
+}

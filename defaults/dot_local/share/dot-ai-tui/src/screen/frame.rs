@@ -202,9 +202,8 @@ fn main_part(screen: &Screen, layout: Layout) -> (Part, Option<(usize, usize)>) 
     let (lower, cursor) = screen.lower_part(layout);
     let cursor = cursor.map(|(x, y)| (margin + x, part.lines.len() + y));
     part.add(lower, margin);
-    if layout.foot > 0 {
-        footer(screen, margin, &mut part);
-    }
+    // Where the window is low there is no row for it, and it is cut off.
+    footer(screen, margin, &mut part);
     (part, cursor)
 }
 
@@ -299,7 +298,7 @@ fn page(screen: &Screen, layout: Layout, part: &mut Part) {
     part.line(&theme.muted.paint(" ↑↓ scroll   esc back"));
 }
 
-fn footer(screen: &Screen, margin: usize, part: &mut Part) {
+pub(super) fn footer(screen: &Screen, margin: usize, part: &mut Part) {
     let theme = &screen.theme;
     let lead = " ".repeat(margin);
     if !screen.notice.is_empty() {
@@ -323,7 +322,7 @@ fn footer(screen: &Screen, margin: usize, part: &mut Part) {
 }
 
 /// The project of the thread, and what can be done with it.
-fn panel_part(screen: &Screen, columns: usize) -> Part {
+pub(super) fn panel_part(screen: &Screen, columns: usize) -> Part {
     let theme = &screen.theme;
     let talk = screen.talk();
     let mut part = Part::new(columns);
