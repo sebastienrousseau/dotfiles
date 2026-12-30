@@ -10,6 +10,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
 - `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.
 - `/limit $5`, `/limit 30m` or `/limit 50 steps` in `dot ai`: the agent of a thread is stopped at work once it has used that much, whether or not you look. An agent whose cost is not known gets no limit of money, and `dot ai` says so.
@@ -28,6 +29,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- An agent starts about a second sooner: to find the sockets that the sandbox hides, `dot` cut up the system's whole list in bash, twice for each start.
+- `Home`, `End` and `Delete` work in zsh. In vi mode `Home` left the insert mode, and the letters typed after it were commands. A key that you or the system bound keeps what it does.
 - The bash prompt shows that a command failed also where another tool adds its own hook. Our start code then ran at every prompt, and hid the exit status.
 - The colours follow light and dark also when an update runs at that moment: the job waits for it, where it gave up.
 - `uuid` no longer fails on a system without `uuidgen` whose `od` writes line by line, as on Ubuntu 26.04.

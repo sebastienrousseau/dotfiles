@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod beonux;
 pub mod calendar;
 pub mod changes;
 pub mod cli;

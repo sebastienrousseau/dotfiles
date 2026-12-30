@@ -13,7 +13,7 @@ impl Conversation {
     pub fn knows_its_cost(&self) -> bool {
         let says = matches!(
             protocol(&self.head.agent),
-            Protocol::Claude | Protocol::Codex
+            Protocol::Claude | Protocol::Codex | Protocol::Beonux
         );
         self.priced.unwrap_or(says)
     }
@@ -21,7 +21,10 @@ impl Conversation {
     /// Whether it tells its steps: one that only prints an answer does not.
     #[must_use]
     pub fn tells_its_steps(&self) -> bool {
-        protocol(&self.head.agent) != Protocol::Text
+        !matches!(
+            protocol(&self.head.agent),
+            Protocol::Text | Protocol::Beonux
+        )
     }
 
     /// Why the agent may not work now, with so many seconds more of work than

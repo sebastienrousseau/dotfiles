@@ -3,6 +3,7 @@
 
 //! What the screen has to know of this computer: folders, agents, skills.
 
+use crate::beonux;
 use crate::environment::Environment;
 use crate::roster::Tool;
 use crate::screen::{Agent, World};
@@ -39,11 +40,19 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         name: t.name.to_owned(),
         title: t.title.to_owned(),
     };
+    // Last: who has another AI meant that one.
+    let ours = environment.program(beonux::PROGRAM).ok().map(|_| Agent {
+        name: beonux::NAME.to_owned(),
+        title: beonux::TITLE.to_owned(),
+    });
     let config = base("XDG_CONFIG_HOME", ".config");
     World {
         program: "dot".to_owned(),
+        itself: std::env::current_exe()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default(),
         store: Store::new(base("XDG_STATE_HOME", ".local/state").join("dot-ai/threads")),
-        agents: agents.map(agent).collect(),
+        agents: agents.map(agent).chain(ours).collect(),
         skills: skills(&home),
         editor: ["VISUAL", "EDITOR"]
             .into_iter()
@@ -122,6 +131,7 @@ mod tests {
             }]
         );
         assert_eq!(world.skills, ["a", "b"]);
+        assert!(world.itself.starts_with('/'));
         assert_eq!(world.editor, "nvim -p");
         assert!(world.plain && world.still && world.palette.is_empty());
         let head = crate::threads::Head {
@@ -132,5 +142,21 @@ mod tests {
         world.store.save(&head).unwrap();
         assert!(home.join(".local/state/dot-ai/threads/t.json").is_file());
         assert!((world.now)() > 1_700_000_000);
+    }
+
+    #[test]
+    fn beonux_offers_its_own_ai_last() {
+        let folder = Folder::new();
+        fs::create_dir_all(folder.at("bin")).unwrap();
+        for name in ["claude", beonux::PROGRAM] {
+            let file = folder.write(&format!("bin/{name}"), "");
+            fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let path = folder.path("bin");
+        let environment = Environment::fixed(&[("PATH", &path)], "box", UNIX_EPOCH);
+        let world = world(&environment, folder.path.clone(), roster::TOOLS);
+        let names: Vec<&str> = world.agents.iter().map(|a| &*a.name).collect();
+        assert_eq!(names, ["claude", "beonux"]);
+        assert_eq!(world.agents[1].title, beonux::TITLE);
     }
 }

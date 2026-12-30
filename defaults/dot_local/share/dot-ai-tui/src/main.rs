@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+use dot_ai::beonux;
 use dot_ai::cli::{self, Next};
 use dot_ai::environment::Environment;
 use dot_ai::roster;
@@ -44,6 +45,13 @@ fn open_screen(environment: &Environment, ask: Ask) -> Result<(), String> {
         return Err("the screen needs a terminal; `dot ai list` prints the agents".to_owned());
     }
     let folder = std::env::current_dir().map_err(|e| format!("this folder is gone: {e}"))?;
+    if has_nothing_to_show(environment, &folder) {
+        println!(
+            "No AI is ready. {}, or install an agent, as with: dot ai install claude",
+            beonux::OFF
+        );
+        return Ok(());
+    }
     let program = std::env::current_exe().map_err(|e| format!("this program is gone: {e}"))?;
     // Who comes home, as over SSH, is given what is there.
     let is_home = environment.variable("HOME").map(Path::new) == Some(&folder);
@@ -66,6 +74,16 @@ fn open_screen(environment: &Environment, ask: Ask) -> Result<(), String> {
         eprintln!("dot-ai-tui: tmux did not start; agents end with this window");
     }
     show(environment, ask, folder)
+}
+
+/// Whether this is a Beonux where no AI was ever used: no agent is installed,
+/// its own is off, and there is no thread to read.
+fn has_nothing_to_show(environment: &Environment, folder: &Path) -> bool {
+    let world = world(environment, folder.to_owned(), roster::TOOLS);
+    let [only] = &*world.agents else {
+        return false;
+    };
+    only.name == beonux::NAME && !beonux::is_on(environment) && world.store.heads().is_empty()
 }
 
 /// The screen itself.

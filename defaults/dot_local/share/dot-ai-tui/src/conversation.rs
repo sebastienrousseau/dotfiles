@@ -18,6 +18,8 @@ mod limits;
 /// The most of a conversation that a new agent is told, in bytes: more would
 /// not fit in one argument of a program on Linux (128 KiB).
 const HANDOVER: usize = 90_000;
+/// The same for a small model, with room for its answer.
+const HANDOVER_SMALL: usize = 6_000;
 
 /// The most of a tool's output that is kept, in bytes.
 const OUTPUT: usize = 20_000;
@@ -25,7 +27,8 @@ const OUTPUT: usize = 20_000;
 /// What has to be done outside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
-    /// Start `dot` with these words, in the thread's folder.
+    /// Start `dot` with these words, in the thread's folder; or this program,
+    /// for Beonux's own AI.
     Start(Vec<String>),
     /// Write a line to it.
     Write(String),
@@ -139,7 +142,11 @@ impl Conversation {
         let prompt = if told {
             text.to_owned()
         } else {
-            handover(&self.items, text)
+            let most = match protocol(&self.head.agent) {
+                Protocol::Beonux => HANDOVER_SMALL,
+                _ => HANDOVER,
+            };
+            handover(&self.items, text, most)
         };
         self.items.push(Item::User(text.to_owned()));
         self.turn = self.items.len();
@@ -209,7 +216,13 @@ impl Conversation {
                 session: self.head.session.clone(),
             },
         );
-        let mut words = vec!["ai".to_owned(), "start".to_owned()];
+        // Beonux's AI is no agent: it can do nothing, and the sandbox of the
+        // agents would hide its socket.
+        let start: &[&str] = match protocol(&agent) {
+            Protocol::Beonux => &[],
+            _ => &["ai", "start"],
+        };
+        let mut words: Vec<String> = start.iter().map(|w| (*w).to_owned()).collect();
         words.extend(wire.command());
         self.wire = Some(wire);
         let mut steps = vec![Step::Start(words)];
@@ -447,7 +460,7 @@ fn tail(text: String, most: usize) -> String {
 
 /// The message for an agent that was not there: what was said, its latest
 /// part when it is long, and then the message.
-fn handover(items: &[Item], text: &str) -> String {
+fn handover(items: &[Item], text: &str, most: usize) -> String {
     let said = items.iter().filter_map(|item| match item {
         Item::User(t) => Some(format!("User: {t}")),
         Item::Agent(t) => Some(format!("Assistant: {t}")),
@@ -455,7 +468,7 @@ fn handover(items: &[Item], text: &str) -> String {
     });
     let said = tail(
         said.collect::<Vec<_>>().join("\n\n"),
-        HANDOVER.saturating_sub(text.len()),
+        most.saturating_sub(text.len()),
     );
     if said.is_empty() {
         return text.to_owned();

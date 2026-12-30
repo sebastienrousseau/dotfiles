@@ -68,6 +68,8 @@ pub struct Agent {
 pub struct World {
     /// The program that starts agents: `dot`.
     pub program: String,
+    /// This program, which carries the talk to Beonux's own AI.
+    pub itself: String,
     /// Where the threads are.
     pub store: Store,
     /// The folder the person is in.

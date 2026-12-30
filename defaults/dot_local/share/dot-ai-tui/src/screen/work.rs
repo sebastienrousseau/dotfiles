@@ -4,6 +4,7 @@
 //! The threads at work: messages out, news in, and all of it kept on disk.
 
 use super::{Live, Message, News, Screen};
+use crate::beonux;
 use crate::changes;
 use crate::conversation::{Conversation, Step};
 use crate::decide;
@@ -95,7 +96,13 @@ impl Screen {
             news.send(News::Agent(run, signal));
         };
         let once = words.get(1).is_some_and(|w| w == "run");
-        match Process::start(&self.world.program, words, &live.talk.head.folder, tell) {
+        let ours = words.first().is_some_and(|w| w == beonux::NAME);
+        let program = if ours {
+            &self.world.itself
+        } else {
+            &self.world.program
+        };
+        match Process::start(program, words, &live.talk.head.folder, tell) {
             Ok(mut process) => {
                 if once {
                     process.finish_input();
@@ -103,7 +110,7 @@ impl Screen {
                 live.process = Some(process);
             }
             Err(error) => {
-                let why = format!("{} did not start: {error}", self.world.program);
+                let why = format!("{program} did not start: {error}");
                 live.talk.ended(Some(why));
                 self.finished(at);
             }

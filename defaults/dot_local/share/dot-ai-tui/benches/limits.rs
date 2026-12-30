@@ -113,6 +113,7 @@ impl Folder {
         fs::create_dir_all(&project).expect("a project");
         World {
             program: program.to_string_lossy().into_owned(),
+            itself: "true".into(),
             store: Store::new(self.0.join(threads)),
             folder: project,
             agents: vec![Agent {

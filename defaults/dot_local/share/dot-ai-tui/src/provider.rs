@@ -8,6 +8,7 @@
 //! gives it lines and reads what comes out. The process is `process.rs`'s.
 
 pub mod acp;
+pub mod beonux;
 pub mod claude;
 pub mod codex;
 mod meter;
@@ -308,6 +309,8 @@ pub enum Protocol {
     Codex,
     /// The Agent Client Protocol, with the words that turn it on.
     Acp(&'static [&'static str]),
+    /// The model of Beonux on this computer, by a program of our own.
+    Beonux,
     /// One run for each message, whose output is the answer.
     Text,
 }
@@ -321,6 +324,7 @@ pub fn protocol(agent: &str) -> Protocol {
         "codex" => Protocol::Codex,
         "goose" | "kimi" | "agy" | "opencode" => Protocol::Acp(&["acp"]),
         "copilot" | "qwen" => Protocol::Acp(&["--acp"]),
+        crate::beonux::NAME => Protocol::Beonux,
         _ => Protocol::Text,
     }
 }
@@ -332,6 +336,7 @@ pub fn wire(agent: &str, setup: Setup) -> Box<dyn Wire> {
         Protocol::Claude => Box::new(claude::Claude::new(setup)),
         Protocol::Codex => Box::new(codex::Codex::new(setup)),
         Protocol::Acp(words) => Box::new(acp::Acp::new(agent, words, setup)),
+        Protocol::Beonux => Box::new(beonux::Beonux::default()),
         Protocol::Text => Box::new(text::Text::new(agent)),
     }
 }
@@ -342,7 +347,7 @@ pub fn accesses(agent: &str) -> &'static [Access] {
     match protocol(agent) {
         Protocol::Claude | Protocol::Codex => &Access::ALL,
         Protocol::Acp(_) => &[Access::Supervised, Access::Edits, Access::Full],
-        Protocol::Text => &[],
+        Protocol::Beonux | Protocol::Text => &[],
     }
 }
 

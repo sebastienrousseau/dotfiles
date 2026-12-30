@@ -5,7 +5,7 @@
 
 use crate::environment::Environment;
 use crate::stay::Ask;
-use crate::{cost, runlog, watch};
+use crate::{beonux, cost, runlog, watch};
 use std::io::Write;
 
 /// What is left to do after the words were read.
@@ -77,6 +77,11 @@ pub fn run(
         }
         "--log-event" => runlog::log_event(rest, environment),
         "watch" => watch::run(environment, out),
+        beonux::NAME => {
+            let socket = beonux::socket(environment);
+            let talk = beonux::talk(&socket, std::io::stdin().lock(), std::io::stdout);
+            talk.map_err(|e| crate::environment::reason(&e))
+        }
         "cost" => cost::run(rest, environment, out),
         _ => Err(format!("unknown command {command:?}\n{USAGE}")),
     }
