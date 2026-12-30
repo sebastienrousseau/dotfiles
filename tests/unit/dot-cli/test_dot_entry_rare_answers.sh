@@ -31,7 +31,14 @@ what it does" "$RC|$OUT" "the summary is the end of it"
 test_start "an_unknown_locale_becomes_one_that_is_here"
 here=C
 [[ "$(LC_ALL=C.UTF-8 "$BASH" -c 'x=é; echo ${#x}' 2>/dev/null)" != 1 ]] || here=C.UTF-8
+[[ "$OSTYPE" != darwin* ]] || here=en_US.UTF-8
 with_functions bin/dot _dot_locale 'export LC_ALL=xx_XX.UTF-8; "$BASH" -c "source \"\$1\"; _dot_locale; echo \"\$LC_ALL\"" _ "$1" 2>/dev/null'
 assert_equals "$here" "$(tail -n 1 <<<"$OUT")" "one in which an accented letter is still one letter, if there is one"
+locale_on_a_mac() {
+  with_functions bin/dot _dot_locale "export LC_ALL=$1"'; "$BASH" -c "OSTYPE=darwin25; source \"\$1\"; _dot_locale; echo \"\$LC_ALL\"" _ "$1" 2>/dev/null'
+  tail -n 1 <<<"$OUT"
+}
+assert_equals "en_US.UTF-8" "$(locale_on_a_mac xx_XX.UTF-8)" "on a Mac, whose bash counts letters without the locale too"
+assert_equals "xx_XX" "$(locale_on_a_mac xx_XX)" "one that is not UTF-8 is left alone"
 
 print_summary

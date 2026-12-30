@@ -72,10 +72,16 @@ _dot_plain_jq # one of mise's, which the first look did not see
 # LC_ALL can name a locale that this machine does not have, as after ssh from
 # another one. bash falls back to C, and warns again each time a function puts
 # LC_ALL back. In a UTF-8 locale é is one character; if not, use one that is
-# always there.
+# always there. On a Mac é is one character then too, and only the folder of
+# the locale tells.
 _dot_locale() {
   local one="é"
-  [[ "${LC_ALL:-}" == *[Uu][Tt][Ff]* && ${#one} -ne 1 ]] || return 0
+  [[ "${LC_ALL:-}" == *[Uu][Tt][Ff]* ]] || return 0
+  if [[ "$OSTYPE" == darwin* ]]; then
+    [[ -d "/usr/share/locale/$LC_ALL" ]] || LC_ALL=en_US.UTF-8
+    return 0
+  fi
+  ((${#one} != 1)) || return 0
   { LC_ALL=C.UTF-8; } 2>/dev/null
   ((${#one} == 1)) || LC_ALL=C
 }
