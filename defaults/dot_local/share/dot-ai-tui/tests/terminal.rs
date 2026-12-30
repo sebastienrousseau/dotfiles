@@ -13,6 +13,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -27,6 +28,8 @@ while :; do sleep 90; done
 "#;
 
 struct Window {
+    /// All that the screen wrote.
+    seen: Arc<Mutex<Vec<u8>>>,
     home: PathBuf,
     script: Child,
     keys: ChildStdin,
@@ -83,9 +86,12 @@ impl Window {
             .expect("`script` starts");
         let mut shown = script.stdout.take().unwrap();
         let (tell, is_open) = channel();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let all = Arc::clone(&seen);
         thread::spawn(move || {
-            let (mut buffer, mut picture) = ([0; 4096], Vec::new());
+            let mut buffer = [0; 4096];
             while let Ok(n @ 1..) = shown.read(&mut buffer) {
+                let mut picture = all.lock().unwrap();
                 picture.extend_from_slice(&buffer[..n]);
                 if String::from_utf8_lossy(&picture).contains("What should we build") {
                     let _ = tell.send(());
@@ -93,6 +99,7 @@ impl Window {
             }
         });
         let mut window = Self {
+            seen,
             keys: script.stdin.take().unwrap(),
             home,
             script,
@@ -172,6 +179,12 @@ fn a_screen_that_is_told_to_end_keeps_the_turn_as_stopped() {
     signal(&window, "-TERM");
     wait_for("the screen ends", || !is_alive(&screen));
     window.script.wait().unwrap();
+    // The terminal was asked for light and dark, and is let go.
+    let wrote = |what: &str| {
+        let seen = window.seen.lock().unwrap();
+        String::from_utf8_lossy(&seen).contains(what)
+    };
+    wait_for("the end", || wrote("\x1b[?2031h") && wrote("\x1b[?2031l"));
     let threads = window.home.join(".local/state/dot-ai/threads");
     let files = fs::read_dir(threads).unwrap().flatten();
     let logs = files.filter(|f| f.path().extension().is_some_and(|e| e == "jsonl"));

@@ -195,7 +195,7 @@ impl Screen {
         let mut program = Program::new("sh");
         program.args(["-c", EDIT, "sh", &self.world.editor]);
         program.arg(&path);
-        tea::exec(program, move |_| Message::Edited(path))
+        super::keys::lend(program, Message::Edited(path))
     }
 
     /// Takes what was written there.

@@ -10,12 +10,12 @@ use dot_ai::beonux;
 use dot_ai::cli::{self, Next};
 use dot_ai::environment::Environment;
 use dot_ai::roster;
-use dot_ai::screen::Screen;
+use dot_ai::screen::{FOLLOW_NO_MORE, Screen};
 use dot_ai::stay::{self, Ask};
 use dot_ai::store;
 use dot_ai::world::world;
 use petitcarnets as tea;
-use std::io::IsTerminal;
+use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
@@ -103,5 +103,8 @@ fn show(environment: &Environment, ask: Ask, folder: PathBuf) -> Result<(), Stri
         program = program.with_color_profile(tea::ColorProfile::TrueColor);
     }
     Screen::wake_with(&link, program.sender());
-    program.run().map(drop).map_err(|e| e.to_string())
+    let ended = program.run().map(drop).map_err(|e| e.to_string());
+    print!("{FOLLOW_NO_MORE}");
+    let _ = std::io::stdout().flush();
+    ended
 }

@@ -10,9 +10,21 @@ use super::{BACK, Command, EMPTY, Focus, LEAVE, Message, Screen};
 use crate::decide;
 use crate::threads::Item;
 use petitcarnets as tea;
+use std::process::Command as Program;
 
 /// How many rows the wheel turns.
 const WHEEL: isize = 3;
+
+/// Asks the terminal to say when the desktop turns light or dark (mode 2031).
+pub(super) const FOLLOW: &str = "\x1b[?2031h";
+/// The end of that: a program that did not ask would read it as keys.
+pub const FOLLOW_NO_MORE: &str = "\x1b[?2031l";
+
+/// Lends the terminal to `program`, which gives it back with `then`.
+pub(super) fn lend(program: Program, then: Message) -> tea::Cmd<Message> {
+    let run = tea::exec(program, move |_| then);
+    tea::sequence([tea::raw(FOLLOW_NO_MORE), run, tea::raw(FOLLOW)])
+}
 
 impl Screen {
     /// What the person or the terminal did.

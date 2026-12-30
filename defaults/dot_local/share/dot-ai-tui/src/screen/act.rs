@@ -4,6 +4,7 @@
 //! What the person can have done, from the menu, a key or a click.
 
 use super::commands::Command;
+use super::keys::lend;
 use super::menu::Choice;
 use super::theme::Theme;
 use super::{Focus, Message, News, Screen};
@@ -327,7 +328,7 @@ impl Screen {
     /// Gives the terminal to git, gh, an editor or the agent, which may ask
     /// for a message, a key or a password.
     fn hand_over(&self, command: Command) -> tea::Cmd<Message> {
-        tea::exec(self.program_of(command), |_| Message::Back)
+        lend(self.program_of(command), Message::Back)
     }
 
     /// The program of a command that needs the terminal.

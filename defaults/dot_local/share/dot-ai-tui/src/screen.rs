@@ -38,6 +38,7 @@ use crate::decide;
 use crate::process::Process;
 use crate::provider::Access;
 use crate::threads::{Head, Store};
+pub use keys::FOLLOW_NO_MORE;
 use menu::Menu;
 pub use news::News;
 use news::Outlet;
@@ -450,7 +451,8 @@ impl tea::Model for Screen {
 
     fn init(&mut self) -> tea::Cmd<Message> {
         let focus = self.composer.focus().map(Message::Composer);
-        tea::batch([focus, tea::request_background_color()])
+        let ground = tea::request_background_color();
+        tea::batch([focus, tea::raw(keys::FOLLOW), ground])
     }
 
     fn update(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {

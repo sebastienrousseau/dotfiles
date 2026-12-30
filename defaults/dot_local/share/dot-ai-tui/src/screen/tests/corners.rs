@@ -90,6 +90,10 @@ fn a_command_gets_the_terminal_and_gives_it_back() {
     super::stage::command(&mut test, "open");
     let ran = std::fs::read_to_string(stage.folder.path.join("dot.ran"));
     assert_eq!(ran.unwrap(), "ai start claude\n");
+    // The desktop's light and dark are for this screen alone.
+    let output = String::from_utf8_lossy(test.output()).into_owned();
+    let mut asks = output.split("\x1b[?2031").skip(1).map(|rest| &rest[..1]);
+    assert_eq!(asks.by_ref().collect::<String>(), "hlh");
     shows(&test, "What should we build");
 }
 
