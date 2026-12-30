@@ -95,6 +95,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/ci/install-test-tools.sh
 
+      # The test of the complexity check, of Go too. In step with PINNED in
+      # tools/ci/complexity_polyglot.py.
+      - name: Setup Go (toolchain from core/go.mod)
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - name: Install pinned golangci-lint
+        run: |
+          set -euo pipefail
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+          echo "$(go env GOPATH)/bin" >>"$GITHUB_PATH"
+
+      # The verifier that `dot attest --verify` runs, built and run as in
+      # rust.yml, which holds the version of wasmtime to the one dot pins.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          targets: wasm32-wasip1
+
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: wasmtime@51.0.2
+
+      - name: Build the verifier
+        working-directory: lib/wasm-tools
+        run: cargo build --locked --release --target wasm32-wasip1 --bin dot-sys
+
       # tests/integration/test_migration_guides.sh runs the commands of the
       # migration guides; without these tools it would skip them.
       - name: Install the tools the migration guides start from
@@ -136,11 +165,13 @@ jobs:
           echo "✅ All tests passed"
 
       - name: Enforce module coverage
+        env:
+          MIN_COVERAGE: ${{ inputs.min_coverage }}
         run: |
           set -euo pipefail
           bash tools/ci/install-tools.sh ripgrep:rg
           chmod +x tests/framework/module_coverage.sh
-          MIN_COVERAGE="${{ inputs.min_coverage }}" ./tests/framework/module_coverage.sh
+          ./tests/framework/module_coverage.sh
 
       - name: Integration tests
         if: inputs.run_integration == true
