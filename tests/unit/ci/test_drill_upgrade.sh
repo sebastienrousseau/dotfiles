@@ -97,7 +97,9 @@ chmod 755 "${HOME:?}/.local/bin/"*
 echo 1.0.0 >"$HOME/.fake/version"
 echo old >"$HOME/.config/app"
 chmod 644 "$HOME/.config/app"
-echo 'export PATH="$HOME/.local/bin:$PATH"' | tee "$HOME/.zprofile" >"$HOME/.bash_profile"
+echo 'export PATH="$HOME/.local/bin:$PATH"' >"$HOME/.zprofile"
+# As 0.2.580 on GitHub's Ubuntu: bash finds dot only once a newer one is there.
+echo '[ "$(cat "$HOME/.fake/version")" = 1.0.0 ] || export PATH="$HOME/.local/bin:$PATH"' >"$HOME/.bash_profile"
 echo 'setopt noclobber # as in our own zsh' >>"$HOME/.zprofile"
 [ "$(cat "$HOME/.wrong")" != install ] || echo 0.9.0 >"$HOME/.fake/version"
 EOF

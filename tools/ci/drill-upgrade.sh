@@ -193,11 +193,15 @@ step_remember() {
 # A shell of each kind that is open during the update. It has already run dot,
 # so it remembers where dot was.
 step_old_shells() {
-  local shell wait_for i
+  local shell wait_for first i
   for shell in $SHELLS; do
+    # Up to 0.2.580, bash did not find dot where there is a ~/.bash_profile, as
+    # on GitHub's Ubuntu. The person of this drill typed it; new_shells does not.
+    first=""
+    [[ "$shell" != bash ]] || first='PATH="$HOME/.local/bin:$PATH"; '
     wait_for="while [ ! -e '$WORK/go' ]; do sleep 1; done"
     [[ "$shell" != fish ]] || wait_for="while not test -e '$WORK/go'; sleep 1; end"
-    login "$shell" "dot --version >'$WORK/old-$shell.first'; $wait_for; dot --version >'$WORK/old-$shell.now'; echo done >'$WORK/old-$shell.done'" \
+    login "$shell" "${first}dot --version >'$WORK/old-$shell.first'; $wait_for; dot --version >'$WORK/old-$shell.now'; echo done >'$WORK/old-$shell.done'" \
       >"$WORK/old-$shell.log" 2>&1 &
     for ((i = 0; i < 60; i++)); do
       [[ ! -s "$WORK/old-$shell.first" ]] || break

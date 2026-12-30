@@ -166,6 +166,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot doctor` no longer reports as an error what the setup is still installing.
 - `dot config add` without a file says so. Without chezmoi, it spoke of that instead.
 - An archive that was interrupted no longer locks its folder, zsh completions are compiled once, and `dot doctor perf --ready --pty` waits for the shell's answer.
+- Bash finds `dot` also where there is a `~/.bash_profile`, as Fedora gives every new user. Bash does not read `~/.profile` then, which was the only file that put `~/.local/bin` on `PATH`.
 - In `dot ai`, the last answer to a question is no longer cut short where the three just fit.
 - The gateway of `dot ai` answers an unreadable request line with a status, on Python before 3.15 too.
 - `dot doctor perf` also shows a shell that starts in under a millisecond.

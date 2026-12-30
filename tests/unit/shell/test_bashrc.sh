@@ -161,4 +161,9 @@ assert_equals "/launchd" "$(in_bash 'echo $SSH_AUTH_SOCK' HOME="$SOCKS" SSH_AUTH
 : >"$SOCKS/.ssh/secretive.pub"
 assert_equals "$SOCKS/$data/socket.ssh" "$(in_bash 'echo $SSH_AUTH_SOCK' HOME="$SOCKS" SSH_AUTH_SOCK=/launchd)" "then over launchd's"
 
+test_start "dot_is_found_where_bash_reads_no_profile"
+# A ~/.bash_profile, as Fedora gives every new user, keeps bash from ~/.profile.
+assert_equals "$H/.local/bin:$WORK/tools" "$(in_bash 'echo "$PATH"')" "~/.local/bin comes first"
+assert_equals "$WORK/tools:$H/.local/bin" "$(in_bash 'echo "$PATH"' PATH="$WORK/tools:$H/.local/bin")" "one that is there stays in its place"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

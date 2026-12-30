@@ -43,6 +43,13 @@ if [[ -z "${SSH_AUTH_SOCK:-}" ]] && [[ -n "${XDG_RUNTIME_DIR:-}" ]] \
   export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.socket"
 fi
 
+# ~/.profile does this too, but bash does not read that file where there is a
+# ~/.bash_profile, as Fedora gives every new user: `dot` was not found there.
+case ":${PATH}:" in
+  *":${HOME}/.local/bin:"*) ;;
+  *) export PATH="${HOME}/.local/bin:${PATH}" ;;
+esac
+
 # If not running interactively, exit early
 case $- in
   *i*) ;;
