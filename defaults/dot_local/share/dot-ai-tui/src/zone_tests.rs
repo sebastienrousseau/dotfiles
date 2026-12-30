@@ -231,3 +231,13 @@ fn tz_names_a_file_a_zone_or_utc() {
     // The system's own zone: whatever it is, it is within a day of UTC.
     assert!(Zone::local(None).offset(0).abs() < DAY);
 }
+
+#[test]
+fn a_zone_is_named_by_its_file_but_not_from_outside_the_folders() {
+    let folder = crate::test_folder::Folder::new();
+    let file = folder.write("zone", zone_file(&[(0, 0)], &[], "XXX-2"));
+    let offset = |tz: &str| Zone::local(Some(tz)).offset(0);
+    let path = file.to_str().unwrap();
+    assert_eq!([offset(path), offset(&format!(":{path}"))], [7200, 7200]);
+    assert_eq!(offset(&format!("../../..{path}")), 0);
+}

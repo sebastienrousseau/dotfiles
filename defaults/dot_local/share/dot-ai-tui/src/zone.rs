@@ -45,8 +45,8 @@ impl Zone {
         let zone = match tz.map(|tz| tz.strip_prefix(':').unwrap_or(tz)) {
             None => read(Path::new("/etc/localtime")),
             Some("" | "UTC") => None,
-            Some(tz) if tz.starts_with('/') => read(Path::new(tz)),
             Some(tz) if tz.split('/').any(|part| part == "..") => None,
+            // One that begins with a slash is a file of its own.
             Some(tz) => FOLDERS.iter().find_map(|f| read(&Path::new(f).join(tz))),
         };
         zone.unwrap_or_default()

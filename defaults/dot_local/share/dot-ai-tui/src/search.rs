@@ -134,4 +134,26 @@ mod tests {
         let text = [b"\"xb\" ".repeat(20), b"\"ab\"".to_vec(), b" ".repeat(40)].concat();
         assert_eq!(find(&text, b"\"ab\""), Some(100));
     }
+
+    /// The answer would be right without these too, but late.
+    #[test]
+    fn a_block_without_what_is_wanted_is_passed_over_at_once() {
+        let newline = |b| is(b, b'\n');
+        assert!(holds(b"ab\n", newline) && !holds(b"abc", newline));
+        let asked = std::cell::Cell::new(0);
+        let count = |b| {
+            asked.set(asked.get() + 1);
+            newline(b)
+        };
+        assert_eq!(position(&[b'.'; 320], count), None);
+        assert_eq!(asked.get(), 320, "each byte is asked about once");
+        let look = Look::new(b"abc");
+        assert_eq!(look.near(&[b'.'; 80], 32).map(<[u8]>::len), Some(35));
+        assert_eq!(look.near(&[b'.'; 80], 64), None);
+        let near = |mark: &[u8]| [mark, &[b'.'; 35]].concat();
+        assert!(look.may_begin(&near(b"abc")));
+        for other in [b"abx", b"axc", b"xbc", b"axx", b"xxc"] {
+            assert!(!look.may_begin(&near(other)), "{other:?}");
+        }
+    }
 }

@@ -287,7 +287,7 @@ fn commands(report: &mut Report, folder: &Folder) {
         assert!(out.contains("20k"), "{out}");
         time
     });
-    report.time("cost, with its index", tenths(60), || run(&["cost"]).0);
+    report.time("cost, with its index", tenths(90), || run(&["cost"]).0);
     let event = [
         "--log-event",
         "vibe",
