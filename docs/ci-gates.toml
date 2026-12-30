@@ -160,8 +160,9 @@ local = "mise install"
 
 [workflows."mutation-nightly.yml"]
 local = "python3 tools/ci/mutation-test.py --full --min-score 90 $(grep -vE '^\\s*(#|$)' tools/ci/mutation-core.txt)"
-jobs.plugins = "none: lists the plugins for the job below"
+jobs.plugins = "none: lists the plugins and areas for the jobs below"
 jobs.mutation-plugin = "python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 40 $(git ls-files 'plugins/<name>/*.sh')"
+jobs.mutation-area = "python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 120 $(python3 tools/ci/mutation-schedule.py <area>)"
 
 [workflows."nightly.yml"]
 local = "make test && make bench"

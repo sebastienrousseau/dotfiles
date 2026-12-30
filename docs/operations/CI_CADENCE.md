@@ -63,7 +63,7 @@ trigger is path-filtered.
 | `install-fuzz.yml` | schedule, dispatch, PR (paths) | Mon 03:00 (weekly) | `install.sh` argument fuzzing; weekly plus PRs that touch the installer. |
 | `install-routes.yml` | PR of a `feat/v*` branch (called by `ci-enforced.yml`), dispatch | — | Builds the release, installs it by every route, and updates the last public release to it, before the release can merge. |
 | `manual-publish.yml` | push `main` (paths), PR (paths), release published, dispatch | — | Builds the manual on change; attaches it to each published Release. |
-| `mutation-nightly.yml` | schedule + dispatch | **Daily 03:17** | Scores the core scripts' mutation coverage every night (the PR gate scores only changed lines), against a 90% floor. |
+| `mutation-nightly.yml` | schedule + dispatch | **Daily 03:17** | Scores the core scripts' mutation coverage every night (the PR gate scores only changed lines), against a 90% floor, and each plugin and every other shell file, by area, against 80%. |
 | `nightly.yml` | schedule + dispatch | **Sun 02:00 (weekly)** | Was daily; flipped to weekly under [#861](https://github.com/sebastienrousseau/dotfiles/issues/861). Jobs (dependency updates, test suite, extended OS matrix on macOS 13/14/15-intel/latest, beta tools, extended security, performance tracking) don't need daily cadence. |
 | `npm-publish.yml` | release published, dispatch | — | Publishes the npm package for each Release. |
 | `pages.yml` | push `main` (paths), dispatch | — | Deploys the docs site when its sources change. |

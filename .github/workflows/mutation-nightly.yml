@@ -11,6 +11,10 @@ name: Mutation (nightly)
 #
 # The second job scores each plugin on its own, floor 80%: a sample across
 # all of them would hide one that has no tests worth the name.
+#
+# The third takes every other shell file, by area, with the same floor.
+# tools/ci/mutation-schedule.py says which file is in which, and fails when
+# one is in none.
 
 on:
   schedule:
@@ -92,11 +96,12 @@ jobs:
           retention-days: 30
 
   plugins:
-    name: List the plugins with code of their own
+    name: List the plugins and the areas
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       names: ${{ steps.list.outputs.names }}
+      areas: ${{ steps.list.outputs.areas }}
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -113,7 +118,9 @@ jobs:
           set -euo pipefail
           names="$(git ls-files 'plugins/*/*.sh' | cut -d/ -f2 | sort -u | jq -Rnc '[inputs]')"
           [[ "$names" != "[]" ]] || { echo "::error::no plugin found"; exit 1; }
-          echo "names=$names" >>"$GITHUB_OUTPUT"
+          python3 tools/ci/mutation-schedule.py --check
+          areas="$(python3 tools/ci/mutation-schedule.py --areas)"
+          printf 'names=%s\nareas=%s\n' "$names" "$areas" >>"$GITHUB_OUTPUT"
 
   mutation-plugin:
     name: Mutation / plugin ${{ matrix.plugin }}
@@ -171,5 +178,65 @@ jobs:
         with:
           name: mutation-plugin-${{ matrix.plugin }}
           path: mutation-plugin.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  mutation-area:
+    name: Mutation / area ${{ matrix.area }}
+    needs: plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        area: ${{ fromJSON(needs.plugins.outputs.areas) }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup chezmoi
+        uses: ./.github/actions/setup-chezmoi
+      - name: Install ripgrep and zsh
+        run: bash tools/ci/install-tools.sh ripgrep:rg zsh
+
+      - name: Allow unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [[ -e "$knob" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      - name: Mutation score of the area (floor 80%)
+        env:
+          AREA: ${{ matrix.area }}
+          MAX_MUTANTS: ${{ inputs.max_mutants || '120' }}
+        run: |
+          set -euo pipefail
+          chmod +x tests/framework/*.sh
+          turn=$(($(date -u +%s) / 86400))
+          listed="$(python3 tools/ci/mutation-schedule.py "$AREA")"
+          mapfile -t files <<<"$listed"
+          python3 tools/ci/mutation-test.py \
+            --full \
+            --min-score 80 \
+            --max-mutants "$MAX_MUTANTS" --turn "$turn" \
+            --timeout 240 \
+            --github \
+            --json mutation-area.json \
+            "${files[@]}"
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-area-${{ matrix.area }}
+          path: mutation-area.json
           if-no-files-found: ignore
           retention-days: 30
