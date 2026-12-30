@@ -60,7 +60,7 @@ These numbers are from `feat/v0.2.581`, not from a release, so no score has move
 
 | Measure | v0.2.580 | v0.2.581, Branch | How It Was Measured |
 | --- | --- | --- | --- |
-| Faults known from the audit | 137 open | 136 fixed, each tried again as it was found; B24 waits for the owner | The table of task N7 (section 15) |
+| Faults known from the audit | 137 open | 137 fixed; all but one tried again as they were found (`install.sh` run twice on one machine) | The table of task N7 (section 15) |
 | Shell lines run by a test | 98.31% of 26,337 | 28,780 of 28,782 in one run of all 1,121 test files; the last two have had tests since. No line is left out of the count | The coverage lane, run locally, 2026-12-30 |
 | Python and Rust lines | About 84%, none | 12,389 of 12,389; all lines of both Rust programs | The same day, locally |
 | Go lines | 82.0% | All but nine entries of `core/`, listed with their reason: they run on another system only | The same day, locally |
@@ -1929,7 +1929,7 @@ Times are targets. If time runs out, work is left out in this order: the low-sev
 | N3, N13 | 1,010 features have a proof. Three commands wait for a theorem about what they do: `config profile set`, `secret edit`, `secret init`. `secret edit` has never worked; its fix waits on a local branch for the owner |
 | N4, N14 | Every command has a timed case with a limit on both systems |
 | N6 | Two reviews. One finding of the security review is left out, as a hook refused the step: `age-init.sh` writes the settings file in place |
-| N7 | 136 of 137 findings fixed. B24, a mistyped agent that is read as a prompt, waits for the owner. The screens were looked at in six window sizes, dark, light and without colour |
+| N7 | All 137 findings fixed; one fix, `install.sh` run twice on one machine, was not tried again. For B24 the owner chose on 2026-12-30: a word close to an agent's name is refused with "did you mean", and other text stays a prompt. The screens were looked at in six window sizes, dark, light and without colour |
 | N8, N12 | Every shell, Python and Rust line is run by a test; nine entries of the Go core run on other systems only. Of the 60 faults that the gate plants, 59 are noticed |
 | Macs | The first whole run on a Mac named 25 test files, and its bash 3.2 a few more. Most were faults of the tests. Ten were in `dot`, among them a gateway that waited for DNS, a report that ended when Homebrew failed, and a list of agents that stopped half-way |
 | N9 | The verifier accepts the coming signer. The Debian and Fedora files are written; the owner submits them |
