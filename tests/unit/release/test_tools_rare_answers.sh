@@ -75,6 +75,11 @@ RC=0
 OUT="$(cd "$WORK" && "$BASH" "$REPO_ROOT/tools/release/pack-dot.sh" --help 2>&1)" || RC=$?
 assert_equals "0|Usage: pack-dot.sh --version <X.Y.Z> [--output <dir>]" "$RC|$OUT" "with --help"
 assert_true '[[ ! -e "$WORK/dist" ]]' "and leaves no folder"
+RC=0
+OUT="$(cd "$WORK" && "$BASH" "$REPO_ROOT/tools/release/pack-dot.sh" --version v1.2.3 --output refused 2>&1)" || RC=$?
+assert_equals "2" "$RC" "a version with a letter before it is refused"
+assert_contains "--version X.Y.Z is required" "$OUT" "with the form it takes"
+assert_true '[[ ! -e "$WORK/refused" ]]' "and nothing is packed"
 
 test_start "a_bundle_whose_plugins_do_not_run_is_refused"
 with_functions tools/release/stage-dot.sh stage_entry_smoke 'mkdir -p d/bin; printf "#!/bin/sh\necho \"\$HOME\" >\"%s/ran\"\nexit \"\$(cat \"%s/answer\")\"\n" "$HOME" "$HOME" >d/bin/dot; chmod +x d/bin/dot
