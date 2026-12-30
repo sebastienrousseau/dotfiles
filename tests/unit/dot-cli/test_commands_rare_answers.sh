@@ -82,7 +82,7 @@ bat = 1" "$RC|$OUT" "the way back comes first"
 lint='has_command() { :; }; ui_section() { :; }; ui_err() { echo "$*"; }; ui_ok() { echo "ok $*"; }; ui_info() { :; }; ui_warn() { :; }
   SHELLCHECK_ARGS=() SHFMT_ARGS=(-i 2) files=(a) total=1 sc_part=unknown fmt_part=unknown; shellcheck() { return 3; }; shfmt() { return 4; }'
 test_start "a_checker_that_breaks_is_not_a_pass"
-with_functions plugins/config/libexec/lint.sh "_lint_shellcheck _lint_shfmt" "$lint; _lint_shellcheck; _lint_shfmt; echo \"\$sc_part \$fmt_part\""
+with_functions plugins/config/libexec/lint.sh "_lint_shellcheck _lint_shfmt" "$lint; SHELLCHECK_ARGS=(-x); _lint_shellcheck; _lint_shfmt; echo \"\$sc_part \$fmt_part\""
 assert_contains "shellcheck stopped with status 3 and no answer" "$OUT" "shellcheck"
 assert_contains "shfmt stopped with status 4 and no answer" "$OUT" "shfmt"
 assert_contains "unknown unknown" "$OUT" "and neither counts as checked"

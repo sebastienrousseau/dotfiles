@@ -35,7 +35,7 @@ assert_equals "yes" "$(is_time "$OUT")" "in the record of a session"
 
 test_start "an_old_bash_finds_the_same_time_yesterday"
 elsewhere plugins/cli/libexec/hook.sh _hook_cutoff EPOCHSECONDS NONE '
-  _hook_cutoff; old="$H_CUT"; NONE="$(date +%s)"; _hook_cutoff; [[ ! "$H_CUT" < "$old" ]] && echo "${old%%T*} $(($(date +%s) - NONE < 60))"'
+  now="$(date +%s)"; _hook_cutoff; old="$H_CUT"; ((BASH_VERSINFO[0] < 5)) || { NONE="$now"; _hook_cutoff; }; [[ ! "$H_CUT" < "$old" ]] && echo "${old%%T*} $(($(date +%s) - now < 60))"'
 yesterday="$(date -u -d '24 hours ago' +%Y-%m-%d 2>/dev/null || date -u -v-24H +%Y-%m-%d)"
 assert_equals "0|$yesterday 1" "$RC|$OUT" "as a new one, which counts from the clock"
 

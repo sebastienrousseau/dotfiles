@@ -473,6 +473,8 @@ selected() {
 }
 
 main() {
+  # Not for the runners that a test starts.
+  export -n TEST_FILES_FROM
   local test_pattern="*"
   local run_integration="${RUN_INTEGRATION:-0}"
   local verbose="${VERBOSE:-0}"

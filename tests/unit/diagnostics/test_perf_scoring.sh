@@ -68,7 +68,7 @@ json() { printf '%s\n' "$OUT" | "$REAL_PY" -c "import json,sys; d=json.load(sys.
 
 test_start "perf_asks_python_for_no_time_in_bash_5"
 CLOCK="" perf zsh ZSH_MS=250 -- --json
-want=1250
+want=1500 # 250 for the first start and 250 for the one that counts
 ((BASH_VERSINFO[0] < 5)) || want=1000
 assert_equals "0:$want" "$RC:$(cat "$WORK/case/clock")" "the clock python3 would answer from is read by an older bash only"
 
