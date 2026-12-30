@@ -22,7 +22,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot ai` has Claude Code's commands and keys, and they do the same whichever AI is loaded: `/clear`, `/model`, `/compact`, `/btw`, `/usage` and more, with the AI's own commands below them. Where an AI has another way, `dot ai` translates. `Ctrl+N`, `Ctrl+P`, `Ctrl+K`, `Ctrl+G`, `Ctrl+B` and `Ctrl+D` no longer mean what they did: `?` shows the keys.
 - `grep` runs ripgrep on a terminal where it prints the same: for plain words and the options that both know. For every other pattern or option, in a pipe and in a script it is `grep`, and `command grep` always is.
 - The profile `beonux` holds the general part of the dotfiles for the Beonux image: a list of what is let in, no script, no download. The names that Beonux gives to its own tools keep their meaning, and none of mise, atuin, starship and zoxide starts twice.
-- The `~/Code` standards follow release 0.0.35: section 6.2, the minimum Rust version is that of Debian Stable, section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
+- The `~/Code` standards follow release 0.0.36: section 6.2, the minimum Rust version is that of Debian Stable, section 6.3, no Rust crate has unsafe code, section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
 - The Rust programs build with Rust 1.85, which Debian Stable has; they needed 1.86. CI builds and tests them with exactly that version, and the benchmarks lock nine packages fewer.
 - The maintainer's rules for AI agents say how much work to run at once, by the cores, memory and graphics chip of the computer they run on.
 

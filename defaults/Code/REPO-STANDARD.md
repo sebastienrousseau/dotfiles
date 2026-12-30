@@ -34,6 +34,8 @@ this order (the template adds optional ones between them):
       packages
 - [ ] Requirements (minimum toolchain version, stated + CI-enforced; for
       Rust it is the `rustc` of Debian Stable, `AGENTS.md` section 6.2)
+- [ ] Rust: `#![forbid(unsafe_code)]` and `#![warn(missing_docs)]` in every
+      crate root (`AGENTS.md` section 6.3)
 - [ ] **Quick start**: real, runnable code within one screen of the top
 - [ ] When *not* to use this project (honesty section; it builds trust)
 - [ ] **Security & hardening section** leading with the private

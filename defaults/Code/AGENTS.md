@@ -558,6 +558,31 @@ holds for the whole portfolio.
   its `rustc` in its next release, with a line in the CHANGELOG. A point
   release of Debian does not move it.
 
+### 6.3 Every crate root forbids unsafe code and asks for documentation
+
+Every Rust crate root starts with these two lines, after its header and its
+`//!` documentation:
+
+```rust
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+```
+
+- **Every root.** `lib.rs` and `main.rs`, and also each program in `src/bin/`,
+  each file of `tests/`, `benches/` and `examples/`, each fuzz target and
+  `build.rs`: the compiler takes every one of them as a crate of its own.
+- **In the source.** `[lints]` in `Cargo.toml` may say the same, but does not
+  replace the lines. Whoever reads the file sees the promise.
+- **`forbid`, not `deny`.** An `#[allow(unsafe_code)]` further down can undo
+  `deny`; with `forbid` it is an error.
+- **CI makes the warning count.** Clippy runs over all targets with
+  `-D warnings`, so an item without documentation fails the build.
+- **What needs unsafe code.** It uses a maintained crate with a safe interface,
+  such as `rustix` for calls to the system. A repository that has unsafe code of
+  its own replaces it. Where that is not possible, the agent leaves the code as
+  it is and the human decides; it neither drops a line nor lowers `forbid`.
+- **When.** New code at once; an existing repository in its next release.
+
 ---
 
 ## 7. Canonical README Standard
