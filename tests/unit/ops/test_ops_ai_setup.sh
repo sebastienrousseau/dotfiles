@@ -105,8 +105,9 @@ test_start "ai_setup_leaves_out_what_the_person_says_no_to"
 printf 'ui_can_ask() { return 0; }\n' >>"$login_tree/lib/dot/ui-ask.sh"
 : >"$ai_log"
 : >"$crush_log"
+printf 'n\n%.0s' {1..40} >"$DOTFILES_COV_TMPDIR/no"
 ai_rc=0
-ai_out="$(PATH="$ai_bin:$DOTFILES_COV_TMPDIR/bin:/usr/bin:/bin" bash "$login_tree/scripts/ops/ai-setup.sh" < <(printf 'n\n%.0s' {1..40}) 2>&1)" || ai_rc=$?
+ai_out="$(PATH="$ai_bin:$DOTFILES_COV_TMPDIR/bin:/usr/bin:/bin" bash "$login_tree/scripts/ops/ai-setup.sh" <"$DOTFILES_COV_TMPDIR/no" 2>&1)" || ai_rc=$?
 assert_equals "0" "$ai_rc" "that is no failure"
 assert_contains "left as it is" "$ai_out" "it says so"
 assert_equals "aider --version" "$(cat "$ai_log" "$crush_log")" "nobody is signed in, the rest is checked"
