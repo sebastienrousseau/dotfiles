@@ -457,6 +457,7 @@
 .local/share/dot-ai-tui/src/cost/index.rs
 .local/share/dot-ai-tui/src/cost/index_tests.rs
 .local/share/dot-ai-tui/src/cost/ledger.rs
+.local/share/dot-ai-tui/src/cost/ledger_tests.rs
 .local/share/dot-ai-tui/src/cost/mod.rs
 .local/share/dot-ai-tui/src/cost/options.rs
 .local/share/dot-ai-tui/src/cost/report.rs
@@ -517,6 +518,7 @@
 .local/share/dot-ai-tui/src/screen/tests/pictures.rs
 .local/share/dot-ai-tui/src/screen/tests/pictures.txt
 .local/share/dot-ai-tui/src/screen/tests/reading.rs
+.local/share/dot-ai-tui/src/screen/tests/rows.rs
 .local/share/dot-ai-tui/src/screen/tests/saving.rs
 .local/share/dot-ai-tui/src/screen/tests/sizes.rs
 .local/share/dot-ai-tui/src/screen/tests/stage.rs
