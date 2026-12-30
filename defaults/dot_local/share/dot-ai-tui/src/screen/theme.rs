@@ -40,9 +40,30 @@ const ACCENT: Named = Named("ACCENT", (0x6A, 0x3F, 0xE8), (0xA5, 0x8B, 0xFA));
 const GOOD: Named = Named("SUCCESS", (0x15, 0x70, 0x2C), (0x56, 0xD3, 0x64));
 const WARNING: Named = Named("WARNING", (0x8A, 0x5A, 0x00), (0xF2, 0xC1, 0x4E));
 const BAD: Named = Named("ERROR", (0xB4, 0x23, 0x18), (0xFF, 0x7B, 0x7B));
-const MUTED: Named = Named("", (0x5A, 0x5A, 0x75), (0xA0, 0xA0, 0xBC));
-const RULE: Named = Named("", (0xCF, 0xCD, 0xDC), (0x3C, 0x3C, 0x4C));
-const RAISED: Named = Named("", (0xEC, 0xEA, 0xF4), (0x2A, 0x2A, 0x36));
+const MUTED: Named = Named("QUIET", (0x5A, 0x5A, 0x75), (0xA0, 0xA0, 0xBC));
+const RULE: Named = Named("EDGE", (0xCF, 0xCD, 0xDC), (0x3C, 0x3C, 0x4C));
+const RAISED: Named = Named("RAISED", (0xEC, 0xEA, 0xF4), (0x2A, 0x2A, 0x36));
+
+/// The colours of a Beonux, in the words of `palette.env`: those of its
+/// terminal and its desktop, so that all of it is one picture.
+pub const BEONUX: &str = "\
+MODE=dark
+ACCENT=#ACB2FF
+SUCCESS=#5AD08F
+WARNING=#F2B451
+ERROR=#FF8D80
+QUIET=#B4B4CE
+EDGE=#7E80A8
+RAISED=#1D1E33
+MODE=light
+ACCENT=#3E429A
+SUCCESS=#175933
+WARNING=#724300
+ERROR=#961F17
+QUIET=#4A403A
+EDGE=#85776B
+RAISED=#FFFFFF
+";
 
 /// The colours of projects, far enough apart to tell them at a glance.
 const PROJECTS: [Named; 6] = [
@@ -60,21 +81,21 @@ struct Named(&'static str, Rgb, Rgb);
 
 impl Theme {
     /// The theme for a dark or light terminal. `palette` is the text of
-    /// `palette.env`, or "": it is used where it is of the terminal's kind.
+    /// `palette.env`, or "": the part of it that begins with the terminal's
+    /// kind is used.
     #[must_use]
     pub fn new(dark: bool, palette: &str) -> Self {
+        let part = part_of(palette, dark);
         let value = |key: &str| {
-            let line = palette
-                .lines()
-                .find_map(|l| l.strip_prefix(key)?.strip_prefix('='));
-            line.map(str::trim)
+            let line = part.iter();
+            let mut found = line.filter_map(|l| l.strip_prefix(key)?.strip_prefix('='));
+            found.next().map(str::trim)
         };
-        let suits = value("MODE").is_some_and(|mode| (mode == "dark") == dark);
         let color = |Named(key, on_light, on_dark): Named| {
-            let themed = if suits && !key.is_empty() {
-                value(key).and_then(rgb)
-            } else {
+            let themed = if key.is_empty() {
                 None
+            } else {
+                value(key).and_then(rgb)
             };
             let (r, g, b) = themed.unwrap_or(if dark { on_dark } else { on_light });
             Color::Rgb(r, g, b)
@@ -138,6 +159,22 @@ impl Theme {
     }
 }
 
+/// The lines of `palette` for a dark or light terminal: all of one that names
+/// its kind once, or those from that kind on to the next.
+fn part_of(palette: &str, dark: bool) -> Vec<&str> {
+    let kind = |line: &str| line.strip_prefix("MODE=").map(|m| m.trim() == "dark");
+    let lines: Vec<&str> = palette.lines().collect();
+    let kinds: Vec<usize> = (0..lines.len())
+        .filter(|i| kind(lines[*i]).is_some())
+        .collect();
+    let Some(at) = kinds.iter().position(|i| kind(lines[*i]) == Some(dark)) else {
+        return Vec::new();
+    };
+    let from = if at == 0 { 0 } else { kinds[at] };
+    let to = kinds.get(at + 1).copied().unwrap_or(lines.len());
+    lines[from..to].to_vec()
+}
+
 fn rgb(hex: &str) -> Option<Rgb> {
     let hex = hex
         .strip_prefix('#')
@@ -165,6 +202,31 @@ mod tests {
     }
 
     #[test]
+    fn a_palette_may_hold_both_kinds() {
+        let of = |r, g, b| Style::new().foreground(Color::Rgb(r, g, b));
+        let (dark, light) = (Theme::new(true, BEONUX), Theme::new(false, BEONUX));
+        assert_eq!(
+            [dark.accent, dark.bad],
+            [of(0xAC, 0xB2, 0xFF), of(0xFF, 0x8D, 0x80)]
+        );
+        assert_eq!(
+            [light.accent, light.bad],
+            [of(0x3E, 0x42, 0x9A), of(0x96, 0x1F, 0x17)]
+        );
+        assert_eq!(
+            [dark.muted, light.muted],
+            [of(0xB4, 0xB4, 0xCE), of(0x4A, 0x40, 0x3A)]
+        );
+        let ground = Style::new().background(Color::Rgb(0xFF, 0xFF, 0xFF));
+        assert_eq!(light.raised, ground);
+        // A palette that names its kind late is still one palette.
+        assert_eq!(
+            Theme::new(true, "ACCENT=#010203\nMODE=dark").accent,
+            of(1, 2, 3)
+        );
+    }
+
+    #[test]
     fn text_on_the_raised_ground_can_be_read() {
         let light = |(r, g, b): Rgb| {
             let part = |c: u8| {
@@ -187,6 +249,18 @@ mod tests {
         {
             assert!(ratio(on_light, RAISED.1) >= 4.5, "{name} on light");
             assert!(ratio(on_dark, RAISED.2) >= 4.5, "{name} on dark");
+            for (is_dark, own) in [(false, on_light), (true, on_dark)] {
+                let part = part_of(BEONUX, is_dark);
+                let value = |key: &str| {
+                    let line = part
+                        .iter()
+                        .find_map(|l| l.strip_prefix(key)?.strip_prefix('='));
+                    line.and_then(rgb)
+                };
+                let ink = value(name).filter(|_| !name.is_empty()).unwrap_or(own);
+                let found = ratio(ink, value("RAISED").unwrap());
+                assert!(found >= 4.5, "{name} on Beonux, dark {is_dark}: {found}");
+            }
         }
     }
 

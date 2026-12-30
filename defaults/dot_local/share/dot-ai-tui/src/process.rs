@@ -39,8 +39,12 @@ const GUARD: &str = r#"trap "" HUP INT TERM; read -r _; kill -TERM 0; sleep 1; k
 /// The end of the guard's input that is held here. Empty, the group ends.
 type Hold = Arc<Mutex<Option<ChildStdin>>>;
 
+/// Its last error lines, which are written while they are read.
+type Said = Arc<Mutex<VecDeque<String>>>;
+
 /// A running process. Dropped, it is told to end.
 pub struct Process {
+    said: Said,
     hold: Hold,
     lines: Option<Sender<String>>,
 }
@@ -100,7 +104,14 @@ impl Process {
         let (stdin, stdout, stderr) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take());
         let lines = stdin.map(writer);
-        let words = thread::spawn(move || stderr.map(last_words).unwrap_or_default());
+        let said = Said::default();
+        let of_the_reader = Arc::clone(&said);
+        let words = thread::spawn(move || {
+            if let Some(from) = stderr {
+                note_words(from, &of_the_reader);
+            }
+            words_of(&of_the_reader)
+        });
         let of_the_waiter = Arc::clone(&hold);
         let status = thread::spawn(move || {
             let status = child.wait();
@@ -117,7 +128,7 @@ impl Process {
             let status = status.join().unwrap_or(Err(ErrorKind::Other.into()));
             tell(Signal::Ended(how_it_ended(status, said)));
         });
-        Ok(Self { hold, lines })
+        Ok(Self { said, hold, lines })
     }
 
     /// Writes `line` to it. To one that is gone, this does nothing: its end
@@ -126,6 +137,12 @@ impl Process {
         if let Some(lines) = &self.lines {
             let _ = lines.send(format!("{line}\n"));
         }
+    }
+
+    /// The last it said on its error channel.
+    #[must_use]
+    pub fn said(&self) -> String {
+        words_of(&self.said)
     }
 
     /// Closes its input: it has all it will get.
@@ -185,18 +202,23 @@ fn each_line(from: impl Read, most: u64, mut tell: impl FnMut(String)) {
     }
 }
 
-fn last_words(from: impl Read) -> String {
-    let mut last = VecDeque::new();
+/// Keeps the last lines of `from`, but for empty ones.
+fn note_words(from: impl Read, said: &Said) {
     each_line(from, LINE, |line| {
         if line.trim().is_empty() {
             return;
         }
+        let mut last = said.lock().unwrap_or_else(PoisonError::into_inner);
         if last.len() == LAST_WORDS {
             last.pop_front();
         }
         last.push_back(line);
     });
-    Vec::from(last).join("\n")
+}
+
+fn words_of(said: &Said) -> String {
+    let last = said.lock().unwrap_or_else(PoisonError::into_inner);
+    Vec::from(last.clone()).join("\n")
 }
 
 #[cfg(test)]
@@ -236,6 +258,18 @@ mod tests {
         assert_eq!(next(&from), Signal::Ended(Some("2\n3\n4\n5\n6".into())));
         let (_p, from) = shell("exit 3");
         assert!(matches!(next(&from), Signal::Ended(Some(s)) if s.contains('3')));
+    }
+
+    #[test]
+    fn what_a_process_says_while_it_waits_is_known() {
+        let (p, _from) = shell("echo 'open the page' >&2; exec sleep 60");
+        for _ in 0..2000 {
+            if p.said() == "open the page" {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("it said {:?}", p.said());
     }
 
     #[test]

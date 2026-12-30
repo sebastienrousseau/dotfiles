@@ -45,6 +45,12 @@ impl Screen {
                 let copied = tea::Msg::Clipboard { content, selection };
                 let _ = self.composer.update(&copied);
             }
+            // The person is back, or the desktop has changed: a tmux or a
+            // terminal may have another ground than at the start.
+            msg @ (tea::Msg::Focus | tea::Msg::ColorScheme(_)) => {
+                self.window(&msg);
+                return tea::request_background_color();
+            }
             other => self.window(&other),
         }
         tea::Cmd::none()
@@ -61,8 +67,11 @@ impl Screen {
                 let light = u32::from(ground.r) * 299
                     + u32::from(ground.g) * 587
                     + u32::from(ground.b) * 114;
-                self.theme = super::Theme::new(light < 128_000, &self.world.palette);
-                self.redraw();
+                let theme = super::Theme::new(light < 128_000, &self.world.palette);
+                if theme != self.theme {
+                    self.wear(&theme);
+                    self.redraw();
+                }
             }
             tea::Msg::Focus => {
                 self.focused = true;

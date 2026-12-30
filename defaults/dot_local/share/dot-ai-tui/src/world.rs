@@ -6,6 +6,7 @@
 use crate::beonux;
 use crate::environment::Environment;
 use crate::roster::Tool;
+use crate::screen::theme::BEONUX;
 use crate::screen::{Agent, World};
 use crate::threads::Store;
 use std::collections::BTreeSet;
@@ -46,6 +47,8 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         title: beonux::TITLE.to_owned(),
     });
     let config = base("XDG_CONFIG_HOME", ".config");
+    // Without a theme of the person's own, a Beonux has its colours.
+    let colours = if ours.is_some() { BEONUX } else { "" };
     World {
         program: "dot".to_owned(),
         itself: std::env::current_exe()
@@ -60,7 +63,8 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
             .find(|editor| !editor.trim().is_empty())
             .unwrap_or("vi")
             .to_owned(),
-        palette: std::fs::read_to_string(config.join("dotfiles/palette.env")).unwrap_or_default(),
+        palette: std::fs::read_to_string(config.join("dotfiles/palette.env"))
+            .unwrap_or_else(|_| colours.to_owned()),
         plain: environment.variable("NO_COLOR").is_some(),
         still: environment.variable("DOTFILES_NO_MOTION") == Some("1"),
         stays_in: crate::stay::stays_in(environment),
@@ -158,5 +162,22 @@ mod tests {
         let names: Vec<&str> = world.agents.iter().map(|a| &*a.name).collect();
         assert_eq!(names, ["claude", "beonux"]);
         assert_eq!(world.agents[1].title, beonux::TITLE);
+    }
+
+    #[test]
+    fn a_beonux_has_its_colours_until_a_theme_is_chosen() {
+        let folder = Folder::new();
+        fs::create_dir_all(folder.at("bin")).unwrap();
+        fs::create_dir_all(folder.at("set/dotfiles")).unwrap();
+        let (path, set) = (folder.path("bin"), folder.path("set"));
+        let pairs = [("PATH", &*path), ("XDG_CONFIG_HOME", &*set)];
+        let environment = Environment::fixed(&pairs, "box", UNIX_EPOCH);
+        let palette = || world(&environment, folder.path.clone(), roster::TOOLS).palette;
+        assert_eq!(palette(), "", "another computer");
+        let file = folder.write(&format!("bin/{}", beonux::PROGRAM), "");
+        fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(palette(), BEONUX);
+        folder.write("set/dotfiles/palette.env", "MODE=dark");
+        assert_eq!(palette(), "MODE=dark");
     }
 }

@@ -11,6 +11,7 @@ use super::stage::{AGENT, Stage, click, hides, press, send, settle, shows, wait}
 use crate::changes::File;
 use crate::provider::{Kind, Progress, Tool};
 use crate::threads::Item;
+use petitcarnets::style::Style;
 use petitcarnets::testing::TestProgram;
 use petitcarnets::{Key, KeyCode, KeyMod};
 
@@ -361,4 +362,31 @@ fn a_click_on_a_question_that_only_just_came_is_no_yes() {
     wait(&mut test, "Approval needed");
     click(&mut test, "[n Decline]");
     wait(&mut test, "I leave it.");
+}
+
+#[test]
+fn the_colours_follow_the_terminal_when_the_person_is_back() {
+    let stage = Stage::new("");
+    let mut world = stage.world();
+    world.plain = false;
+    let mut test = TestProgram::new(Screen::new(world, ""), 80, 24);
+    let (dark, light) = (Theme::new(true, ""), Theme::new(false, ""));
+    assert_eq!(test.model().theme, dark);
+    // A tmux that had no window at the start has one now.
+    for (sent, answer, then) in [
+        ("\x1b[I", "\x1b]11;rgb:f2f2/ecec/e3e3\x1b\\", light),
+        ("\x1b[?997;1n", "\x1b]11;rgb:0d0d/0d0d/1818\x1b\\", dark),
+    ] {
+        let before = test.output().len();
+        test.bytes(sent);
+        let asked = String::from_utf8_lossy(&test.output()[before..]).contains("]11;?");
+        assert!(asked, "{sent:?}");
+        test.bytes(answer);
+        assert_eq!(test.model().theme, then, "{sent:?}");
+        let the_box = test.model().composer.styles().focused;
+        assert_eq!(
+            (the_box.placeholder, the_box.cursor_line),
+            (then.muted, Style::new())
+        );
+    }
 }

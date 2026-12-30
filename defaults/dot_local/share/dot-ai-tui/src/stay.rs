@@ -159,6 +159,14 @@ pub fn window(
     Some(tmux)
 }
 
+/// Whether to paint in 24-bit colour without asking: in a tmux, which brings
+/// the colours down for each window that cannot show them all. What it knows of
+/// the window it has now is no answer: that may be none, or not the last.
+#[must_use]
+pub fn has_all_colours(environment: &Environment) -> bool {
+    environment.variable("TMUX").is_some() && environment.variable("NO_COLOR").is_none()
+}
+
 /// Whether the screen runs on after the window was closed. A tmux that is
 /// about to end still answers, so it is asked again.
 #[must_use]

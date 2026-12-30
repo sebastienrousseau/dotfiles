@@ -9,6 +9,7 @@ use super::{Live, Screen};
 use crate::conversation::State;
 use crate::decide;
 use crate::limit::{Amounts, dollars};
+use crate::process::Process;
 use crate::threads::Item;
 
 /// How long an agent may take to stop, in seconds, before its process is
@@ -16,6 +17,10 @@ use crate::threads::Item;
 const PATIENCE: u64 = 5;
 
 const HOW: &str = "Write a limit as $5, 30m or 50 steps, or some of them together; or off.";
+
+/// After how many seconds without a word of an answer the person sees what the
+/// tool says beside it.
+const SILENT: u64 = 6;
 
 /// Some limits to choose from.
 const OFTEN: [(&str, &str); 4] = [
@@ -34,6 +39,15 @@ impl Live {
         } else {
             0
         }
+    }
+
+    /// What the tool has said beside an answer, when none has begun for a while:
+    /// it may wait for the person, for a sign-in in the browser for one.
+    pub(super) fn words_of_the_silent(&self, now: u64) -> Option<String> {
+        let waits = self.talk.is_busy() && now.saturating_sub(self.began) >= SILENT;
+        let has_answered = !matches!(self.talk.items.last(), Some(Item::User(_)));
+        let words = self.process.as_ref().map(Process::said)?;
+        (waits && !has_answered && !words.is_empty()).then_some(words)
     }
 
     /// Notes since when it does what it does, and counts the time it worked:

@@ -15,6 +15,18 @@ use crate::sanitise::marked;
 use petitcarnets::style::{Style, width};
 
 impl Screen {
+    /// Puts on `theme`: the box has styles of its own, which else bring colours
+    /// and a ground along that are of no theme.
+    pub(super) fn wear(&mut self, theme: &Theme) {
+        self.theme = *theme;
+        let mut styles = self.composer.styles();
+        for state in [&mut styles.focused, &mut styles.blurred] {
+            state.cursor_line = Style::new();
+            state.placeholder = theme.muted;
+        }
+        self.composer.set_styles(styles);
+    }
+
     /// The part, and the cursor's place in it. The box always fits; what is
     /// above it gets the rows that are left.
     pub(super) fn lower_part(&self, layout: Layout) -> (Part, Option<(usize, usize)>) {

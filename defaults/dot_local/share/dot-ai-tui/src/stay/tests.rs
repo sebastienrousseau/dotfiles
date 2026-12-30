@@ -110,3 +110,16 @@ fn what_makes_no_sense_is_not_heard() {
     }
     assert_eq!(read(&[0xff, 9, 0x2f]), None);
 }
+
+#[test]
+fn in_tmux_every_colour_is_sent() {
+    for (variables, all) in [
+        (&[][..], false),
+        (&[("TMUX", "")], false),
+        (&[("TMUX", "/tmp/x,1,0")], true),
+        (&[("TMUX", "/tmp/x,1,0"), ("NO_COLOR", "1")], false),
+    ] {
+        let environment = Environment::fixed(variables, "box", std::time::UNIX_EPOCH);
+        assert_eq!(has_all_colours(&environment), all, "{variables:?}");
+    }
+}

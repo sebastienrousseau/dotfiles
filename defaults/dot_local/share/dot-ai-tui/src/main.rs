@@ -95,7 +95,10 @@ fn show(environment: &Environment, ask: Ask, folder: PathBuf) -> Result<(), Stri
         let _ = stay::hear(environment, screen.ear());
     }
     let link = screen.link();
-    let program = tea::Program::new(screen);
+    let mut program = tea::Program::new(screen);
+    if stay::has_all_colours(environment) {
+        program = program.with_color_profile(tea::ColorProfile::TrueColor);
+    }
     Screen::wake_with(&link, program.sender());
     program.run().map(drop).map_err(|e| e.to_string())
 }

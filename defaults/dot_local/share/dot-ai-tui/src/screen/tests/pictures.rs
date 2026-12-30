@@ -231,7 +231,7 @@ fn colours_on_dark_and_light_are_those_in_the_file() {
     ] {
         let (name, set) = SCENES[at];
         let mut screen = screen(&stage);
-        screen.theme = Theme::new(dark, "");
+        screen.wear(&Theme::new(dark, ""));
         screen.size = tea::Size::new(100, 30);
         set(&mut screen);
         screen.redraw();

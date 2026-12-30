@@ -308,6 +308,7 @@ impl Screen {
         };
         let draft = Live::new(Conversation::new(screen.new_head(), Vec::new()));
         screen.live.push(draft);
+        screen.wear(&theme);
         screen.refresh();
         screen
     }
@@ -361,6 +362,9 @@ impl Screen {
             running,
         };
         self.timeline.draw(&live.talk.items, look);
+        if let Some(words) = live.words_of_the_silent((self.world.now)()) {
+            self.timeline.tell(&words, look);
+        }
         let now = self.timeline.rows().len();
         self.up = decide::kept_in_place(self.up, before, now);
         self.up = self.up.min(self.most_up());

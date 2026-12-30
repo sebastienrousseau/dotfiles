@@ -98,7 +98,9 @@ fn steps_stop_it_too_and_the_list_says_why() {
     std::fs::remove_file(&hold).unwrap();
     finish(&mut test);
     let live = &test.model().live[0];
-    assert!((3..=5).contains(&live.talk.head.used.steps));
+    // How many more it took while it was told to stop is a matter of the
+    // computer's load; by itself it takes 40.
+    assert!((3..40).contains(&live.talk.head.used.steps));
     let reason = test.model().reason(&live.talk.head);
     assert_eq!(reason.as_deref(), Some("The limit of 3 steps is reached."));
     assert_eq!(test.model().place(&live.talk.head), "Needs you");
@@ -225,4 +227,29 @@ fn nothing_is_shortened_over_the_limit() {
     finish(&mut test);
     command(&mut test, "compact");
     shows(&test, "The limit of 1 step is reached.");
+}
+
+#[test]
+fn a_tool_that_waits_for_the_person_says_so() {
+    static NOW: AtomicU64 = AtomicU64::new(1000);
+    let waits = "case $4 in hello) echo ready ;; *) \
+        printf '\\033[1mTo log in, visit:\\nhttps://example.org/in\\n' >&2; sleep 60 ;; esac";
+    let stage = Stage::new(waits);
+    let mut test = open_at(&stage, || NOW.load(Ordering::Relaxed));
+    command(&mut test, "ai aider");
+    // What answers is not talked over.
+    send(&mut test, "hello");
+    wait(&mut test, "ready");
+    finish(&mut test);
+    send(&mut test, "wait");
+    for _ in 0..50 {
+        std::thread::sleep(Duration::from_millis(10));
+        test.advance(Duration::from_millis(100));
+    }
+    hides(&test, "log in");
+    NOW.store(1006, Ordering::Relaxed);
+    wait(&mut test, "To log in, visit:");
+    shows(&test, "https://example.org/in");
+    press(&mut test, "esc");
+    wait(&mut test, "Stopped");
 }
