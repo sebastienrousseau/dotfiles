@@ -35,10 +35,12 @@ EOF
 chmod +x "${WORK:?}/bin/starship"
 
 # prompts [VAR=value...]: what an interactive bash prints for its prompts while
-# it reads two commands, `:` and `exit`.
+# it reads two commands, `:` and `exit`, after those that COMMANDS names.
 prompts() (
   cd "$H" || exit
-  printf ':\nexit\n' | env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb "$@" \
+  first=""
+  for word in "$@"; do [[ "$word" != COMMANDS=* ]] || first="${word#COMMANDS=}"; done
+  printf '%s:\nexit\n' "$first" | env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb "$@" \
     "$BASH" --noprofile --rcfile "$WORK/rc" -i 2>&1 >/dev/null | tr '\n' ' '
 )
 
@@ -54,6 +56,27 @@ test_start "a_hook_that_was_there_before_still_runs"
 out="$(prompts PROMPT_COMMAND='echo hooked >&2')"
 assert_equals "2" "$(grep -o 'hooked' <<<"$out" | grep -c .)" "the one from the environment, once a prompt"
 assert_equals "2" "$(grep -o 'starship> ' <<<"$out" | grep -c .)" "and starship draws both prompts: $out"
+
+# A terminal or a tool adds its hook in the start file, behind ours. Ours then
+# stayed, loaded everything at each prompt and hid that `false` had failed.
+mkdir -p "$WORK/count"
+printf '#!/bin/sh\necho x >>"$HOME/loads"\necho "_direnv_hook() { return \\$?; }"\n' >"$WORK/count/direnv"
+chmod +x "${WORK:?}/count/direnv"
+cp "$WORK/rc" "$WORK/rc.plain"
+hooks=('PROMPT_COMMAND="${PROMPT_COMMAND};later"' 'PROMPT_COMMAND="${PROMPT_COMMAND}"$'"'\\n'"'"later"')
+((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 501)) || hooks+=('PROMPT_COMMAND+=(later)' 'PROMPT_COMMAND+=(later) # after a list')
+for hook in "${hooks[@]}"; do
+  test_start "a_hook_that_comes_later_changes_nothing: $hook"
+  before=""
+  [[ "$hook" != *list ]] || before='PROMPT_COMMAND=(true true)'
+  { echo "$before" && cat "$WORK/rc.plain" && printf 'later() { echo later >&2; }\n%s\n' "$hook"; } >"$WORK/rc"
+  : >"$H/loads"
+  out="$(prompts EVALCACHE_DISABLE=true PATH="$WORK/count:$WORK/bin:/usr/bin:/bin" COMMANDS=$'false\n')"
+  assert_equals "[0 0] [1 1] [0 0] " "$(grep -oE '\[[0-9 ]*\] starship>' <<<"$out" | sed 's/starship>//' | tr -d '\n')" "the exit status of each command: $out"
+  assert_equals "1" "$(grep -c . "$H/loads")" "the tools are loaded once"
+  assert_equals "3" "$(grep -o 'later' <<<"$out" | grep -c .)" "and that hook runs at each prompt"
+done
+cp "$WORK/rc.plain" "$WORK/rc"
 
 test_start "direnv_loads_before_the_first_prompt"
 mkdir -p "$WORK/direnv"

@@ -94,10 +94,18 @@ else
 fi
 
 _deferred_hydration() {
-  # Remove self from PROMPT_COMMAND
-  local last=$((${#PROMPT_COMMAND[@]} - 1)) line_end=$'\n'
-  if ((last > 0)) && [[ "${PROMPT_COMMAND[last]}" == "_deferred_hydration" ]]; then
-    unset "PROMPT_COMMAND[last]"
+  # Once only. A tool may have put its hook behind this one, or on the same
+  # line: whatever stays here does nothing, and hands on the exit status.
+  _deferred_hydration() { return $?; }
+  local at line_end=$'\n'
+  if ((${#PROMPT_COMMAND[@]} > 1)); then
+    for at in "${!PROMPT_COMMAND[@]}"; do
+      if [[ "${PROMPT_COMMAND[at]}" == "_deferred_hydration" ]]; then
+        unset "PROMPT_COMMAND[at]"
+      else
+        PROMPT_COMMAND[at]="${PROMPT_COMMAND[at]%"${line_end}_deferred_hydration"}"
+      fi
+    done
   elif [[ "$PROMPT_COMMAND" == "_deferred_hydration" ]]; then
     unset PROMPT_COMMAND
   else
