@@ -140,6 +140,28 @@ else
 fi
 rm -rf "$stub_repo"
 
+test_start "two_halves_are_the_whole_suite"
+stub_repo="$(make_stub_repo)"
+log_file="$stub_repo/run.log"
+mkdir -p "$stub_repo/tests/regression"
+for name in unit/dot-cli/test_a unit/dot-cli/test_b unit/dot-cli/test_c regression/test_d; do echo true >"$stub_repo/tests/$name.sh"; done
+audit() { LOG_FILE="$log_file" bash "$stub_repo/scripts/qa/reliability-audit.sh" "$@" 2>&1; }
+audit --unit-only --half 1 >/dev/null
+assert_equals "tests/regression/test_d.sh tests/unit/dot-cli/test_b.sh" "$(sed -n 's/^file://p' "$log_file" | paste -sd ' ' -)" "the first has every other file"
+assert_contains "docs_coverage" "$(cat "$log_file")" "and the checks beside the tests"
+: >"$log_file"
+audit --half 2 >/dev/null
+assert_equals "test_runner:--jobs auto
+file:tests/unit/dot-cli/test_a.sh
+file:tests/unit/dot-cli/test_c.sh" "$(cat "$log_file")" "the second has the others, and nothing else"
+rc=0
+RUNNER_RC=3 audit --half 2 >/dev/null || rc=$?
+assert_equals "3" "$rc" "a test that fails fails it"
+rc=0
+out="$(audit --half 3)" || rc=$?
+assert_equals "1|--half takes 1 or 2" "$rc|$out" "there is no third"
+rm -rf "${stub_repo:?}"
+
 test_start "a_list_of_scripts_that_breaks_off_fails"
 stub_repo="$(make_stub_repo)"
 mkdir -p "${stub_repo:?}/half"

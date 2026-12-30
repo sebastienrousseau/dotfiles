@@ -354,6 +354,7 @@ does not exist.
 | `release-package-dot.yml` | Sign and publish the CLI archives, .deb and .rpm | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `release-package-dot.yml` | Sign and publish the compiled helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
+| `reliability-gate.yml` | Reliability / second half / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --half 2` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
 | `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict` | unrestricted | — |
 | `reliability-gate.yml` | WSL Contract | `bash scripts/qa/wsl-contract.sh` | unrestricted | — |

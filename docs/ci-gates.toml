@@ -221,6 +221,7 @@ local = "none: signs and publishes what release-build.yml builds (dry_run publis
 
 [workflows."reliability-gate.yml"]
 local = "bash scripts/qa/reliability-audit.sh --with-integration"
+jobs.second-half = "bash scripts/qa/reliability-audit.sh --half 2"
 jobs.examples-contract = "make examples"
 jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict"
 jobs.wsl-contract = "bash scripts/qa/wsl-contract.sh"

@@ -81,8 +81,48 @@ jobs:
           go-version-file: core/go.mod
           cache: false
 
+      # A Mac takes over 45 minutes for the whole suite; half of it runs in
+      # the job below.
       - name: Reliability audit
-        run: bash ./scripts/qa/reliability-audit.sh --with-integration
+        env:
+          HALF: ${{ runner.os == 'macOS' && '--half 1' || '' }}
+        run: |
+          # shellcheck disable=SC2086 # two words, or none
+          bash ./scripts/qa/reliability-audit.sh --with-integration $HALF
+
+  # The other half of the suite on a Mac. The name of the job above is a
+  # required check, so it stays; Reliability Summary waits for both.
+  second-half:
+    name: Reliability / second half / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15]
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install shfmt + shellcheck + coreutils
+        # As above.
+        run: brew install shfmt shellcheck coreutils
+
+      # The macOS 15 image has no Go, and the tests of what Go builds need it.
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache: false
+
+      - name: The second half of the suite
+        run: bash ./scripts/qa/reliability-audit.sh --half 2
 
   examples-contract:
     name: Examples Contract
@@ -228,7 +268,7 @@ jobs:
     name: Reliability Summary
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [reliability, examples-contract, feature-matrix, wsl-contract, powershell-contract]
+    needs: [reliability, second-half, examples-contract, feature-matrix, wsl-contract, powershell-contract]
     if: always()
     steps:
       - name: Harden runner (audit mode)
@@ -240,6 +280,10 @@ jobs:
         run: |
           if [[ "${{ needs.reliability.result }}" != "success" ]]; then
             echo "::error::Reliability matrix failed"
+            exit 1
+          fi
+          if [[ "${{ needs.second-half.result }}" != "success" ]]; then
+            echo "::error::The second half of the macOS suites failed"
             exit 1
           fi
           if [[ "${{ needs.examples-contract.result }}" != "success" ]]; then
