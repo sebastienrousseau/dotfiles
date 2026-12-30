@@ -92,8 +92,23 @@ printf 'run_onchange_50-install-fonts.sh 4\n' >>"$STATE/status"
 assert_contains "in the background: zsh; failed so far: install-fonts (exit 4) (log:" "$(setup_says)" "a step that failed is named before the rest ends"
 printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
 
+# files_say STATUS: what the doctor says when chezmoi verify ends with STATUS.
+files_say() (
+  : >"$EVENTS"
+  _TOOLCHAIN_INSTALLING=""
+  chezmoi() { [[ "$*" == "verify --exclude=always" ]] && return "$status"; }
+  status="$1"
+  _doctor_chezmoi_state
+  cat "$EVENTS"
+)
+test_start "files_that_wait_for_a_tool_are_no_fault_yet"
+assert_equals "WARN:chezmoi state:differs while tools are being installed in the background; once that has ended, run: dot sync" \
+  "$(files_say 1)" "while the setup runs"
+assert_equals "OK:chezmoi state:synchronized" "$(files_say 0)" "and files that are right are well"
+
 test_start "doctor_setup_fails_when_it_was_cut_short"
 echo "$$ long ago" >"$STATE/run"
+assert_equals "FAIL:chezmoi state:drifted (run dot doctor drift show)" "$(files_say 1)" "files that differ are a fault again"
 out="$(setup_says)"
 assert_contains "FAIL:setup:stopped before it installed: install-fonts, zsh" "$out" "a reboot in the middle"
 assert_contains "FAIL:starship:missing" "$out" "a missing tool is missing again"

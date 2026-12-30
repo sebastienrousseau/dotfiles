@@ -76,6 +76,7 @@ assert_true "((TOOK <= 15))" "after its deadline, not the script's end (${TOOK}s
 assert_contains "first one done" "$OUT" "what was done by then is shown"
 assert_contains "ai-cli-tools, last" "$OUT" "and what is left is named"
 assert_contains "dot doctor" "$OUT" "with how to follow it"
+assert_contains "dot sync" "$OUT" "and what to run once it has ended"
 assert_true "provision_running '$STATE'" "the rest is still running"
 
 test_start "the_rest_is_installed_and_recorded"

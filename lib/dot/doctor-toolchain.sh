@@ -63,6 +63,23 @@ _toolchain_provisioned() {
   [[ -s "$(provision_state_dir)/hashes" ]]
 }
 
+# _doctor_chezmoi_state: whether the files are as the dotfiles would write them.
+# --exclude=always: a run_before_/run_after_ script (the macOS iCloud hook)
+# is "pending" on every apply by design, so plain `verify` exits 1 forever
+# on a fully synchronised machine. Files, dirs, symlinks and run_once/
+# run_onchange scripts still count.
+# Some files name a tool once it is there (sccache in ~/.cargo/config.toml), so
+# a setup that still installs tools makes them differ: no fault of the machine.
+_doctor_chezmoi_state() {
+  if chezmoi verify --exclude=always &>/dev/null; then
+    _ok "chezmoi state" "synchronized"
+  elif _toolchain_installing; then
+    _warn "chezmoi state" "differs while tools are being installed in the background; once that has ended, run: dot sync"
+  else
+    _fail "chezmoi state" "drifted (run dot doctor drift show)"
+  fi
+}
+
 # _missing <cmd>: report a toolchain command that is not installed.
 _missing() {
   if _toolchain_installing; then

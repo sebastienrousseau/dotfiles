@@ -87,6 +87,7 @@ assert_equals "0|CANNOT READ: s.sh
 
 test_start "a_job_without_its_program_is_a_finding"
 with_functions lib/dot/doctor-jobs.sh _job_program '_job_fail() { echo "$1 $2"; }; pretty_path() { echo "$1"; }; _job_repair() { echo "$2"; }
+  provision_state_dir() { echo state; }; provision_running() { return 1; }
   rc=0; _job_program nightly /gone || rc=$?; echo "$rc"; _job_program nightly "$BASH"; _job_program nightly ""'
 assert_equals "0|nightly does nothing: its program is gone (/gone). Repair: dot config apply
 1" "$RC|$OUT" "one that has it, or needs none, is not"

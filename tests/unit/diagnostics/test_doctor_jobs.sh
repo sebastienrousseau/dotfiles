@@ -75,6 +75,18 @@ assert_equals "== Background Jobs
 fail dot-theme-auto: does nothing: its program is gone (~/gone). Repair: dot config apply" \
   "$(jobs_say Darwin "$runs-\t0$theme")" "its program is gone"
 
+test_start "macos_a_program_still_being_installed_is_no_fault"
+setup="$WORK/home/.local/state/dot/provision"
+mkdir -p "$setup"
+echo "$$ $(source "$REPO_ROOT/lib/dot/provision-state.sh" && provision_born "$$")" >"$setup/run"
+assert_equals "== Background Jobs
+warn dot-theme-auto: waits for its program, which is being installed in the background (~/gone)" \
+  "$(jobs_say Darwin "$runs-\t0$theme")" "while the setup runs"
+echo 0 >"$setup/result"
+assert_contains "fail dot-theme-auto: does nothing: its program is gone" \
+  "$(jobs_say Darwin "$runs-\t0$theme")" "but once it has ended"
+rm -r "${setup:?}"
+
 for name in corralctl dot-maintenance pueued; do unit "$name.service" "%h/program"; done
 unit ssh-agent.service "$WORK/home/gone"
 : >"$UNITS/corralctl.timer"

@@ -14,6 +14,9 @@
 [[ "${_DOT_LIB_DOCTOR_JOBS_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_DOCTOR_JOBS_LOADED=1
 
+# shellcheck source=provision-state.sh
+source "${BASH_SOURCE[0]%/*}/provision-state.sh"
+
 # Every job the dotfiles can install (test_doctor_jobs_complete.sh
 # holds this against the files and the labels in the code).
 DOCTOR_LAUNCHD_JOBS="dot-theme-auto ollama corralctl dot-maintenance dot-ai-watch"
@@ -42,9 +45,14 @@ _job_repair() {
   esac
 }
 
-# _job_program NAME PROGRAM: fails, having said so, when the job's program is gone.
+# _job_program NAME PROGRAM: fails, having said so, when the job's program is gone,
+# or not there yet: Ollama is the last tool that a setup installs.
 _job_program() {
   [[ -n "$2" && ! -x "$2" ]] || return 0
+  if provision_running "$(provision_state_dir)"; then
+    _job_warn "$1" "waits for its program, which is being installed in the background ($(pretty_path "$2"))"
+    return 1
+  fi
   _job_fail "$1" "does nothing: its program is gone ($(pretty_path "$2")). Repair: $(_job_repair "$1" "dot config apply")"
   return 1
 }

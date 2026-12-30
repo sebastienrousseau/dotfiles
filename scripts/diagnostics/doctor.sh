@@ -238,15 +238,7 @@ _doctor_environment() {
 # --- State ---
 _doctor_state() {
   _section "State"
-  # --exclude=always: a run_before_/run_after_ script (the macOS iCloud hook)
-  # is "pending" on every apply by design, so plain `verify` exits 1 forever
-  # on a fully synchronised machine. Files, dirs, symlinks and run_once/
-  # run_onchange scripts still count.
-  if chezmoi verify --exclude=always &>/dev/null; then
-    _ok "chezmoi state" "synchronized"
-  else
-    _fail "chezmoi state" "drifted (run dot doctor drift show)"
-  fi
+  _doctor_chezmoi_state
 
   if [[ -f "$HOME/.zshrc" ]]; then
     _ok ".zshrc" "present"
