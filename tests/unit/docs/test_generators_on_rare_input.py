@@ -158,6 +158,11 @@ class Themes(InAFolder):
         self.assertEqual(themes.set_codex_theme(path, path).status, "updated")
         self.assertEqual(path.read_text(), '# mine\n[tui]\ntheme = "dotfiles"\nnotifications = true\n[mcp]\ntheme = "x"\n')
 
+    def test_a_program_without_settings_is_not_installed(self):
+        themes = load("scripts/theme/sync-ai-cli-themes.py")
+        theme = self.write("dotfiles.tmTheme", "x")
+        self.assertEqual(themes.set_codex_theme(self.dir / "none.toml", theme).status, "not_installed")
+
     def test_a_folder_that_cannot_be_flushed_keeps_the_new_file(self):
         themes = load("scripts/theme/sync-ai-cli-themes.py")
         path = self.write("config.toml", "old\n")

@@ -15,6 +15,7 @@ import contextlib
 import http.client
 import importlib.util
 import io
+import json
 import os
 import socket
 import sys
@@ -244,6 +245,35 @@ class Http(unittest.TestCase):
         self.assertEqual(401, self.req("GET", "/v1/usage", key=None)[0])
         self.assertEqual(200, self.req("GET", "/v1/usage")[0])
         self.assertEqual(200, self.req("GET", "/metrics")[0])
+
+    def test_what_a_client_asks_first_is_answered(self):
+        status, body = self.req("GET", "/v1/models", key=None)
+        self.assertEqual((200, list(self.srv.MODELS)), (status, [m["id"] for m in json.loads(body)["data"]]))
+        self.assertEqual(401, self.req("GET", "/metrics", key=None)[0])
+        conn = http.client.HTTPConnection("127.0.0.1", self.srv.PORT, timeout=10)
+        conn.request("GET", "/v1/usage", headers={"Authorization": "Bearer k"})
+        self.assertEqual(200, conn.getresponse().status)
+
+    def test_a_spent_budget_and_a_failed_engine_are_told(self):
+        said = '{"messages":[{"role":"user","content":"hi"}]}'
+        with mock.patch.object(self.srv, "budget_exceeded", return_value=True):
+            status, body = self.req("POST", "/v1/messages", body=said)
+        self.assertEqual(429, status)
+        self.assertIn(b"daily budget", body)
+        with mock.patch.object(self.srv, "run_claude", return_value=("", {}, "it broke", [])):
+            status, body = self.req("POST", "/v1/messages", body=said)
+        self.assertEqual(502, status)
+        self.assertIn(b"it broke", body)
+
+    def test_the_place_of_the_token_is_told_and_not_the_token(self):
+        place = self.tmp / "state" / "token"
+        said = io.StringIO()
+        with mock.patch.multiple(self.srv, API_KEY="", TOKEN_FILE=str(place)), \
+                mock.patch.object(sys, "argv", ["serve", "--token-path"]), contextlib.redirect_stdout(said), \
+                mock.patch.object(self.srv, "load_or_create_token") as made:
+            self.srv.main()
+        made.assert_called_once_with()
+        self.assertEqual(f"{place}\n", said.getvalue())
 
     def test_a_bad_post_is_refused(self):
         self.assertEqual(400, self.req("POST", "/v1/messages", body="{bad")[0])

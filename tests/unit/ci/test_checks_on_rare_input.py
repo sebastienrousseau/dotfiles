@@ -60,6 +60,11 @@ class Breakage(InAFolder):
         self.assertEqual(self.breakage.check_manifests(self.dir / "old", self.dir / "new"),
                          ["manifest removed: plugins/top/dot-plugin.toml"])
 
+    def test_the_last_release_is_the_nearest_tag(self):
+        with mock.patch.object(self.breakage, "git_out", return_value=b"v1.2.3\n") as git:
+            self.assertEqual(self.breakage.latest_tag(self.dir), "v1.2.3")
+        git.assert_called_once_with(self.dir, "describe", "--tags", "--abbrev=0", "--match", "v*")
+
     def test_a_base_without_flags_or_go_promised_nothing(self):
         self.assertEqual(self.breakage.family(self.dir), set())
         self.assertEqual(self.breakage.check_go(self.dir, ROOT), [])
@@ -108,6 +113,15 @@ class Egress(unittest.TestCase):
             self.egress.isolate()
         conf.write_text.assert_called_once_with("nameserver 127.0.0.1\n")
         self.assertEqual(stand_in["run"].call_args.args, ("mount", "-t", "tmpfs", "tmpfs", "/run"))
+
+    def test_a_resolver_elsewhere_is_covered_by_one_in_run(self):
+        conf, ours = mock.MagicMock(is_relative_to=lambda folder: False), mock.MagicMock()
+        conf.__str__.return_value, ours.__str__.return_value = "/etc/resolv.conf", "/run/resolv.conf"
+        with mock.patch.multiple(self.egress, run=mock.DEFAULT, subprocess=mock.DEFAULT, pathlib=mock.DEFAULT) as stand_in:
+            stand_in["pathlib"].Path.side_effect = lambda name: ours if name.startswith("/run") else mock.Mock(resolve=lambda: conf)
+            self.egress.isolate()
+        ours.write_text.assert_called_once_with("nameserver 127.0.0.1\n")
+        self.assertEqual(stand_in["run"].call_args.args, ("mount", "--bind", "/run/resolv.conf", "/etc/resolv.conf"))
 
     def test_a_command_that_failed_is_no_clean_record(self):
         with mock.patch.multiple(self.egress, isolate=mock.DEFAULT, start=mock.DEFAULT), \

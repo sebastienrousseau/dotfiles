@@ -50,4 +50,22 @@ with_functions scripts/diagnostics/security-score.sh print_summary 'MAX_POINTS=1
   _print_categories() { :; }; _print_recommendations() { :; }; for TOTAL_POINTS in 80 79 60 59; do print_summary 2>/dev/null; done'
 assert_equals "green yellow yellow red" "$(grep -oE 'green|yellow|red' <<<"$OUT" | tr '\n' ' ' | sed 's/ $//')" "80, 79, 60 and 59"
 
+test_start "mise_is_updated_by_what_installed_it"
+with_functions defaults/dot_local/bin/executable_ai-update "_aiu_mise_method _aiu_mise_core" 'uname() { echo Linux; }; pacman() { [[ "$*" == "-Qs mise" ]]; }; sudo() { echo "sudo $*" >asked; }
+  mise() { :; }; step() { echo "$1"; }; ok() { echo ok; }; _aiu_mise_core; cat asked'
+assert_equals "0|Checking mise core
+ok
+sudo pacman -S --noconfirm mise" "$RC|$OUT" "pacman, where pacman has it"
+
+test_start "a_zip_is_opened_by_what_the_machine_has"
+no_unzip='command() { [[ "$2" != unzip ]]; }; WINDOWS_TAR=$HOME/tar.exe'
+with_functions tools/ci/install-chezmoi-verified.sh extract_zip "$no_unzip"'; printf "#!/bin/sh\necho tar \"\$@\"\n" >tar.exe; chmod +x tar.exe; extract_zip a.zip chezmoi.exe out'
+assert_equals "0|tar -xf a.zip -C out chezmoi.exe" "$RC|$OUT" "the tar of Windows without unzip"
+with_functions tools/ci/install-chezmoi-verified.sh extract_zip "$no_unzip; extract_zip a.zip chezmoi.exe out"
+assert_equals "1|Cannot extract a.zip: neither unzip nor $H/tar.exe is available" "$RC|$OUT" "and without both it says so"
+
+test_start "syft_writes_the_list_of_parts_where_it_is_installed"
+with_functions tools/release/package-policy-bundles.sh write_sbom 'bundle_root=bundle sbom_file=parts.json; syft() { echo "syft $*"; }; write_sbom; cat parts.json'
+assert_equals "0|syft dir:bundle -o cyclonedx-json" "$RC|$OUT" "of the bundle, as CycloneDX"
+
 print_summary
