@@ -89,6 +89,32 @@ Every website MUST be hosted on Cloudflare Workers static assets, as
 preview and a production route on the domain, deployed by CI. Not GitHub
 Pages.
 
+## Limit parallel work
+
+Several sessions share one computer. Before anything heavy (a local model,
+a full test run, a build, a subagent), size the work to this host and to
+what is free on it now. Never assume its size, or reuse another host's.
+
+- **Look first**: the open sessions, `uptime`, and
+  - Linux: `nproc`, `free -h`; for the GPU `nvidia-smi`, or
+    `/sys/class/drm/card*/device/{mem_info_vram_*,gpu_busy_percent}` (AMD).
+  - macOS: `sysctl -n hw.ncpu hw.memsize`, `memory_pressure | tail -1`. On
+    Apple silicon the GPU has no memory of its own: it takes from the RAM.
+- **CPU**: the jobs of all sessions together use at most the number of
+  cores. Give a test run or build only the cores that the load leaves free.
+- **RAM**: one heavy job or subagent for each 8 GB that is free, and always
+  at least a fifth of the RAM left over. On a quiet computer one heavy job
+  is always allowed. With 8 GB of RAM in all, it is one at a time, and no
+  subagents unless I ask for them.
+- **GPU**: one local model at a time, and only when it fits in the free
+  video memory; on shared memory it counts as RAM. No GPU, or a busy one:
+  use a smaller model or wait, never spill into swap.
+- The smallest of these limits holds. When free memory falls under about
+  20% or the load goes well over the number of cores, pause your own job,
+  and go on when the computer is quiet.
+- Never stop another session's work to make room: tell me instead. A limit
+  changes when a check runs, never whether it runs.
+
 ## Hygiene first
 
 The first step in any repository, before the task I asked for: check its
