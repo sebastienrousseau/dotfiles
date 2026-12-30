@@ -57,7 +57,10 @@ on_terminal() {
 
 # as_grep <line>: what grep itself prints.
 as_grep() {
-  (cd "$W/files" && eval "LC_ALL=C command $1" 2>&1; echo "status $?") | LC_ALL=C sort
+  (
+    cd "$W/files" && eval "LC_ALL=C command $1" 2>&1
+    echo "status $?"
+  ) | LC_ALL=C sort
 }
 
 for shell in bash zsh fish; do
