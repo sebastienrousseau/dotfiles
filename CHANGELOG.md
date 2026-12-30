@@ -39,6 +39,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot shell history list` no longer keeps a second copy of your shell history, and the next apply deletes the old one. CI checks that the commands that only read change nothing, apart from a short list with a reason for each file.
 - The sandbox hides a key store that is locked (`chmod 000`) too. It left such a folder out, and an agent could have unlocked it.
 - Text from an agent or a transcript cannot send control codes to your terminal, and the index of costs holds no unfinished line of a transcript.
+- `bun` in the tools of this repository is 1.4.5. Before 1.4.4 its decoder could write out of bounds (GHSA-663w-cv8g-jj2p).
 
 ### Added
 
@@ -59,6 +60,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `DOTFILES_EXTERNALS=0` applies everything except what has to be downloaded, for a machine without a network. An apply that stops on a download names the file.
 - New pages list every setting, variable and installed file, generated from the code.
 - `dot ai status` is in the help and in completion. `dot ai status --watch` follows the agents.
+- CI refuses a line of our shell, Go or Python that no test runs, unless it is listed with a reason.
 
 ### Changed
 
@@ -81,6 +83,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - Tables fit the width of the terminal.
 - `dot ai watch`, `dashboard`, `dash`, `proxy` and `local` say which command replaces them. They stop working in 0.2.582.
 - Colours can be read on a light terminal: 4.5:1 or better for all text.
+- `dot help` and `dot <command> --help` take about a third less work, and `dot --version` a sixth less. `dot help --help` shows the overview.
+- In zsh on a Mac, Homebrew sends no analytics and neither updates nor cleans up by itself. Our settings said so before, but a login shell did not read them.
 
 ### Fixed
 
@@ -153,6 +157,14 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot doctor` counts mise as the manager of Node.
 - The text of a theme made from a picture can be read on every background: 7:1, or the better of black and white where neither gets there.
 - The guides say where the source is after an installation.
+- The installers of AI agents no longer change your shell's start files. The line one of them added counted as drift.
+- A step of the first setup that fails is reported as failed. A login shell that cannot be added to `/etc/shells` is not chosen, for that can lock you out.
+- A shell no longer asks for a language setting (locale) that the computer does not have. Every bash and perl then printed a warning.
+- `dot config update` works in a folder whose `mise.toml` you have not trusted.
+- On Windows, answers of jq no longer end in a carriage return, which broke `dot mcp check` and `dot attest`. `dot fleet status` ends with 1 there too when the drift is not known.
+- `dot doctor` no longer reports as an error what the setup is still installing.
+- `dot config add` without a file says so. Without chezmoi, it spoke of that instead.
+- An archive that was interrupted no longer locks its folder, zsh completions are compiled once, and `dot doctor perf --ready --pty` waits for the shell's answer.
 
 ## [0.2.580] - 2026-12-29
 
