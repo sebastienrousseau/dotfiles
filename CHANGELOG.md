@@ -106,6 +106,10 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot system update` keeps the old versions of your tools when mise cannot say which are still needed. It took no answer for "none" and removed them.
 - PowerShell sessions keep their own `PATH` when mise is installed. Each got the `PATH` of the session that wrote the cache. A PowerShell older than 7.5 starts without errors.
 - In zsh, mise's own folder (`/usr/bin`, or Homebrew's) no longer comes before `~/.local/bin`.
+- On a Mac, the Python aliases no longer put Homebrew before mise and `~/.local/bin` again.
+- On a Mac, `dot` runs in a UTF-8 locale that is there when `LC_ALL` names one that is not. bash warned about it up to ten times a command.
+- On a Mac, the gateway of `dot ai` no longer waits for DNS before it listens, which can take 30 seconds.
+- `dot doctor check` shows the memory in use on Apple silicon. It showed a quarter of it.
 - `dot config profile set` refuses a mistyped name and lists the choices. The machine ran without its profile's settings.
 - The themes of the release that is installed are used, and `dot theme rebuild` without a wallpaper changes nothing. It left 2 of 296 themes.
 - A bash started from another one, in tmux or in a terminal after a graphical login, has its prompt, aliases, options and history.
