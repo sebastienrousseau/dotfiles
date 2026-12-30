@@ -109,20 +109,6 @@ An agent with nothing to do is unloaded once four others have finished after it,
 
 The agents do not outlive a restart of the computer; the threads do, and a message takes one up again. `DOT_AI_TMUX=0` opens the screen without tmux. To do without the screen, set [`features.dot_ai`](reference/FEATURES.md) to `false`: the next `dot apply` removes it and keeps your threads.
 
-### On your phone
-
-`/phone` offers two ways.
-
-**All your agents, over SSH.** It shows the line to write in an SSH app such as Termius, with this computer's address in your network and in your Tailscale network, if you have one:
-
-```
-ssh -t you@192.168.1.20 .local/bin/dot ai
-```
-
-The phone shows the same screen in its own size, with the same commands and keys, and no other company between. `/phone` also asks this computer's SSH server which key exchanges it takes, and says what to change where it is off or not post-quantum only.
-
-**One thread, in its AI's own app.** Claude Code and Antigravity can show a session in their maker's app, through their maker's servers. `/phone` opens the thread there, still in the sandbox, and shows what the agent says about it. Until `/phone` takes it back the thread takes no message here, and `/limit` does not count what it uses. It needs tmux, and a thread that has begun. Codex shows a whole computer rather than a thread, from a service outside the sandbox: start it yourself with `codex remote-control start`.
-
 ### Any agent
 
 The agent, the model and the access stand in the box; click on one, or use its key. A thread goes on when you change its agent: the new one is told what was said so far. Each agent starts through `dot ai start`, so the [sandbox](#sandbox) and the [policy](#enforced-policy) hold here as on the command line.
@@ -172,7 +158,6 @@ The commands and keys are Claude Code's, and do the same whichever AI is loaded.
 | :--- | :--- |
 | `/clear`, `/resume` | A new thread; your agents and threads |
 | `/ai`, `/model`, `/permissions` | The AI, its model, what it may do unasked; also with the choice after it: `/ai codex` |
-| `/phone` | Go on from your phone; also `/remote-control` |
 | `/rewind`, `/limit` | Go back to an earlier point, files too; stop the agent after so much money, time or steps |
 | `/plan`, `/btw`, `/branch`, `/worktree` | A plan first; a question beside the work; a second thread from here; a thread in a copy of the project |
 | `/diff`, `/commit`, `/push`, `/pr` | The changes, and what becomes of them |

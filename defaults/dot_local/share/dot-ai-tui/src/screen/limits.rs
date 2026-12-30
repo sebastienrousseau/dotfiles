@@ -57,11 +57,6 @@ impl Screen {
 
     /// Whether the thread shown may begin a turn; if not, it says why.
     pub(super) fn may_begin(&mut self) -> bool {
-        if self.is_away() {
-            "This thread is open in its AI's own app. /phone takes it back."
-                .clone_into(&mut self.notice);
-            return false;
-        }
         let Some(why) = self.over(self.at) else {
             return true;
         };

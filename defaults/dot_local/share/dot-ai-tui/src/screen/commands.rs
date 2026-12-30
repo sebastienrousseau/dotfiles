@@ -37,8 +37,6 @@ pub enum Command {
     Aside,
     /// Goes on from here in a second thread.
     Branch,
-    /// Says how to go on from a phone.
-    Phone,
     /// Limits what the thread may use.
     Limit,
     /// Goes back to an earlier point.
@@ -124,7 +122,7 @@ pub(super) const fn row(
 }
 
 /// All, in the order of the menu.
-pub(super) const TABLE: [Row; 43] = [
+pub(super) const TABLE: [Row; 42] = [
     row(
         Command::Clear,
         "clear",
@@ -191,13 +189,6 @@ pub(super) const TABLE: [Row; 43] = [
         "btw",
         &[],
         "Ask something beside the work",
-        "",
-    ),
-    row(
-        Command::Phone,
-        "phone",
-        &["remote-control", "rc", "mobile"],
-        "Go on from your phone",
         "",
     ),
     row(

@@ -7,7 +7,7 @@
 
 use super::Screen;
 
-const ELSEWHERE: [(&[&str], &str); 13] = [
+const ELSEWHERE: [(&[&str], &str); 14] = [
     (
         &["add-dir"],
         "An agent works in one project. Open the other with cd and dot ai: both stay in your list.",
@@ -38,8 +38,12 @@ const ELSEWHERE: [(&[&str], &str); 13] = [
         "There is nothing to set up. /panel and /sidebar show or hide the sides.",
     ),
     (
+        &["remote-control", "rc", "mobile"],
+        "Not in dot ai yet. The AI's own screen may have it: /open.",
+    ),
+    (
         &["teleport", "remote-env", "web-setup"],
-        "/phone goes on elsewhere; /resume shows all your threads.",
+        "Threads stay on this computer; /resume shows them all.",
     ),
     (
         &["schedule", "loop"],

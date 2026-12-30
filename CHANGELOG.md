@@ -10,7 +10,6 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
-- `/phone` in `dot ai`: the line for an SSH app on your phone that shows the same screen, and whether this computer's SSH server is post-quantum only. A thread of Claude Code or Antigravity also opens in their own app, and comes back.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
 - `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.
 - `/limit $5`, `/limit 30m` or `/limit 50 steps` in `dot ai`: the agent of a thread is stopped at work once it has used that much, whether or not you look. An agent whose cost is not known gets no limit of money, and `dot ai` says so.

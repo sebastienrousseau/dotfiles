@@ -86,15 +86,6 @@ or when a row names none.
 | a turn that a crash cut off says so, and the thread goes on | `a_turn_that_was_cut_off_says_so_and_the_thread_goes_on` |
 | news never moves the choice | `news_moves_the_threads_but_not_the_choice` |
 
-## On a phone
-
-| Feature | Tests |
-| :--- | :--- |
-| the way over SSH, and what this computer lacks for it | `the_way_over_ssh_is_a_page` `the_page_says_what_to_write_on_the_phone_and_what_is_missing` `a_tailnet_is_known_by_its_addresses` |
-| whether the SSH server is post-quantum only, as it says itself | `a_server_says_itself_whether_it_is_post_quantum_only` `what_is_no_ssh_server_is_not_taken_for_one` |
-| a thread in its AI's own app: one of two may go on with it, never both | `a_thread_goes_to_its_ais_own_app_and_comes_back` `a_thread_in_its_ais_own_app_runs_where_nobody_has_to_look` `only_an_agent_with_an_app_of_its_own_and_a_session_is_shown_there` `a_thread_at_work_stays_where_it_is` |
-| what does not open says why | `an_app_that_does_not_open_says_why` `a_tmux_that_is_not_there_is_an_error` |
-
 ## Going back and limits
 
 | Feature | Tests |

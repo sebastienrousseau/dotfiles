@@ -5,7 +5,6 @@
 //! files and skills.
 
 use super::commands::{Command, TABLE};
-use super::phone::Way;
 use super::{Screen, What};
 use crate::decide::first_shown;
 use crate::limit::Amounts;
@@ -26,8 +25,6 @@ pub(super) enum Choice {
     Insert(String),
     /// Names the thread.
     Name(String),
-    /// Goes on from a phone.
-    Phone(Way),
     /// Limits what the thread may use.
     Limit(Amounts),
     /// Asks what goes back to before an item.

@@ -47,7 +47,7 @@ fn every_command_of_claude_code_that_makes_sense_here_is_one() {
         permissions allowed-tools config settings plan diff copy export mcp agents hooks skills \
         simplify status doctor checkup feedback bug resume continue login logout exit quit \
         background bg branch fork rename stop \
-        rewind undo checkpoint review security-review tasks remote-control rc mobile";
+        rewind undo checkpoint review security-review tasks";
     for name in cheatsheet.split_whitespace() {
         assert!(Command::named(name).is_some(), "/{name}");
     }
@@ -544,7 +544,7 @@ fn a_command_of_claude_code_that_is_done_elsewhere_says_how() {
     let stage = Stage::new(AGENT);
     let mut test = stage.open(160, 40);
     let all = "add-dir effort fast theme color tui vim sandbox ide desktop app keybindings \
-        statusline terminal-setup focus teleport remote-env web-setup schedule loop pr-comments \
+        statusline terminal-setup focus remote-control rc mobile teleport remote-env web-setup schedule loop pr-comments \
         autofix-pr release-notes voice";
     for name in all.split_whitespace() {
         test.type_text(&format!("/{name} words"));

@@ -12,7 +12,6 @@ mod door;
 mod hostile;
 mod keys;
 mod limits;
-mod phone;
 mod pictures;
 mod reading;
 mod rewind;

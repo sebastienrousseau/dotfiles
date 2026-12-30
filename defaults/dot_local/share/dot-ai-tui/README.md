@@ -55,7 +55,6 @@ besides stands below them in the menu. `?` shows them all.
 | Command | What it does |
 | :--- | :--- |
 | `/clear`, `/resume`, `/ai`, `/model`, `/permissions` | new thread, your agents, the AI, its model, what it may do unasked |
-| `/phone` | the same screen on a phone over SSH, or one thread in its AI's own app |
 | `/rewind`, `/limit` | back to an earlier point, files too; stop the agent after so much money, time or steps |
 | `/plan`, `/btw`, `/branch`, `/worktree` | a plan first, a question beside the work, a second thread from here, a thread in a copy of the project |
 | `/diff`, `/commit`, `/push`, `/pr` | look at the changes and hand them on |

@@ -6,7 +6,6 @@
 
 #![cfg(unix)]
 
-use dot_ai::phone::Away;
 use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -300,43 +299,4 @@ echo "$$" > "$HOME/screen"; DOT_AI_TMUX= "$PROGRAM" 2>"$HOME/said""#;
     window.id("agent");
     let said = fs::read_to_string(window.home.join("said")).unwrap();
     assert!(said.contains("tmux did not start"), "{said}");
-}
-
-#[test]
-fn a_thread_in_its_ais_own_app_runs_where_nobody_has_to_look() {
-    if !has_tmux() {
-        eprintln!("skipped: there is no tmux");
-        return;
-    }
-    let home = std::env::temp_dir().join(format!("dot-ai-away-{}", std::process::id()));
-    fs::create_dir_all(&home).unwrap();
-    let tmux = OwnTmux(home.clone());
-    let own = home.join("tmux");
-    let script = "#!/bin/sh\nTMUX= TMUX_TMPDIR=\"${0%/*}\" exec tmux -L dot-ai \"$@\"\n";
-    fs::write(&own, script).unwrap();
-    fs::set_permissions(&own, fs::Permissions::from_mode(0o700)).unwrap();
-    let own = own.to_string_lossy();
-    let words = [
-        "sh",
-        "-c",
-        "echo \"$1\"; exec cat",
-        "sh",
-        "two  words; $HOME",
-    ];
-    let (away, longer) = (Away::of(&own, "a"), Away::of(&own, "a1"));
-    longer
-        .open(&words.map(str::to_owned), "/")
-        .expect("a session is opened");
-    assert!(longer.is_open());
-    assert!(
-        !away.is_open(),
-        "a name that only begins the same is another"
-    );
-    assert_eq!(longer.shows(150), "two  words; $HOME");
-    let again = longer.open(&words.map(str::to_owned), "/").unwrap_err();
-    assert!(again.contains("duplicate session"), "{again}");
-    longer.close();
-    assert!(!longer.is_open());
-    drop(tmux);
-    fs::remove_dir_all(&home).unwrap();
 }

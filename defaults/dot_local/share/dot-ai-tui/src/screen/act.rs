@@ -131,7 +131,6 @@ impl Screen {
             Command::Sidebar | Command::Panel => self.toggle(command),
             Command::Stop => self.stop(),
             Command::Limit => self.limit(words),
-            Command::Phone => self.menu = Some(self.phone_menu()),
             Command::Rewind => self.menu = Some(self.rewind_menu()),
             Command::History => self.menu = Some(self.history_menu()),
             Command::Skills => {
@@ -174,7 +173,6 @@ impl Screen {
             }
             Choice::Insert(text) => self.insert(&text),
             Choice::Name(name) => self.rename(name),
-            Choice::Phone(way) => self.go_to_the_phone(way),
             Choice::Limit(limit) => self.set_limit(limit),
             Choice::Rewind(at) => self.rewind_to(at),
             Choice::GoBack(at, what) => self.go_back_to(at, what),

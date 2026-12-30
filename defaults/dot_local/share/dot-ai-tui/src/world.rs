@@ -55,19 +55,9 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         plain: environment.variable("NO_COLOR").is_some(),
         still: environment.variable("DOTFILES_NO_MOTION") == Some("1"),
         stays_in: crate::stay::stays_in(environment),
-        login: login(environment, &home),
         folder,
         now,
     }
-}
-
-/// The person's name, and `dot` as SSH finds it: a shell that only runs one
-/// command may not have `~/.local/bin` in its path.
-fn login(environment: &Environment, home: &Path) -> (String, String) {
-    let user = environment.variable("USER").unwrap_or("you");
-    let own = ".local/bin/dot";
-    let dot = if home.join(own).exists() { own } else { "dot" };
-    (user.to_owned(), dot.to_owned())
 }
 
 /// The names of the person's skills: the folders that hold a `SKILL.md`.

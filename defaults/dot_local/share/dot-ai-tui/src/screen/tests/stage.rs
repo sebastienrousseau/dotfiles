@@ -43,7 +43,6 @@ impl Stage {
             skills: vec!["review".into()],
             editor: "true".into(),
             stays_in: None,
-            login: ("ada".into(), "dot".into()),
             palette: String::new(),
             plain: true,
             still: false,

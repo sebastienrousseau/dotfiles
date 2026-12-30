@@ -19,7 +19,6 @@ pub mod json;
 pub mod json_text;
 pub mod limit;
 mod lines;
-pub mod phone;
 pub mod prices;
 pub mod process;
 pub mod project;

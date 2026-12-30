@@ -21,7 +21,6 @@ mod limits;
 pub mod markdown;
 mod menu;
 mod news;
-mod phone;
 mod question;
 mod rewind;
 pub mod rich;
@@ -87,8 +86,6 @@ pub struct World {
     pub still: bool,
     /// The tmux the screen stays in when its window closes, if it does.
     pub stays_in: Option<String>,
-    /// The person's name on this computer, and where `dot` is from their home.
-    pub login: (String, String),
     /// The time, in seconds since 1970.
     pub now: fn() -> u64,
 }
