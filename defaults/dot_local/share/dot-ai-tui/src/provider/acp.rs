@@ -152,7 +152,11 @@ impl Acp {
             data
         };
         if error.get("code").to_string() == "-32000" {
+            let message = message.trim_end_matches('.');
             return format!("{message}. Sign in with: dot ai login {}", self.agent);
+        }
+        if message.contains("GOOSE_PROVIDER") {
+            return "Goose has no model yet. Choose one with: goose configure".to_owned();
         }
         message.to_owned()
     }

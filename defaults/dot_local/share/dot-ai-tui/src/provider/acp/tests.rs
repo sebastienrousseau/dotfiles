@@ -138,6 +138,12 @@ fn an_agent_not_signed_in_says_how_to_sign_in() {
         a.read(line).events,
         [Event::Done(Outcome::Failed("no provider".into()))]
     );
+    let line = r#"{"id":2,"error":{"code":1,"message":"not found: GOOSE_PROVIDER"}}"#;
+    let why = "Goose has no model yet. Choose one with: goose configure";
+    assert_eq!(
+        a.read(line).events,
+        [Event::Done(Outcome::Failed(why.into()))]
+    );
 }
 
 #[test]

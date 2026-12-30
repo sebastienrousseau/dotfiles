@@ -9,14 +9,43 @@ use super::{Answer, Event, Reply, Wire};
 /// An agent that is run once for each message.
 pub struct Text {
     agent: String,
+    /// What it says before its answer: which version it is, and the like.
+    before: bool,
 }
 
+/// How a line of what Aider says of itself begins.
+const OF_AIDER: [&str; 9] = [
+    "Aider v",
+    "Model:",
+    "Main model:",
+    "Weak model:",
+    "Editor model:",
+    "Git repo:",
+    "Repo-map:",
+    "Analytics have",
+    "Warning: Input is not a terminal",
+];
+
 impl Text {
+    /// Whether `line` is not a part of the answer.
+    fn is_aside(&mut self, line: &str) -> bool {
+        if self.agent != "aider" {
+            return false;
+        }
+        if line.starts_with("Tokens: ") && line.contains(" sent, ") {
+            return true;
+        }
+        let line = line.trim_matches(['─', '-', ' ', '\r']);
+        self.before &= line.is_empty() || OF_AIDER.iter().any(|start| line.starts_with(start));
+        self.before
+    }
+
     /// The runs of `agent`.
     #[must_use]
     pub fn new(agent: &str) -> Self {
         Self {
             agent: agent.to_owned(),
+            before: true,
         }
     }
 }
@@ -31,6 +60,9 @@ impl Wire for Text {
     }
 
     fn read(&mut self, line: &str) -> Reply {
+        if self.is_aside(line) {
+            return Reply::default();
+        }
         Reply {
             events: vec![Event::Text(format!("{line}\n"))],
             lines: Vec::new(),

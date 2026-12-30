@@ -40,7 +40,7 @@ _ai_stdin_command() {
     codex) cmd=(codex exec -) ;;
     agy) cmd=(agy chat) ;;
     perplexity) cmd=(perplexity computer exec) ;;
-    ollama) cmd=(ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}") ;;
+    ollama) cmd=(ollama run --hidethinking "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}") ;;
     *) return 1 ;;
   esac
 }
@@ -54,7 +54,7 @@ _ai_argument_command() {
     amp) cmd=(amp -x "$2") ;;
     kimi) cmd=(kimi -p "$2" --quiet) ;;
     continue | cn) cmd=(cn -p "$2") ;;
-    aider) cmd=(aider --message "$2") ;;
+    aider) cmd=(aider --no-pretty --no-check-update --no-show-release-notes --message "$2") ;;
     autohand | qwen) cmd=("$1" --prompt "$2") ;;
     *) return 1 ;;
   esac

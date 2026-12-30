@@ -427,7 +427,8 @@ fn beonux_is_started_by_this_program_and_told_a_little() {
     assert!(c.knows_its_cost() && !c.tells_its_steps());
     let steps = c.send("and now?");
     assert_eq!(steps[0], Step::Start(vec!["beonux".to_owned()]));
-    let Step::Write(request) = &steps[1] else {
+    assert_eq!(steps[1], Step::Write("room".to_owned()));
+    let Step::Write(request) = &steps[2] else {
         panic!("{steps:?}")
     };
     assert!(request.len() < HANDOVER_SMALL + 1_500 && request.contains("and now?"));

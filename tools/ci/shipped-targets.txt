@@ -450,6 +450,8 @@
 .local/share/dot-ai-tui/sanitise_test.go
 .local/share/dot-ai-tui/session.go
 .local/share/dot-ai-tui/session_test.go
+.local/share/dot-ai-tui/src/beonux.rs
+.local/share/dot-ai-tui/src/beonux/tests.rs
 .local/share/dot-ai-tui/src/calendar.rs
 .local/share/dot-ai-tui/src/changes.rs
 .local/share/dot-ai-tui/src/changes_tests.rs
@@ -491,6 +493,8 @@
 .local/share/dot-ai-tui/src/provider/acp.rs
 .local/share/dot-ai-tui/src/provider/acp/places.rs
 .local/share/dot-ai-tui/src/provider/acp/tests.rs
+.local/share/dot-ai-tui/src/provider/beonux.rs
+.local/share/dot-ai-tui/src/provider/beonux/tests.rs
 .local/share/dot-ai-tui/src/provider/claude.rs
 .local/share/dot-ai-tui/src/provider/claude/tests.rs
 .local/share/dot-ai-tui/src/provider/codex.rs
@@ -567,6 +571,7 @@
 .local/share/dot-ai-tui/testdata/fuzz/FuzzHighlight/01850f5996a5f59d
 .local/share/dot-ai-tui/testdata/fuzz/FuzzHighlight/0294c6e829b9b3f4
 .local/share/dot-ai-tui/testdata/fuzz/FuzzRenderTranscript/82dca60e6d4f443a
+.local/share/dot-ai-tui/tests/beonux.rs
 .local/share/dot-ai-tui/tests/cost_golden.rs
 .local/share/dot-ai-tui/tests/data/cost-report.json
 .local/share/dot-ai-tui/tests/data/cost/go-index.json

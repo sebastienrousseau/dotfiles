@@ -3,6 +3,9 @@
 
 use super::*;
 
+/// The bytes of the talk that fit into the usual room.
+const TALK: usize = 9_216;
+
 /// The roles and texts of the request in `reply`, without the rules.
 fn sent(reply: &Reply) -> Vec<(String, String)> {
     let request = Value::parse(&reply.lines[0]).unwrap();
@@ -33,8 +36,8 @@ fn pairs(said: &[(&str, &str)]) -> Vec<(String, String)> {
 fn beonux_answers_in_pieces_and_remembers_the_talk() {
     let mut wire = Beonux::default();
     assert_eq!(
-        (wire.command(), wire.greet()),
-        (vec!["beonux".to_owned()], Reply::default())
+        (wire.command(), wire.greet().lines),
+        (vec!["beonux".to_owned()], vec!["room".to_owned()])
     );
     let usage = r#"{"choices":[],"usage":{"total_tokens":38}}"#;
     assert_eq!(
@@ -75,6 +78,19 @@ fn beonux_is_sent_the_latest_of_the_talk_that_fits() {
     let whole = "y".repeat(TALK * 2);
     turn(&mut wire, "now", &[&piece("yes")]);
     assert_eq!(sent(&wire.prompt(&whole)), pairs(&[("user", &whole)]));
+}
+
+#[test]
+fn beonux_uses_the_room_that_its_model_has() {
+    let mut wire = Beonux::default();
+    assert_eq!(wire.read(r#"{"room":8192}"#), Reply::default());
+    let long = "x".repeat(TALK - 100);
+    turn(&mut wire, &long, &[&piece("yes")]);
+    let usage = r#"{"usage":{"total_tokens":9}}"#;
+    let events = turn(&mut wire, &long, &[&piece("yes"), usage]);
+    assert_eq!(events[1], Event::Context(9, 8192));
+    // Two long messages do not fit into the usual room.
+    assert_eq!(sent(&wire.prompt("now")).len(), 5);
 }
 
 #[test]

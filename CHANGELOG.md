@@ -30,6 +30,8 @@ This file documents all notable changes to this project. The format follows [Kee
 ### Fixed
 
 - An agent starts about a second sooner: to find the sockets that the sandbox hides, `dot` cut up the system's whole list in bash, twice for each start.
+- Continue (`cn`) starts in the sandbox. It found an empty settings file, or wanted to write your `ANTHROPIC_API_KEY` into it in plain text; it no longer gets that key, so name a model in `~/.continue/config.yaml`.
+- `dot ai` shows only the answer of Ollama and of Aider, not what the model thinks or which version it is, and says how to set Goose up.
 - `Home`, `End` and `Delete` work in zsh. In vi mode `Home` left the insert mode, and the letters typed after it were commands. A key that you or the system bound keeps what it does.
 - The bash prompt shows that a command failed also where another tool adds its own hook. Our start code then ran at every prompt, and hid the exit status.
 - The colours follow light and dark also when an update runs at that moment: the job waits for it, where it gave up.

@@ -111,6 +111,28 @@ fn an_answer_in_chunks_is_put_together() {
 }
 
 #[test]
+fn the_model_says_how_much_fits() {
+    let folder = Folder::new();
+    assert_eq!(room(&folder.at("s")), None);
+    let props = "HTTP/1.1 200 OK\r\n\r\n{\"default_generation_settings\":{\"n_ctx\":8192}}\n";
+    let answers: &[&str] = Box::leak(Box::new([props, "HTTP/1.1 404 No\r\n\r\n", props]));
+    let asked = model(&folder, answers);
+    assert_eq!(room(&folder.at("s")), Some(8192));
+    assert_eq!(room(&folder.at("s")), None);
+    let out = folder.at("told");
+    let output = || {
+        File::options()
+            .create(true)
+            .append(true)
+            .open(&out)
+            .unwrap()
+    };
+    talk(&folder.at("s"), "room\n".as_bytes(), output).unwrap();
+    assert_eq!(fs::read_to_string(&out).unwrap(), "{\"room\":8192}\n");
+    assert_eq!(asked.join().unwrap(), ["", "", ""]);
+}
+
+#[test]
 fn an_answer_is_stopped_halfway_and_the_next_one_comes() {
     let folder = Folder::new();
     let asked = model(

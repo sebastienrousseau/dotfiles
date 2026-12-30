@@ -412,6 +412,27 @@ in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash -c '
 assert_dir_exists "$WORK/new/.claude" "a first run can sign in"
 assert_false "[[ -e '$WORK/new/.claude.json' ]]" "a file is left to the agent"
 
+# Its own test, as nothing runs here: Continue ends with an error where its
+# settings are empty, and could not even be started.
+test_start "continue_finds_settings_it_can_read"
+for before in none empty; do
+  mkdir -p "$WORK/cn-$before/.continue"
+  [[ "$before" == none ]] || : >"$WORK/cn-$before/.continue/config.yaml"
+  (
+    source "$REPO_ROOT/lib/dot/agent-sandbox-paths.sh"
+    SBX_SHOWS="" SBX_PROTECT=("$WORK/cn-$before/.continue/config.yaml")
+    _sbx_fill
+  )
+  assert_file_contains "$WORK/cn-$before/.continue/config.yaml" "schema: v1" "where there were $before"
+done
+printf 'name: mine\n' >"$WORK/cn-none/.continue/config.yaml"
+(
+  source "$REPO_ROOT/lib/dot/agent-sandbox-paths.sh"
+  SBX_SHOWS="" SBX_PROTECT=("$WORK/cn-none/.continue/config.yaml")
+  _sbx_fill
+)
+assert_equals "name: mine" "$(cat "$WORK/cn-none/.continue/config.yaml")" "one's own stay as they are"
+
 test_start "show_says_whether_the_network_is_open"
 show
 assert_contains "open" "$(grep '^network' <<<"$OUT")" "it is"

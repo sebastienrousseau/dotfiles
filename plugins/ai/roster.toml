@@ -124,7 +124,9 @@ role = "agent"
 package = "npm:@continuedev/cli"
 state = [".continue/"]
 protect = [".continue/config.yaml"]
-keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CONTINUE_API_KEY"]
+# Not ANTHROPIC_API_KEY: with it, cn writes the key into its config.yaml, and
+# does not start where it may not.
+keys = ["OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CONTINUE_API_KEY"]
 
 [[tool]]
 name = "kimi"

@@ -6,23 +6,24 @@
 //! can use no tool, so it never asks.
 
 use super::{Answer, Event, Outcome, Reply, Wire};
-use crate::beonux::{END, NAME, STOP};
+use crate::beonux::{self, END, NAME, STOP};
 use crate::json::Value;
 
-/// How many tokens fit, as Beonux starts it.
+/// How many tokens fit, when the model does not say.
 const ROOM: u64 = 4096;
 /// The most tokens of one answer.
 const ANSWER: u32 = 1024;
-/// The most bytes of the talk that are sent: with the answer they fit.
-const TALK: usize = 9_000;
+/// The bytes of a token, at the least: English has four, code about three.
+const BYTES: u64 = 3;
 /// What it is told of itself.
 const RULES: &str = "You are Beonux AI, a helpful assistant in the terminal of a Linux computer. \
     You help with questions, commands and writing. Be brief unless asked for more. \
     You see only this conversation. When a command helps, write it down: the person runs it.";
 
 /// A talk with it.
-#[derive(Default)]
 pub struct Beonux {
+    /// How many tokens fit.
+    room: u64,
     /// Who said what: the person or the model, the oldest first.
     said: Vec<(&'static str, String)>,
     /// The answer so far.
@@ -32,10 +33,29 @@ pub struct Beonux {
     failed: Option<String>,
 }
 
+impl Default for Beonux {
+    fn default() -> Self {
+        Self {
+            room: ROOM,
+            said: Vec::new(),
+            answer: String::new(),
+            working: false,
+            stopping: false,
+            failed: None,
+        }
+    }
+}
+
 impl Beonux {
+    /// The most bytes of the talk that fit beside an answer.
+    fn talk(&self) -> usize {
+        let tokens = self.room.saturating_sub(ANSWER.into());
+        usize::try_from(tokens * BYTES).unwrap_or(usize::MAX)
+    }
+
     /// The request: the rules, and the latest of the talk that fits.
     fn request(&self) -> Value {
-        let mut room = TALK;
+        let mut room = self.talk();
         let mut from = self.said.len().saturating_sub(1);
         while from > 0 {
             room = room.saturating_sub(self.said[from].1.len());
@@ -103,11 +123,18 @@ impl Wire for Beonux {
     }
 
     fn greet(&mut self) -> Reply {
-        Reply::default()
+        Reply {
+            events: Vec::new(),
+            lines: vec![beonux::ROOM.to_owned()],
+        }
     }
 
     fn read(&mut self, line: &str) -> Reply {
         let mut out = Reply::default();
+        let piece = Value::parse(line).unwrap_or_default();
+        if let Some(room) = piece.get("room").as_u64() {
+            self.room = room;
+        }
         if !self.working {
             return out;
         }
@@ -117,7 +144,6 @@ impl Wire for Beonux {
             out.event(self.end());
             return out;
         }
-        let piece = Value::parse(line).unwrap_or_default();
         if !piece.get("error").is_null() {
             self.failed = Some(reason(piece.get("error")));
         }
@@ -127,7 +153,7 @@ impl Wire for Beonux {
             out.event(Event::Text(text.to_owned()));
         }
         if let Some(used) = piece.at("usage.total_tokens").as_u64() {
-            out.event(Event::Context(used, ROOM));
+            out.event(Event::Context(used, self.room));
         }
         out
     }

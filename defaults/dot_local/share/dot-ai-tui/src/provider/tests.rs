@@ -77,6 +77,27 @@ fn an_agent_without_a_protocol_only_prints_its_answer() {
         lines: Vec::new(),
     };
     assert_eq!(aider.read("{}"), said("{}\n"));
+    // What it says of itself is no part of the answer.
+    let mut aider = wire("aider", Setup::default());
+    for line in [
+        "Aider v0.86.2",
+        "Model: m with diff",
+        "",
+        "────\r",
+        "Git repo: none",
+    ] {
+        assert_eq!(aider.read(line), Reply::default(), "{line}");
+    }
+    assert_eq!(aider.read("ready"), said("ready\n"));
+    assert_eq!(aider.read("Model: T"), said("Model: T\n"));
+    assert_eq!(
+        aider.read("Tokens: 2.3k sent, 1 received."),
+        Reply::default()
+    );
+    assert_eq!(
+        wire("amp", Setup::default()).read("Model: T"),
+        said("Model: T\n")
+    );
     // Nothing is written to it: it reads its message from its words.
     for reply in [
         aider.greet(),

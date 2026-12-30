@@ -10,11 +10,13 @@
 //! `stop`; a line out is a piece of the answer.
 
 use crate::environment::Environment;
+use crate::json::Value;
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::Shutdown;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 /// The name of the agent, and the word that starts [`talk`].
 pub const NAME: &str = "beonux";
@@ -24,6 +26,8 @@ pub const TITLE: &str = "Beonux AI (on this computer)";
 pub const PROGRAM: &str = "beonux-assist";
 /// The line that ends the answer under way.
 pub const STOP: &str = "stop";
+/// The line that asks how much fits.
+pub const ROOM: &str = "room";
 /// The line after the last piece of an answer.
 pub const END: &str = r#"{"end":true}"#;
 /// What to do when it is not there.
@@ -57,6 +61,15 @@ pub fn talk<W: Write + Send + 'static>(
     let mut running: Option<(UnixStream, JoinHandle<()>)> = None;
     for line in input.lines() {
         let line = line?;
+        if line == ROOM {
+            // An older server does not say; then the usual counts.
+            if let Some(room) = room(socket) {
+                let mut out = output();
+                writeln!(out, r#"{{"room":{room}}}"#)?;
+                out.flush()?;
+            }
+            continue;
+        }
         if let Some((stream, answer)) = running.take() {
             // It may have ended by itself; both are fine.
             let _ = stream.shutdown(Shutdown::Both);
@@ -84,6 +97,19 @@ pub fn talk<W: Write + Send + 'static>(
         }
     }
     Ok(())
+}
+
+/// How many tokens fit, as the model at `socket` says.
+fn room(socket: &Path) -> Option<u64> {
+    let mut stream = UnixStream::connect(socket).ok()?;
+    stream.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
+    let request = b"GET /props HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    stream.write_all(request).ok()?;
+    let mut answer = Vec::new();
+    pass_on(stream, &mut answer).ok()?;
+    let answer = String::from_utf8(answer).ok()?;
+    let props = Value::parse(answer.lines().next()?)?;
+    props.at("default_generation_settings.n_ctx").as_u64()
 }
 
 /// Sends `request` to the model.

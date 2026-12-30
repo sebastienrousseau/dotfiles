@@ -89,26 +89,32 @@ fn wait_for(what: &str, mut is_so: impl FnMut() -> bool) {
     }
 }
 
-/// Answers one request at `socket`.
-fn answer_once(socket: &Path) {
+/// Answers what is asked at `socket`, until the test ends.
+fn answer_at(socket: &Path) {
     let listener = UnixListener::bind(socket).unwrap();
     thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut line = String::new();
-        let mut from = BufReader::new(stream.try_clone().unwrap());
-        while from.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
-            line.clear();
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let (mut first, mut line) = (String::new(), String::new());
+            let mut from = BufReader::new(stream.try_clone().unwrap());
+            from.read_line(&mut first).unwrap();
+            while from.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+                line.clear();
+            }
+            let body = if first.starts_with("GET /props ") {
+                "{\"default_generation_settings\":{\"n_ctx\":4096}}\n"
+            } else {
+                "data: {\"choices\":[{\"delta\":{\"content\":\"Ahoy.\"}}]}\n"
+            };
+            write!(stream, "HTTP/1.1 200 OK\r\n\r\n{body}").unwrap();
         }
-        let answer = "HTTP/1.1 200 OK\r\n\r\n\
-                      data: {\"choices\":[{\"delta\":{\"content\":\"Ahoy.\"}}]}\n";
-        stream.write_all(answer.as_bytes()).unwrap();
     });
 }
 
 #[test]
 fn beonux_answers_on_the_screen() {
     let home = Home::new("ours");
-    answer_once(&home.0.join("run/beonux-ai/model.sock"));
+    answer_at(&home.0.join("run/beonux-ai/model.sock"));
     let mut window = home.window();
     let window = window.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn();
     let mut window = Open(window.expect("`script` starts"));
