@@ -191,8 +191,16 @@ in_function() {
   done < <(printf 'a\n') | cat >/dev/null
 }
 in_function
+for i in 1 2; do
+  echo "next line=$i"
+done |
+  cat >/dev/null
+if true; then
+  echo "in-if" >/dev/null
+fi &&
+  echo "after" >/dev/null
 FIXTURE
-EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16 20 21 23 24 25 27"
+EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16 20 21 23 24 25 27 28 29 31 32 33 35"
 
 # Ordinary code plus here-documents, to prove the classifier still counts
 # real statements and still drops here-doc bodies.

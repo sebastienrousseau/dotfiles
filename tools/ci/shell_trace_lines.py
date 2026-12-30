@@ -85,6 +85,9 @@ from shell_lexer import ShellLexer, starts_comment
 #   6. The end of a group that is a loop's body (`}; done`) or runs in the
 #      background (`) &`): the statements inside have their own records.
 #
+#   7. A compound terminator whose line ends in an operator (`done |`,
+#      `fi &&`): the command after it has its own line and its own record.
+#
 # Deliberately NOT excluded — see the report in #883 for the evidence:
 #   * `(` / `)` of a bare subshell group and `{` / `}` of a brace group:
 #     already dropped by the structural rule, and the statements INSIDE
@@ -101,6 +104,7 @@ structural_re = re.compile(
     r"done\s+[0-9]*<<<.*|"
     r"\}\s+[0-9]*<\s*<\(.*\)|"
     r"\}\s*;\s*done|\)\s*&|"  # see 6 above
+    r"(done|fi|esac|\}|\))\s*(\|&?|&&|\|\|)|"  # see 7 above
     r"\}|\{|((if|elif|while|until)\s+)?(!\s+)?\(|"
     r"\)([^;|&]|>&)*;\s*(then|do)|"
     r"\)\s*;?;?\s*$|"  # bare `)` (subshell / case-pattern close)
