@@ -45,7 +45,7 @@ fn codex_is_given_the_limits_of_each_access() {
     );
     assert_eq!(
         limits(Access::Edits),
-        is("on-request", "workspace-write", "user")
+        is("untrusted", "workspace-write", "user")
     );
     assert_eq!(
         limits(Access::Auto),
@@ -351,7 +351,7 @@ fn a_codex_item_that_is_no_call_is_not_shown() {
     for id in ["b", "c", "b"] {
         assert_eq!(c.read(&item("fileChange", id)).events.len(), 1);
     }
-    let names = c.changes.iter().map(|(id, _)| id.as_str());
+    let names = c.changes.iter().map(|(id, ..)| id.as_str());
     assert_eq!(names.collect::<Vec<_>>(), ["a", "c", "b"], "each once");
 }
 
@@ -359,4 +359,42 @@ fn a_codex_item_that_is_no_call_is_not_shown() {
 fn a_count_of_tokens_without_a_limit_is_not_shown() {
     let usage = r#"{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"totalTokens":5}}}}"#;
     assert_eq!(open(Access::Supervised).read(usage), Reply::default());
+}
+
+#[test]
+fn codex_edits_the_project_unasked_and_asks_before_the_rest() {
+    let folder = crate::test_folder::Folder::new();
+    let ask = |access, method: &str, path: &str, more: &str| {
+        let mut c = Codex::new(Setup {
+            access,
+            folder: folder.path.to_str().unwrap().to_owned(),
+            ..Setup::default()
+        });
+        let item = format!(
+            r#"{{"method":"item/started","params":{{"item":{{"type":"fileChange","id":"f","changes":[{{"path":"a","diff":""}},{{"path":"{path}","diff":""}}]}}}}}}"#
+        );
+        let _ = c.read(&item);
+        let line = format!(
+            r#"{{"id":5,"method":"item/{method}/requestApproval","params":{{"itemId":"f"{more}}}}}"#
+        );
+        let reply = c.read(&line);
+        let accepted = reply.lines.iter().filter(|l| l.contains("accept"));
+        (accepted.count(), reply.events.len())
+    };
+    let (unasked, asked) = ((1, 0), (0, 1));
+    assert_eq!(ask(Access::Edits, "fileChange", "b", ""), unasked);
+    for access in [Access::Supervised, Access::Auto, Access::Full] {
+        assert_eq!(ask(access, "fileChange", "b", ""), asked, "{access:?}");
+    }
+    for (method, path, more) in [
+        ("fileChange", "/etc/b", ""),
+        ("fileChange", "b", r#","grantRoot":"/w""#),
+        ("commandExecution", "b", r#","command":"date > b""#),
+    ] {
+        assert_eq!(
+            ask(Access::Edits, method, path, more),
+            asked,
+            "{path}{more}"
+        );
+    }
 }

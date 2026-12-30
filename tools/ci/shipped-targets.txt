@@ -492,7 +492,6 @@
 .local/share/dot-ai-tui/src/project_tests.rs
 .local/share/dot-ai-tui/src/provider.rs
 .local/share/dot-ai-tui/src/provider/acp.rs
-.local/share/dot-ai-tui/src/provider/acp/places.rs
 .local/share/dot-ai-tui/src/provider/acp/tests.rs
 .local/share/dot-ai-tui/src/provider/acp/unasked.rs
 .local/share/dot-ai-tui/src/provider/asks.rs
@@ -504,6 +503,7 @@
 .local/share/dot-ai-tui/src/provider/codex.rs
 .local/share/dot-ai-tui/src/provider/codex/tests.rs
 .local/share/dot-ai-tui/src/provider/meter.rs
+.local/share/dot-ai-tui/src/provider/places.rs
 .local/share/dot-ai-tui/src/provider/tests.rs
 .local/share/dot-ai-tui/src/provider/text.rs
 .local/share/dot-ai-tui/src/reader.rs

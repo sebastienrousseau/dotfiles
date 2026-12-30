@@ -29,7 +29,7 @@ fn claude_is_started_with_the_access_model_and_session_asked_for() {
     assert!(
         words(Access::Supervised).ends_with("--permission-mode manual --model opus --resume s1")
     );
-    assert!(words(Access::Edits).contains("--permission-mode acceptEdits"));
+    assert!(words(Access::Edits).contains("--permission-mode manual"));
     assert!(words(Access::Auto).contains("--permission-mode auto"));
     assert!(words(Access::Full).contains("--permission-mode bypassPermissions"));
     assert!(
@@ -319,4 +319,42 @@ fn a_last_word_without_the_kind_of_cache_is_not_counted_twice() {
     }
     // Rounded up.
     assert_eq!(spent, 130_377);
+}
+
+/// What Claude is told at once when it asks for a tool, and what the person is.
+fn asked_with(access: Access, tool: &str, input: &str) -> (usize, usize) {
+    let folder = crate::test_folder::Folder::new();
+    let mut c = Claude::new(Setup {
+        access,
+        folder: folder.path.to_str().unwrap().to_owned(),
+        ..Setup::default()
+    });
+    let line = format!(
+        r#"{{"type":"control_request","request_id":"q","request":{{"subtype":"can_use_tool","tool_name":"{tool}","input":{input}}}}}"#
+    );
+    let reply = c.read(&line);
+    let allowed = reply.lines.iter().filter(|l| l.contains(r#""allow""#));
+    (allowed.count(), reply.events.len())
+}
+
+#[test]
+fn claude_edits_the_project_unasked_and_asks_before_the_rest() {
+    let file = r#"{"file_path":"a.txt","content":"x"}"#;
+    let (unasked, asked) = ((1, 0), (0, 1));
+    assert_eq!(asked_with(Access::Edits, "Write", file), unasked);
+    for access in [Access::Supervised, Access::Auto, Access::Full] {
+        assert_eq!(asked_with(access, "Write", file), asked, "{access:?}");
+    }
+    for (tool, input) in [
+        ("Write", r#"{"file_path":"/etc/a","content":"x"}"#),
+        (
+            "Write",
+            r#"{"file_path":".git/hooks/pre-commit","content":"x"}"#,
+        ),
+        ("Write", r#"{"content":"x"}"#),
+        ("Bash", r#"{"command":"date > a.txt"}"#),
+        ("WebFetch", r#"{"url":"https://a.example"}"#),
+    ] {
+        assert_eq!(asked_with(Access::Edits, tool, input), asked, "{input}");
+    }
 }

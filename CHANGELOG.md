@@ -20,6 +20,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - Antigravity, Goose, OpenCode and Qwen ask before they change a file in a supervised thread of `dot ai`. They wrote it without a question before, unless their own settings said otherwise.
 - Undo in `dot ai` no longer deletes files such as `.env` after an agent changed `.gitignore`, and a file that only you could read stays so.
 - Undo covers files that git ignores, up to 1 MB each.
+- "Auto-accept edits" means the same for every agent: Claude and Codex ran commands unasked with it, and now ask first.
 - `dot ai` shows a change it asks about as `-` and `+` lines, the same for every agent; Codex named only the file.
 - Codex asks before it changes a file instead of giving up, and always asks you, never a model of its own.
 - `Esc` stops an agent within two seconds in `dot ai`, also one that is slow to confirm it.

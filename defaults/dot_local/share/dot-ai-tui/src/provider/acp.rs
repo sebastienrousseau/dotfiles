@@ -7,16 +7,14 @@
 //! a question is given here, by what the agent says the call is.
 
 use super::meter::Meter;
-mod places;
 mod unasked;
 
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    asks, change, first_line, own_commands, text_of,
+    asks, change, first_line, own_commands, places, text_of,
 };
 use crate::decide::{self, passes_unasked};
 use crate::json::Value;
-use places::is_outside;
 use unasked::Unasked;
 
 const HELLO: u64 = 1;
@@ -223,7 +221,7 @@ impl Acp {
         self.open.retain(|(open, ..)| *open != id);
         self.open
             .push((id.clone(), v.get("id").clone(), options.clone()));
-        let leaves = leaves(&self.setup.folder, call);
+        let leaves = places::leave(&self.setup.folder, &paths(call));
         if passes_unasked(self.setup.access as u8, asked.kind as u8, leaves) {
             out.lines.extend(self.answer(&id, Answer::Once).lines);
             return;
@@ -381,30 +379,9 @@ fn paths(call: &Value) -> Vec<&str> {
     let lists = [call.get("locations"), call.get("content")];
     let listed = lists.into_iter().flat_map(Value::items);
     let mut paths: Vec<&str> = listed.map(|place| place.get("path").as_str()).collect();
-    add_paths(call.get("rawInput"), false, &mut paths);
     paths.retain(|path| !path.is_empty());
+    paths.extend(places::named(call.get("rawInput")));
     paths
-}
-
-/// Adds the texts in `value` that stand under a name for a file; `is_named`,
-/// when the value itself does.
-fn add_paths<'a>(value: &'a Value, is_named: bool, paths: &mut Vec<&'a str>) {
-    if is_named {
-        paths.push(value.as_str());
-    }
-    for item in value.items() {
-        add_paths(item, is_named, paths);
-    }
-    for (key, value) in value.members() {
-        add_paths(value, change::names_a_file(key), paths);
-    }
-}
-
-/// Whether a call may touch more than the project's own files. One that names
-/// no file may.
-fn leaves(folder: &str, call: &Value) -> bool {
-    let paths = paths(call);
-    paths.is_empty() || paths.iter().any(|path| is_outside(folder, path))
 }
 
 /// How a turn ended that ended for `reason`.

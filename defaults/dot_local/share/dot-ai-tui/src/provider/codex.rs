@@ -6,8 +6,9 @@
 use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    change, first_line,
+    change, first_line, places,
 };
+use crate::decide::passes_unasked;
 use crate::json::Value;
 
 const HELLO: u64 = 1;
@@ -28,7 +29,8 @@ pub struct Codex {
     open: Vec<(String, Value)>,
     /// The files of each change of this turn, by the change's id: a question
     /// about one names the id alone.
-    changes: Vec<(String, String)>,
+    /// Whether each stays in the project comes last.
+    changes: Vec<(String, String, bool)>,
     meter: Meter,
 }
 
@@ -59,8 +61,8 @@ impl Codex {
         match self.setup.access {
             // It asks before every edit, and every command that does more than
             // read. Told that all is read-only, it gave up instead.
-            Access::Supervised => ("untrusted", "workspace-write"),
-            Access::Edits | Access::Auto => ("on-request", "workspace-write"),
+            Access::Supervised | Access::Edits => ("untrusted", "workspace-write"),
+            Access::Auto => ("on-request", "workspace-write"),
             Access::Full => ("never", "danger-full-access"),
         }
     }
@@ -200,6 +202,7 @@ impl Codex {
 
     fn question(&mut self, v: &Value, out: &mut Reply) {
         let params = v.get("params");
+        let mut leaves = true;
         let (kind, unnamed, about) = match v.get("method").as_str() {
             "item/commandExecution/requestApproval" => {
                 let command = params.get("command").as_str().to_owned();
@@ -207,8 +210,11 @@ impl Codex {
             }
             "item/fileChange/requestApproval" => {
                 let id = params.get("itemId").as_str();
-                let change = self.changes.iter().find(|(change, _)| change == id);
-                let files = change.map(|(_, files)| files.clone());
+                let change = self.changes.iter().find(|(change, ..)| change == id);
+                // Room to write in for the rest of the session is more.
+                let is_all = params.get("grantRoot").is_null();
+                leaves = !change.is_some_and(|(.., stays)| *stays && is_all);
+                let files = change.map(|(_, files, _)| files.clone());
                 (Kind::Edit, "Change files", files.unwrap_or_default())
             }
             _ => return out.line(&refusal(v.get("id"))),
@@ -222,6 +228,11 @@ impl Codex {
         // An id used again is a new question: the old one is not answered.
         self.open.retain(|(open, _)| *open != id);
         self.open.push((id.clone(), v.get("id").clone()));
+        let access = self.setup.access;
+        if access == Access::Edits && passes_unasked(access as u8, kind as u8, leaves) {
+            out.lines.extend(self.answer(&id, Answer::Once).lines);
+            return;
+        }
         out.event(Event::Ask(Question {
             id,
             kind,
@@ -237,8 +248,9 @@ impl Codex {
         let files = changes.collect::<Vec<_>>().join("\n");
         if !files.is_empty() {
             let id = item.get("id").as_str();
-            self.changes.retain(|(change, _)| change != id);
-            self.changes.push((id.to_owned(), files));
+            let stays = !places::leave(&self.setup.folder, &places::named(item.get("changes")));
+            self.changes.retain(|(change, ..)| change != id);
+            self.changes.push((id.to_owned(), files, stays));
         }
     }
 

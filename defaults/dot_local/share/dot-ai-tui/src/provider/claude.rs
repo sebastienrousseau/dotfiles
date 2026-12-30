@@ -6,8 +6,9 @@
 use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    change, first_line, own_commands, text_of,
+    change, first_line, own_commands, places, text_of,
 };
+use crate::decide::passes_unasked;
 use crate::json::Value;
 
 /// A session with Claude Code.
@@ -82,11 +83,17 @@ impl Claude {
         self.open.retain(|(open, ..)| open != id);
         self.open
             .push((id.to_owned(), input.clone(), lasting.clone()));
+        let (access, kind) = (self.setup.access, kind(name));
+        let leaves = places::leave(&self.setup.folder, &places::named(input));
+        if access == Access::Edits && passes_unasked(access as u8, kind as u8, leaves) {
+            out.lines.extend(self.answer(id, Answer::Once).lines);
+            return;
+        }
         out.event(Event::Ask(Question {
             id: id.to_owned(),
-            kind: kind(name),
+            kind,
             title: title(&self.setup.folder, name, input),
-            detail: change::input(&self.setup.folder, kind(name), input),
+            detail: change::input(&self.setup.folder, kind, input),
             lasting: !lasting.items().is_empty(),
         }));
     }
@@ -127,8 +134,8 @@ impl Claude {
 impl Wire for Claude {
     fn command(&self) -> Vec<String> {
         let mode = match self.setup.access {
-            Access::Supervised => "manual",
-            Access::Edits => "acceptEdits",
+            // Its own mode for edits runs some commands unasked too.
+            Access::Supervised | Access::Edits => "manual",
             Access::Auto => "auto",
             Access::Full => "bypassPermissions",
         };

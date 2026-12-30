@@ -3,13 +3,43 @@
 
 //! Where the paths lead that an agent names.
 
+use super::change::names_a_file;
+use crate::json::Value;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+
+/// Whether a call that names `paths` may touch more than the project's own
+/// files. One that names no file may.
+pub(super) fn leave(folder: &str, paths: &[&str]) -> bool {
+    paths.is_empty() || paths.iter().any(|path| is_outside(folder, path))
+}
+
+/// The files that `given` names, wherever in it.
+pub(super) fn named(given: &Value) -> Vec<&str> {
+    let mut paths = Vec::new();
+    add_paths(given, false, &mut paths);
+    paths.retain(|path| !path.is_empty());
+    paths
+}
+
+/// Adds the texts in `value` that stand under a name for a file; `is_named`,
+/// when the value itself does.
+fn add_paths<'a>(value: &'a Value, is_named: bool, paths: &mut Vec<&'a str>) {
+    if is_named {
+        paths.push(value.as_str());
+    }
+    for item in value.items() {
+        add_paths(item, is_named, paths);
+    }
+    for (key, value) in value.members() {
+        add_paths(value, names_a_file(key), paths);
+    }
+}
 
 /// Whether `path` is not one of the project's own files: outside `folder`, or
 /// in git's, where a change can make git run a program. An agent may take `..`
 /// as it is written or as the system does, behind a link: neither may leave.
-pub(super) fn is_outside(folder: &str, path: &str) -> bool {
+fn is_outside(folder: &str, path: &str) -> bool {
     let path = path.strip_prefix("file://").unwrap_or(path);
     if path.starts_with('~') {
         return true;

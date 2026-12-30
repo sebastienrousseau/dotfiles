@@ -123,7 +123,16 @@ The agent, the model and the access stand in the box; click on one, or use its k
 
 A new thread starts supervised: the agent asks before it runs a command or changes a file. Antigravity, Goose, OpenCode and Qwen do that only when told to, so `dot ai` tells them at each start; their own settings files stay as they are. Commands that your own settings of an agent allow still need no question. Should an agent change a file without asking all the same, the conversation says so. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
 
-`Shift+Tab` changes the access: supervised, auto-accept edits, auto, full access. A new thread takes the access used last, except full access, which you choose each time.
+`Shift+Tab` changes the access. It means the same for each agent:
+
+| Access | What passes unasked |
+| --- | --- |
+| Supervised | what the agent holds for harmless, such as reading a file of the project |
+| Auto-accept edits | also changes to the project's own files; a command, the network, a file elsewhere and git's own folder are asked for |
+| Auto (`claude`, `codex`) | what the agent's own reviewer allows; it asks least often short of full access |
+| Full access | all; the sandbox of `dot` still holds it |
+
+An agent that reads files outside of the project, such as instructions in your home folder, asks for each. A new thread takes the access used last, except full access, which you choose each time.
 
 ### Changes
 
