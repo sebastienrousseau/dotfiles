@@ -7,9 +7,9 @@ Implementation Plan · Workstation Distro and Agent Governance
 
 Scored after a full audit on 2026-12-29: 6.2 for engineering, 7.3 for the repository. Four audits found 137 faults. v0.2.581 fixes all of them, rewrites the terminal programs in Rust, and gives `dot ai` a new screen.
 
-This plan, version 9.2, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
+This plan, version 9.3, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
 
-**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.2
+**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.3
 
 **6.2** engineering average and **7.3** Repository Standard average, scored 2026-12-29 after the audit (7.4 and 7.9 before it, on the same day)
 
@@ -687,7 +687,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.50 `dot-ui` in Rust (WP-UI2) | Added | Partial | The same pickers, tables and prompts on petitcarnets; release archives for each platform; no Go needed for a terminal program | The tests of the Go program pass against the Rust one, and an apply without Go or Rust installs both from the release |
 | P1.51 A speed budget for each command (WP-S1) | Added | Partial | Fewer processes at the start of `dot`, a budget of two to three times the median for each command that reads | `dot-cli-bench` fails a planted slow command, by name |
 | P1.52 Names as the standards ask (WP-ST1) | Added | Partial | `check_names.py` of standards v0.0.31 in CI; 364 names to change | The check passes with no list of exceptions |
-| P1.53 `dot ai`: many agents, one set of keys (WP-UI3) | Added | Partial | Claude Code's commands and keys for every AI CLI; agents that need the person on top, with the reason; an answer without opening the agent; agents that go on in tmux; undo to an earlier point; a spending or time limit | Each command and key does the same with each protocol; an agent works on after the window closes and is answered from a window of phone size over post-quantum SSH; undo gives the files back; a limit stops a stand-in agent |
+| P1.53 `dot ai`: many agents, one set of keys (WP-UI3) | Added | Partial | Claude Code's commands and keys for every AI CLI; agents that need the person on top, with the reason; an answer without opening the agent; agents that go on in tmux; undo to an earlier point; a spending or time limit | Each command and key does the same with each protocol; an agent works on after the window closes and is answered from a window of phone size over post-quantum SSH; undo gives the files back; a limit stops a stand-in agent; each category of the scorecard under P1.53 has its 9 |
 
 ### P2: Differentiators Backed by Research (M7 to M10, from 0.2.575 and when unblocked)
 
@@ -1383,6 +1383,23 @@ dot cli verify <plugin>
 - **Rollback:** the program of the previous tag.
 - **Effort:** L · **Depends on:** P1.49 · **Owner:** Sebastien Rousseau
 
+**Scorecard: `dot ai` 0.2.582 against the others.** The owner's gate of 2026-12-30: 9 or more in each category before 0.2.582 is released. A 9 is given only when its condition was seen to hold; until then the row says what is missing and has no score. The rivals (Claude Code 2.1.358, Codex 0.180.0, Antigravity 1.6.6) are described from their documentation and help texts, not measured. T3 Code, Paperclip, herdr, Agent of Empires and Chasm were studied for features, not scored.
+
+| Category | Condition for a 9 | Closest rival, and what it has | `dot ai` on the branch | State |
+|---|---|---|---|---|
+| Many agents | Ten agents at once; the one that waits is on top with its reason within 1 s; answered from the list in two keys; 0 wrong agents in 100 answers | Antigravity: a list at the left, answers for commands only | 100 of 100 answers, in mixed order, reached the agent shown and no other; ten that asked were all on top within 0.7 s; `Space`, `y`. With stand-in agents | **9** |
+| Undo | Files back to the byte after an edit, a new, deleted or renamed file, a command, a helper; the person's later edit kept; undone again | Claude Code: files its own edit tool changed | All of it, tested on real repositories. Files git ignores and a turn that a crash cut off are not covered, and the guide says so for the first | **9** |
+| Commands and keys | Every command of Claude Code's cheatsheet works with every AI, or says what to do instead; no key approves by accident | Codex: the most of its own | All 36 names of the cheatsheet (read 2026-12-30) are there; 43 commands in all, and 24 more names say what to do instead; none is sent to an AI as a message | **9** |
+| Speed and size | First frame within 100 ms and a key within 16 ms (95%), at most 50 MB of its own, at most 10% growth over 8 hours, no load at rest | none publishes numbers | 3.1 ms to the last byte of the first frame, 2.1 ms a key, 0.00% over 20 s, on the owner's Linux computer. Memory 10.8 MB after 4,000 turns in 800 threads, but 39% more than after the first 400. The AI CLIs come on top; four idle ones stay loaded at most | Growth is over the limit: to be fixed, then 8 hours measured |
+| Limits | Money, time and steps stop an agent at work, at most one call of the model over, also after a restart; the cost within 5% | none in interactive use | Stops, or ends, stand-in agents; kept over a restart; refused where the cost is not known | Cost to be compared with a real Claude Code and Codex session |
+| Goes on, and phone | 20 of 20 turns finish after the window or SSH is killed; answered from a phone within 30 s without a vendor between; taken up after a reboot | Antigravity and Claude Code: their own app, through their servers | 40 of 40 turns finished, with stand-in agents, when the window was killed 0.3 s after the message was saved. In an earlier run that did not wait for that, 3 of 20 were lost; back in 13 ms at most; `/phone` gives the SSH line and checks that the server is post-quantum only; one thread also opens in its AI's app | The 3 lost turns to be explained; a real phone, the two apps and a reboot to be tried |
+| Approvals and sandbox | Each question shows the whole command; nothing gets out of the sandbox | Codex: a sandbox of its own on three systems | One sandbox for every agent, tested and in part proved; a question that is not wholly in sight cannot be allowed | macOS to be tried with this version |
+| Any size, any person | Usable at 40x15 and up; no meaning in colour alone; nothing moves when not wanted; a screen reader can follow | Claude Code: a mode for screen readers | Every quarter, third and half of three displays is drawn and answered in tests; `NO_COLOR` and reduced motion work | No screen reader was tried |
+| Offline | A whole turn, with an approval, on a computer without a network | Codex: local models | The program and its tests run without any network | A turn with a local model to be tried |
+| First run | From nothing to the first answer in four actions and three minutes | Antigravity | One command, a message, `Enter`, `y`; a missing agent is named with the command to install it | A newcomer to be watched, with the time taken |
+
+Three of ten categories have their 9. Speed needs a fix; the others need a real phone, real accounts, a Mac, a local model, a restart of the computer or a person.
+
 #### P2.1. Org .github Repository and the Nightly Family Check (WP-G8.3)
 
 - **Problem:** F45.
@@ -1829,6 +1846,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 9.2 | 2026-12-30 | The numbers of the release branch in section 1; tasks N12 to N14 and what the night did in section 15. Scores not changed |
 | 9.1 | 2026-12-29 | Section 15: the work of the night to 2026-12-30, who does it, what proves it and what each line can reach; proposed to the owner |
 | 9 | 2026-12-29 | D33 to D36 and P1.49 to P1.52: the terminal programs in Rust, `dot ai` as threads for every provider, a speed budget for each command, the names of standards v0.0.31; P2.9 keeps `dot ai`; what v0.2.581 cannot reach by itself. Scores not changed: they move when a release has passed |
+| 9.3 | 2026-12-30 | P1.53: a scorecard of `dot ai` against the other AI CLIs with a condition for each 9, the owner's gate for v0.2.582; three of ten met. Plan scores not changed |
 | 9.2 | 2026-12-30 | D37 to D40 and P1.53, for v0.2.582: `dot ai` for many agents with Claude Code's commands and keys, its own repository one version later, agents that a phone reaches, post-quantum SSH only. Scores not changed |
 | 8 | 2026-12-29 | v0.2.580 recorded; four audits (137 findings) and what they cost: 6.2 and 7.3; "What 100% Means" defines tested, benchmarked, documented and proved; v0.2.581 is for the findings alone |
 | 7 | 2026-12-29 | Both cards scored again by a stricter rule, 7.4 and 7.9; the "Fix Forward" table; the owner's decisions of 2026-12-29 (sandbox by default, `.github` repository, Doc Drift required, family release, the cockpit's move after v0.2.580, packages prepared for two distributions); status of v0.2.578 and v0.2.579 |

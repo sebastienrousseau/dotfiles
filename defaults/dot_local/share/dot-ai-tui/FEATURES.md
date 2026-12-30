@@ -81,7 +81,7 @@ or when a row names none.
 | the screen and its agents stay when a window closes, and any window shows them in its own size | `an_agent_goes_on_when_its_window_closes_and_another_window_shows_it` `agents_go_on_when_the_window_is_left` `the_screen_ends_when_nobody_works` `a_window_starts_the_screen_or_shows_the_one_there_is` `there_is_no_window_without_tmux_or_in_the_screen_itself` `tmux_says_whether_the_screen_runs_on` `a_screen_where_nobody_works_ends_with_its_tmux` `a_tmux_that_does_not_start_is_done_without` |
 | who comes back sees the folder they are in, its latest thread or the list | `who_comes_back_sees_what_they_asked_for` `what_is_asked_in_one_window_is_heard_by_the_screen` `what_makes_no_sense_is_not_heard` |
 | only the latest agents with nothing to do stay loaded; the others go on with their session | `only_the_latest_agents_with_nothing_to_do_stay_loaded` |
-| of ten agents that ask, the one answered is the one shown | `of_ten_agents_the_one_answered_is_always_the_one_that_was_shown` |
+| of ten agents that ask, the one answered is the one shown | `of_a_hundred_answers_each_reaches_the_agent_that_was_shown` |
 | a turn that a crash cut off says so, and the thread goes on | `a_turn_that_was_cut_off_says_so_and_the_thread_goes_on` |
 | news never moves the choice | `news_moves_the_threads_but_not_the_choice` |
 

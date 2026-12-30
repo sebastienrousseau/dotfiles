@@ -308,8 +308,9 @@ fn keys_that_say_nothing_change_nothing_in_the_list() {
     assert_eq!(test.model().focus, Focus::Threads);
 }
 
-#[test]
-fn of_ten_agents_the_one_answered_is_always_the_one_that_was_shown() {
+/// Ten agents ask at once; each is answered from the list, in the order that
+/// `seed` gives.
+fn answer_ten(mut seed: usize) {
     let stage = Stage::new(AGENT);
     let mut test = stage.open(120, 50);
     for n in 0..10 {
@@ -325,7 +326,9 @@ fn of_ten_agents_the_one_answered_is_always_the_one_that_was_shown() {
     }
     press(&mut test, "left");
     // From above, from below and from the middle, while the others go on.
-    for (left, place) in [3, 0, 7, 2, 5, 1, 3, 0, 1, 0].into_iter().enumerate() {
+    for left in 0..10 {
+        seed = (seed * 1_103 + 12_345) % 65_536;
+        let place = (seed >> 4) % (10 - left);
         press(&mut test, "home");
         for _ in 0..place {
             press(&mut test, "down");
@@ -362,4 +365,9 @@ fn of_ten_agents_the_one_answered_is_always_the_one_that_was_shown() {
         };
         assert_eq!(count(test.model()), 9 - left, "and no other");
     }
+}
+
+#[test]
+fn of_a_hundred_answers_each_reaches_the_agent_that_was_shown() {
+    (1..=10).for_each(answer_ten);
 }
