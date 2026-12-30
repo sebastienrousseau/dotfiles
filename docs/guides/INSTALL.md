@@ -36,8 +36,8 @@ Copy these three lines into one terminal window:
 
 ```bash
 installer_dir="$(mktemp -d)"
-curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.581/dotfiles-install-0.2.581.sh
-echo "f5645414860fa3ee4486b8c92f7d020754beaedb74e4396b0bd89270b52609e5  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c -
+curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.582/dotfiles-install-0.2.582.sh
+echo "907b2b2b721b2483b9f57d6e944e2eeb9b8a7dd88034dcb98205be3e65c2d435  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c -
 ```
 
 The last line prints `OK`. If it prints `FAILED`, stop: the file is not the one

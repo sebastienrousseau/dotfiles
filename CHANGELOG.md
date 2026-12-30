@@ -2,6 +2,13 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.582] - 2026-12-30
+
+### Changed
+
+- The `~/Code` standards follow release 0.0.33: section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
+- The maintainer's rules for AI agents say how much work to run at once, by the cores, memory and graphics chip of the computer they run on.
+
 ## [0.2.581] - 2026-12-30
 
 ### Security

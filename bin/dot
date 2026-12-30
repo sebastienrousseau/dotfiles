@@ -5,9 +5,9 @@
 set -euo pipefail
 unset CDPATH # with it, cd may go elsewhere, and prints where
 
-# Dotfiles CLI Entry Point - v0.2.581
+# Dotfiles CLI Entry Point - v0.2.582
 
-VERSION="0.2.581"
+VERSION="0.2.582"
 
 # Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
 if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
