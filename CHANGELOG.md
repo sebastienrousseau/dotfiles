@@ -28,6 +28,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `uuid` no longer fails on a system without `uuidgen` whose `od` writes line by line, as on Ubuntu 26.04.
 - A login shell of bash keeps the language that is set; it put American English over it. The kernel version in `OS_VERSION` and fish's `HOSTNAME` are those of now, not of the last update of the dotfiles.
 - `fd` puts no colour codes into a pipe.
 - `ls`, `ll`, `cat` and `du` work in Nushell. They stood for functions that only bash has, and ended in an error.

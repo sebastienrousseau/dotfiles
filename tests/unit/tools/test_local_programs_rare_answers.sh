@@ -33,6 +33,13 @@ first="$OUT"
 start "$WORK/uuid"
 assert_true '[[ "$OUT" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]' "in the form of one"
 assert_not_equals "$first" "$OUT" "and another each time"
+# The od of Ubuntu 26.04 writes line by line; what stops reading early ends it.
+real_od="$(type -P od)"
+stand_in od "'$real_od' \"\$@\" | while IFS= read -r line; do echo \"\$line\" || exit 1; sleep 0.05; done || exit 1"
+start "$WORK/uuid"
+rm "${WORK:?}/bin/od"
+assert_equals "0" "$RC" "with an od that writes line by line"
+assert_true '[[ "$OUT" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$ ]]' "a random one, version 4"
 
 test_start "antigravity_starts_without_the_loaders_of_node"
 stand_in antigravity 'echo "[$NODE_OPTIONS] $*"'
