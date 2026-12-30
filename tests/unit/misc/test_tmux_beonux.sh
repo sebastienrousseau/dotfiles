@@ -123,7 +123,7 @@ inner select-window -t work:22
 assert_contains "window-22" "$(soon window-22 bar)" "at the end"
 inner select-window -t work:1
 assert_contains "nnn" "$(soon nnn bar)" "and at the start"
-assert_equals "yes" "$([[ "$(bar)" == *" work  "*[0-2][0-9]:[0-5][0-9]" "* ]] && echo yes || echo "$(bar)")" "the session and the time are always there"
+assert_equals "yes" "$([[ "$(bar)" =~ " work  ".*" "[0-2][0-9]:[0-5][0-9]" "*$ ]] && echo yes || echo "$(bar)")" "the session and the time are always there"
 
 test_start "the_keys_reach_the_program"
 assert_equals "on" "$(inner show -gv extended-keys)" "Shift+Enter is not Enter"
