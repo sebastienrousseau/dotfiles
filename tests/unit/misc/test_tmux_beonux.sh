@@ -70,7 +70,7 @@ outer set -g status off
 test_start "the_bar_is_one_quiet_line"
 inner new-window -d -n logs cat
 assert_contains "• edit  • logs" "$(soon "• logs" bar)" "the windows"
-assert_contains "work " "$(bar)" "and the session"
+assert_equals "yes" "$([[ "$(bar)" =~ $'\xef\x92\x89'" work  "[0-2][0-9]:[0-5][0-9]$ ]] && echo yes || echo "$(bar)")" "a terminal, the session and the time at the right"
 assert_not_contains $'\e[4' "$(coloured_bar | sed $'s/\e\\[49m//g')" "nothing in it is filled"
 
 test_start "the_window_in_use_is_told_without_colour"
@@ -96,6 +96,14 @@ inner setw -t work:1 synchronize-panes off
 test_start "a_long_name_leaves_room"
 inner rename-window -t work:1 "$(printf 'n%.0s' {1..60})"
 assert_contains "logs" "$(soon "nnn" bar)" "the others are still there"
+
+test_start "a_narrow_window_keeps_the_window_in_use_and_the_time"
+inner rename-window -t work:1 edit
+outer resize-window -t shown -x 40 -y 20
+assert_contains "edit" "$(soon "edit" bar)" "the window in use"
+assert_equals "yes" "$([[ "$(bar)" =~ " work  "[0-2][0-9]:[0-5][0-9]$ ]] && echo yes || echo "$(bar)")" "nothing is written over"
+outer resize-window -t shown -x 100 -y 20
+inner rename-window -t work:1 "$(printf 'n%.0s' {1..60})"
 
 test_start "more_windows_than_fit_show_the_one_in_use"
 for n in 11 12 13 14 15 16 17 18 19 20 21 22; do inner new-window -d -t "work:$n" -n "window-$n" cat; done
