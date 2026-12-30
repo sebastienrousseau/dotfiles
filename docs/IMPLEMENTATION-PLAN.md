@@ -9,7 +9,7 @@ Scored after a full audit on 2026-12-29: 6.2 for engineering, 7.3 for the reposi
 
 This plan, version 9.1, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
 
-**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.1
+**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.2
 
 **6.2** engineering average and **7.3** Repository Standard average, scored 2026-12-29 after the audit (7.4 and 7.9 before it, on the same day)
 
@@ -54,6 +54,24 @@ Solid: score on `main`. Scored by Claude on 2026-12-29 at the owner's request to
 v0.2.580 (#1579) shipped on 2026-12-29: agents run in a sandbox unless told otherwise, `SHA256SUMS` lists every file, the first setup is part of Merge Gate, and each fault the nights had found has a test. The same day four audits went through what the release does on upgraded machines, in terminals, in its documents and in its tests. A Mac with the new release showed one more fault at once: Claude Code could run no command in the sandbox, and Codex could not connect. The fix for that is written and was tried on that Mac with both agents.
 
 
+### The Release Branch on 2026-12-30
+
+These numbers are from `feat/v0.2.581`, not from a release, so no score has moved. The table after this one is v0.2.580.
+
+| Measure | v0.2.580 | v0.2.581, Branch | How It Was Measured |
+| --- | --- | --- | --- |
+| Faults known from the audit | 137 open | 136 fixed, each tried again as it was found; B24 waits for the owner | The table of task N7 (section 15) |
+| Shell lines run by a test | 98.31% of 26,337 | 28,780 of 28,782 in one run of all 1,121 test files; the last two have had tests since. No line is left out of the count | The coverage lane, run locally, 2026-12-30 |
+| Python and Rust lines | About 84%, none | 12,389 of 12,389; all lines of both Rust programs | The same day, locally |
+| Go lines | 82.0% | All but nine entries of `core/`, listed with their reason: they run on another system only | The same day, locally |
+| Features with a proof | 999, by 101 theorems | 1,010, by 297 theorems. `config profile set`, `secret edit` and `secret init` have only the theorems about their arguments | `proofs/FEATURES.tsv`, `proofs/OPEN.txt` |
+| Contracts proved by Anneal | None | 42 of 42; 52 of 52 planted faults noticed. A report, not a condition for a merge | `tools/ci/anneal.sh` |
+| Commands with a speed limit | None | Every command, on both systems | `dot-cli-bench` |
+| Shell files on a nightly schedule of planted faults | 30% of the places for a fault | All of them | `tools/ci/mutation-schedule.py --check` |
+| Terminal programs | Go | Rust, on petitcarnets | `defaults/dot_local/share/dot-ai-tui`, `dot-ui` |
+
+### The Facts of v0.2.580
+
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
 | Release | v0.2.580, `dotfiles 0.2.580`, 44 assets, immutable; every file verifies | `tools/release/verify-release.sh v0.2.580`, 2026-12-29 |
@@ -80,7 +98,7 @@ v0.2.580 (#1579) shipped on 2026-12-29: agents run in a sandbox unless told othe
 | --- | --- | --- |
 | P1.24, P1.25 Distribution submissions and the Repology badge | Next | Decided on 2026-12-29: the package is prepared for two distributions; the owner submits it |
 | P2.1 Shared `.github` repository | Partial | Public since 2026-12-29, with the community files, the issue forms and the pull request template. Shared workflows and the Renovate preset are open |
-| P1.32 No fault unnoticed in core | Partial | Each fault found up to v0.2.580 has a test. 70% of the places where one can be planted are in files that no schedule tries; v0.2.581 adds them. Then seven nights of `mutation-nightly.yml` |
+| P1.32 No fault unnoticed in core | Partial | Each fault found up to v0.2.580 has a test. 70% of the places where one can be planted were in files that no schedule tried; v0.2.581 has them all on one. Then seven nights of `mutation-nightly.yml` |
 | P2.7 Docs site per domain | Partial | The owner: it needs the organisation's repository (P2.1). |
 | P2.17 Sandbox for agents | Partial | On by default since v0.2.580. On a Mac, Claude Code runs no command in it and Codex does not connect: `--no-sandbox` until v0.2.581 |
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
@@ -90,7 +108,7 @@ v0.2.580 (#1579) shipped on 2026-12-29: agents run in a sandbox unless told othe
 
 v0.2.580 is out for the whole family: `dotfiles`, `dot-top`, `dotfiles.github.io` and dotfiles.io are at one version (`check-family.py`, 2026-12-29).
 
-**Next:** v0.2.581 fixes the 137 faults, gives each decision its proof, and counts every line. It also holds P1.49 to P1.52: the new `dot ai`, `dot-ui` in Rust, a speed budget for each command, and the names the standards ask for. Nothing else goes in.
+**Next:** v0.2.581, which fixes 136 of the 137 faults, gives each decision but three its proof, and counts every line. It also holds P1.49 to P1.52: the new `dot ai`, `dot-ui` in Rust, a speed budget for each command, and the names the standards ask for. Nothing else goes in.
 
 **What v0.2.581 cannot reach by itself.** A score of 9 needs its check to have passed on a public release (section 5). Four lines need time or other people after the tag: Verification needs seven mutation nights and 50 runs without a flake; Product and C5 need two distributions to accept the package, which the owner submits, and two releases without a fault; C7 needs signing in our own reusable workflow; C8 needs the `.github` repository (P2.1).
 
@@ -315,6 +333,8 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 ## 5. Scored Audit
 
 Scored by Claude on 2026-12-29, more strictly than before because the owner found the scores too generous. The rule: **10** when every bar is met and shipped. **9** when what is missing is outside the project's and the owner's reach, and no open fault is known. **8** with one gap that work or a decision can close. **7** with more than one, or when a fault reached users in the last two releases. **6** or less while a fault of high severity is open: one that loses work, breaks a command for good, or gives someone else's rules to a user.
+
+**Read this first.** The audit below is of v0.2.580, the release the scores stand for. Each blocker that names a finding of audits A to D is fixed on the branch of v0.2.581 (section 1). It stays here until that release has passed its checks.
 
 ### What the Audit Found
 
@@ -1788,6 +1808,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 5.2 | 2026-12-10 | F89 and P0.8 added: `dot ai` refuses an unknown verb; first task on `feat/v0.2.568` |
 | 5.3 | 2026-12-28 | Item states checked against the code: 8 Done items without a caller are Partial, 4 finished items are Done; v0.2.576 scope recorded; scores not re-measured |
 | 5.4 to 5.6 | 2026-12-15 to 2026-12-18 | D1, D2 and D4 decided; engineering scored 8.6, the Repository Standard 8.5 |
+| 9.2 | 2026-12-30 | The numbers of the release branch in section 1; tasks N12 to N14 and what the night did in section 15. Scores not changed |
 | 9.1 | 2026-12-29 | Section 15: the work of the night to 2026-12-30, who does it, what proves it and what each line can reach; proposed to the owner |
 | 9 | 2026-12-29 | D33 to D36 and P1.49 to P1.52: the terminal programs in Rust, `dot ai` as threads for every provider, a speed budget for each command, the names of standards v0.0.31; P2.9 keeps `dot ai`; what v0.2.581 cannot reach by itself. Scores not changed: they move when a release has passed |
 | 8 | 2026-12-29 | v0.2.580 recorded; four audits (137 findings) and what they cost: 6.2 and 7.3; "What 100% Means" defines tested, benchmarked, documented and proved; v0.2.581 is for the findings alone |
@@ -1899,6 +1920,19 @@ Times are targets. If time runs out, work is left out in this order: the low-sev
 | Something passes on Linux and fails on macOS | It can be seen only in CI. The draft pull request shows it, and the fix is a new commit |
 | The Rust programs lack something the Go ones had | The comparison of N1 and N2 shows it; the switch is one commit, so one revert takes it back |
 | The change is too large to review in one morning | The report has a reading order: ten places where a decision was made, then the rest by area |
+
+### What the Night Did
+
+| Task | Result on 2026-12-30 |
+| --- | --- |
+| N1, N2, N5 | Done. `dot ai` and `dot-ui` are Rust programs on petitcarnets; no Go terminal program is left. Not kept from the Go cockpit: stopping a process from the list, and colours in code |
+| N3, N13 | 1,010 features have a proof. Three commands wait for a theorem about what they do: `config profile set`, `secret edit`, `secret init`. `secret edit` has never worked; its fix waits on a local branch for the owner |
+| N4, N14 | Every command has a timed case with a limit on both systems |
+| N6 | Two reviews. One finding of the security review is left out, as a hook refused the step: `age-init.sh` writes the settings file in place |
+| N7 | 136 of 137 findings fixed. B24, a mistyped agent that is read as a prompt, waits for the owner. The screens were looked at in six window sizes, dark, light and without colour |
+| N8, N12 | Every shell, Python and Rust line is run by a test; nine entries of the Go core run on other systems only |
+| N9 | The verifier accepts the coming signer. The Debian and Fedora files are written; the owner submits them |
+| N10, N11 | See the report of the morning: it names the commit, the checks and their results |
 
 ### Your Review at 08:00
 
