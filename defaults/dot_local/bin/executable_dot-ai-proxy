@@ -320,8 +320,8 @@ local_on() {
   (
     umask 077
     # They hold the key. Made anew: an old file would keep its mode.
-    rm -f "$ENV_SH" "$ENV_FISH"
-    cat >"$ENV_SH" <<EOF
+    rm -f "$ENV_SH" "$ENV_FISH" &&
+      cat >"$ENV_SH" <<EOF &&
 # Managed by 'dot ai' — routing for NON-Claude AI tools only.
 # Consumed per-invocation by 'dot ai <tool>'; NOT sourced into your shell.
 # The primary 'claude' is never routed (it uses its native session).
@@ -336,7 +336,7 @@ export OPENAI_API_KEY="$key"
 export GOOSE_PROVIDER="anthropic"
 export GOOSE_MODEL="$model"
 EOF
-    cat >"$ENV_FISH" <<EOF
+      cat >"$ENV_FISH" <<EOF
 # Managed by 'dot ai' — routing for NON-Claude AI tools only.
 set -gx ANTHROPIC_BASE_URL "$BASE_URL"
 set -gx ANTHROPIC_HOST "$BASE_URL"
@@ -347,7 +347,10 @@ set -gx OPENAI_API_KEY "$key"
 set -gx GOOSE_PROVIDER "anthropic"
 set -gx GOOSE_MODEL "$model"
 EOF
-  )
+  ) || {
+    err "Could not write $ENV_SH and $ENV_FISH"
+    return 1
+  }
   ok "Routing ON: non-Claude tools via 'dot ai <tool>' -> $BASE_URL"
   info "The primary 'claude' keeps its native session (not routed)."
   [[ -n "$(_running_pid)" ]] || info "Start the engine with: dot ai gateway serve"

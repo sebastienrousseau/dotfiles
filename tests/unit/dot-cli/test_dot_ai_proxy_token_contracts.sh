@@ -65,6 +65,17 @@ tok="$(head -n 1 "$TOKEN")"
 assert_true "[[ '$tok' =~ ^[A-Za-z0-9_-]{43}$ ]]" "token is 43 URL-safe characters"
 assert_file_contains "$H/.config/dotfiles/ai-local.env" "ANTHROPIC_AUTH_TOKEN=\"$tok\"" "routing env carries the token"
 
+# A folder stands where each file goes: `rm -f` and `>` both fail on it.
+for file in ai-local.env ai-local.fish; do
+  test_start "ai_proxy_says_when_it_cannot_write_${file//[^a-z]/_}"
+  H="$WORK/unwritable-$file"
+  mkdir -p "$H/.config/dotfiles/$file"
+  px "$H" "$BASE" local on
+  assert_equals 1 "$RC" "local on fails"
+  assert_contains "Could not write" "$OUT" "and says why"
+  assert_not_contains "Routing ON" "$OUT" "and does not claim to route"
+done
+
 test_start "ai_proxy_empty_token_file_fails_local_on"
 H="$WORK/empty"
 mkdir -p "$H/.local/state/dot/ai/serve"
