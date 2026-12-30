@@ -309,19 +309,14 @@ _gateway_token() {
   printf '%s\n' "$tok"
 }
 
-local_on() {
-  local key
-  if ! key="$(_gateway_token)"; then
-    err "Could not read or create the gateway token at $TOKEN_FILE"
-    return 1
-  fi
-  local model="${DOT_AI_DEFAULT_MODEL:-sonnet}"
-  mkdir -p "$CONFIG_DIR"
-  (
-    umask 077
-    # They hold the key. Made anew: an old file would keep its mode.
-    rm -f "$ENV_SH" "$ENV_FISH" &&
-      cat >"$ENV_SH" <<EOF &&
+# _write_routing KEY MODEL: the two files that send the other AI tools through
+# the gateway, as a whole or with a status that says so.
+_write_routing() (
+  local key="$1" model="$2"
+  umask 077
+  # They hold the key. Made anew: an old file would keep its mode.
+  rm -f "$ENV_SH" "$ENV_FISH" &&
+    cat >"$ENV_SH" <<EOF &&
 # Managed by 'dot ai' — routing for NON-Claude AI tools only.
 # Consumed per-invocation by 'dot ai <tool>'; NOT sourced into your shell.
 # The primary 'claude' is never routed (it uses its native session).
@@ -336,7 +331,7 @@ export OPENAI_API_KEY="$key"
 export GOOSE_PROVIDER="anthropic"
 export GOOSE_MODEL="$model"
 EOF
-      cat >"$ENV_FISH" <<EOF
+    cat >"$ENV_FISH" <<EOF
 # Managed by 'dot ai' — routing for NON-Claude AI tools only.
 set -gx ANTHROPIC_BASE_URL "$BASE_URL"
 set -gx ANTHROPIC_HOST "$BASE_URL"
@@ -347,10 +342,20 @@ set -gx OPENAI_API_KEY "$key"
 set -gx GOOSE_PROVIDER "anthropic"
 set -gx GOOSE_MODEL "$model"
 EOF
-  ) || {
+)
+
+local_on() {
+  local key
+  if ! key="$(_gateway_token)"; then
+    err "Could not read or create the gateway token at $TOKEN_FILE"
+    return 1
+  fi
+  local model="${DOT_AI_DEFAULT_MODEL:-sonnet}"
+  mkdir -p "$CONFIG_DIR"
+  if ! _write_routing "$key" "$model"; then
     err "Could not write $ENV_SH and $ENV_FISH"
     return 1
-  }
+  fi
   ok "Routing ON: non-Claude tools via 'dot ai <tool>' -> $BASE_URL"
   info "The primary 'claude' keeps its native session (not routed)."
   [[ -n "$(_running_pid)" ]] || info "Start the engine with: dot ai gateway serve"
