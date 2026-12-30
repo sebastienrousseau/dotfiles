@@ -123,4 +123,17 @@ with_lib tests/framework/assertions.sh 'unset DOTFILES_DIR; mise="$HOME/installs
 assert_equals "0" "$RC" "in an install by mise, with no checkout in the home"
 assert_contains "Version Locks" "$OUT" "they are shown"
 
+test_start "the_tree_that_was_applied_is_the_one_looked_at"
+with_functions scripts/diagnostics/health.sh _health_git_tree 'SCRIPT_DIR="$HOME"; check() { echo "$2|${3:-}"; }; dot_source_is_mise() { return 1; }
+  git() { [[ "$2" != "$HOME/applied" ]] || echo " M file"; }; mkdir -p applied/.git; dot_applied_tree() { echo "$HOME/applied"; }
+  _health_git_tree; dot_applied_tree() { return 1; }; _health_git_tree'
+assert_equals "0|pass|1 local change(s)
+warn|Not a git repo" "$RC|$OUT" "and ~/.dotfiles only where none is known"
+
+test_start "a_command_just_within_its_limit_is_not_over_it"
+with_functions benches/dot_command_bench.sh still_over 'runner_pct() { echo 200; }; _pct_text() { echo 2.00x; }; measure_ms() { echo "$1 9"; }
+  still_over 100 x 0 50 || echo " within"; still_over 101 x 0 50 && echo " over"'
+assert_equals "0|then 100ms, with 100ms allowed at 2.00x within
+then 101ms, with 100ms allowed at 2.00x over" "$RC|$OUT" "one more millisecond is"
+
 print_summary
