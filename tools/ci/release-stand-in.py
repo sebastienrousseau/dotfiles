@@ -22,6 +22,7 @@ import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import urlsplit
 
 STAMP = "2026-01-01T00:00:00Z"
@@ -59,6 +60,14 @@ def answer(path: str, rel: dict, data: bytes) -> tuple[str, bytes] | None:
     return None
 
 
+class LocalServer(ThreadingHTTPServer):
+    """HTTPServer asks DNS for its own name, which a Mac may take 30 seconds over."""
+
+    def server_bind(self) -> None:
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def server(version: str, file: Path) -> ThreadingHTTPServer:
     """A server on a free port of 127.0.0.1 that knows this one release."""
     data = file.read_bytes()
@@ -76,7 +85,7 @@ def server(version: str, file: Path) -> ThreadingHTTPServer:
 
         do_HEAD = do_GET
 
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    httpd = LocalServer(("127.0.0.1", 0), Handler)
     httpd.release = release(version, file.name, data, address(httpd))
     return httpd
 

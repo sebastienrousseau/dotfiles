@@ -48,7 +48,7 @@ class Server(unittest.TestCase):
         self.srv = load({"DOT_AI_CLAUDE_BIN": str(engine), "XDG_STATE_HOME": str(self.state),
                          "DOT_AI_POLICY": str(self.tmp / "no-policy.toml")})
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 

@@ -43,6 +43,7 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 
 # The gateway's modules live in ~/.local/share/dot-ai-serve, which is
 # ../share/dot-ai-serve from this script both deployed and in the repo.
@@ -748,6 +749,14 @@ def _start_auth():
     log(f"upstream auth: {AUTH_MODE}")
 
 
+class _Server(ThreadingHTTPServer):
+    """HTTPServer asks DNS for this machine's name, which a Mac may take 30 seconds over."""
+
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main():
     global API_KEY
     if sys.argv[1:] == ["--token-path"]:
@@ -771,7 +780,7 @@ def main():
     if not API_KEY:
         API_KEY = load_or_create_token()
         log(f"auth: token from {TOKEN_FILE}")
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    server = _Server((HOST, PORT), Handler)
     extra = f", budget: ${DAILY_BUDGET:.2f}/day" if DAILY_BUDGET > 0 else ""
     log(f"listening on http://{HOST}:{PORT}  (engine: {CLAUDE_BIN}, auth: {AUTH_MODE}, model: {DEFAULT_MODEL}{extra})")
     try:

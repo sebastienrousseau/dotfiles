@@ -220,7 +220,7 @@ class Http(unittest.TestCase):
         )
         self.srv = load({"DOT_AI_CLAUDE_BIN": engine})
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -419,7 +419,7 @@ class HttpHardening(unittest.TestCase):
         engine = mock_engine(self.tmp, engine_body)
         self.srv = load({"DOT_AI_CLAUDE_BIN": engine, **(env or {})})
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -515,6 +515,16 @@ class HttpHardening(unittest.TestCase):
         self.assertLessEqual(max(int(x) for x in peak.read_text().split()), 2)
 
 
+class Start(unittest.TestCase):
+    def test_no_name_is_looked_up(self):
+        # A Mac may take 30 seconds over it, and the server is not there before.
+        mod = load()
+        with mock.patch("socket.getfqdn", side_effect=AssertionError("asked DNS")):
+            server = mod._Server(("127.0.0.1", 0), mod.Handler)
+        self.addCleanup(server.server_close)
+        self.assertEqual((server.server_name, server.server_port), server.server_address)
+
+
 class Main(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -546,7 +556,7 @@ class Main(unittest.TestCase):
         fake = mock.MagicMock()
         fake.return_value.serve_forever.side_effect = KeyboardInterrupt
         # A fake upstream key: the default (API-key) mode needs one.
-        with mock.patch.object(sys, "argv", ["dot-ai-serve"]), mock.patch.object(srv, "ThreadingHTTPServer", fake), \
+        with mock.patch.object(sys, "argv", ["dot-ai-serve"]), mock.patch.object(srv, "_Server", fake), \
                 mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-ant-fake-upstream"}):
             srv.main()
         self.assertEqual("api-key", srv.AUTH_MODE)
