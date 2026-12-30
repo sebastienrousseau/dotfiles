@@ -54,7 +54,9 @@ _av() {
   if [ -n "${ZSH_VERSION:-}" ]; then
     printf '%s=%s\n' "$1" "${aliases[$1]:-none}"
   else
-    printf '%s=%s\n' "$1" "${BASH_ALIASES[$1]:-none}"
+    _v="$(alias "$1" 2>/dev/null)" # not BASH_ALIASES, which bash 3.2 has not
+    _v="${_v#*=}" _v="${_v#\'}" _v="${_v%\'}"
+    printf '%s=%s\n' "$1" "${_v:-none}"
   fi
 }
 for _a in $(echo "$ASK"); do _av "$_a"; done

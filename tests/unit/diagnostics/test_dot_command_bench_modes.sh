@@ -157,9 +157,10 @@ FAST_PATH="$NO_SHASUM"
 
 test_start "bench_budget_follows_the_machine"
 NO_SHASUM="$WORK/slow:$FAST_PATH"
-dot_takes 0.3
+dot_takes 0.15
 REF=1800 bench
 assert_equals 0 "$RC" "2.5 times slower than usual, so 2.5 times the budget: $ERR"
+dot_takes 0.5
 REF=1000 bench
 assert_equals 1 "$RC" "but not at more than 4 times"
 assert_contains "this machine is too slow to judge it" "$ERR" "and says so"

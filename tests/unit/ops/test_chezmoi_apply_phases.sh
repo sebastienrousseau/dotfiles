@@ -311,7 +311,9 @@ assert_equals "0|" "$RC|$(cat "$bypass")" "a day later, one does"
 # running: every later `dot sync` would stand down and change nothing.
 test_start "a_program_left_running_does_not_hold_the_lock"
 new_case
-if real_flock="$(command -v flock)"; then
+# A bash before 4 keeps its copy of the lock open in what it starts. No system
+# has both: a Mac has no flock(1).
+if real_flock="$(command -v flock)" && ((BASH_VERSINFO[0] > 3)); then
   ln -sf "$real_flock" "$D/stubs/flock"
   stub chezmoi '[ "$1" != apply ] || { sleep 60 >/dev/null 2>&1 & echo $! >"${0%/*}/../left"; }'
   apply
@@ -321,7 +323,7 @@ if real_flock="$(command -v flock)"; then
     "the next apply runs"
   kill "$first" "$(cat "$D/left")" 2>/dev/null || true
 else
-  echo "  no flock(1) here: the lock is a link that names the process"
+  echo "  no flock(1) here, or an old bash: the lock is a link that names the process"
 fi
 
 print_summary

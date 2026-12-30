@@ -133,7 +133,8 @@ folder_of() {
     shift
     set -T
     trap '\''before "$BASH_COMMAND"'\'' DEBUG
-    source "$script"' _ "${1##*/}" 2>&1 </dev/null)
+    source "$script"' _ "${1##*/}" 2>&1 </dev/null) |
+    grep -v ': BASH_SOURCE\[0\]: unbound variable$' # bash 3.2 has none inside the trap
 }
 
 # A script that no longer looks must be stopped as well, before it acts.
@@ -144,6 +145,8 @@ echo 'echo acted' >>"$WORK/lone/acts.sh"
 assert_equals "did not look for its folder" "$(REPO_ROOT="$WORK" folder_of lone/acts.sh)" "long before its end"
 
 for script in $SCRIPTS; do
+  # It needs bash 4 and says so before it looks.
+  [[ "${BASH_VERSINFO[0]}:$script" != 3:*/rebuild-themes.sh ]] || continue
   test_start "a_bare_name_finds_the_folder_of_${script//[^a-z0-9]/_}"
   assert_equals "$REPO_ROOT/${script%/*}" "$(folder_of "$script")" "$script knows where it is"
 done
