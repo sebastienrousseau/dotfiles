@@ -429,6 +429,7 @@ class HttpHardening(unittest.TestCase):
 
     def test_an_error_has_a_status_line_in_any_version(self):
         """Python 3.12 leaves an unreadable request at HTTP/0.9, which has none."""
+        self.start("cat >/dev/null")
         handler = self.srv.Handler.__new__(self.srv.Handler)
         for version, answered in (("HTTP/0.9", "HTTP/1.1"), ("HTTP/1.0", "HTTP/1.0")):
             handler.request_version = version
