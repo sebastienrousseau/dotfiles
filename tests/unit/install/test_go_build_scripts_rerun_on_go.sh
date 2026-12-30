@@ -27,7 +27,7 @@ cp "$REPO_ROOT"/defaults/run_onchange_2[4-7]-build-*.sh.tmpl "$SRC/"
 for app in dot-ui dot-ai-tui dot-mcp dot-policy; do
   cp -R "$REPO_ROOT/defaults/dot_local/share/$app" "$SRC/dot_local/share/"
 done
-printf '[data]\ndotfiles_version = "7.7.7"\n' >"$WORK/cz/chezmoi.toml"
+printf '[data]\ndotfiles_version = "7.7.7"\n[data.features]\ndot_ai = true\n' >"$WORK/cz/chezmoi.toml"
 
 # A PATH with the tools the templates need but no go, and one with a go stub.
 for tool in chezmoi bash; do

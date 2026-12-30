@@ -92,7 +92,7 @@ assert_contains "logged suspend failed" "$OUT" "and the log says failed"
 
 test_start "what_an_update_did_for_each_tool"
 code ai/libexec/ai/ai-provision.sh -- 'for s in 0 2 1; do ai_update_report "tool$s" "$s"; done'
-assert_contains "✓ tool0 up to date" "$(tr -s ' ' <<<"$OUT")" "done"
+assert_contains "✓ tool0 the vendor's current release is installed" "$(tr -s ' ' <<<"$OUT")" "done"
 assert_contains "tool2 skipped" "$(tr -s ' ' <<<"$OUT")" "not possible here"
 assert_contains "✗ tool1 update failed" "$(tr -s ' ' <<<"$OUT")" "failed"
 
@@ -107,7 +107,7 @@ assert_equals 0 "$RC" "the update goes on"
 assert_contains "which outranks conf.d: mise unuse -g npm:x" "$OUT" "with the command that ends it"
 echo 0 >"$WORK/mise-rc"
 code ai/libexec/ai/ai-provision.sh -- '_ai_drop_global_pin npm:x'
-assert_contains "conf.d pins it" "$OUT" "mise took it out"
+assert_equals "" "$OUT" "nothing to say once mise took it out"
 assert_equals "mise unuse -g --no-prune npm:x" "$(tail -1 "$WORK/calls")" "and kept the install"
 
 test_start "a_vendor_installer_with_and_without_gum"
@@ -143,7 +143,7 @@ sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], lambda fd: os.read(fd
 EOF
 cockpit() {
   env -i HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" TERM=dumb DOTFILES_DIR="$REPO_ROOT" ${COV_ENV[@]+"${COV_ENV[@]}"} "$@" python3 "$WORK/terminal.py" \
-    "$BASH" -c 'source "$1/lib/dot/sdk.sh"; source "$1/plugins/ai/libexec/ai/ai-commands.sh"; _ai_cockpit echo ROSTER' _ "$REPO_ROOT" </dev/null | tr -d '\r'
+    "$BASH" -c 'source "$1/lib/dot/sdk.sh"; source "$1/plugins/ai/libexec/ai/ai-commands.sh"; cmd_ai_status() { echo ROSTER; }; _ai_cockpit' _ "$REPO_ROOT" </dev/null | tr -d '\r'
 }
 assert_equals "COCKPIT" "$(cockpit)" "when it is built"
 assert_equals "ROSTER" "$(cockpit DOTFILES_NO_TUI=1)" "unless it is switched off"

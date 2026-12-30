@@ -16,6 +16,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/feature-flags.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
+mkdir -p "$WORK/home" # chezmoi looks for files from here
 DATA="$REPO_ROOT/defaults/.chezmoidata.toml"
 GONE="waybar mako touch t2 surface"
 

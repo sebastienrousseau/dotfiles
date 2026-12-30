@@ -30,7 +30,7 @@ cz() {
   local f
   printf '[data]\nprofile = "%s"\n[data.features]\n' "$1" >"$W/settings.toml"
   for f in $2; do printf '%s = true\n' "$f" >>"$W/settings.toml"; done
-  env -i HOME="$H" PATH="$PATH" chezmoi --source "$REPO_ROOT/defaults" --config "$W/settings.toml" --destination "$H" \
+  env -i HOME="$H" PATH="$PATH" DOTFILES_EXTERNALS="${EXTERNALS-}" chezmoi --source "$REPO_ROOT/defaults" --config "$W/settings.toml" --destination "$H" \
     --persistent-state "$W/state.boltdb" --override-data '{"chezmoi":{"os":"linux"}}' "${@:3}"
 }
 
@@ -81,7 +81,7 @@ for flags in "" "$every_flag"; do
 done
 
 test_start "other_profiles_are_not_cut"
-assert_true "[[ $(cz laptop "" managed --include files --exclude externals 2>/dev/null | wc -l) -gt 300 ]]" "a laptop gets all its files"
+assert_true "[[ $(EXTERNALS=0 cz laptop "" managed --include files --exclude externals 2>/dev/null | wc -l) -gt 300 ]]" "a laptop gets all its files"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -202,7 +202,7 @@ called "run_ai_with_context claude codexish prompt"
 
 # ── cockpit / chat ──────────────────────────────────────────────────────
 test_start "cockpit_runs_the_fallback_when_the_tui_is_absent"
-ai _ai_cockpit printf 'fallback ran\n'
+ai bash -c 'source "$0"; cmd_ai_status() { echo "fallback ran"; }; _ai_cockpit' "$AI_COMMANDS"
 assert_equals 0 "$RC" "rc"
 out_has "fallback ran" "fallback output"
 

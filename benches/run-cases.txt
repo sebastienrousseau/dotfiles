@@ -158,6 +158,7 @@ ai-query-usage|ai ask --help|0|50|210
 ai-delegate-usage|agent delegate run|64|60|180
 ai-inventory-show|ai inventory show|0|3450|4380
 ai-status|ai status|0|250|320
+ai-open|ai open --json|0|250|320
 ai-gateway-show|ai gateway show|1|50|180
 ai-gateway-export|ai gateway export|1|210|310
 ai-policy-show|ai policy show|0/1|50|160
