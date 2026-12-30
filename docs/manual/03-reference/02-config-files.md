@@ -246,7 +246,7 @@ lockfile = true
 [tools]
 node = "26.15.1"
 go = "1.26.12"
-bun = "1.3.10"
+bun = "1.4.5"
 starship = "1.28.1"
 sops = "3.13.3"
 wasmtime = "51.0.2"
