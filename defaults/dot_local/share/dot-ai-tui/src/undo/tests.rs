@@ -413,3 +413,25 @@ fn a_name_that_is_no_text_is_never_touched() {
     assert_eq!(done.files.len(), 2);
     assert_eq!(fs::read(&odd).unwrap(), b"mine");
 }
+
+#[test]
+fn only_a_place_that_no_one_took_is_free() {
+    let folder = Folder::new();
+    folder.write("file", "");
+    folder.write("folder/in", "");
+    std::os::unix::fs::symlink("folder", folder.at("link")).unwrap();
+    for (path, without, with) in [
+        ("none", true, true),
+        ("none/below", true, true),
+        ("file", false, true),
+        ("link", false, true),
+        ("folder", false, false),
+        ("folder/new", true, true),
+        ("file/below", false, false),
+        // It would be written where the link leads.
+        ("link/new", false, false),
+    ] {
+        let free = [false, true].map(|is_left| is_free(&folder.path, path, is_left));
+        assert_eq!(free, [without, with], "{path}");
+    }
+}
