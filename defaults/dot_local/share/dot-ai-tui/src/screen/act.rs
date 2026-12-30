@@ -275,10 +275,10 @@ impl Screen {
             return;
         }
         self.heads.retain(|h| h.id != id);
-        let gone = self.at;
         self.composer.set_value("");
         self.show_new(None);
-        self.live.remove(gone);
+        // Leaving it may have let go of it, and a new thread has no name.
+        self.live.retain(|l| id.is_empty() || l.talk.head.id != id);
         self.at = self.live.len() - 1;
     }
 

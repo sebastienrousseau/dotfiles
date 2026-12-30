@@ -160,6 +160,16 @@ impl Live {
         }
     }
 
+    /// Whether all of it is on disk and nothing here waits or runs: then it can
+    /// be read again when it is shown.
+    fn is_only_a_copy(&self) -> bool {
+        let talk = &self.talk;
+        let rests = talk.state == State::Idle && !self.counting && self.process.is_none();
+        let is_empty = talk.queue.is_empty() && self.held.is_none() && self.draft.is_empty();
+        let is_kept = talk.kept == talk.items.len() && talk.head == self.saved;
+        rests && is_empty && is_kept && !self.unseen
+    }
+
     /// Its line was written as `head`, with what another screen changed. What
     /// the agent here runs with stays; the rest is the person's own.
     fn is_saved_as(&mut self, head: &Head) {

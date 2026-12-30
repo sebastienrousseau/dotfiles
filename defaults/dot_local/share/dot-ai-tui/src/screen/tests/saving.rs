@@ -5,7 +5,7 @@
 //! screens show one thread.
 
 use super::super::*;
-use super::stage::{AGENT, Stage, finish, hides, press, send, shows, wait};
+use super::stage::{AGENT, Stage, finish, hides, press, send, settle, shows, wait};
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
 use std::fs::{self, Permissions};
@@ -208,4 +208,41 @@ fn only_the_latest_agents_with_nothing_to_do_stay_loaded() {
     }
     let log = fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
     assert!(log.lines().last().unwrap().contains("--resume s1"), "{log}");
+}
+
+/// Waits until the thread opened last has nothing to do.
+fn rest(test: &mut TestProgram<Screen>) {
+    for _ in 0..4000 {
+        let live = test.model().live.last().unwrap();
+        if !live.talk.is_busy() && !live.counting {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        test.advance(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn a_thread_that_rests_is_read_again_from_disk_when_it_is_shown() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    for n in 0..9 {
+        send(&mut test, &format!("hello {n}"));
+        rest(&mut test);
+        test.type_text("/clear");
+        press(&mut test, "enter");
+    }
+    let open = test.model().live.iter().map(|l| l.talk.head.title.clone());
+    let open: Vec<String> = open.filter(|t| !t.is_empty()).collect();
+    // Four at rest, and the one that was shown when the last turn ended.
+    let want = ["hello 4", "hello 5", "hello 6", "hello 7", "hello 8"];
+    assert_eq!(open, want);
+    assert_eq!(test.model().heads.len(), 9, "all stay in the list");
+    press(&mut test, "left");
+    test.type_text("hello 1");
+    press(&mut test, "enter");
+    settle(&mut test);
+    assert_eq!(test.model().talk().head.title, "hello 1");
+    let ran = |i: &Item| matches!(i, Item::Agent(_));
+    assert!(test.model().talk().items.iter().any(ran));
 }

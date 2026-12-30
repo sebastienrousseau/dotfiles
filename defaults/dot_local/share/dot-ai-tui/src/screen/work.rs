@@ -396,7 +396,8 @@ impl Screen {
         self.arrive();
     }
 
-    /// Puts what is written aside; a new thread with nothing in it goes.
+    /// Puts what is written aside; a new thread with nothing in it goes, and so
+    /// does what is only a copy of the disk.
     fn leave(&mut self) {
         let written = self.composer.value();
         self.live[self.at].draft = written;
@@ -404,6 +405,8 @@ impl Screen {
         if live.talk.head.id.is_empty() && live.draft.trim().is_empty() {
             self.live.remove(self.at);
         }
+        // No place in the list is in use here: both callers find theirs anew.
+        self.live.retain(|live| !live.is_only_a_copy());
     }
 
     fn arrive(&mut self) {
