@@ -7,4 +7,4 @@
 # minimum_release_age like the github:sebastienrousseau/* pins: otherwise uv's
 # exclude-newer refused 0.0.16 for its first week and every `mise upgrade`
 # printed "No solution found when resolving dependencies".
-"pipx:standards-sync" = { version = "0.0.31", minimum_release_age = "0s" }
+"pipx:standards-sync" = { version = "0.0.33", minimum_release_age = "0s" }
