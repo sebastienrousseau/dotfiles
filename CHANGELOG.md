@@ -110,6 +110,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - On a Mac, `dot` runs in a UTF-8 locale that is there when `LC_ALL` names one that is not. bash warned about it up to ten times a command.
 - On a Mac, the gateway of `dot ai` no longer waits for DNS before it listens, which can take 30 seconds.
 - `dot doctor check` shows the memory in use on Apple silicon. It showed a quarter of it.
+- `dot ai tools` no longer stops in the middle of its list on a Mac, whose bash 3.2 took a row that was interrupted for an error.
+- `dot doctor check` says when a `~/.bash_profile` that an installer made hides `~/.profile`, so that a new bash does not find `dot`, and which line to add.
 - `dot doctor check` goes on when Homebrew gives no answer. On a Mac the report ended after its first heading.
 - On a Mac, `dot ai gateway serve` fails when it cannot write its two files. It said that routing was on.
 - `dot config profile set` refuses a mistyped name and lists the choices. The machine ran without its profile's settings.
