@@ -142,29 +142,33 @@ assert_true "grep -qE '^::error::help:apply: dot apply --help: [0-9]+ms, over it
   "named with its time, its budget, and the second look"
 assert_contains "::error::1 case(s) are over their budget in benches/run-cases.txt" "$ERR" "and counted"
 
+# From here a run may stall for most of a second, as on a busy Mac, and still
+# be told from one that is too slow.
 test_start "bench_a_slow_spell_is_not_a_slow_command"
-dot_takes 0.3 1
+table 1000
+dot_takes 1.1 1
 bench
 assert_equals 0 "$RC" "over the budget once only: $ERR"
 assert_contains "over once, then" "$OUT" "it is said"
 
-# A bash that needs 135 ms for the reference workload: 4.5 ms a start.
+# A bash that needs 1.35 s for the reference workload: 45 ms a start.
 mkdir -p "${WORK:?}/slow"
-printf '#!/bin/sh\ncase "$1" in */calibration.sh) exec sleep 0.135 ;; esac\nexec "%s" "$@"\n' \
+printf '#!/bin/sh\ncase "$1" in */calibration.sh) exec sleep 1.35 ;; esac\nexec "%s" "$@"\n' \
   "$(type -P bash)" >"${WORK:?}/slow/bash"
 chmod +x "${WORK:?}/slow/bash"
 FAST_PATH="$NO_SHASUM"
 
 test_start "bench_budget_follows_the_machine"
 NO_SHASUM="$WORK/slow:$FAST_PATH"
-dot_takes 0.15
-REF=1800 bench
+dot_takes 1.1
+REF=18000 bench
 assert_equals 0 "$RC" "2.5 times slower than usual, so 2.5 times the budget: $ERR"
-dot_takes 0.5
-REF=1000 bench
+assert_contains "over once, then" "$OUT" "which it needs"
+REF=10000 bench
 assert_equals 1 "$RC" "but not at more than 4 times"
 assert_contains "this machine is too slow to judge it" "$ERR" "and says so"
 NO_SHASUM="$FAST_PATH"
+table 250
 
 test_start "runner_factor_is_never_under_one"
 source "$REAL_ROOT/benches/timing.sh"
