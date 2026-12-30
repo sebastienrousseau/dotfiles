@@ -10,6 +10,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- tmux on Beonux looks like its terminal and `dot ai`: one quiet bar, only from the second window on, in the terminal's own colours. States are words, and no program or plugin is started that Beonux does not have.
 - On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
 - `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.
