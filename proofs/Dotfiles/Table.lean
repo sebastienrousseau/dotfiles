@@ -118,7 +118,7 @@ def commands : List Row :=
    ⟨"agent card check", "@agent card check", "read", "Check the card against the A2A spec"⟩,
    ⟨"ai list", "@ai list", "read", "Installed agents"⟩,
    ⟨"ai install", "@ai install", "write", "Install agents"⟩,
-   ⟨"ai update", "@ai update", "write", "Move AI tool pins to their newest releases and install them"⟩,
+   ⟨"ai update", "@ai update", "write", "Update the AI tools to their newest releases"⟩,
    ⟨"ai start", "@ai start", "write", "Start an agent"⟩,
    ⟨"ai run", "@ai run", "write", "Run an agent once"⟩,
    ⟨"ai gateway serve", "@ai gateway serve", "read", "Run the gateway in the foreground"⟩,

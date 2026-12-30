@@ -2032,9 +2032,9 @@ function Uninstall-DotConfig {
 function Update-DotAi {
     <#
     .SYNOPSIS
-    Move AI tool pins to their newest releases and install them
+    Update the AI tools to their newest releases
     .DESCRIPTION
-    Runs `dot ai update`: Move AI tool pins to their newest releases and install them. Effect: write; arguments pass through.
+    Runs `dot ai update`: Update the AI tools to their newest releases. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

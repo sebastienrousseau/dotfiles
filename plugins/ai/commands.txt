@@ -11,7 +11,7 @@ obj|ai inventory|show||installed agents and versions
 obj|ai policy|show||the enforced AI policy
 cmd|ai list|@ai list|read|Installed agents
 cmd|ai install|@ai install|write|Install agents
-cmd|ai update|@ai update|write|Move AI tool pins to their newest releases and install them
+cmd|ai update|@ai update|write|Update the AI tools to their newest releases
 cmd|ai start|@ai start|write|Start an agent
 cmd|ai run|@ai run|write|Run an agent once
 cmd|ai gateway serve|@ai gateway serve|read|Run the gateway in the foreground

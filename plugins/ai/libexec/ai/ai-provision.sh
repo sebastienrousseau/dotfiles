@@ -84,35 +84,36 @@ ai_prepare() {
   [[ "$routes" == 1 || "$need_mise$need_curl" == 00 ]]
 }
 
-# _ai_conf_d_version <package>: the version the deployed mise conf.d
-# (~/.config/mise/conf.d/00-dotfiles.toml) gives <package> in [tools], a
-# plain string or an inline table's version; nothing when it has none.
-_ai_conf_d_version() {
-  local conf="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/conf.d/00-dotfiles.toml"
-  [[ -r "$conf" ]] || return 0
-  awk -v k="$1" '
-    /^\[/ { on = ($0 == "[tools]"); next }
-    !on || $2 != "=" { next }
-    { key = $1; gsub(/"/, "", key) }
-    key == k {
-      if (match($0, /version = "[^"]*"/)) v = substr($0, RSTART + 11, RLENGTH - 12)
-      else { v = $3; gsub(/"/, "", v) }
-      print v; exit
-    }' "$conf"
+# _ai_conf_d_version <package>: the version the dotfiles pin, in mise's conf.d.
+_ai_conf_d_version() { _ai_version_in "$(_ai_mise_dir)/conf.d/00-dotfiles.toml" "$1"; }
+
+# _ai_quietly <label> <command...>: run it behind one line. When it fails, the
+# last of what it said is shown.
+_ai_quietly() {
+  local log rc=0 label="$1"
+  shift
+  log="$(mktemp "${TMPDIR:-/tmp}/dot-ai-log.XXXXXX")" || return 1
+  ui_spinner_start "$label"
+  "$@" >"$log" 2>&1 || rc=$?
+  ui_spinner_stop
+  [[ "$rc" == 0 ]] || tail -n 8 "$log" | sed 's/^/    /' >&2
+  rm -f "$log"
+  return "$rc"
 }
 
 # _ai_mise_install <package[options]@version>: a tool conf.d already
-# declares at this version is installed with `mise install`, which leaves
-# ~/.config/mise/config.toml alone; `mise use -g` would write the version
-# there, outrank conf.d and freeze the tool on it. A tool conf.d does not
-# declare (or declares at another version, e.g. a per-host [ai_tools]
-# override) still needs `mise use -g` to be activated at all.
+# declares at this version is installed with `mise install`, and then a global
+# pin of it is dropped: it outranks conf.d and would freeze the tool. A tool
+# conf.d does not declare, or declares at another version, needs `mise use -g`
+# to be activated at all.
 _ai_mise_install() {
-  local pkg="${1%@*}"
-  if [[ "$(_ai_conf_d_version "${pkg%%\[*}")" == "${1##*@}" ]]; then
-    _ai_in_scratch_dir mise install "$1" 2>&1
+  local pkg="${1%@*}" version="${1##*@}" key
+  key="${pkg%%\[*}"
+  if [[ "$(_ai_conf_d_version "$key")" == "$version" ]]; then
+    _ai_quietly "Installing $key $version" _ai_in_scratch_dir mise install "$1" || return 1
+    _ai_drop_global_pin "$key"
   else
-    _ai_in_scratch_dir mise use -g "$1" 2>&1
+    _ai_quietly "Installing $key $version" _ai_in_scratch_dir mise use -g "$1"
   fi
 }
 

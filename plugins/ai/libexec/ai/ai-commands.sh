@@ -132,8 +132,7 @@ cmd_ai_update() {
 }
 
 # _ai_update [--yes] [tool]: update the installed roster tools (or one), each
-# by the route that installs it (ai-update.sh). Moving pins writes the
-# dotfiles checkout, so a bulk update asks once. Non-zero when any failed.
+# by the route that installs it (ai-update.sh). A bulk update asks once. Non-zero when any failed.
 _ai_update() {
   local target="" arg
   local -a todo=()
@@ -143,7 +142,7 @@ _ai_update() {
   [[ ${#todo[@]} -gt 0 ]] || return 0
   ai_prepare "${todo[@]}" || return 1
   if [[ "${target:-all}" == all ]] &&
-    ! dot_consent "Update ${#todo[@]} AI tool(s), moving their pins in the dotfiles checkout: ${todo[*]}?"; then
+    ! dot_consent "Update ${#todo[@]} AI tool(s) to their newest releases: ${todo[*]}?"; then
     ui_info "AI roster" "nothing updated — rerun with --yes, or: dot ai update <tool>"
     return 0
   fi

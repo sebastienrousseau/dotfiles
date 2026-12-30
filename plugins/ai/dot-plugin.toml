@@ -59,7 +59,7 @@ summary = "Install what is missing without asking"
 [[commands]]
 verb = "update"
 effect = "write"
-summary = "Move AI tool pins to their newest releases and install them"
+summary = "Update the AI tools to their newest releases"
 usage = "[<agent>...]"
 
 [[commands.flags]]

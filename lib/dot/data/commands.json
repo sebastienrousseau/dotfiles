@@ -470,7 +470,7 @@
     {
      "spelling": "ai update",
      "effect": "write",
-     "summary": "Move AI tool pins to their newest releases and install them",
+     "summary": "Update the AI tools to their newest releases",
      "built": true,
      "usage": "[<agent>...]",
      "flags": [

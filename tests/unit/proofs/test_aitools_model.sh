@@ -72,13 +72,30 @@ mkdir -p "${CONF%/*}"
 pin_in() { sed -n 's/^"pkg:tool" = "1\.0\.\([0-9]*\)"$/\1/p' "$1"; }
 # The real one, but the WRITES-th may fail.
 eval "real$(declare -f _ai_pin_rewrite)"
+GLOBAL="$XDG_CONFIG_HOME/mise/config.toml"
+DEPLOYED="$XDG_CONFIG_HOME/mise/conf.d/00-dotfiles.toml"
+mkdir -p "${DEPLOYED%/*}"
+# mise as far as an update uses it: `use -g` writes the user's own pin.
+stand_in_mise() {
+  local release="${!#}"
+  release="${release##*.}"
+  case "$1" in
+    unuse) : >"$GLOBAL" ;;
+    install | use)
+      [[ "$INSTALLS" == yes ]] || return 1
+      echo "$release" >"$WORK/installed"
+      [[ "$1" == install ]] || printf '[tools]\n"pkg:tool" = "1.0.%s"\n' "$release" >"$GLOBAL"
+      ;;
+  esac
+}
 update_row() {
-  local rc=0
+  local own="" says=failed
   printf '[ai_tools]\n"pkg:tool" = "1.0.2"\n"pkg:other" = "3.1.4"\n' >"$DATA"
-  printf '[tools]\n"pkg:tool" = "1.0.2"\n"pkg:other" = "3.1.4"\n' >"$CONF"
-  echo "$1" >"$WORK/installed"
+  printf '[tools]\n"pkg:tool" = "1.0.2"\n"pkg:other" = "3.1.4"\n' | tee "$DEPLOYED" >"$CONF"
+  [[ "$1" == 0 ]] && : >"$GLOBAL" || printf '[tools]\n"pkg:tool" = "1.0.%s"\n' "$1" >"$GLOBAL"
+  echo 1 >"$WORK/installed"
   (
-    LATEST="$2" CHECK="$3" LUCK="$4 $5" DEPLOYS="$6" INSTALLS="$7" WRITES=0
+    LATEST="$2" CHECK="$3" LUCK="$4 $5" DEPLOYS="$6" INSTALLS="$7" WRITES=0 _AI_SAYS=""
     _ai_pin_checkout() { [[ "$CHECK" == yes ]] && echo "$CHECKOUT"; }
     _ai_pinned_version() { echo "1.0.$(pin_in "$DATA")"; }
     _ai_latest() { [[ "$LATEST" == "?" ]] || echo "1.0.$LATEST"; }
@@ -86,13 +103,13 @@ update_row() {
       WRITES=$((WRITES + 1))
       [[ "$(cut -d' ' -f"$WRITES" <<<"$LUCK")" != no ]] && real_ai_pin_rewrite "$@"
     }
-    _ai_conf_d_deploy() { [[ "$DEPLOYS" == yes ]]; }
-    _ai_drop_global_pin() { :; }
-    _ai_mise_install() { [[ "$INSTALLS" == yes ]] && echo "${1##*.}" >"$WORK/installed"; }
-    _ai_update_mise pkg:tool >/dev/null 2>&1
-  ) || rc=$?
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$@" | cut -f1-7 | tr -d '\n'
-  printf '\t%s\t%s\t%s\t%s\n' "$(pin_in "$DATA")" "$(pin_in "$CONF")" "$(cat "$WORK/installed")" "$rc"
+    _ai_conf_d_deploy() { [[ "$DEPLOYS" == yes ]] && cp "$1/defaults/dot_config/mise/conf.d/00-dotfiles.toml" "$DEPLOYED"; }
+    mise() { stand_in_mise "$@"; }
+    _ai_update_mise pkg:tool >/dev/null 2>&1 && echo "${_AI_SAYS%% *}" >"$WORK/says"
+  ) && says="$(cat "$WORK/says")"
+  own="$(pin_in "$GLOBAL")"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t' "${@:1:7}"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(pin_in "$DATA")" "$(pin_in "$CONF")" "${own:-0}" "$(cat "$WORK/installed")" "$says"
 }
 test_start "a_pin_moves_in_both_places_or_in_none"
 proof_replay aitools-update update_row

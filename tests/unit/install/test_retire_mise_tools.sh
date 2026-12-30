@@ -106,6 +106,32 @@ else
   test_skip "mise is not installed"
 fi
 
+# The pins that `dot ai update` made for a user without a checkout.
+own_pin() {
+  fresh
+  mkdir -p "$H/.config/mise/conf.d" "$H/.local/state/dot/ai"
+  printf '[tools]\ncodex = "%s"\n' "$1" >"$CFG"
+  printf '[tools]\ncodex = "%s"\n' "$2" >"$H/.config/mise/conf.d/00-dotfiles.toml"
+  printf '%s' "$3" >"$H/.local/state/dot/ai/own-pins"
+}
+test_start "an_own_pin_goes_when_the_dotfiles_caught_up"
+own_pin 0.180.0 0.181.0 $'codex\n'
+run
+assert_equals "0|$CFG unuse -g --no-prune codex" "$RC|$(cat "$LOG" 2>/dev/null)" "the dotfiles' newer release counts again"
+assert_equals "" "$(cat "$H/.local/state/dot/ai/own-pins")" "and it is off the list"
+
+test_start "an_own_pin_that_is_newer_stays"
+own_pin 0.180.0 0.175.0 $'codex\n'
+run
+assert_false "[[ -e '$LOG' ]]" "mise is not called"
+assert_equals "codex" "$(cat "$H/.local/state/dot/ai/own-pins")" "and it stays on the list"
+
+test_start "a_pin_made_by_hand_stays"
+own_pin 0.100.0 0.175.0 ""
+run
+assert_equals "0|" "$RC|$OUT" "nothing is said"
+assert_false "[[ -e '$LOG' ]]" "an older release that somebody chose is theirs"
+
 echo ""
 print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

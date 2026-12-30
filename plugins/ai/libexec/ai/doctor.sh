@@ -11,8 +11,9 @@ _DOT_LIB_AI_DOCTOR_LOADED=1
 
 # shellcheck source=../../../../lib/dot/parts.sh
 source "${DOT_SDK:-$_AI_COMMANDS_DIR/../../../../lib/dot}/parts.sh"
+_AI_DOCTOR_DIR="${BASH_SOURCE[0]%/*}"
 # shellcheck source=ai-probe.sh
-source "$_AI_COMMANDS_DIR/ai-probe.sh" # _ai_probe_version
+source "$_AI_DOCTOR_DIR/ai-probe.sh" # _ai_probe_version
 
 # cmd_ai_doctor [--on <host>] — health-check the roster + gateway in one
 # place, or run the check on a fleet host.

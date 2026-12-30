@@ -35,4 +35,32 @@ for entry in "${RETIRED[@]}"; do
     echo "dot: could not remove ${tool} from ${cfg}; delete its line by hand (dropped in ${release})" >&2
   fi
 done
+
+# caught_up TOOL: whether TOOL's pin in the global config is gone, or could be
+# removed because the dotfiles pin that release or a newer one.
+caught_up() {
+  local own pinned
+  own="$(_ai_own_version "$1")"
+  pinned="$(_ai_version_in "$(_ai_mise_dir)/conf.d/00-dotfiles.toml" "$1")"
+  [[ -n "$own" ]] || return 0
+  [[ -n "$pinned" ]] || return 1
+  ! _ai_version_newer "$own" "$pinned" || return 1
+  MISE_GLOBAL_CONFIG_FILE="$cfg" mise unuse -g --no-prune "$1" </dev/null >/dev/null 2>&1
+}
+
+# drop_own_pins LIST: a pin that `dot ai update` made here
+# (plugins/ai/libexec/ai/ai-update.sh) outranks the dotfiles' own, so it goes
+# when they caught up; a pin you made yourself is not on LIST, and stays.
+drop_own_pins() {
+  local tool kept=""
+  source "${BASH_SOURCE[0]%/*}/../../lib/dot/ui.sh"
+  source "${BASH_SOURCE[0]%/*}/../../plugins/ai/libexec/ai/ai-install.sh"
+  while IFS= read -r tool; do
+    caught_up "$tool" || kept+="$tool"$'\n'
+  done <"$1"
+  printf '%s' "$kept" >"$1"
+}
+
+own_pins="${XDG_STATE_HOME:-$HOME/.local/state}/dot/ai/own-pins"
+[[ ! -s "$own_pins" ]] || drop_own_pins "$own_pins"
 exit 0
