@@ -212,7 +212,8 @@ fn found_files(places: &Places, window: Window, zone: &Zone) -> Vec<Found> {
         });
     };
     keep(Source::Claude, &places.claude, 3);
-    let first = zone.day(zone.days_after(since, -1));
+    // One that began up to two days earlier may go on in the window.
+    let first = zone.day(zone.days_after(since, -2));
     let last = zone.day(zone.days_after(window.now, 1));
     for folder in folders_by_day(&places.codex, first..=last) {
         keep(Source::Codex, &folder, 0);

@@ -128,3 +128,11 @@ fn only_a_count_of_tokens_gives_totals() {
     assert!(CodexLine::parse(line.as_bytes()).is_some());
     assert_eq!(CodexLine::parse(other.as_bytes()), None);
 }
+
+#[test]
+fn what_is_cached_is_split_by_how_long() {
+    let line = answer("s", "a", "claude-opus-5-5", TIME, [0, 100, 200, 0, 0]);
+    let read = ledger(Source::Claude, &[line]);
+    let tokens = read.rows.values().next().unwrap().tokens;
+    assert_eq!((tokens.cache_write_5m, tokens.cache_write_1h), (100, 200));
+}

@@ -482,3 +482,19 @@ fn a_file_read_in_pieces_counts_as_it_does_whole() {
     let pieces = [line.len(), line.len() + 9, text.len()];
     assert_eq!(count_lines(0, text.as_bytes(), &pieces), whole);
 }
+
+#[test]
+fn a_rollout_begun_two_days_before_the_window_is_read() {
+    let home = Home::new();
+    for day in ["04", "05", "10", "11"] {
+        let turn = codex_line("turn_context", r#"{"model":"gpt-5.5"}"#);
+        let lines = [turn, count("2026-11-09T08:00:00Z", [9, 0, 0])];
+        home.codex(&format!("2026/11/{day}"), day, &lines);
+    }
+    let read: Vec<String> = home
+        .index_of(2)
+        .into_values()
+        .map(|ledger| ledger.session)
+        .collect();
+    assert_eq!(read, ["05", "10"]);
+}

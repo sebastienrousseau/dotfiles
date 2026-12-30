@@ -149,6 +149,8 @@ fn the_time_before_the_first_change_is_standard_time() {
     assert_eq!(first(&[(60, 0), (120, 1)], 1), 60);
     assert_eq!(first(&[(60, 1), (120, 0)], 0), 120);
     assert_eq!(first(&[(60, 1), (120, 1)], 1), 60);
+    // The nearest one before the summer time that is used first.
+    assert_eq!(first(&[(60, 0), (90, 0), (120, 1)], 2), 90);
 }
 
 #[test]
@@ -259,6 +261,7 @@ fn what_a_file_says_of_leap_seconds_is_passed_over() {
 #[test]
 fn a_rule_may_count_its_days_and_minutes() {
     assert_eq!(zone_of("AAA-5:30:15").offset(0), 5 * 3600 + 30 * 60 + 15);
+    assert_eq!(zone_of("AAA-167").offset(0), 167 * 3600);
     // The 60th day is March 1, also in a year whose February has 29.
     for (rule, year) in [("J60/0", 2026), ("J59/0", 2026), ("J60/0", 2028)] {
         let zone = zone_of(&format!("AAA0BBB,{rule},300/0"));

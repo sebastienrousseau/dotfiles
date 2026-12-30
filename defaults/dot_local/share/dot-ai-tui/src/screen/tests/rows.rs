@@ -289,3 +289,16 @@ fn the_panel_leaves_out_what_is_not_known() {
     let all = said(&screen);
     assert!(all.contains("Context") && all.contains("Active"), "{all}");
 }
+
+#[test]
+fn threads_stand_apart_only_in_a_high_window() {
+    let mut screen = screen();
+    screen.heads = ["a", "b"].map(|id| Stage::head(id, "Same", 60)).into();
+    let rows = |rows| {
+        let lines = plain(&screen.sidebar_part(30, rows));
+        let at = |l: &(usize, &String)| l.1.contains("Same").then_some(l.0);
+        let at: Vec<usize> = lines.iter().enumerate().filter_map(|l| at(&l)).collect();
+        at[1] - at[0]
+    };
+    assert_eq!([rows(23), rows(24)], [1, 4]);
+}
