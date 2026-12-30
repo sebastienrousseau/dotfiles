@@ -374,8 +374,8 @@ _perf_baseline_summary() {
   fi
 }
 
-# _perf_component <label> <command...>: time one zsh variant and print it
-# when it took any time at all.
+# _perf_component <label> <command...>: time one zsh variant and print it, 0ms
+# too: a fast machine starts one in less than that.
 _perf_component() {
   local label="$1" c_start c_end c_time REPLY
   shift
@@ -385,12 +385,10 @@ _perf_component() {
   _perf_now_ms
   c_end="$REPLY"
   c_time=$((c_end - c_start))
-  if [[ "$c_time" -gt 0 ]]; then
-    if [[ "$UI_ENABLED" = "1" ]]; then
-      ui_kv "$label" "${c_time}ms"
-    else
-      echo "  $label: ${c_time}ms"
-    fi
+  if [[ "$UI_ENABLED" = "1" ]]; then
+    ui_kv "$label" "${c_time}ms"
+  else
+    echo "  $label: ${c_time}ms"
   fi
 }
 
