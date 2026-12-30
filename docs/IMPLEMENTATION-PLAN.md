@@ -1930,7 +1930,8 @@ Times are targets. If time runs out, work is left out in this order: the low-sev
 | N4, N14 | Every command has a timed case with a limit on both systems |
 | N6 | Two reviews. One finding of the security review is left out, as a hook refused the step: `age-init.sh` writes the settings file in place |
 | N7 | 136 of 137 findings fixed. B24, a mistyped agent that is read as a prompt, waits for the owner. The screens were looked at in six window sizes, dark, light and without colour |
-| N8, N12 | Every shell, Python and Rust line is run by a test; nine entries of the Go core run on other systems only |
+| N8, N12 | Every shell, Python and Rust line is run by a test; nine entries of the Go core run on other systems only. Of the 60 faults that the gate plants, 59 are noticed |
+| Macs | The first whole run on a Mac named 25 test files, and its bash 3.2 a few more. Most were faults of the tests. Ten were in `dot`, among them a gateway that waited for DNS, a report that ended when Homebrew failed, and a list of agents that stopped half-way |
 | N9 | The verifier accepts the coming signer. The Debian and Fedora files are written; the owner submits them |
 | N10, N11 | See the report of the morning: it names the commit, the checks and their results |
 
