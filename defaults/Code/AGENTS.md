@@ -527,6 +527,37 @@ language has an established equivalent.
   Each repository records the ones it uses in its dependency inventory.
   Any other engine still needs the human's approval by name.
 
+### 6.2 The minimum Rust version is Debian Stable's
+
+Every Rust repository supports the `rustc` of the current Debian Stable, and
+names it as its minimum: `rust-version` is that major and minor version. It is
+1.85 while Debian 13 (trixie) is Stable. A person on the distribution that
+changes least can then build all of it with what `apt` installs, and one number
+holds for the whole portfolio.
+
+- **Which package.** `rustc` in the `main` section of `stable`. Backports and
+  `rustc-web` do not count. Debian says it itself:
+
+  ```bash
+  curl -fsS 'https://api.ftp-master.debian.org/madison?package=rustc&s=stable'
+  ```
+
+- **Where it stands.** In `rust-version` of every `Cargo.toml` that has a
+  package, a workspace's members and fuzz crate included, and in the README's
+  requirements. Never higher than Debian Stable, also not for a new language
+  feature or a function of the standard library.
+- **CI proves it.** One job builds and tests the committed lockfile with
+  exactly that `rustc` (`cargo test --locked`), and fails when `rust-version`
+  names another. A number without that job is a claim. Tools that need a
+  nightly compiler, such as `cargo-fuzz` and Miri, run beside it and do not
+  raise it.
+- **Dependencies follow.** A dependency that needs a newer `rustc`, a
+  development dependency too, stays at its newest version that does not. If
+  only a newer one fixes an advisory, the human decides (§11.2).
+- **When it moves.** When Debian releases a new Stable: each repository takes
+  its `rustc` in its next release, with a line in the CHANGELOG. A point
+  release of Debian does not move it.
+
 ---
 
 ## 7. Canonical README Standard

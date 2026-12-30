@@ -32,7 +32,8 @@ this order (the template adds optional ones between them):
 - [ ] **Install**: every method, most frictionless first: pre-built
       binary one-liner, `{{BUILD}} install`, `make install`, distro
       packages
-- [ ] Requirements (minimum toolchain version, stated + CI-enforced)
+- [ ] Requirements (minimum toolchain version, stated + CI-enforced; for
+      Rust it is the `rustc` of Debian Stable, `AGENTS.md` section 6.2)
 - [ ] **Quick start**: real, runnable code within one screen of the top
 - [ ] When *not* to use this project (honesty section; it builds trust)
 - [ ] **Security & hardening section** leading with the private
