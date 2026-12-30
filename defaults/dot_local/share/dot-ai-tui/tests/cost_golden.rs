@@ -33,7 +33,8 @@ fn testdata() -> PathBuf {
 }
 
 /// Copies the files below `from`; the one named `0ld` is old, and the one of
-/// the till ends within a line.
+/// the till ends within a line, and `empty.jsonl` loses its only byte: a
+/// package may hold no empty file.
 fn copy_folder(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap().flatten() {
@@ -45,7 +46,7 @@ fn copy_folder(from: &Path, to: &Path) {
         fs::copy(&from, &to).unwrap();
         let file = File::options().write(true).open(&to).unwrap();
         let name = to.to_str().unwrap();
-        if name.ends_with("-till.jsonl") {
+        if name.ends_with("-till.jsonl") || name.ends_with("empty.jsonl") {
             file.set_len(file.metadata().unwrap().len() - 1).unwrap();
         }
         let days = if name.ends_with("0ld.jsonl") { 100 } else { 0 };
