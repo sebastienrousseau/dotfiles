@@ -1419,6 +1419,25 @@ dot cli verify <plugin>
 
 Five of ten categories have their 9. Speed needs a run of 8 hours; the others need a Mac, a restart of the computer or a person.
 
+**For a 10**, since v0.2.582 is a part of the image of Beonux: the 9, and what follows, on the public release. A row without it keeps its 9.
+
+| Category | Condition for a 10 |
+|---|---|
+| Many agents | Every AI of the roster, with every access it has, in every tile of three displays: a turn, a question answered yes and no, a stop, and a turn after it. Runs in CI with stand-ins (`every_ai.rs`); the real Claude Code, Codex, Antigravity and Copilot did it once each |
+| Undo | The same with files that git ignores |
+| Commands and keys | A person who knows one AI CLI finds every key in another without the help |
+| Speed and size | A key within 5 ms (95%) in the terminal of Beonux at every size; an agent started within 200 ms by `dot` |
+| Limits | The cost within 1% of what each provider says |
+| Goes on | A week of daily use without a lost message |
+| Approvals and sandbox | Nothing gets out in a review by somebody else |
+| Any size, any person | A blind person did a whole turn alone |
+| Offline | The own AI of a Beonux, from a fresh image, without a network |
+| First run | Three newcomers of three, on Beonux, a Mac and another Linux |
+
+**Tried with the real AIs on 2026-12-30**, through the screen and the sandbox of the branch: Claude Code (80x45) and Codex (53x45) asked, were allowed, wrote the file, stopped within 0.1 s and remembered it. Ollama and Aider answered. Perplexity did too. Antigravity, Copilot, Kimi, Amp, Goose and Continue wait for a sign-in or a model on that computer, and say so with the command. Crush was refused by its provider. OpenCode was too slow with its local model of 30B. The model of Beonux answered in 0.25 to 0.8 s and stopped in 0.1 s.
+
+What these trials found, all repaired on the branch: an agent took a second longer to start than it had to (1,070 ms, now 171 ms); `dot ai login` signed nobody in; the sign-ins of Copilot and Antigravity could not be read in the sandbox; a tool that waited for a sign-in showed only the clock; an early `y` went to the agent as a message; inside a tmux the colours were the nearest of 256.
+
 #### P2.1. Org .github Repository and the Nightly Family Check (WP-G8.3)
 
 - **Problem:** F45.
@@ -1865,6 +1884,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 9.2 | 2026-12-30 | The numbers of the release branch in section 1; tasks N12 to N14 and what the night did in section 15. Scores not changed |
 | 9.1 | 2026-12-29 | Section 15: the work of the night to 2026-12-30, who does it, what proves it and what each line can reach; proposed to the owner |
 | 9 | 2026-12-29 | D33 to D36 and P1.49 to P1.52: the terminal programs in Rust, `dot ai` as threads for every provider, a speed budget for each command, the names of standards v0.0.31; P2.9 keeps `dot ai`; what v0.2.581 cannot reach by itself. Scores not changed: they move when a release has passed |
+| 9.6 | 2026-12-30 | P1.53: conditions for a 10 in each category of `dot ai`; the trials with the real AIs and what they found; tmux and `dot ai` wear the colours of Beonux. Scores not changed |
 | 9.5 | 2026-12-30 | Scored again on the public release v0.2.581: 6.2 to 8.0 and 7.3 to 8.4. Six faults that users met are listed with the line each costs |
 | 9.4 | 2026-12-30 | D41: the phone moves to a later release and leaves the scorecard of v0.2.582 |
 | 9.3 | 2026-12-30 | P1.53: a scorecard of `dot ai` against the other AI CLIs with a condition for each 9, the owner's gate for v0.2.582; four of ten met. Plan scores not changed |
