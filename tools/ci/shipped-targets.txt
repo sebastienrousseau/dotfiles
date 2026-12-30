@@ -104,6 +104,7 @@
 .config/fish/functions/dot.fish
 .config/fish/functions/fisher.fish	fisher keeps its own copy there
 .config/fish/functions/goto.fish
+.config/fish/functions/grep.fish
 .config/fish/functions/h.fish
 .config/fish/functions/l.fish
 .config/fish/functions/la.fish

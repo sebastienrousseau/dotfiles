@@ -135,7 +135,63 @@ dot_cat() {
 }
 alias cat='dot_cat'
 
-# Ripgrep: grep="rg" not aliased — breaks scripts expecting grep output format
+# Whether ripgrep prints for these words what grep prints: a pattern of plain
+# words, since the two write patterns differently, options that mean the same
+# to both, and files that are there, or folders after -r.
+_dot_rg_knows() {
+  local deep=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -*[!rinwlvH]* | -) return 1 ;;
+      -*r*) deep=1 ;;
+      -*) ;;
+      *) break ;;
+    esac
+    shift
+  done
+  case "${1:-}" in
+    "" | *[!A-Za-z0-9_\ -]*) return 1 ;;
+  esac
+  shift
+  if [ -n "$deep" ]; then
+    _dot_all_are -d "$@"
+  else
+    [ $# -gt 0 ] && _dot_all_are -f "$@"
+  fi
+}
+
+# _dot_all_are <-d|-f> [name...]: whether each is a folder, or a file, and none
+# could be read as an option.
+_dot_all_are() {
+  local kind="$1" name
+  shift
+  for name in "$@"; do
+    case "$name" in -*) return 1 ;; esac
+    test "$kind" "$name" || return 1
+  done
+}
+
+# grep, by ripgrep where that is the same but faster: on a terminal, for plain
+# words. It reads hidden and ignored files too, as grep does.
+dot_grep() {
+  local arg
+  if [ ! -t 1 ] || ! command -v rg >/dev/null || ! _dot_rg_knows "$@"; then
+    command grep --color=auto "$@"
+    return
+  fi
+  local -a words
+  words=(--no-config --no-heading --no-line-number -uuu)
+  for arg in "$@"; do
+    # ripgrep reads folders without -r, which means "replace" to it.
+    case "$arg" in
+      -r) continue ;;
+      -*r*) arg="${arg//r/}" ;;
+    esac
+    words+=("$arg")
+  done
+  command rg "${words[@]}"
+}
+alias grep='dot_grep'
 
 # Zoxide (Replacement for cd)
 # Initialized in .zshrc via query

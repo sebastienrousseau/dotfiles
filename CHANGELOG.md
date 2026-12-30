@@ -20,6 +20,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `features.dot_ai = false` takes the screen of `dot ai` away and keeps your threads. The other `dot ai` commands work without it.
 - `dot ai` lists the agents that need you first, with the reason and since when, then those at work and what each one does. `Space` looks at one: answer or write, and you are back in the list. `Ctrl+X` stops it and `Ctrl+T` pins it there; the window's title begins with how many need you.
 - `dot ai` has Claude Code's commands and keys, and they do the same whichever AI is loaded: `/clear`, `/model`, `/compact`, `/btw`, `/usage` and more, with the AI's own commands below them. Where an AI has another way, `dot ai` translates. `Ctrl+N`, `Ctrl+P`, `Ctrl+K`, `Ctrl+G`, `Ctrl+B` and `Ctrl+D` no longer mean what they did: `?` shows the keys.
+- `grep` runs ripgrep on a terminal where it prints the same: for plain words and the options that both know. For every other pattern or option, in a pipe and in a script it is `grep`, and `command grep` always is.
 - The profile `beonux` holds the general part of the dotfiles for the Beonux image: a list of what is let in, no script, no download. The names that Beonux gives to its own tools keep their meaning, and none of mise, atuin, starship and zoxide starts twice.
 - The `~/Code` standards follow release 0.0.35: section 6.2, the minimum Rust version is that of Debian Stable, section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
 - The Rust programs build with Rust 1.85, which Debian Stable has; they needed 1.86. CI builds and tests them with exactly that version, and the benchmarks lock nine packages fewer.
@@ -27,6 +28,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `fd` puts no colour codes into a pipe.
+- `ls`, `ll`, `cat` and `du` work in Nushell. They stood for functions that only bash has, and ended in an error.
 - zsh starts without an error where the system has an alias such as `ll` (Fedora has one).
 - `dot ai cost` knows the price of OpenAI's models of today, `gpt-6.1-terra` and eight more, and takes `gpt-5.6-sol` at its new price. Prompts to Codex over 272,000 tokens, and what it writes to the cache, count at their own price.
 - After an update of a mise install, the checks no longer warn that `dot` is found in mise's folder: that is where it belongs.

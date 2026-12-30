@@ -89,6 +89,7 @@ Each wrapper uses the modern tool when it is installed and falls back to the cla
 | `la` | `dot_la` | `eza -a` (list all) |
 | `lt` | `dot_lt` | `eza -aT` (tree view) |
 | `cat` | `dot_cat` | `bat` (or `batcat`) on a terminal; `cat` in a pipe or with options |
+| `grep` | `dot_grep` | `rg` on a terminal, for plain words and shared options; otherwise `grep` |
 
 ### File operations
 

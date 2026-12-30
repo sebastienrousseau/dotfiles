@@ -12,7 +12,7 @@ These aliases are defined in `find.aliases.sh`. Loaded by the lazy alias layer `
 
 | Name | Definition | Notes |
 | --- | --- | --- |
-| `fd` | `fd --color always` | A simple, fast and user-friendly alternative to find Always colorize output by default. |
+| `fd` | `fd --color auto` | A simple, fast and user-friendly alternative to find. Colours on a terminal, plain in a pipe. |
 | `fda` | `fd --absolute-path` | List all files with absolute path. |
 | `fdc` | `fd --ignore-case` | List all files with case-insensitive search. |
 | `fdd` | `fd --list-details` | List all files with details. |
