@@ -88,7 +88,7 @@ assert_equals "no" "$([[ "$ai_out" == *"Claude Code"* ]] && echo yes || echo no)
 # A terminal is not to be had in a test: what it decides is asked once.
 test_start "ai_setup_signs_in_where_the_agent_can_read_it"
 cp "$DOTFILES_COV_TMPDIR/roster.sh" "$login_tree/lib/dot/data/ai-roster.sh"
-sed 's/! -t 0/! -e \/dev\/null/' "$TEST_SCRIPT" >"$login_tree/scripts/ops/ai-setup.sh"
+trace_moved "$TEST_SCRIPT" "$login_tree/scripts/ops/ai-setup.sh" '! -t 0' '! -e /dev/null'
 : >"$ai_log"
 : >"$crush_log"
 ai_rc=0
@@ -100,6 +100,16 @@ assert_contains " -- copilot login" "$(cat "$ai_log")" "with its own login"
 folder="$(cat "$ai_log.folder" 2>&1)"
 assert_equals "/" "${folder:0:1}" "in an empty folder"
 assert_equals "gone" "$([[ -e "$folder" ]] && echo there || echo gone)" "which is removed after it"
+
+test_start "ai_setup_leaves_out_what_the_person_says_no_to"
+printf 'ui_can_ask() { return 0; }\n' >>"$login_tree/lib/dot/ui-ask.sh"
+: >"$ai_log"
+: >"$crush_log"
+ai_rc=0
+ai_out="$(PATH="$ai_bin:$DOTFILES_COV_TMPDIR/bin:/usr/bin:/bin" bash "$login_tree/scripts/ops/ai-setup.sh" < <(printf 'n\n%.0s' {1..40}) 2>&1)" || ai_rc=$?
+assert_equals "0" "$ai_rc" "that is no failure"
+assert_contains "left as it is" "$ai_out" "it says so"
+assert_equals "aider --version" "$(cat "$ai_log" "$crush_log")" "nobody is signed in, the rest is checked"
 
 test_start "ai_setup_unknown_tool_is_a_usage_error"
 ai_rc=0
