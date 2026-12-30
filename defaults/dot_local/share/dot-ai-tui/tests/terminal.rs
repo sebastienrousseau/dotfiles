@@ -269,6 +269,39 @@ fn an_agent_goes_on_when_its_window_closes_and_another_window_shows_it() {
 }
 
 #[test]
+fn what_was_typed_and_not_sent_is_there_when_the_window_closed() {
+    if !has_tmux() {
+        eprintln!("skipped: there is no tmux");
+        return;
+    }
+    let start = format!(r#"stty cols 90 rows 20; {OWN_TMUX}exec "$PROGRAM""#);
+    let mut window = Window::open_with("typed", &start);
+    let tmux = OwnTmux(window.home.clone());
+    window.id("agent");
+    let shown = |text: &str| {
+        let screen = tmux.run(&["capture-pane", "-p", "-t", "dot-ai"]);
+        screen.contains(text)
+    };
+    window.press(b"half a thought");
+    wait_for("it is typed", || shown("half a thought"));
+    window.script.kill().unwrap();
+    window.script.wait().unwrap();
+    wait_for("the window is gone", || {
+        tmux.run(&["list-clients"]).is_empty()
+    });
+    let mut again = on_a_terminal(&start, &window.home)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    wait_for("a window shows it again", || {
+        !tmux.run(&["list-clients"]).is_empty() && shown("half a thought")
+    });
+    again.kill().unwrap();
+    again.wait().unwrap();
+}
+
+#[test]
 fn a_screen_where_nobody_works_ends_with_its_tmux() {
     if !has_tmux() {
         eprintln!("skipped: there is no tmux");
