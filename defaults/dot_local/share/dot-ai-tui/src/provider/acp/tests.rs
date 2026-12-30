@@ -40,6 +40,23 @@ fn a_message_sent_before_the_session_opens_is_not_lost() {
 }
 
 #[test]
+fn an_agent_says_which_commands_it_has() {
+    let mut a = open(Access::Supervised);
+    let list = r#""availableCommands":[{"name":"Compact","description":"Shorter"},{"name":""},{"name":"two words"}]"#;
+    let reply = a.read(&update("available_commands_update", list));
+    let own = crate::provider::Own {
+        name: "compact".into(),
+        says: "Shorter".into(),
+    };
+    assert_eq!(reply.events, [Event::Commands(vec![own])]);
+    assert_eq!(
+        a.compact(),
+        Reply::default(),
+        "the protocol has no word for it"
+    );
+}
+
+#[test]
 fn a_loaded_session_is_not_told_twice() {
     let mut a = agent(Setup {
         session: "old".into(),

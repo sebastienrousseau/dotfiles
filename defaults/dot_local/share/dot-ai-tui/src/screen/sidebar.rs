@@ -38,7 +38,7 @@ impl Screen {
                 columns - 1,
                 Style::new(),
             ),
-            Click::Command(Command::New),
+            Click::Command(Command::Clear),
         );
         let search = match (searching, self.search.as_str()) {
             (true, text) => format!(" {} {}▏", theme.accent.paint("/"), shown_in_line(text)),

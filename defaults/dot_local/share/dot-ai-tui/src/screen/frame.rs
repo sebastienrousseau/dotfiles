@@ -307,8 +307,8 @@ pub(super) fn footer(screen: &Screen, margin: usize, part: &mut Part) {
     }
     let hints: &[&str] = match (screen.talk().is_busy(), screen.focus) {
         (_, Focus::Threads) => &["↑↓ choose", "enter open", "esc back"],
-        (true, _) => &["esc stop", "ctrl+k commands", "tab threads"],
-        (false, _) => &["enter send", "ctrl+k commands", "tab threads", "ctrl+n new"],
+        (true, _) => &["esc stop", "/ commands", "← agents"],
+        (false, _) => &["enter send", "/ commands", "← agents", "? help"],
     };
     // Whole hints only: half a hint helps nobody.
     let mut line = lead;
@@ -371,7 +371,7 @@ pub(super) fn panel_part(screen: &Screen, columns: usize) -> Part {
     for command in [Command::Commit, Command::Push, Command::PullRequest] {
         if screen.offers(command) {
             part.click(
-                &theme.accent.paint(&format!(" {}", command.label())),
+                &theme.accent.paint(&format!(" {}", command.row().says)),
                 Click::Command(command),
             );
         }

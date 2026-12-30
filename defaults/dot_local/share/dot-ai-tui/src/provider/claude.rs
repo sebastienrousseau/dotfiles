@@ -5,7 +5,7 @@
 
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    first_line, text_of,
+    first_line, own_commands, text_of,
 };
 use crate::json::Value;
 
@@ -168,7 +168,10 @@ impl Wire for Claude {
                 self.open.retain(|(open, ..)| open != id);
                 out.event(Event::Withdrawn(id.to_owned()));
             }
-            "control_response" => models(v.at("response.response.models"), &mut out),
+            "control_response" => {
+                models(v.at("response.response.models"), &mut out);
+                commands(v.at("response.response.commands"), &mut out);
+            }
             "result" => self.result(&v, &mut out),
             _ => {}
         }
@@ -268,6 +271,12 @@ fn models(list: &Value, out: &mut Reply) {
     };
     if !list.items().is_empty() {
         out.event(Event::Models(list.items().iter().map(read).collect()));
+    }
+}
+
+fn commands(list: &Value, out: &mut Reply) {
+    if !list.items().is_empty() {
+        out.event(Event::Commands(own_commands(list)));
     }
 }
 

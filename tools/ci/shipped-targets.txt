@@ -498,6 +498,8 @@
 .local/share/dot-ai-tui/src/runlog.rs
 .local/share/dot-ai-tui/src/sanitise.rs
 .local/share/dot-ai-tui/src/screen.rs
+.local/share/dot-ai-tui/src/screen/act.rs
+.local/share/dot-ai-tui/src/screen/ask.rs
 .local/share/dot-ai-tui/src/screen/commands.rs
 .local/share/dot-ai-tui/src/screen/composer.rs
 .local/share/dot-ai-tui/src/screen/frame.rs
@@ -510,6 +512,7 @@
 .local/share/dot-ai-tui/src/screen/sidebar.rs
 .local/share/dot-ai-tui/src/screen/tests.rs
 .local/share/dot-ai-tui/src/screen/tests/approval.rs
+.local/share/dot-ai-tui/src/screen/tests/asking.rs
 .local/share/dot-ai-tui/src/screen/tests/choices.rs
 .local/share/dot-ai-tui/src/screen/tests/colours.txt
 .local/share/dot-ai-tui/src/screen/tests/commands.rs

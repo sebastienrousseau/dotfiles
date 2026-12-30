@@ -45,6 +45,12 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         store: Store::new(base("XDG_STATE_HOME", ".local/state").join("dot-ai/threads")),
         agents: agents.map(agent).collect(),
         skills: skills(&home),
+        editor: ["VISUAL", "EDITOR"]
+            .into_iter()
+            .filter_map(|name| environment.variable(name))
+            .find(|editor| !editor.trim().is_empty())
+            .unwrap_or("vi")
+            .to_owned(),
         palette: std::fs::read_to_string(config.join("dotfiles/palette.env")).unwrap_or_default(),
         plain: environment.variable("NO_COLOR").is_some(),
         still: environment.variable("DOTFILES_NO_MOTION") == Some("1"),
@@ -98,6 +104,8 @@ mod tests {
                 ("PATH", home.join("bin").to_str().unwrap()),
                 ("XDG_STATE_HOME", "not/absolute"),
                 ("NO_COLOR", "1"),
+                ("VISUAL", ""),
+                ("EDITOR", "nvim -p"),
                 ("DOTFILES_NO_MOTION", "1"),
             ],
             "box",
@@ -113,6 +121,7 @@ mod tests {
             }]
         );
         assert_eq!(world.skills, ["a", "b"]);
+        assert_eq!(world.editor, "nvim -p");
         assert!(world.plain && world.still && world.palette.is_empty());
         let head = crate::threads::Head {
             id: "t".into(),

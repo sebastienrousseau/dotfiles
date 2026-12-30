@@ -7,7 +7,7 @@ use super::frame::{self, Click};
 use super::layout::Layout;
 use super::menu::{Choice, Source};
 use super::timeline::Action;
-use super::{Command, Focus, Message, Screen};
+use super::{Command, EMPTY, Focus, LEAVE, Message, Screen};
 use crate::decide;
 use crate::threads::Item;
 use petitcarnets as tea;
@@ -75,25 +75,27 @@ impl Screen {
 
     fn key(&mut self, key: tea::Key) -> tea::Cmd<Message> {
         let name = key.keystroke();
+        self.notice.clear();
         if name == "ctrl+c" {
             return self.cancel();
         }
-        self.quitting = false;
-        self.notice.clear();
+        if !matches!(name.as_str(), "ctrl+d" | "esc") {
+            self.again = "";
+        }
         if self.menu.is_some() {
             if let Some(cmd) = self.menu_key(&name, &key) {
                 return cmd;
             }
-        } else if let Some(command) = Command::of_key(&name) {
+        } else if let Some(command) = self.command_of(&name) {
             return self.run(command);
-        }
-        if name == "ctrl+k" {
-            self.menu = Some(self.command_menu(Source::Own));
-            return tea::Cmd::none();
         }
         if self.page.is_some() {
             self.page_key(&name);
             return tea::Cmd::none();
+        }
+        if name == "ctrl+l" {
+            self.redraw();
+            return tea::clear_screen();
         }
         if self.general_key(&name) {
             return tea::Cmd::none();
@@ -105,7 +107,22 @@ impl Screen {
         tea::Cmd::none()
     }
 
-    /// Ctrl+C: closes what is open, then empties the composer, then leaves.
+    /// The command of a key. Some are the box's own while something is
+    /// written in it.
+    fn command_of(&self, name: &str) -> Option<Command> {
+        let empty = self.focus == Focus::Composer && self.composer.value().is_empty();
+        let free = empty && self.page.is_none();
+        match name {
+            "?" if free => Some(Command::Help),
+            "left" | "tab" if free => Some(Command::Threads),
+            "?" | "left" | "tab" => None,
+            "ctrl+d" if !empty => None,
+            _ => Command::of_key(name),
+        }
+    }
+
+    /// Ctrl+C: closes what is open, empties the box, stops the agent, and
+    /// then, at the second time, leaves.
     fn cancel(&mut self) -> tea::Cmd<Message> {
         if self.menu.take().is_some() || self.page.take().is_some() {
             return tea::Cmd::none();
@@ -114,10 +131,16 @@ impl Screen {
             self.composer.set_value("");
             return tea::Cmd::none();
         }
-        self.quit()
+        if self.again == LEAVE {
+            return tea::quit();
+        }
+        // An agent may not heed the stop: the second time leaves all the same.
+        self.stop();
+        self.again = LEAVE;
+        "Ctrl+C again leaves.".clone_into(&mut self.notice);
+        tea::Cmd::none()
     }
 
-    /// The menu's key, or `None` when it is for the composer behind it.
     /// Does what the entry of the open menu says.
     fn take_entry(&mut self) -> tea::Cmd<Message> {
         let choice = self.menu.as_ref().and_then(|menu| {
@@ -133,12 +156,19 @@ impl Screen {
         self.choose(choice)
     }
 
+    /// The menu's key, or `None` when it is for the composer behind it.
     fn menu_key(&mut self, name: &str, key: &tea::Key) -> Option<tea::Cmd<Message>> {
         let menu = self.menu.as_mut()?;
         match name {
             "esc" => self.menu = None,
             "up" | "ctrl+p" => menu.move_by(-1),
             "down" | "ctrl+n" => menu.move_by(1),
+            "tab" if menu.source == Source::Word('/') => {
+                let found = menu.found();
+                let label = found.get(menu.row).map(|e| e.label.clone());
+                self.menu = None;
+                self.insert(&label.unwrap_or_default());
+            }
             "enter" | "tab" => return Some(self.take_entry()),
             _ if menu.source != Source::Own => return None,
             "backspace" => {
@@ -187,18 +217,41 @@ impl Screen {
             "alt+down" => self.neighbour(1),
             "ctrl+o" => self.fold_last(),
             "esc" => self.go_back(),
-            _ => return self.answer_key(name),
+            _ => {
+                if let Some(digit) = name.strip_prefix("alt+") {
+                    return self.open_place(digit);
+                }
+                return self.answer_key(name);
+            }
         }
         true
     }
 
-    /// Leaves the list, or stops the turn.
+    /// Leaves the list, stops the turn, or, at the second time, empties the
+    /// box.
     fn go_back(&mut self) {
         if self.focus == Focus::Threads {
             self.focus_composer();
-        } else {
+        } else if self.talk().is_busy() {
             self.stop();
+        } else if self.again == EMPTY {
+            self.again = "";
+            self.composer.set_value("");
+        } else if !self.composer.value().is_empty() {
+            self.again = EMPTY;
+            "Esc again empties the box.".clone_into(&mut self.notice);
         }
+    }
+
+    /// Opens the thread at this place of the list, from 1.
+    fn open_place(&mut self, digit: &str) -> bool {
+        let place = digit.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
+        let Some(place) = place else { return false };
+        if let Some(head) = self.found().get(place).map(|h| (*h).clone()) {
+            self.show(&head);
+            self.focus_composer();
+        }
+        true
     }
 
     /// Answers the question, or shows all of it, when the letter is meant for
@@ -230,7 +283,7 @@ impl Screen {
                     self.focus_composer();
                 }
             }
-            "tab" => self.focus_composer(),
+            "tab" | "right" => self.focus_composer(),
             "backspace" => {
                 self.search.pop();
                 self.row = 0;
@@ -248,13 +301,15 @@ impl Screen {
         match name {
             "enter" if !empty => {
                 let text = self.composer.value();
+                if let Some(cmd) = self.run_text(&text) {
+                    return cmd;
+                }
                 self.composer.set_value("");
                 self.send(text.trim());
             }
             "enter" => {}
             "shift+enter" | "alt+enter" | "ctrl+j" => self.composer.insert_string("\n"),
-            "tab" if empty => return self.run(Command::Threads),
-            "up" if empty => self.recall(),
+            "up" | "ctrl+p" if empty => self.recall(),
             _ => {
                 let cmd = self.composer.update(&tea::Msg::KeyPress(key));
                 self.follow_word();

@@ -5,7 +5,6 @@
 //! place, each mark and each click. When a change is meant, look at the file
 //! that the failing test names and put it there instead.
 
-use super::super::menu::Source;
 use super::super::*;
 use super::stage::Stage;
 use crate::provider::{Kind, Model, Progress, Question, Tool};
@@ -155,7 +154,7 @@ const SCENES: [Scene; 9] = [
         s.composer.set_value("one line\nand another");
     }),
     ("the commands", |s| {
-        s.menu = Some(s.command_menu(Source::Own));
+        s.menu = Some(s.command_menu());
         s.menu.as_mut().unwrap().move_by(9);
     }),
     ("a model by its name", |s| {

@@ -44,25 +44,44 @@ Only agents that are installed are offered, each with the kinds of access it has
 | Auto | what the agent's own reviewer lets pass |
 | Full access | everything the sandbox lets it; never remembered for the next thread |
 
-## Keys
+## Commands and keys
+
+They are Claude Code's, and do the same whichever agent is loaded. Where an
+agent has a way of its own, `dot ai` translates: `/compact` is a message to
+Claude Code and a request of its protocol to Codex. A command that an agent has
+besides stands below them in the menu. `?` shows them all.
+
+| Command | What it does |
+| :--- | :--- |
+| `/clear`, `/resume`, `/ai`, `/model`, `/permissions` | new thread, your agents, the AI, its model, what it may do unasked |
+| `/plan`, `/btw`, `/branch`, `/worktree` | a plan first, a question beside the work, a second thread from here, a thread in a copy of the project |
+| `/diff`, `/commit`, `/push`, `/pr` | look at the changes and hand them on |
+| `/compact`, `/context`, `/init`, `/memory`, `/simplify` | what the agent remembers, and what it is told |
+| `/copy`, `/export`, `/history`, `/editor` | the last answer, the thread, an earlier message, your editor |
+| `/usage`, `/status`, `/doctor`, `/mcp` | ask `dot`, whose answer is a page |
+| `/open` | the agent's own screen, for what only it has: `/config`, `/hooks`, `/plugin`, `/logout` |
+| `/exit` | leave |
+
+A word that is no command goes to the agent as it was written.
 
 | Key | What it does |
 | :--- | :--- |
-| `Enter`, `Ctrl+J` | send, new line (also `Shift+Enter` and `Alt+Enter`) |
-| `/`, `@`, `$` | commands, files, skills |
-| `Tab` | the threads: type to search, `Enter` opens |
-| `Ctrl+N`, `Alt+Up`, `Alt+Down` | new thread, the one above, the one below |
-| `Ctrl+K` | every command |
-| `Ctrl+G`, `Ctrl+P`, `Shift+Tab` | agent, model (from the list, or any name), access |
+| `Enter`, `Shift+Enter` | send, new line (also `Ctrl+J` and `Alt+Enter`) |
+| `/`, `@`, `$`, `?` | commands, files, skills, help |
+| `Left`, `Tab`, `Ctrl+B` | your agents and threads: type to search, `Enter` opens |
+| `Alt+1` to `Alt+9`, `Alt+Up`, `Alt+Down` | the thread at that place, the one above, the one below |
+| `Alt+P`, `Shift+Tab` | model (from the list, or any name), access |
 | `y`, `a`, `n`, `v` | answer a question: yes, for this session, no, read it all; a yes opens a question that is not all in sight |
-| `Ctrl+D`, `Ctrl+O` | the diff of the last turn, the work of a turn |
-| `Ctrl+B`, `Ctrl+T` | show or hide the threads, the panel |
+| `Ctrl+R`, `Ctrl+G` | an earlier message, your editor |
+| `Ctrl+O`, `Ctrl+T`, `Ctrl+L` | the work of a turn, the panel, draw anew |
 | `PgUp`, `PgDn`, wheel | scroll |
-| `Esc`, `Ctrl+C` | stop the agent; close, empty the box, then leave |
+| `Esc` | stop the agent; twice: empty the box |
+| `Ctrl+C`, `Ctrl+D` | close, empty the box, stop, then leave; leave |
 
 ## Environment
 
 - `HOME`, `PATH`, `TZ`, and `NO_COLOR` for a screen without colour.
+- `VISUAL`, else `EDITOR`, else `vi`: the editor.
 - `XDG_STATE_HOME`: the threads, in `dot-ai/threads`, for their owner alone.
 - `XDG_CONFIG_HOME`: the active theme, `dotfiles/palette.env`. It is used only
   on a terminal of its kind, dark or light.
@@ -95,7 +114,7 @@ cargo +nightly fuzz run fuzz_transcript   # also fuzz_cost_index, fuzz_event
 
 | Folder | What is in it |
 | :--- | :--- |
-| `src/screen/` | the screen: each part draws itself, `keys.rs` has the keys |
+| `src/screen/` | the screen: each part draws itself; `commands.rs` has the commands, `keys.rs` the keys |
 | `src/provider/` | one file for each protocol: lines in, events out |
 | `src/conversation.rs`, `src/threads.rs` | a thread while it runs, and on disk |
 | `src/cost/`, `src/watch/` | the agents' own files, what they cost, their states |

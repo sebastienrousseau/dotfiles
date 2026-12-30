@@ -8,6 +8,8 @@
 //! person, `menu.rs` and `commands.rs` offer what can be done, and `frame.rs`
 //! draws, from the state alone, so that a test can look at any of it.
 
+mod act;
+mod ask;
 mod commands;
 mod composer;
 mod frame;
@@ -65,6 +67,8 @@ pub struct World {
     pub agents: Vec<Agent>,
     /// The skills there are, by name.
     pub skills: Vec<String>,
+    /// The person's editor, which may have options of its own.
+    pub editor: String,
     /// The text of `palette.env`.
     pub palette: String,
     /// Whether to do without colours.
@@ -103,6 +107,8 @@ pub enum Message {
     Tick,
     /// A program that had the terminal has ended.
     Back,
+    /// The editor has: the message is in this file.
+    Edited(PathBuf),
     /// The composer's own.
     Composer(textarea::Msg),
 }
@@ -222,8 +228,8 @@ pub struct Screen {
     files: Vec<String>,
     /// One line to the person, until the next key.
     notice: String,
-    /// Another Ctrl+C now quits.
-    quitting: bool,
+    /// What the last key does when it comes again, or "".
+    again: &'static str,
     focused: bool,
     asked: Asked,
     ticks: usize,
@@ -232,6 +238,12 @@ pub struct Screen {
     news: Outlet,
     heard: Receiver<News>,
 }
+
+/// The key again leaves, though agents work.
+const LEAVE: &str = "leave";
+
+/// The key again empties the box.
+const EMPTY: &str = "empty";
 
 /// The sign of a turn that runs, where nothing may move.
 const STILL: &str = "•";
@@ -285,7 +297,7 @@ impl Screen {
             },
             files: Vec::new(),
             notice: String::new(),
-            quitting: false,
+            again: "",
             focused: true,
             asked: Asked::default(),
             ticks: 0,
@@ -447,6 +459,10 @@ impl tea::Model for Screen {
             }
             tea::Msg::App(Message::Tick) => {
                 self.ticked();
+                tea::Cmd::none()
+            }
+            tea::Msg::App(Message::Edited(path)) => {
+                self.edited(&path);
                 tea::Cmd::none()
             }
             other => self.person(other),

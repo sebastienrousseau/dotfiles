@@ -141,11 +141,7 @@ fn the_keys_of_a_menu_are_named_where_there_is_room() {
 
 #[test]
 fn what_begins_with_the_word_typed_comes_first_in_a_menu() {
-    let entry = |label: &str| Entry {
-        label: label.into(),
-        detail: String::new(),
-        choice: Choice::Insert(label.into()),
-    };
+    let entry = |label: &str| Entry::new(label, "", Choice::Insert(label.into()));
     let all = ["my-queue", "src/queue.ts", "queue/mine"].map(entry);
     let mut menu = Menu::new("Files", Source::Own, all.into());
     menu.narrow("que");
@@ -184,8 +180,7 @@ fn a_command_typed_in_the_box_is_not_left_there() {
     press(&mut test, "enter");
     assert_eq!(test.model().composer.value(), "");
     test.type_text("a draft");
-    press(&mut test, "ctrl+k");
-    test.type_text("hide");
+    press(&mut test, "alt+p");
     press(&mut test, "enter");
     assert!(test.model().menu.is_none(), "{}", text(&test));
     assert_eq!(test.model().composer.value(), "a draft");

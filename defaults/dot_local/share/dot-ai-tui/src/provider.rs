@@ -178,6 +178,25 @@ pub struct Model {
     pub name: String,
 }
 
+/// A command that the agent has of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Own {
+    /// What is typed after `/`.
+    pub name: String,
+    /// What the agent says it does.
+    pub says: String,
+}
+
+/// The commands in a list of an agent.
+fn own_commands(list: &Value) -> Vec<Own> {
+    let read = |c: &Value| Own {
+        name: c.get("name").as_str().to_lowercase(),
+        says: first_line(c.get("description").as_str(), 80),
+    };
+    let named = |c: &Own| !c.name.is_empty() && !c.name.contains(char::is_whitespace);
+    list.items().iter().map(read).filter(named).collect()
+}
+
 /// How a turn ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -198,6 +217,8 @@ pub enum Event {
     Models(Vec<Model>),
     /// The model in use.
     Model(String),
+    /// The commands it has of its own.
+    Commands(Vec<Own>),
     /// More of its answer.
     Text(String),
     /// More of its thinking.
@@ -263,6 +284,11 @@ pub trait Wire: Send {
     fn answer(&mut self, id: &str, answer: Answer) -> Reply;
     /// The person wants the turn to stop.
     fn stop(&mut self) -> Reply;
+    /// Shortens what the agent remembers; no line where the protocol has no
+    /// word for it.
+    fn compact(&mut self) -> Reply {
+        Reply::default()
+    }
     /// Whether a message during a turn reaches it, or has to wait for its end.
     fn steers(&self) -> bool {
         false

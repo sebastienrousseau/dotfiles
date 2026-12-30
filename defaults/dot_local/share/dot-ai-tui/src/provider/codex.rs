@@ -300,6 +300,16 @@ impl Wire for Codex {
         out
     }
 
+    fn compact(&mut self) -> Reply {
+        let mut out = Reply::default();
+        if !self.thread.is_empty() {
+            let id = self.next();
+            let body = Value::object([("threadId", self.thread.as_str().into())]);
+            out.line(&call(id, "thread/compact/start", body));
+        }
+        out
+    }
+
     fn steers(&self) -> bool {
         true
     }

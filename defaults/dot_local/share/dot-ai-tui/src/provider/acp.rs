@@ -8,7 +8,7 @@
 
 use super::{
     Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire, first_line,
-    text_of,
+    own_commands, text_of,
 };
 use crate::decide::{self, passes_unasked};
 use crate::json::Value;
@@ -162,6 +162,11 @@ impl Acp {
             "agent_message_chunk" => out.event(Event::Text(text())),
             "agent_thought_chunk" => out.event(Event::Thought(text())),
             "tool_call" | "tool_call_update" => out.event(Event::Tool(tool(update))),
+            "available_commands_update" => {
+                out.event(Event::Commands(own_commands(
+                    update.get("availableCommands"),
+                )));
+            }
             "usage_update" => {
                 let (used, size) = (update.get("used").as_u64(), update.get("size").as_u64());
                 if let (Some(used), Some(size)) = (used, size) {

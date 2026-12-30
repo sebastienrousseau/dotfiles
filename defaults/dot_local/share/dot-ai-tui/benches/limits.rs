@@ -117,6 +117,7 @@ impl Folder {
                 title: "Claude Code".into(),
             }],
             skills: Vec::new(),
+            editor: "true".into(),
             palette: String::new(),
             plain: false,
             still: true,

@@ -10,6 +10,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- `dot ai` has Claude Code's commands and keys, and they do the same whichever AI is loaded: `/clear`, `/model`, `/compact`, `/btw`, `/usage` and more, with the AI's own commands below them. Where an AI has another way, `dot ai` translates. `Ctrl+N`, `Ctrl+P`, `Ctrl+K`, `Ctrl+G`, `Ctrl+B` and `Ctrl+D` no longer mean what they did: `?` shows the keys.
 - The `~/Code` standards follow release 0.0.33: section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
 - The maintainer's rules for AI agents say how much work to run at once, by the cores, memory and graphics chip of the computer they run on.
 

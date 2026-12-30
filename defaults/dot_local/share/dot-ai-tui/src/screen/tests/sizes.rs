@@ -5,7 +5,7 @@
 //! beside or above another.
 
 use super::super::*;
-use super::stage::{AGENT, Stage, click, press, send, text, wait};
+use super::stage::{AGENT, Stage, click, command, press, send, text, wait};
 use crate::decide::{LEAST_COLUMNS, LEAST_ROWS};
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
@@ -78,7 +78,7 @@ fn a_long_question_says_that_there_is_more_of_it() {
 fn the_chosen_entry_is_in_sight_in_every_tile() {
     let stage = Stage::new("");
     let mut test = stage.open(160, 45);
-    press(&mut test, "ctrl+k");
+    test.type_text("/");
     for _ in 0..9 {
         press(&mut test, "down");
     }
@@ -148,7 +148,7 @@ fn a_narrow_window_says_what_other_threads_want() {
     let mut test = stage.open(53, 24);
     send(&mut test, "ask me");
     wait(&mut test, "Approval needed");
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     assert!(text(&test).contains("1 waiting"), "{}", text(&test));
     click(&mut test, "1 waiting");
     assert!(text(&test).contains("Approval"));

@@ -7,7 +7,7 @@
 
 use crate::decide;
 use crate::provider::{
-    Answer, Event, Model, Outcome, Progress, Protocol, Question, Reply, Setup, Tool, Wire,
+    Answer, Event, Model, Outcome, Own, Progress, Protocol, Question, Reply, Setup, Tool, Wire,
     protocol, wire,
 };
 use crate::threads::{Head, Item};
@@ -71,6 +71,8 @@ pub struct Conversation {
     pub queue: VecDeque<String>,
     /// The models on offer, once the agent has said them.
     pub models: Vec<Model>,
+    /// The commands the agent has of its own.
+    pub commands: Vec<Own>,
     /// Tokens in use, and how many fit.
     pub context: Option<(u64, u64)>,
     /// What it is doing.
@@ -96,6 +98,7 @@ impl Conversation {
             questions: VecDeque::new(),
             queue: VecDeque::new(),
             models: Vec::new(),
+            commands: Vec::new(),
             context: None,
             state: State::Idle,
             wire: None,
@@ -140,6 +143,27 @@ impl Conversation {
             return self.with_wire(|w| w.prompt(&prompt));
         }
         self.start(&prompt)
+    }
+
+    /// Whether the agent has a command of its own by this name. Claude Code
+    /// names its commands once it runs, and has these always.
+    #[must_use]
+    pub fn has(&self, command: &str) -> bool {
+        let is_claude = protocol(&self.head.agent) == Protocol::Claude;
+        is_claude || self.commands.iter().any(|c| c.name == command)
+    }
+
+    /// Has the agent shorten what it remembers: a turn like any other. `None`
+    /// where its protocol has no word for it, or nothing runs.
+    pub fn compact(&mut self) -> Option<Vec<Step>> {
+        let steps = self.with_wire(|w| w.compact());
+        if steps.is_empty() {
+            return None;
+        }
+        self.items.push(Item::User("/compact".to_owned()));
+        self.turn = self.items.len();
+        self.state = State::Working;
+        Some(steps)
     }
 
     /// A message while the agent works: it takes it at once, or it waits.
@@ -240,6 +264,7 @@ impl Conversation {
         self.head.model.clear();
         self.head.session.clear();
         self.models.clear();
+        self.commands.clear();
         self.context = None;
         if !self.items.is_empty() {
             self.items.push(Item::Note(format!("Now with {agent}")));
@@ -314,6 +339,7 @@ impl Conversation {
                 self.known = true;
             }
             Event::Models(models) => self.models = models,
+            Event::Commands(commands) => self.commands = commands,
             Event::Model(model) => self.head.model = model,
             Event::Context(used, size) => self.context = Some((used, size)),
             Event::Text(more) | Event::Thought(more) => self.say(more, is_thought),

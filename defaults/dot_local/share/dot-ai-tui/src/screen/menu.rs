@@ -5,7 +5,7 @@
 //! files and skills.
 
 use super::Screen;
-use super::commands::Command;
+use super::commands::{Command, TABLE};
 use crate::decide::first_shown;
 use crate::provider::{Access, accesses};
 
@@ -21,11 +21,17 @@ pub(super) enum Choice {
     Access(Access),
     /// Puts text in the place of the word that opened the menu.
     Insert(String),
+    /// Writes this in the box.
+    Write(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Entry {
     pub label: String,
+    /// The words it is found by, whole or begun, where only those count.
+    pub names: Vec<String>,
+    /// What it does, beside its label.
+    pub says: String,
     /// What stands at its right: a key, or what it means.
     pub detail: String,
     pub choice: Choice,
@@ -60,8 +66,13 @@ impl Menu {
     }
 
     /// The entries that hold each word typed, those that begin with it first.
+    /// A command is found by its names alone: Enter must never do one that a
+    /// message happened to have a word of.
     pub fn found(&self) -> Vec<&Entry> {
         let typed = self.typed.to_lowercase();
+        if self.source == Source::Word('/') {
+            return self.named(&typed);
+        }
         let words: Vec<&str> = typed.split_whitespace().collect();
         let holds = |e: &&Entry| {
             let text = format!("{} {}", e.label, e.detail).to_lowercase();
@@ -76,6 +87,18 @@ impl Menu {
             };
             found.sort_by_key(begins);
         }
+        found
+    }
+
+    /// The entries with a name that begins so; first the one it names whole,
+    /// then those whose first name does.
+    fn named(&self, typed: &str) -> Vec<&Entry> {
+        let begins = |e: &&Entry| e.names.iter().any(|n| n.starts_with(typed));
+        let mut found: Vec<&Entry> = self.entries.iter().filter(begins).collect();
+        found.sort_by_key(|e| {
+            let whole = e.names.iter().any(|n| n == typed);
+            (!whole, !e.names[0].starts_with(typed))
+        });
         found
     }
 
@@ -101,19 +124,48 @@ impl Menu {
     }
 }
 
-fn entry(label: impl Into<String>, detail: impl Into<String>, choice: Choice) -> Entry {
-    Entry {
-        label: label.into(),
-        detail: detail.into(),
-        choice,
+impl Entry {
+    pub fn new(label: impl Into<String>, detail: impl Into<String>, choice: Choice) -> Self {
+        Self {
+            label: label.into(),
+            names: Vec::new(),
+            says: String::new(),
+            detail: detail.into(),
+            choice,
+        }
+    }
+
+    /// A command: `/name`, what it does, and its key.
+    fn command(names: Vec<String>, says: &str, detail: &str, choice: Choice) -> Self {
+        Self {
+            says: says.to_owned(),
+            ..Self::new(format!("/{}", names[0]), detail, choice)
+        }
+        .found_by(names)
+    }
+
+    fn found_by(self, names: Vec<String>) -> Self {
+        Self { names, ..self }
     }
 }
 
 impl Screen {
-    pub(super) fn command_menu(&self, source: Source) -> Menu {
-        let entries = Command::ALL.iter().filter(|c| self.offers(**c));
-        let entries = entries.map(|c| entry(c.label(), c.key(), Choice::Command(*c)));
-        Menu::new("Commands", source, entries.collect())
+    /// The commands of `dot ai`, then those the agent has of its own.
+    pub(super) fn command_menu(&self) -> Menu {
+        let rows = TABLE.iter().filter(|row| self.offers(row.command));
+        let entries = rows.map(|row| {
+            let names = std::iter::once(&row.name).chain(row.others);
+            let names = names.map(|n| (*n).to_owned()).collect();
+            Entry::command(names, row.says, row.key, Choice::Command(row.command))
+        });
+        let agent = &self.talk().head.agent;
+        let own = self.talk().commands.iter();
+        let own = own.filter(|c| Command::named(&c.name).is_none()).map(|c| {
+            let insert = Choice::Insert(format!("/{}", c.name));
+            Entry::command(vec![c.name.clone()], &c.says, agent, insert)
+        });
+        let entries = entries.chain(own).collect();
+        Menu::new("Commands", Source::Word('/'), entries)
     }
 
     pub(super) fn agent_menu(&self) -> Menu {
@@ -121,21 +173,21 @@ impl Screen {
         let detail = |name: &String| if name == now { "in use" } else { "" };
         let agents = self.world.agents.iter();
         let entries =
-            agents.map(|a| entry(&a.title, detail(&a.name), Choice::Agent(a.name.clone())));
+            agents.map(|a| Entry::new(&a.title, detail(&a.name), Choice::Agent(a.name.clone())));
         Menu::new("Agent", Source::Own, entries.collect())
     }
 
     /// The models: the agent has said them, or the name can be typed.
     pub(super) fn model_menu(&self) -> Menu {
         let talk = self.talk();
-        let own = entry("The agent's own choice", "", Choice::Model(String::new()));
+        let own = Entry::new("The agent's own choice", "", Choice::Model(String::new()));
         let model = |m: &crate::provider::Model| {
             let detail = if m.id == talk.head.model {
                 "in use"
             } else {
                 &m.id
             };
-            entry(&m.name, detail, Choice::Model(m.id.clone()))
+            Entry::new(&m.name, detail, Choice::Model(m.id.clone()))
         };
         let entries = std::iter::once(own).chain(talk.models.iter().map(model));
         Menu::new("Model", Source::Own, entries.collect())
@@ -149,7 +201,7 @@ impl Screen {
             Access::Full => "asks nothing; the sandbox still holds it",
         };
         let all = accesses(&self.talk().head.agent).iter();
-        let entries = all.map(|a| entry(a.label(), means(*a), Choice::Access(*a)));
+        let entries = all.map(|a| Entry::new(a.label(), means(*a), Choice::Access(*a)));
         Menu::new("Access", Source::Own, entries.collect())
     }
 
@@ -185,10 +237,10 @@ impl Screen {
     fn word_menu(&mut self, sign: char) -> Menu {
         let source = Source::Word(sign);
         match sign {
-            '/' => self.command_menu(source),
+            '/' => self.command_menu(),
             '$' => {
                 let skills = self.world.skills.iter();
-                let insert = |s: &String| entry(s, "", Choice::Insert(self.skill_word(s)));
+                let insert = |s: &String| Entry::new(s, "", Choice::Insert(self.skill_word(s)));
                 Menu::new("Skills", source, skills.map(insert).collect())
             }
             _ => {
@@ -202,7 +254,7 @@ impl Screen {
 
     fn file_entries(&self) -> Vec<Entry> {
         let insert = |f: &String| {
-            entry(
+            Entry::new(
                 super::rich::shown_in_line(f),
                 "",
                 Choice::Insert(format!("@{f}")),

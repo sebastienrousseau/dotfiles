@@ -41,6 +41,7 @@ impl Stage {
                 agent("aider", "Aider"),
             ],
             skills: vec!["review".into()],
+            editor: "true".into(),
             palette: String::new(),
             plain: true,
             still: false,
@@ -113,6 +114,8 @@ pub(super) fn press(test: &mut TestProgram<Screen>, name: &str) {
         ("esc", KeyCode::Esc),
         ("tab", KeyCode::Tab),
         ("up", KeyCode::Up),
+        ("left", KeyCode::Left),
+        ("right", KeyCode::Right),
         ("down", KeyCode::Down),
         ("pgup", KeyCode::PgUp),
         ("pgdown", KeyCode::PgDown),
@@ -183,8 +186,7 @@ pub(super) fn hides(test: &TestProgram<Screen>, what: &str) {
 }
 
 pub(super) fn command(test: &mut TestProgram<Screen>, name: &str) {
-    press(test, "ctrl+k");
-    test.type_text(name);
+    test.type_text(&format!("/{name}"));
     press(test, "enter");
 }
 

@@ -6,7 +6,7 @@
 
 use super::super::commands::Command;
 use super::super::*;
-use super::stage::{AGENT, Stage, click, finish, git, press, send, shows, wait};
+use super::stage::{AGENT, Stage, click, command, finish, git, press, send, shows, wait};
 use crate::provider::{Kind, Question};
 use petitcarnets::testing::TestProgram;
 
@@ -63,13 +63,13 @@ fn what_waited_in_a_thread_not_shown_becomes_its_draft() {
     )
     .unwrap();
     let mut test = stage.open(120, 40);
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     test.type_text("aider");
     press(&mut test, "enter");
     send(&mut test, "first");
     send(&mut test, "second");
     assert_eq!(test.model().talk().queue, ["second"]);
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     assert_ne!(test.model().at, 0);
     finish(&mut test);
     assert_eq!(test.model().live[0].draft, "second");
@@ -84,7 +84,7 @@ fn a_command_gets_the_terminal_and_gives_it_back() {
     let mut screen = Screen::new(stage.world(), "");
     let _ = screen.run(Command::Commit);
     let mut test = TestProgram::new(screen, 120, 40);
-    super::stage::command(&mut test, "own screen");
+    super::stage::command(&mut test, "open");
     let ran = std::fs::read_to_string(stage.folder.path.join("dot.ran"));
     assert_eq!(ran.unwrap(), "ai start claude\n");
     shows(&test, "What should we build");
@@ -180,7 +180,7 @@ fn a_result_nobody_saw_is_named_in_the_list() {
     let mut test = stage.open(120, 40);
     shows(&test, "New thread");
     send(&mut test, "wait");
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     stage.folder.write("dot.go", "");
     wait(&mut test, "Done");
     assert!(test.model().live.iter().any(|l| l.unseen));

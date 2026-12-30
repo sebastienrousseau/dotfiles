@@ -56,6 +56,20 @@ or when a row names none.
 | where edits pass, one out of the project is asked, also through a link | `an_edit_outside_the_project_is_asked_even_when_edits_pass` `an_edit_through_a_link_out_of_the_project_is_asked` |
 | git runs no program of the project, and stays in it | `a_project_cannot_make_a_snapshot_run_its_programs` `a_project_cannot_name_another_folder_as_its_own` `a_project_cannot_have_its_changes_written_into_another_repository` |
 
+## Commands and keys of the screen
+
+| Feature | Tests |
+| :--- | :--- |
+| Claude Code's commands, one meaning each | `every_command_of_claude_code_that_makes_sense_here_is_one` `the_agents_own_commands_stand_below` |
+| they do the same with every agent, in the words it has | `a_command_does_the_same_with_every_agent` `a_prompt_is_in_the_words_the_agent_has_for_it` `an_agent_shortens_what_it_remembers_in_its_own_way` `codex_is_asked_to_shorten_in_its_protocol` `codex_shortens_its_thread_once_there_is_one` `an_agent_says_which_commands_it_has` |
+| a message is never taken for a command | `a_command_is_found_by_its_names_alone` `a_command_with_words_it_has_no_use_for_is_not_done` |
+| words after a command | `tab_writes_the_command_to_add_words_to_it` `a_command_that_needs_words_waits_for_them` |
+| Claude Code's keys | `the_keys_are_those_of_claude_code` `a_key_stops_the_agent_before_it_leaves` `a_thread_of_the_list_is_opened_by_its_number` |
+| `/btw`, `/branch`: a second thread that knows what was said | `a_question_beside_the_work_leaves_the_work_alone` `a_second_thread_goes_on_from_here` |
+| `/export`, `/copy`, `/context`, `/skills` | `a_thread_is_written_to_a_file_that_was_not_there` `the_last_answer_is_copied` `how_full_the_memory_is_is_said_when_it_is_known` `the_skills_are_a_command_too` |
+| `/usage`, `/status`, `/doctor`, `/mcp` show what `dot` says | `dot_is_asked_and_its_answer_is_a_page` |
+| your editor, and earlier messages | `a_message_is_written_in_the_persons_editor` `an_earlier_message_is_found_also_from_another_thread` |
+
 ## Writing and reading
 
 | Feature | Tests |

@@ -52,6 +52,15 @@ fn codex_is_given_the_limits_of_each_access() {
 }
 
 #[test]
+fn codex_shortens_its_thread_once_there_is_one() {
+    let mut c = Codex::new(Setup::default());
+    assert_eq!(c.compact(), Reply::default());
+    let line = Value::parse(&open(Access::Supervised).compact().lines[0]).unwrap();
+    assert_eq!(line.get("method").as_str(), "thread/compact/start");
+    assert_eq!(line.at("params.threadId").as_str(), "th");
+}
+
+#[test]
 fn a_codex_session_of_another_day_is_resumed() {
     let v = thread_line(Setup {
         session: "old".into(),

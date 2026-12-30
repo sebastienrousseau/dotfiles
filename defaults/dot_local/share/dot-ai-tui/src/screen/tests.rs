@@ -4,6 +4,7 @@
 //! The screen as the person has it: keys in, and what the terminal shows.
 
 mod approval;
+mod asking;
 mod choices;
 mod commands;
 mod corners;
@@ -19,7 +20,7 @@ mod stage;
 use super::*;
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
-use stage::{AGENT, Stage, click, git, press, send, settle, text, wait};
+use stage::{AGENT, Stage, click, command, git, press, send, settle, text, wait};
 use std::fs;
 
 #[test]
@@ -163,7 +164,7 @@ fn another_agent_goes_on_with_the_thread() {
     let mut test = stage.open(120, 40);
     send(&mut test, "first words");
     wait(&mut test, "Done now.");
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     test.type_text("aid");
     press(&mut test, "enter");
     assert!(
@@ -181,7 +182,7 @@ fn another_agent_goes_on_with_the_thread() {
 fn what_is_written_to_a_busy_agent_that_cannot_be_steered_waits() {
     let stage = Stage::new("[ \"$4\" = one ] && sleep 1; echo \"answer to $4\" | tail -n 1");
     let mut test = stage.open(120, 40);
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     test.type_text("aider");
     press(&mut test, "enter");
     send(&mut test, "one");
@@ -231,11 +232,6 @@ fn threads_are_pinned_settled_and_deleted_from_the_menu() {
     store.save(&Stage::head("b", "Newer", 60)).unwrap();
     let mut test = stage.open(120, 30);
     click(&mut test, "Older");
-    let command = |test: &mut TestProgram<Screen>, name: &str| {
-        press(test, "ctrl+k");
-        test.type_text(name);
-        press(test, "enter");
-    };
     command(&mut test, "pin");
     assert_eq!(store.heads()[0].title, "Older");
     command(&mut test, "pin");
@@ -267,7 +263,7 @@ fn files_and_skills_are_offered_as_they_are_typed() {
 fn a_message_that_begins_with_a_slash_can_be_sent() {
     let stage = Stage::new(AGENT);
     let mut test = stage.open(120, 30);
-    send(&mut test, "/compact");
+    send(&mut test, "/unknown to dot");
     wait(&mut test, "Done now.");
 }
 
@@ -282,7 +278,7 @@ fn the_diff_of_a_turn_is_shown() {
     wait(&mut test, "+changed");
     press(&mut test, "esc");
     assert!(text(&test).contains("Open diff"));
-    press(&mut test, "ctrl+d");
+    command(&mut test, "diff");
     wait(&mut test, "+changed");
 }
 
@@ -301,7 +297,7 @@ fn access_is_changed_with_a_key_and_full_access_is_not_remembered() {
             .unwrap()
             .contains("bypassPermissions")
     );
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     assert!(text(&test).contains("Supervised"));
 }
 
@@ -311,14 +307,16 @@ fn leaving_while_an_agent_works_is_asked_twice() {
     let mut test = stage.open(120, 40);
     send(&mut test, "wait");
     wait(&mut test, "Working on it");
-    press(&mut test, "ctrl+c");
-    assert!(!test.is_finished() && text(&test).contains("Ctrl+C again"));
-    press(&mut test, "ctrl+c");
+    press(&mut test, "ctrl+d");
+    assert!(!test.is_finished() && text(&test).contains("1 agent works still. Ctrl+D again"));
+    press(&mut test, "ctrl+d");
     assert!(test.is_finished());
     let mut test = stage.open(120, 40);
     test.type_text("words");
     press(&mut test, "ctrl+c");
     assert!(!test.is_finished() && !text(&test).contains("words"));
+    press(&mut test, "ctrl+c");
+    assert!(!test.is_finished() && text(&test).contains("Ctrl+C again leaves."));
     press(&mut test, "ctrl+c");
     assert!(test.is_finished());
 }
@@ -334,7 +332,7 @@ fn a_draft_waits_in_its_thread() {
     let mut test = stage.open(120, 30);
     click(&mut test, "Other");
     test.type_text("half a thought");
-    press(&mut test, "ctrl+n");
+    click(&mut test, "+ New");
     assert!(!text(&test).contains("half a thought"));
     click(&mut test, "Other");
     assert!(text(&test).contains("half a thought"));

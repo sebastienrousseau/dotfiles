@@ -231,7 +231,14 @@ impl Screen {
         } else {
             ("  ", Style::new())
         };
-        let left = ground.paint(&format!("{sign}{}", shown_in_line(&entry.label)));
+        let label = shown_in_line(&entry.label);
+        let left = if entry.says.is_empty() {
+            ground.paint(&format!("{sign}{label}"))
+        } else {
+            let says = self.theme.muted.inherit(ground);
+            let says = says.paint(&shown_in_line(&entry.says));
+            format!("{}{says}", ground.paint(&format!("{sign}{label:<14}")))
+        };
         let right = self.theme.muted.inherit(ground);
         let right = right.paint(&shown_in_line(&entry.detail));
         ends(&left, &right, columns, ground)

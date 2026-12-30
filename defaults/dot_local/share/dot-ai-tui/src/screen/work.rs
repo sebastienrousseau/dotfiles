@@ -40,7 +40,7 @@ impl Screen {
     }
 
     /// Begins a turn: first the project as it is, then the agent.
-    fn begin(&mut self, steps: Vec<Step>, now: u64) {
+    pub(super) fn begin(&mut self, steps: Vec<Step>, now: u64) {
         self.runs += 1;
         let run = self.runs;
         let live = &mut self.live[self.at];
@@ -134,7 +134,10 @@ impl Screen {
                 self.files = files;
                 self.fill_files();
             }
-            (_, News::Page(title, text)) => self.show_page(&title, &text),
+            (_, News::Page(title, text)) => {
+                self.notice.clear();
+                self.show_page(&title, &text);
+            }
             (_, News::Worktree(made)) => self.worktree_made(made),
             // Of a thread that is gone.
             _ => {}
@@ -327,9 +330,13 @@ impl Screen {
             head.branch = changes::branch(&folder);
             head.folder = folder.to_string_lossy().into_owned();
         }
+        self.open_new(Live::new(Conversation::new(head, Vec::new())));
+    }
+
+    /// Shows a thread that was not open yet.
+    pub(super) fn open_new(&mut self, live: Live) {
         self.leave();
-        self.live
-            .push(Live::new(Conversation::new(head, Vec::new())));
+        self.live.push(live);
         self.at = self.live.len() - 1;
         self.arrive();
     }

@@ -135,6 +135,7 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
             title: agent.into(),
         }],
         skills: Vec::new(),
+        editor: "true".into(),
         palette: String::new(),
         plain: true,
         still: false,

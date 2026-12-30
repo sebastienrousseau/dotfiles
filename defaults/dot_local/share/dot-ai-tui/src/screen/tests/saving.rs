@@ -66,8 +66,8 @@ fn an_answer_under_way_is_kept_when_the_person_leaves() {
     let mut test = stage.open(120, 40);
     send(&mut test, "wait please");
     wait(&mut test, "Working on it");
-    press(&mut test, "ctrl+c");
-    press(&mut test, "ctrl+c");
+    press(&mut test, "ctrl+d");
+    press(&mut test, "ctrl+d");
     assert!(test.is_finished());
     drop(test);
     let id = only_head(&stage).id;
@@ -97,14 +97,14 @@ fn two_screens(stage: &Stage) -> (TestProgram<Screen>, TestProgram<Screen>) {
 fn a_screen_keeps_what_the_other_screen_changed() {
     let stage = Stage::new(AGENT);
     let (mut one, mut two) = two_screens(&stage);
-    super::stage::command(&mut one, "pin or");
+    super::stage::command(&mut one, "pin");
     let mut head = only_head(&stage);
     assert!(head.pinned);
     head.title = "Renamed elsewhere".into();
     stage.world().store.save(&head).unwrap();
     send(&mut two, "from two");
     finish(&mut two);
-    super::stage::command(&mut two, "settle");
+    super::stage::command(&mut two, "archive");
     let head = only_head(&stage);
     assert_eq!(
         (head.pinned, head.settled, head.title.as_str()),
@@ -112,7 +112,7 @@ fn a_screen_keeps_what_the_other_screen_changed() {
     );
     assert_eq!(head.updated, 1_003_600);
     // And back: what the first screen has still is not what counts.
-    super::stage::command(&mut one, "pin or");
+    super::stage::command(&mut one, "pin");
     let head = only_head(&stage);
     assert_eq!((head.pinned, head.settled), (false, true));
     assert_eq!(head.updated, 1_003_600);

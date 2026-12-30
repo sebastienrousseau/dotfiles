@@ -113,26 +113,36 @@ A new thread starts supervised: the agent asks before it runs a command or chang
 
 ### Changes
 
-After each turn the thread lists the files that changed, whichever agent changed them, from what git sees before and after. `Ctrl+D` opens the diff. Commit, push and pull request open git's and `gh`'s own questions, and need no agent. A new thread in a worktree gets a branch and a folder of its own beside the project.
+After each turn the thread lists the files that changed, whichever agent changed them, from what git sees before and after. `/diff` opens the diff. Commit, push and pull request open git's and `gh`'s own questions, and need no agent. A new thread in a worktree gets a branch and a folder of its own beside the project.
 
 ### Keys
 
-`Ctrl+K`, or `/` in an empty box, lists every command.
+The commands and keys are Claude Code's, and do the same whichever AI is loaded. `/` in an empty box lists every command, and below them those the AI has of its own; `?` shows all commands and keys. Where an AI has another way, `dot ai` translates: `/compact` is a request of its protocol to Codex, `/init` and `/simplify` are written out for an AI that does not know them. An AI that cannot do it says so.
+
+| Command | What it does |
+| :--- | :--- |
+| `/clear`, `/resume` | A new thread; your agents and threads |
+| `/ai`, `/model`, `/permissions` | The AI, its model, what it may do unasked; also with the choice after it: `/ai codex` |
+| `/plan`, `/btw`, `/branch`, `/worktree` | A plan first; a question beside the work; a second thread from here; a thread in a copy of the project |
+| `/diff`, `/commit`, `/push`, `/pr` | The changes, and what becomes of them |
+| `/compact`, `/context`, `/init`, `/memory` | What the AI remembers, and the instructions it reads |
+| `/usage`, `/status`, `/doctor`, `/mcp` | What `dot` says of costs, sessions, installs and tool servers |
+| `/copy`, `/export`, `/history`, `/editor` | The last answer; the thread as a file; an earlier message; your editor |
+| `/rename`, `/pin`, `/archive`, `/delete` | The thread in the list |
+| `/open` | The AI's own screen, for what only it has, such as `/config`, `/hooks` and `/logout` |
 
 | Key | What it does |
-| --- | --- |
+| :--- | :--- |
 | `Enter`; `Shift+Enter` or `Ctrl+J` | Send; a new line |
-| `@`, `$`, `/` | A file, a skill, a command |
-| `Tab` | The threads: type to search, Enter opens |
-| `Alt+↑`, `Alt+↓` | The thread above or below |
-| `Ctrl+N` | A new thread |
-| `Ctrl+G`, `Ctrl+P`, `Shift+Tab` | The agent, the model, the access |
-| `Ctrl+D` | The diff of the last changes |
-| `Ctrl+O` | Show or fold what the agent did |
-| `PgUp`, `PgDn`, the wheel | Move in the conversation |
-| `Ctrl+B`, `Ctrl+T` | Show or hide the threads, the panel |
-| `Esc` | Close what is open; stop the agent |
-| `Ctrl+C` | Empty the box, then quit; twice while an agent works |
+| `@`, `$`, `/`, `?` | A file, a skill, a command, help |
+| `Left`, `Tab` or `Ctrl+B` | Your agents and threads: type to search, Enter opens |
+| `Alt+1` to `Alt+9`, `Alt+Up`, `Alt+Down` | The thread at that place; the one above or below |
+| `Alt+P`, `Shift+Tab` | The model, the access |
+| `Ctrl+R`, `Ctrl+G` | An earlier message; write the message in your editor |
+| `Ctrl+O`, `Ctrl+T`, `Ctrl+L` | Show or fold what the agent did; the panel; draw anew |
+| `PgUp`, `PgDn` | Scroll |
+| `Esc` | Stop the agent; twice: empty the box |
+| `Ctrl+C`; `Ctrl+D` | Close, empty the box, stop, then leave; leave |
 
 ### Any window
 
