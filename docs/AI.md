@@ -137,7 +137,7 @@ After each turn the thread lists the files that changed, whichever agent changed
 - A file that you or someone else has changed since is left alone, and named.
 - Nothing is lost. The thread as it was is archived, and "Only the last change of files" in the same menu brings the files forth again.
 
-It needs a git repository, and does not touch your index or your commits. Files that git ignores are not covered, nor is anything outside the project, such as a package the agent installed.
+It needs a git repository, and does not touch your index or your commits. Files that git ignores are not covered, nor is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
 
 ### Limits
 
@@ -181,6 +181,23 @@ The commands and keys are Claude Code's, and do the same whichever AI is loaded.
 | `PgUp`, `PgDn` | Scroll |
 | `Esc` | Stop the agent; twice: empty the box |
 | `Ctrl+C`; `Ctrl+D` | Close, empty the box, stop, then leave; leave |
+
+### Without a network
+
+`dot ai` needs no network of its own: the screen, your threads, `/rewind` and `/limit` work anywhere. The agent needs a model, and one that runs on this computer will do. Goose with [Ollama](https://ollama.com), set up while you are online:
+
+```bash
+ollama pull qwen3.5:4b
+```
+
+```yaml
+# ~/.config/goose/config.yaml
+GOOSE_PROVIDER: ollama
+GOOSE_MODEL: qwen3.5:4b
+GOOSE_MODE: approve
+```
+
+Then `/ai goose`. It asks before it acts, as online. A small model is slow and makes more mistakes: expect about a minute for a small step on a laptop, and 5 GB of free memory for this one.
 
 ### Any window
 

@@ -1396,10 +1396,10 @@ dot cli verify <plugin>
 | Goes on | 20 of 20 turns finish after the window or SSH is killed; the thread is taken up after a reboot | Antigravity and Claude Code: their own apps, through their servers | 40 of 40 turns finished, with stand-in agents, when the window was killed 0.3 s after the message was saved. Closed at the very moment of `Enter`, 26 of 100 messages were lost: none of those had been saved yet. Back in 16 ms at most. The phone is not part of v0.2.582 (D41) | A reboot to be tried |
 | Approvals and sandbox | Each question shows the whole command; nothing gets out of the sandbox | Codex: a sandbox of its own on three systems | One sandbox for every agent, tested and in part proved; a question that is not wholly in sight cannot be allowed | macOS to be tried with this version |
 | Any size, any person | Usable at 40x15 and up; no meaning in colour alone; nothing moves when not wanted; a screen reader can follow | Claude Code: a mode for screen readers | Every quarter, third and half of three displays is drawn and answered in tests; `NO_COLOR` and reduced motion work | No screen reader was tried |
-| Offline | A whole turn, with an approval, on a computer without a network | Codex: local models | The program and its tests run without any network | A turn with a local model to be tried |
+| Offline | A whole turn, with an approval, on a computer without a network | Codex: local models | Seen on 2026-12-30 with only the loopback of the computer: Goose with `qwen3.5:4b` on Ollama asked, was allowed with `y`, wrote the file, and the change was listed; 65 s. The guide says how to set it up | **9** |
 | First run | From nothing to the first answer in four actions and three minutes | Antigravity | One command, a message, `Enter`, `y`; a missing agent is named with the command to install it | A newcomer to be watched, with the time taken |
 
-Four of ten categories have their 9. Speed needs a run of 8 hours; the others need a Mac, a local model, a restart of the computer or a person.
+Five of ten categories have their 9. Speed needs a run of 8 hours; the others need a Mac, a restart of the computer or a person.
 
 #### P2.1. Org .github Repository and the Nightly Family Check (WP-G8.3)
 
