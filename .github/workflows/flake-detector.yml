@@ -95,7 +95,7 @@ jobs:
       - name: Install the programs dot configures
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash tools/ci/install-test-tools.sh fish gnupg:gpg
+        run: bash tools/ci/install-test-tools.sh fish gnupg:gpg golangci-lint
 
       - name: Run the unit suite
         env:
