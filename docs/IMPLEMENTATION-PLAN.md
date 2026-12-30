@@ -64,7 +64,7 @@ These numbers are from `feat/v0.2.581`, not from a release, so no score has move
 | Shell lines run by a test | 98.31% of 26,337 | 28,780 of 28,782 in one run of all 1,121 test files; the last two have had tests since. No line is left out of the count | The coverage lane, run locally, 2026-12-30 |
 | Python and Rust lines | About 84%, none | 12,389 of 12,389; all lines of both Rust programs | The same day, locally |
 | Go lines | 82.0% | All but nine entries of `core/`, listed with their reason: they run on another system only | The same day, locally |
-| Features with a proof | 999, by 101 theorems | 1,010, by 297 theorems. `config profile set`, `secret edit` and `secret init` have only the theorems about their arguments | `proofs/FEATURES.tsv`, `proofs/OPEN.txt` |
+| Features with a proof | 999, by 101 theorems | 1,010, by 307 theorems. Every command that changes something has one of its own | `proofs/FEATURES.tsv`, `proofs/OPEN.txt` |
 | Contracts proved by Anneal | None | 42 of 42; 52 of 52 planted faults noticed. A report, not a condition for a merge | `tools/ci/anneal.sh` |
 | Commands with a speed limit | None | Every command, on both systems | `dot-cli-bench` |
 | Shell files on a nightly schedule of planted faults | 30% of the places for a fault | All of them | `tools/ci/mutation-schedule.py --check` |
@@ -1926,7 +1926,7 @@ Times are targets. If time runs out, work is left out in this order: the low-sev
 | Task | Result on 2026-12-30 |
 | --- | --- |
 | N1, N2, N5 | Done. `dot ai` and `dot-ui` are Rust programs on petitcarnets; no Go terminal program is left. Not kept from the Go cockpit: stopping a process from the list, and colours in code |
-| N3, N13 | 1,010 features have a proof. Three commands wait for a theorem about what they do: `config profile set`, `secret edit`, `secret init`. `secret edit` has never worked; its fix waits on a local branch for the owner |
+| N3, N13 | 1,010 features have a proof, and `proofs/OPEN.txt` is empty. The last three, `config profile set`, `secret edit` and `secret init`, came on 2026-12-30 in the morning: their model found two faults in the first, and the second, which had never worked, does now |
 | N4, N14 | Every command has a timed case with a limit on both systems |
 | N6 | Two reviews. One finding of the security review is left out, as a hook refused the step: `age-init.sh` writes the settings file in place |
 | N7 | All 137 findings fixed; one fix, `install.sh` run twice on one machine, was not tried again. For B24 the owner chose on 2026-12-30: a word close to an agent's name is refused with "did you mean", and other text stays a prompt. The screens were looked at in six window sizes, dark, light and without colour |

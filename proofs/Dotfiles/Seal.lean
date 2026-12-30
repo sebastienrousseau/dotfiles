@@ -46,6 +46,33 @@ theorem a_failure_is_no_dead_end (recipient : Bool) (age : Run) (c : Nat)
   unfold make sealed at h ⊢
   cases recipient <;> cases age <;> simp_all [write, fails, Option.or]
 
+/-- What `dot secret edit` opens, or why it opens nothing. -/
+inductive Edit
+  | noKey
+  | noFile
+  | env
+  | old
+  deriving DecidableEq, Repr
+
+/-- `cmd_secrets_edit`: whether the key, the file of `dot secret new` and one
+with the older name are there. -/
+def edit (key env old : Bool) : Edit :=
+  if key then if env then .env else if old then .old else .noFile else .noKey
+
+/-- What `dot secret new` made is what `dot secret edit` opens, also when
+there is a file with the older name. -/
+theorem edit_opens_what_new_made (ready recipient old : Bool) (before : Option Nat) (age : Run)
+    (h : (make ready recipient before age).2 = false) :
+    edit true (make ready recipient before age).1.isSome old = .env := by
+  simp [edit, success_is_encrypted ready recipient before age h]
+
+/-- Without a key, or without a file, nothing is opened, and it is said which
+of the two is missing. -/
+theorem edit_names_what_is_missing (key env old : Bool) :
+    (edit key env old = .noKey ↔ key = false) ∧
+    (edit key env old = .noFile ↔ key = true ∧ env = false ∧ old = false) := by
+  cases key <;> cases env <;> cases old <;> decide
+
 /-- The last part of a path, as `basename` has it. -/
 def base (key : Path) : String := key.getLastD ""
 

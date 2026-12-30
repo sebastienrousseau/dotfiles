@@ -394,15 +394,16 @@ test_fm_secrets_edit() {
     return 0
   fi
   # chezmoi is stubbed, so this exercises the guard + delegation path only:
-  # with a key present the command must hand off to `chezmoi edit --apply`
+  # with a key present the command must hand off to `chezmoi edit-encrypted`
   # on the encrypted file under the sandbox HOME. The stub echoes its argv
   # so that hand-off is what the row pins; it is then reset to the no-op.
   fm_stub chezmoi 'printf "chezmoi %s\n" "$*"'
+  echo encrypted >"$HOME/.config/chezmoi/encrypted_secrets.env.age"
   test_start "fm_secrets_edit"
   fm_run secret edit
   fm_expect_rc 0
-  test_start "fm_secrets_edit_delegates_to_chezmoi_edit_apply"
-  fm_expect_out "chezmoi edit --apply $HOME/.config/chezmoi/encrypted_secrets.age"
+  test_start "fm_secrets_edit_delegates_to_chezmoi_edit_encrypted"
+  fm_expect_out "chezmoi edit-encrypted $HOME/.config/chezmoi/encrypted_secrets.env.age"
   test_start "fm_secrets_edit_no_breakage"
   fm_expect_no_forbidden
   fm_stub chezmoi 'exit 0'

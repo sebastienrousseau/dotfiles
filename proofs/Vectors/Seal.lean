@@ -19,6 +19,15 @@ def makes : Rows :=
         let r := make ready recipient before age
         [command, flag ready, flag recipient, WholeVectors.content before, name, WholeVectors.content r.1, flag r.2]
 
+/-- a key, the file, the one with the older name; what is opened -/
+def edits : Rows :=
+  [true, false].flatMap fun key => [true, false].flatMap fun env => [true, false].map fun old =>
+    [flag key, flag env, flag old, match edit key env old with
+      | .noKey => "no key"
+      | .noFile => "no file"
+      | .env => "encrypted_secrets.env.age"
+      | .old => "encrypted_secrets.age"]
+
 /-- a key; its file -/
 def names : Rows :=
   ["keys/id_ed25519", "keys/id_rsa", "keys/work.pem", "other/id_rsa", "keys/my key", "keys/-n"].map fun k =>

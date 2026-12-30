@@ -170,11 +170,12 @@ assert_equals "1" "$rc" "editing without a key fails"
 assert_file_contains "$ERR" "No age key found" "the error tells the user how to fix it"
 
 test_start "secrets_edit_opens_the_encrypted_file_when_a_key_exists"
+mkdir -p "$HOME/.config/chezmoi" && echo sealed >"$HOME/.config/chezmoi/encrypted_secrets.env.age"
 mkdir -p "$HOME/.config/chezmoi"
 : >"$HOME/.config/chezmoi/key.txt"
 rc="$(secrets secrets edit)"
 assert_equals "0" "$rc" "edit exits 0 once a key exists"
-assert_file_contains "$OUT" "chezmoi edit --apply" "chezmoi is asked to edit the encrypted file"
+assert_file_contains "$OUT" "chezmoi edit-encrypted $HOME/.config/chezmoi/encrypted_secrets.env.age" "chezmoi is asked to edit the file that dot secret new makes"
 rm -f "$HOME/.config/chezmoi/key.txt"
 
 # [secrets.policy] auto_load reaches the commands dot runs as

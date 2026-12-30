@@ -97,15 +97,16 @@ cmd_secrets_init() {
   age-keygen -y "$key_file"
 }
 
+# The file that `dot secret new` makes; the one with the older name only when
+# that is not there.
 cmd_secrets_edit() {
-  local secrets_dir="$HOME/.config/chezmoi"
-  local key_file="$secrets_dir/key.txt"
+  local secrets_dir="$HOME/.config/chezmoi" file
+  [[ -f "$secrets_dir/key.txt" ]] || die "No age key found. Run: dot secret init"
 
-  if [ ! -f "$key_file" ]; then
-    die "No age key found. Run: dot secret init"
-  fi
-
-  exec chezmoi edit --apply "$HOME/.config/chezmoi/encrypted_secrets.age"
+  for file in "$secrets_dir/encrypted_secrets.env.age" "$secrets_dir/encrypted_secrets.age"; do
+    [[ ! -f "$file" ]] || exec chezmoi edit-encrypted "$file"
+  done
+  die "There is no secrets file to edit. Run: dot secret new"
 }
 
 cmd_secrets_create() {

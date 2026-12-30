@@ -184,6 +184,7 @@ def main : IO Unit := do
   write "whole-tar" WholeVectors.tars
   write "seal-make" SealVectors.makes
   write "seal-name" SealVectors.names
+  write "seal-edit" SealVectors.edits
   write "host-profile" HostVectors.profiles
   write "host-init" HostVectors.inits
   write "caches-clear" CachesVectors.rows

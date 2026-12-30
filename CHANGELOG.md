@@ -162,6 +162,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - Ctrl-C stops the steps on the screen, with no green "Done" after it.
 - `dot ai <question>` no longer fails with "Argument list too long" in a large project. It sends at most 40,000 bytes of context.
 - Ctrl-C ends `dot doctor` while it times your shells, and a shell that never starts is given up after 120 seconds.
+- `dot secret edit` opens the file that `dot secret new` made. It named another one, in a way that chezmoi refused.
 - `dot help <command>` names the words that a command takes.
 - With `DOTFILES_ACCESSIBILITY=1`, menus ask in plain words, which a screen reader can follow.
 - `ghe`, `ghs` and the AI helper use the current GitHub Copilot command, `gh copilot -p`. The old subcommands are gone from it.

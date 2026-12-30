@@ -76,6 +76,22 @@ name_row() {
 test_start "every_ssh_key_has_a_file_of_its_name"
 proof_replay seal-name name_row
 
+edit_row() {
+  home "$1" yes writes
+  [[ "$2" == no ]] || echo sealed >"$KEYS/encrypted_secrets.env.age"
+  [[ "$3" == no ]] || echo sealed >"$KEYS/encrypted_secrets.age"
+  sandbox_dot secret edit
+  case "$OUT$ERR" in
+    *"No age key found"*) OUT="no key" ;;
+    *"no secrets file to edit"*) OUT="no file" ;;
+    *) OUT="${OUT#"edit-encrypted $KEYS/"}" ;;
+  esac
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$OUT"
+}
+sandbox_stub chezmoi <<<'echo "$*"'
+test_start "edit_opens_the_file_that_new_made"
+proof_replay seal-edit edit_row
+
 test_start "a_second_ssh_key_is_encrypted_too"
 home yes yes writes
 echo private >"$SANDBOX_HOME/keys/two"

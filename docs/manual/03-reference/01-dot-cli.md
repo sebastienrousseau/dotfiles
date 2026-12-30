@@ -417,17 +417,17 @@ The profile is the `profile` key in `[data]` of `~/.config/chezmoi/chezmoi.toml`
 
 ### `dot secret`
 
-Manage the age-encrypted secrets file (`~/.config/chezmoi/encrypted_secrets.age`).
+Manage the age-encrypted secrets file (`~/.config/chezmoi/encrypted_secrets.env.age`).
 
 ```
 dot secret list              # secret names, without values
 dot secret show <KEY>        # one secret
 dot secret set <KEY> <VALUE> # store one secret
-dot secret edit              # open the encrypted secrets file in $EDITOR (via chezmoi edit)
+dot secret edit              # open the encrypted secrets file in $EDITOR (via chezmoi edit-encrypted)
 dot secret check             # audit secret hygiene
 ```
 
-`dot secret edit` needs the age key at `~/.config/chezmoi/key.txt` (run `dot secret init` first).
+`dot secret edit` needs the age key at `~/.config/chezmoi/key.txt` (run `dot secret init` first) and the file that `dot secret new` makes.
 
 ## Fleet
 
