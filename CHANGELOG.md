@@ -111,7 +111,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - On a Mac, the gateway of `dot ai` no longer waits for DNS before it listens, which can take 30 seconds.
 - `dot doctor check` shows the memory in use on Apple silicon. It showed a quarter of it.
 - `dot doctor check` goes on when Homebrew gives no answer. On a Mac the report ended after its first heading.
-- On a Mac, `dot ai gateway enable` fails when it cannot write its two files. It said that routing was on.
+- On a Mac, `dot ai gateway serve` fails when it cannot write its two files. It said that routing was on.
 - `dot config profile set` refuses a mistyped name and lists the choices. The machine ran without its profile's settings.
 - The themes of the release that is installed are used, and `dot theme rebuild` without a wallpaper changes nothing. It left 2 of 296 themes.
 - A bash started from another one, in tmux or in a terminal after a graphical login, has its prompt, aliases, options and history.
