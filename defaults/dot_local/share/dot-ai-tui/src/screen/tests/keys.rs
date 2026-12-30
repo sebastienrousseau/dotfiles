@@ -77,7 +77,9 @@ fn a_long_page_is_read_with_the_keys() {
     test.bytes("\x1b[<64;50;10M");
     assert_eq!(first(&test), Some(rows), "the wheel, up");
     test.type_text("x");
-    assert_eq!(first(&test), None, "any other key closes it");
+    assert_eq!(first(&test), Some(rows), "a slip does not close it");
+    test.type_text("q");
+    assert_eq!(first(&test), None, "q closes it");
     long_page(&mut test);
     press(&mut test, "ctrl+c");
     assert!(first(&test).is_none() && !test.is_finished());
@@ -90,7 +92,7 @@ fn a_page_without_a_line_says_that_the_changes_are_gone() {
     test.model()
         .news
         .send(News::Page("Changes".into(), String::new()));
-    wait(&mut test, "These changes are no longer in the repository.");
+    wait(&mut test, "These changes are no longer kept.");
 }
 
 #[test]

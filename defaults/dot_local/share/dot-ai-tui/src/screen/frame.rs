@@ -81,7 +81,7 @@ impl Part {
     }
 
     /// Exactly `rows` lines.
-    fn fit(&mut self, rows: usize) {
+    pub(super) fn fit(&mut self, rows: usize) {
         self.lines.truncate(rows);
         while self.lines.len() < rows {
             self.line("");
@@ -194,7 +194,7 @@ fn main_part(screen: &Screen, layout: Layout) -> (Part, Option<(usize, usize)>) 
     let margin = layout.margin();
     header(screen, layout, &mut part);
     if screen.page.is_some() {
-        page(screen, layout, &mut part);
+        screen.page_part(&mut part);
         return (part, None);
     }
     conversation(screen, layout, &mut part);
@@ -278,24 +278,6 @@ fn greeting(screen: &Screen, layout: Layout, part: &mut Part) {
         let left = part.columns.saturating_sub(width(&line)) / 2;
         part.line(&format!("{}{line}", " ".repeat(left)));
     }
-}
-
-fn page(screen: &Screen, layout: Layout, part: &mut Part) {
-    let theme = &screen.theme;
-    let Some(page) = &screen.page else { return };
-    let rows = usize::from(screen.size.height);
-    let fit = rows.saturating_sub(layout.head + 2);
-    let end = (page.from + fit).min(page.lines.len());
-    let place = theme
-        .muted
-        .paint(&format!("{end} of {} ", page.lines.len()));
-    let title = format!(" {}", theme.strong.paint(&page.title));
-    part.line(&ends(&title, &place, part.columns, Style::new()));
-    for line in &page.lines[page.from.min(end)..end] {
-        part.line(&format!(" {line}"));
-    }
-    part.fit(rows - 1);
-    part.line(&theme.muted.paint(" ↑↓ scroll   esc back"));
 }
 
 pub(super) fn footer(screen: &Screen, margin: usize, part: &mut Part) {

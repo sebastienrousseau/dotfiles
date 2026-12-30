@@ -47,6 +47,7 @@ or when a row names none.
 | Feature | Tests |
 | :--- | :--- |
 | an answer is shown as it comes, once | `an_answer_in_pieces_is_one_item` `claude_text_sent_in_pieces_is_shown_once` |
+| a yes counts once the end of what is asked was in sight; a page folds long lines and a slip does not close it | `the_end_of_a_long_line_is_seen_before_a_yes_to_it_counts` `a_yes_to_what_is_not_all_in_sight_shows_it_first` `a_long_page_is_read_with_the_keys` |
 | a question waits for a yes or no, by key or click | `a_question_waits_for_a_yes_or_no_that_is_no_letter_of_a_message` `an_approval_can_be_clicked_and_read_in_full` `a_question_is_answered_once_and_the_work_goes_on` |
 | the colours fit the terminal, dark or light, also after a change; on Beonux they are those of the desktop; in tmux all of them are sent | `the_colours_follow_the_terminal_when_the_person_is_back` `a_beonux_has_its_colours_until_a_theme_is_chosen` `a_palette_may_hold_both_kinds` `in_tmux_every_colour_is_sent` |
 | a tool that waits in silence shows what it says beside an answer, such as where to sign in | `a_tool_that_waits_for_the_person_says_so` `what_a_process_says_while_it_waits_is_known` |

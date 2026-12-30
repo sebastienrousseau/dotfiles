@@ -4,7 +4,6 @@
 //! The person: keys, the mouse, and what is pasted.
 
 use super::frame::{self, Click};
-use super::layout::Layout;
 use super::menu::{Choice, Source};
 use super::timeline::Action;
 use super::{BACK, Command, EMPTY, Focus, LEAVE, Message, Screen};
@@ -198,28 +197,6 @@ impl Screen {
             }
         }
         Some(tea::Cmd::none())
-    }
-
-    fn page_key(&mut self, name: &str) {
-        let head = Layout::columns(self).head;
-        let rows = usize::from(self.size.height)
-            .saturating_sub(head + 2)
-            .max(1);
-        let Some(page) = &mut self.page else { return };
-        let last = page.lines.len().saturating_sub(rows);
-        page.from = match name {
-            "up" | "k" => page.from.saturating_sub(1),
-            "down" | "j" => page.from + 1,
-            "pgup" | "b" => page.from.saturating_sub(rows),
-            "pgdown" | "space" => page.from + rows,
-            "home" | "g" => 0,
-            "end" | "G" | "shift+g" => last,
-            _ => {
-                self.page = None;
-                return;
-            }
-        }
-        .min(last);
     }
 
     /// Keys that mean the same wherever the person is. Whether it was one.

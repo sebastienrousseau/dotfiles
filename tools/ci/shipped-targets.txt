@@ -525,6 +525,7 @@
 .local/share/dot-ai-tui/src/screen/markdown.rs
 .local/share/dot-ai-tui/src/screen/menu.rs
 .local/share/dot-ai-tui/src/screen/news.rs
+.local/share/dot-ai-tui/src/screen/page.rs
 .local/share/dot-ai-tui/src/screen/question.rs
 .local/share/dot-ai-tui/src/screen/rewind.rs
 .local/share/dot-ai-tui/src/screen/rich.rs

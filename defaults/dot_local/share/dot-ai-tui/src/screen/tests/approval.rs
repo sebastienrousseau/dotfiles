@@ -220,11 +220,19 @@ fn a_yes_to_what_is_not_all_in_sight_shows_it_first() {
         settle(&mut test);
         still_asks(&test, "it was only shown");
         test.type_text(allow);
+        assert!(text(&test).contains("G end, to allow"), "{}", text(&test));
+        test.type_text("G");
+        assert!(!text(&test).contains("to allow"), "{}", text(&test));
+        press(&mut test, "esc");
+        settle(&mut test);
+        still_asks(&test, "it was only read");
+        test.type_text(allow);
         wait(&mut test, "It ran.");
     }
     let mut test = asked_at_length(&stage);
     click(&mut test, "[y Allow once]");
     assert!(text(&test).contains("esc back"), "{}", text(&test));
+    press(&mut test, "end");
     press(&mut test, "esc");
     settle(&mut test);
     click(&mut test, "[y Allow once]");
@@ -296,4 +304,38 @@ fn a_change_is_asked_for_as_lines_in_colour() {
     assert_eq!(ask(&mut screen, Kind::Edit), painted);
     let plain = ["a.txt", "-one", "+two"].map(|line| text.paint(line));
     assert_eq!(ask(&mut screen, Kind::Run), plain, "a command is no change");
+}
+
+#[test]
+fn the_end_of_a_long_line_is_seen_before_a_yes_to_it_counts() {
+    let note = "a note that is long enough ".repeat(50);
+    let long = AGENT.replace("make install", &format!("cook; # {note}THE_TAIL"));
+    let stage = Stage::new(&long);
+    for (columns, rows) in [(40, 15), (80, 24)] {
+        let mut test = asked(&stage);
+        test.resize(columns, rows);
+        settle(&mut test);
+        hides(&test, "THE_TAIL");
+        // A yes shows the whole first, from its beginning.
+        test.type_text("y");
+        shows(&test, "esc back");
+        press(&mut test, "right");
+        press(&mut test, "left");
+        test.type_text("x");
+        shows(&test, "G end, to allow");
+        press(&mut test, "esc");
+        settle(&mut test);
+        assert!(!test.model().asked.opened, "its end was not in sight");
+        // Its lines are folded again for a window of another width.
+        test.type_text("v");
+        test.resize(columns - 3, rows);
+        press(&mut test, "end");
+        shows(&test, "THE_TAIL");
+        assert!(test.model().asked.opened);
+        press(&mut test, "esc");
+        settle(&mut test);
+        still_asks(&test, "nothing was answered yet");
+        test.type_text("y");
+        wait(&mut test, "It ran.");
+    }
 }

@@ -21,6 +21,7 @@ mod limits;
 pub mod markdown;
 mod menu;
 mod news;
+mod page;
 mod question;
 mod rewind;
 pub mod rich;
@@ -40,6 +41,7 @@ use crate::threads::{Head, Store};
 use menu::Menu;
 pub use news::News;
 use news::Outlet;
+use page::Page;
 use petitcarnets as tea;
 use petitcarnets::bubbles::textarea;
 use question::Asked;
@@ -180,13 +182,6 @@ impl Live {
         (own.limit, own.used) = (head.limit, head.used);
         self.saved = own.clone();
     }
-}
-
-/// A long text over the conversation: a diff, or all of a question.
-struct Page {
-    title: String,
-    lines: Vec<String>,
-    from: usize,
 }
 
 /// Where a [`Screen`] is told how to be woken.
@@ -404,6 +399,7 @@ impl Screen {
     /// Draws all of it anew: after a new width, theme, thread or fold.
     fn redraw(&mut self) {
         self.timeline.clear();
+        self.fold_page();
         self.refresh();
     }
 

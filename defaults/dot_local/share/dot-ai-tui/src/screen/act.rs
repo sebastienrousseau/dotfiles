@@ -6,7 +6,7 @@
 use super::commands::Command;
 use super::menu::Choice;
 use super::theme::Theme;
-use super::{Focus, Message, News, Page, Screen};
+use super::{Focus, Message, News, Screen};
 use crate::changes;
 use crate::provider::{Access, Answer, Kind, accesses};
 use crate::sanitise::marked;
@@ -320,32 +320,8 @@ impl Screen {
             };
             let title = format!("{verb}: {}", marked(&question.title));
             let text = marked(&question.text());
-            self.show_page(&title, &text);
-            self.asked.opened = true;
+            self.open_page(&title, &text, true);
         }
-    }
-
-    pub(super) fn show_page(&mut self, title: &str, text: &str) {
-        let theme = &self.theme;
-        let text = super::rich::shown(text);
-        let mut lines: Vec<String> = text
-            .lines()
-            .map(|l| line_style(l, theme).paint(l))
-            .collect();
-        if lines.is_empty() {
-            // Git may have cleared away trees that nothing holds.
-            lines.push(
-                theme
-                    .muted
-                    .paint("These changes are no longer in the repository."),
-            );
-        }
-        let title = super::rich::shown_in_line(title);
-        self.page = Some(Page {
-            title,
-            lines,
-            from: 0,
-        });
     }
 
     /// Gives the terminal to git, gh, an editor or the agent, which may ask
