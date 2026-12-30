@@ -95,6 +95,12 @@ test_start "validate_dot_cli_resolution_mismatch"
 HOME="$home_ok" DOTFILES_ZSH_BIN="$fake_zsh" DOTFILES_FAKE_ZSH_OUTPUT=$'/usr/local/bin/dot' run_with_log validate_dot_cli
 assert_output_contains "resolved to /usr/local/bin/dot (expected $home_ok/.local/bin/dot)" "printf '%s' \"$LOG\""
 
+# With mise, which puts its folder of shims first in a login shell.
+test_start "validate_dot_cli_resolution_of_a_mise_install"
+shim="$home_ok/.local/share/mise/shims/dot"
+HOME="$home_ok" XDG_DATA_HOME="" DOTFILES_ZSH_BIN="$fake_zsh" DOTFILES_FAKE_ZSH_OUTPUT="$shim" run_with_log validate_dot_cli
+assert_output_contains "dot CLI resolution|$shim" "printf '%s' \"$LOG\""
+
 test_start "validate_dot_cli_resolution_missing"
 HOME="$home_ok" DOTFILES_ZSH_BIN="$fake_zsh" DOTFILES_FAKE_ZSH_OUTPUT=$'' run_with_log validate_dot_cli
 assert_output_contains "dot not found in a fresh zsh login shell" "printf '%s' \"$LOG\""

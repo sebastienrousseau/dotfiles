@@ -9,6 +9,10 @@ This file documents all notable changes to this project. The format follows [Kee
 - The `~/Code` standards follow release 0.0.33: section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
 - The maintainer's rules for AI agents say how much work to run at once, by the cores, memory and graphics chip of the computer they run on.
 
+### Fixed
+
+- After an update of a mise install, the checks no longer warn that `dot` is found in mise's folder: that is where it belongs.
+
 ## [0.2.581] - 2026-12-30
 
 ### Security
