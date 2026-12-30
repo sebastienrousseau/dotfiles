@@ -17,14 +17,6 @@ const FOLDERS: [&str; 4] = [
     "/etc/zoneinfo",
 ];
 
-/// One offset of a zone, and from when until when it holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Span {
-    offset: i64,
-    start: i64,
-    end: i64,
-}
-
 /// A time zone; the default is UTC.
 #[derive(Debug, Clone, Default)]
 pub struct Zone {
@@ -93,22 +85,14 @@ impl Zone {
         })
     }
 
-    fn span(&self, second: i64) -> Span {
-        let at = self.changes.partition_point(|(from, _)| *from <= second);
-        let end = self.changes.get(at).map_or(i64::MAX, |(from, _)| *from);
-        let last = at.checked_sub(1).map(|i| self.changes[i]);
-        let (start, offset) = last.unwrap_or((i64::MIN, self.first));
-        let known = Span { offset, start, end };
-        match &self.rule {
-            Some(rule) if at == self.changes.len() => rule.span(second, start),
-            _ => known,
-        }
-    }
-
     /// Seconds east of UTC at a moment.
     #[must_use]
     pub fn offset(&self, second: i64) -> i64 {
-        self.span(second).offset
+        let at = self.changes.partition_point(|(from, _)| *from <= second);
+        match &self.rule {
+            Some(rule) if at == self.changes.len() => rule.offset(second),
+            _ => at.checked_sub(1).map_or(self.first, |i| self.changes[i].1),
+        }
     }
 
     /// The local day of a moment.
@@ -128,12 +112,9 @@ impl Zone {
     /// is taken: the one Go takes.
     #[must_use]
     pub fn moment(&self, local: i64) -> i64 {
-        let guess = self.span(local);
-        let second = local - guess.offset;
-        if (guess.start..guess.end).contains(&second) || guess.offset == 0 {
-            return second;
-        }
-        local - self.offset(second)
+        // The offset at that place in UTC is a guess, which leads close enough
+        // to the moment to ask for the one that holds there.
+        local - self.offset(local - self.offset(local))
     }
 
     /// `days` days after a moment, at the same time of the local clock.
@@ -264,45 +245,23 @@ impl Rule {
         r.0.is_empty().then_some(Self { standard, summer })
     }
 
-    fn span(&self, second: i64, since: i64) -> Span {
-        let standard = Span {
-            offset: self.standard,
-            start: since,
-            end: i64::MAX,
-        };
+    fn offset(&self, second: i64) -> i64 {
         self.summer
             .as_ref()
-            .map_or(standard, |summer| summer.span(second, self.standard))
+            .map_or(self.standard, |summer| summer.at(second, self.standard))
     }
 }
 
 impl Summer {
-    /// The span of a moment in a zone whose other offset is `standard`.
-    fn span(&self, second: i64, standard: i64) -> Span {
+    /// The offset at a moment in a zone whose other offset is `standard`.
+    fn at(&self, second: i64, standard: i64) -> i64 {
         let (year, ..) = date_of(second.div_euclid(DAY));
-        let [first, next] = [year, year + 1].map(|year| day_of(year, 1, 1) * DAY);
-        let turns = self
-            .turns(year, standard)
-            .map(|(at, offset)| (first + at, offset));
-        let [(start, inside), (end, outside)] = turns;
-        if second < start {
-            Span {
-                offset: outside,
-                start: first,
-                end: start,
-            }
-        } else if second < end {
-            Span {
-                offset: inside,
-                start,
-                end,
-            }
+        let first = day_of(year, 1, 1) * DAY;
+        let [(start, inside), (end, outside)] = self.turns(year, standard);
+        if (first + start..first + end).contains(&second) {
+            inside
         } else {
-            Span {
-                offset: outside,
-                start: end,
-                end: next,
-            }
+            outside
         }
     }
 

@@ -241,3 +241,16 @@ fn a_zone_is_named_by_its_file_but_not_from_outside_the_folders() {
     assert_eq!([offset(path), offset(&format!(":{path}"))], [7200, 7200]);
     assert_eq!(offset(&format!("../../..{path}")), 0);
 }
+
+#[test]
+fn what_a_file_says_of_leap_seconds_is_passed_over() {
+    let mut file = zone_file(&[(3600, 0)], &[], "XXX-2");
+    // The counts of the second block: each of the first three is 1 now.
+    for count in [71, 75, 79] {
+        assert_eq!(file[count..count + 4], [0; 4]);
+        file[count + 3] = 1;
+    }
+    let rule = file.len() - "\nXXX-2\n".len();
+    file.splice(rule..rule, [0; 12 + 1 + 1]);
+    assert_eq!(Zone::from_file(&file).unwrap().offset(0), 7200);
+}
