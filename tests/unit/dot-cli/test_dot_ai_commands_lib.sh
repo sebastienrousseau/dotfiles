@@ -478,6 +478,11 @@ XDG_STATE_HOME="$DOTFILES_COV_TMPDIR/state" ai cmd_ai_agent_status --json
 assert_equals 0 "$RC" "rc"
 out_has '"session":"lib-1"' "the live record is printed"
 
+test_start "the_screen_as_json_is_the_list_of_the_live_sessions"
+XDG_STATE_HOME="$DOTFILES_COV_TMPDIR/state" ai _ai_cockpit --json
+assert_equals 0 "$RC" "rc"
+out_has '"session":"lib-1"' "no screen opens, the same record is printed"
+
 test_start "status_shows_each_sessions_cost"
 cat >"$BIN/dot-ai-tui" <<STUB
 #!$REAL_BASH
