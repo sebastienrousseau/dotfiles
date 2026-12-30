@@ -87,12 +87,13 @@ step_session() {
 # The system's own sandbox: what is written here arrives, elsewhere it cannot.
 step_agent() {
   mkdir -p "$WORK/project"
+  # `|| return`: with -e, bash 3.2 goes on after a ( ) that failed.
   (
-    cd "$WORK/project"
+    cd "$WORK/project" || exit 1
     # shellcheck disable=SC2016 # the sandboxed shell expands it
     ! dot agent run sh -c 'echo in >inside; echo out >"$HOME/drill-outside"' ||
       fail "writing outside the project was not refused"
-  )
+  ) || return 1
   same in "$(cat "$WORK/project/inside")" "the file written in the project"
   [[ ! -e "$HOME/drill-outside" ]] || fail "the sandbox let a file into the home"
 }
