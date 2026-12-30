@@ -16,7 +16,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot ai` has the colours of the desktop on a Beonux, dark and light, until you choose a theme.
 - `dot ai` in a tmux shows all its colours. It used the nearest of 256 when no window was attached as it started.
 - `dot ai` follows a change between light and dark when you come back to its window, and the box to write in has no band of another colour any more.
-- tmux on Beonux looks like its terminal and `dot ai`: one quiet line in the terminal's own colours, with the windows at the left, and a terminal sign, the session and the time at the right. Windows are named after their program, and Ctrl+L clears the screen again. States are words, and no program or plugin is started that Beonux does not have.
+- tmux on Beonux looks like its terminal and `dot ai`: one quiet line in the terminal's own colours, with a terminal sign and the session at the left, the windows in the middle and the time at the right. Windows are named after their program, and Ctrl+L clears the screen again. States are words, and no program or plugin is started that Beonux does not have.
+- On Beonux `cat` shows the text in colour, without a frame or numbers.
 - On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
 - `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.

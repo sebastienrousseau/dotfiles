@@ -5,8 +5,12 @@
 --theme="TwoDark"
 
 # Style
+{{ if eq (default "" (index . "profile")) "beonux" -}}
+# There `cat` is bat: the text itself, in colour. `bat -n` adds the numbers.
+--style="plain"
+{{ else -}}
 --style="numbers,changes,header,grid"
-
+{{ end }}
 # Paging
 --paging=auto
 --pager="less -FR"

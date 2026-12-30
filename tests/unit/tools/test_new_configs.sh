@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Exercises the new configuration files with the programs that read them:
 #
-#   .fdignore, bat/config   the real fd / bat
+#   .fdignore, bat/config   the real fd / bat (bat/config rendered)
 #   firefox user.js, waybar, fish      rendered by the real chezmoi, then
 #                                      parsed (user.js, JSONC, CSS) or
 #                                      loaded into a real fish
@@ -45,7 +45,7 @@ configs=(
   defaults/dot_config/mpv/input.conf
   defaults/dot_config/zathura/zathurarc
   defaults/dot_config/mako/config
-  defaults/dot_config/bat/config
+  defaults/dot_config/bat/config.tmpl
   defaults/dot_config/lazygit/config.yml
   defaults/dot_config/user-dirs.dirs
   defaults/dot_config/firefox/user.js.tmpl
@@ -83,15 +83,18 @@ fi
 # bat: render a file with the config as BAT_CONFIG_PATH
 # ===========================================================================
 test_start "bat_has_style"
-if command -v bat >/dev/null 2>&1; then
+if command -v bat >/dev/null 2>&1 && command -v chezmoi >/dev/null 2>&1; then
+  printf '[data]\nprofile = "laptop"\n' >"$WORK/bat.toml"
+  chezmoi --config "$WORK/bat.toml" --source "$DEFAULTS" execute-template \
+    <"$CFG/bat/config.tmpl" >"$WORK/bat.config"
   printf 'echo hi\n' >"$WORK/sample.sh"
-  bat_out="$(cd "$WORK" && BAT_CONFIG_PATH="$CFG/bat/config" bat --color=never \
+  bat_out="$(cd "$WORK" && BAT_CONFIG_PATH="$WORK/bat.config" bat --color=never \
     --paging=never --decorations=always --terminal-width=60 sample.sh 2>"$WORK/bat.err")"
   assert_contains "File: sample.sh" "$bat_out" "the header style prints the file name"
   assert_contains "   1 │ echo hi" "$bat_out" "the numbers and grid styles frame each line"
   assert_equals "" "$(<"$WORK/bat.err")" "bat accepts every option (theme, pager, syntax maps)"
 else
-  skip_case "bat_has_style" "bat is not installed"
+  skip_case "bat_has_style" "bat or chezmoi is not installed"
 fi
 
 # ===========================================================================

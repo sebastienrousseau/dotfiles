@@ -94,6 +94,18 @@ fi
 test_start "other_profiles_are_not_cut"
 assert_true "[[ $(EXTERNALS=0 cz laptop "" managed --include files --exclude externals 2>/dev/null | wc -l) -gt 300 ]]" "a laptop gets all its files"
 
+# Its `cat` is `bat --paging=never`, with the settings from here.
+if command -v bat >/dev/null 2>&1; then
+  test_start "cat_shows_the_text_and_nothing_around_it"
+  printf 'one\ntwo\n' >"$W/text"
+  for profile in beonux laptop; do
+    cz "$profile" "" cat "$H/.config/bat/config" >"$W/bat.$profile"
+    BAT_CONFIG_PATH="$W/bat.$profile" bat --paging=never --decorations=always --color=never "$W/text" >"$W/shown.$profile"
+  done
+  assert_equals "$(cat "$W/text")" "$(cat "$W/shown.beonux")" "no frame, no name and no numbers"
+  assert_file_contains "$W/shown.laptop" "File: " "elsewhere it is as it was"
+fi
+
 # Beonux names its own tools and starts them before these files are read, in
 # /etc/profile.d and /etc/fish/conf.d. After them every name and variable has to
 # mean what it did, and no tool may have been started twice.

@@ -70,8 +70,14 @@ outer set -g status off
 test_start "the_bar_is_one_quiet_line"
 inner new-window -d -n logs cat
 soon "• logs" bar >/dev/null
-assert_equals "yes" "$([[ "$(bar)" == " • edit  • logs "* ]] && echo yes)" "the windows at the left"
-assert_equals "yes" "$([[ "$(bar)" =~ $'\xef\x92\x89'"  work  "[0-2][0-9]:[0-5][0-9]" "*$ ]] && echo yes || echo "$(bar)")" "a terminal, the session and the time at the right"
+assert_equals "yes" "$([[ "$(bar)" == $' \xef\x92\x89'"  work  "* ]] && echo yes)" "a terminal and the session at the left"
+line="$(bar)"
+before="${line%%• edit*}"
+# A shell without UTF-8 counts the bytes of the sign.
+gap="${before/$'\xef\x92\x89'/.}"
+# 100 columns, 14 of them for the windows.
+assert_equals "43" "${#gap}" "the windows in the middle of the whole line"
+assert_equals "yes" "$([[ "$line" =~ " "[0-2][0-9]:[0-5][0-9]" "*$ ]] && echo yes || echo "$line")" "the time at the right"
 assert_not_contains $'\e[4' "$(coloured_bar | sed $'s/\e\\[49m//g')" "nothing in it is filled"
 
 test_start "the_window_in_use_is_told_without_colour"
@@ -84,7 +90,7 @@ assert_contains "! logs" "$(soon "! logs" bar)" "in the place of the dot"
 test_start "states_are_words"
 outer send-keys -t shown C-a
 assert_contains "prefix" "$(soon prefix bar)" "the prefix waits for a key"
-assert_equals "yes" "$([[ "$(bar)" == " • edit  "* ]] && echo yes)" "the windows stay where they are"
+assert_equals "yes" "$([[ "$(bar)" == "$before• edit  "* ]] && echo yes)" "the windows stay where they are"
 outer send-keys -t shown '['
 assert_contains "copy" "$(soon copy bar)" "what is shown stands still"
 outer send-keys -t shown q
@@ -103,7 +109,11 @@ test_start "a_narrow_window_keeps_the_window_in_use_and_the_time"
 inner rename-window -t work:1 edit
 outer resize-window -t shown -x 40 -y 20
 assert_contains "edit" "$(soon "edit" bar)" "the window in use"
-assert_equals "yes" "$([[ "$(bar)" =~ " work  "[0-2][0-9]:[0-5][0-9]" "*$ ]] && echo yes || echo "$(bar)")" "nothing is written over"
+assert_equals "yes" "$([[ "$(bar)" =~ " work  ".*" "[0-2][0-9]:[0-5][0-9]" "*$ ]] && echo yes || echo "$(bar)")" "nothing is written over"
+inner rename-session -t work "$(printf 's%.0s' {1..60})"
+assert_contains "s • edit" "$(soon "sss" bar)" "also beside a long name of the session, which is cut"
+assert_equals "yes" "$([[ "$(bar)" =~ " "[0-2][0-9]:[0-5][0-9]" "*$ ]] && echo yes || echo "$(bar)")" "and the time"
+inner rename-session -t "$(inner list-sessions -F '#{session_name}')" work
 outer resize-window -t shown -x 100 -y 20
 inner rename-window -t work:1 "$(printf 'n%.0s' {1..60})"
 
