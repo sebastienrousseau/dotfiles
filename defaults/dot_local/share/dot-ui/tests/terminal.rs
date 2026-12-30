@@ -66,7 +66,11 @@ fn the_steps_are_drawn_live_on_a_terminal() {
     } | dot-ui run; echo status=$?"#;
     let mut terminal = OnTerminal::start(script, &[]);
     terminal.wait_for("status=0");
-    for part in ["⠋", "⠙", "✓", "all of it"] {
+    // Which picture comes first depends on how soon the first step is read.
+    let turns = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+    let seen = turns.chars().filter(|c| terminal.screen.contains(*c));
+    assert!(seen.count() > 1, "it turns: {}", terminal.screen);
+    for part in ["✓", "all of it"] {
         assert!(
             terminal.screen.contains(part),
             "{part}: {}",
