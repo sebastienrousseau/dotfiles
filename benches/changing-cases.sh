@@ -160,7 +160,10 @@ before_do_fleet_apply() {
   printf '[hosts.probe]\nssh = "user@probe"\n' >"$HOME/.config/dotfiles/fleet.toml"
 }
 before_do_config_save() { git init -q . && echo "a change" >file && git add file; }
-before_do_secret_edit() { run_dot secret init; }
+before_do_secret_edit() {
+  run_dot secret init
+  run_dot secret new
+}
 before_do_secret_new() { run_dot secret init; }
 before_do_secret_set() { run_dot secret init; }
 before_do_secret_key_new() {
