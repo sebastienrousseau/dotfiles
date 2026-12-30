@@ -46,6 +46,7 @@ updated() {
 }
 case "$*" in
   --version)
+    [[ "$wrong" != install_gone ]] || { echo "dot: its files are gone" >&2 && exit 1; }
     echo "dot $(cat "$fake/version")"
     # As 0.2.580 does on a machine without its locale.
     [[ "$wrong:$(cat "$fake/version")" != *:1.0.0 && "$wrong" != new_shells ]] || echo "bash: warning: setlocale" >&2
@@ -222,11 +223,13 @@ for way in clone mise; do
 done
 
 test_start "each_thing_that_goes_wrong_stops_it_at_its_step"
-for wrong in install schedule update new_shells jobs jobs_gone doctor doctor_status second_apply rollback; do
+for wrong in install install_gone schedule update new_shells jobs jobs_gone doctor doctor_status second_apply rollback; do
   drill clone "$wrong"
   step="${wrong%_gone}"
   assert_equals "1 drill: stopped at the step ${step%_status}" "$RC $(tail -1 <<<"$OUT" | sed 's/ after.*//')" "$wrong"
 done
+drill clone install_gone
+assert_contains 'dot: its files are gone' "$OUT" "a dot that does not say its version is quoted"
 drill clone jobs FAKE_OS=Darwin
 assert_contains 'the exit status of dot-maintenance: expected "0", got "78"' "$OUT" "a job that fails on a Mac"
 drill mise prune
