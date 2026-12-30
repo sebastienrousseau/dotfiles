@@ -20,12 +20,13 @@ if ! command -v chezmoi >/dev/null 2>&1; then
 fi
 printf '[data]\n' >"$WORK/chezmoi.toml"
 
-# ignored OS: "yes" when the rendered ignore list holds .config/waybar.
+# ignored OS: "yes" when the rendered ignore list holds .config/waybar. Not with
+# grep -q: it closes the pipe at the match, and chezmoi then fails while it writes.
 ignored() {
   chezmoi --source "$REPO_ROOT/defaults" --config "$WORK/chezmoi.toml" --destination "$WORK/home" \
     --override-data "{\"chezmoi\":{\"os\":\"$1\"}}" execute-template \
     <"$REPO_ROOT/defaults/.chezmoiignore.tmpl" 2>/dev/null |
-    grep -qx '\.config/waybar' && echo yes || echo no
+    grep -x '\.config/waybar' >/dev/null && echo yes || echo no
 }
 
 test_start "waybar_stays_off_macos_and_windows"

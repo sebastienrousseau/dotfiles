@@ -39,8 +39,9 @@ _dp_render() {
     execute-template ${3:+"$3"} <"$1" 2>/dev/null
 }
 _dp_config() { _dp_render "$_dp_src/dot_config/draft/config.toml.tmpl" "$1"; }
+# Not grep -q: it closes the pipe at the match, and chezmoi then fails.
 _dp_ignored() {
-  _dp_render "$_dp_src/.chezmoiignore.tmpl" "$1" | grep -qx '.config/draft/config.toml' && echo ignored || echo managed
+  _dp_render "$_dp_src/.chezmoiignore.tmpl" "$1" | grep -x '.config/draft/config.toml' >/dev/null && echo ignored || echo managed
 }
 
 _dp_out="$(_dp_config "$_dp_with")"
@@ -79,7 +80,7 @@ assert_contains 'draft_site_copyright_from = "2025"' "$_dp_init" "and every othe
 _dp_style_data='"draft_style_max_words":3500'
 _dp_style() { _dp_render "$_dp_src/dot_config/draft/house-style.json.tmpl" "$1"; }
 _dp_style_ignored() {
-  _dp_render "$_dp_src/.chezmoiignore.tmpl" "$1" | grep -qx '.config/draft/house-style.json' && echo ignored || echo managed
+  _dp_render "$_dp_src/.chezmoiignore.tmpl" "$1" | grep -x '.config/draft/house-style.json' >/dev/null && echo ignored || echo managed
 }
 
 test_start "draft_style_renders_the_word_band"
