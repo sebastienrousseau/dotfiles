@@ -311,6 +311,15 @@ fn keys_that_say_nothing_change_nothing_in_the_list() {
     assert_eq!(test.model().focus, Focus::Threads);
 }
 
+/// The threads whose agent was allowed to run what it asked for, in order.
+fn those_who_ran(screen: &Screen) -> Vec<String> {
+    let ran = Item::Agent("It ran.".into());
+    let all = screen.live.iter().filter(|l| l.talk.items.contains(&ran));
+    let mut ids: Vec<_> = all.map(|l| l.talk.head.id.clone()).collect();
+    ids.sort();
+    ids
+}
+
 /// Ten agents ask at once; each is answered from the list, in the order that
 /// `seed` gives.
 fn answer_ten(mut seed: usize) {
@@ -328,6 +337,7 @@ fn answer_ten(mut seed: usize) {
         test.advance(Duration::from_millis(5));
     }
     press(&mut test, "left");
+    let mut answered = Vec::new();
     // From above, from below and from the middle, while the others go on.
     for left in 0..10 {
         seed = (seed * 1_103 + 12_345) % 65_536;
@@ -342,31 +352,25 @@ fn answer_ten(mut seed: usize) {
         let said = test.model().talk().head.clone();
         assert_eq!(said.id, chosen);
         test.type_text("y");
+        answered.push(chosen);
+        answered.sort();
+        // Its reply comes a while after the answer was sent.
         for _ in 0..4000 {
-            if test.model().count_who_need_the_person() == 9 - left {
+            if those_who_ran(test.model()).len() > left {
                 break;
             }
             std::thread::sleep(Duration::from_millis(5));
             test.advance(Duration::from_millis(5));
         }
-        for live in test
-            .model()
-            .live
-            .iter()
-            .filter(|l| !l.talk.head.id.is_empty())
-        {
-            let ran = live.talk.items.contains(&Item::Agent("It ran.".into()));
-            if live.talk.head.id == chosen {
-                assert!(ran, "{} was answered", said.title);
-            }
-        }
+        let ran = those_who_ran(test.model());
+        assert_eq!(ran, answered, "{} was answered, and no other", said.title);
         let count = |s: &Screen| {
             s.live
                 .iter()
                 .filter(|l| l.talk.state == State::Asking)
                 .count()
         };
-        assert_eq!(count(test.model()), 9 - left, "and no other");
+        assert_eq!(count(test.model()), 9 - left, "the others still ask");
     }
 }
 
