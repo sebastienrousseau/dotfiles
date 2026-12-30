@@ -145,7 +145,7 @@ session_is_idle() {
   procs="$(ps -A -o pid= -o ppid= -o tpgid= -o stat= 2>/dev/null)" || return 1
   [[ -n "$panes" ]] || return 1
   while read -r pid cmd; do
-    [[ "${cmd#-}" =~ ^(ba|da|fi|k|z)?sh$ ]] || return 1
+    [[ "${cmd#-}" =~ ^(sh|bash|dash|fish|ksh|zsh)$ ]] || return 1
     awk -v shell="$pid" '
       $1 == shell && $3 == shell { waits = 1 }
       $2 == shell && $4 ~ /^T/ { stopped = 1 }

@@ -13,7 +13,7 @@ open Dotfiles.Context Vectors
 /-- A line in a letter. -/
 def letter : Line → String
   | .opens true => "o" | .opens false => "O" | .closes => "c" | .blank => "b"
-  | .title => "t" | .rule => "r" | .pointer => "p" | .text n => toString n
+  | .title => "h" | .rule => "r" | .pointer => "p" | .text n => toString n
 
 def word (l : List Line) : String := String.join (l.map letter)
 

@@ -48,13 +48,13 @@ fn claude_text_sent_in_pieces_is_shown_once() {
             r#"{{"type":"stream_event","event":{{"type":"content_block_delta","delta":{{"type":"text_delta","text":"{t}"}}}}}}"#
         )
     };
-    assert_eq!(events(&mut c, &piece("Hel")), [Event::Text("Hel".into())]);
-    assert_eq!(events(&mut c, &piece("lo")), [Event::Text("lo".into())]);
-    let whole = r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hello"}]}}"#;
+    assert_eq!(events(&mut c, &piece("Good")), [Event::Text("Good".into())]);
+    assert_eq!(events(&mut c, &piece(" day")), [Event::Text(" day".into())]);
+    let whole = r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Good day"}]}}"#;
     assert_eq!(events(&mut c, whole), []);
     assert_eq!(
         events(&mut c, whole),
-        [Event::Text("Hello".into())],
+        [Event::Text("Good day".into())],
         "the next came whole"
     );
 }

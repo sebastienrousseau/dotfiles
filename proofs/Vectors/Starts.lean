@@ -40,7 +40,7 @@ def prompts : List (List String) :=
    ["--sandbox", "fix", "--no-sandbox"], ["--bg", "fix"], ["-x"], ["--style", "p"]]
 
 /-- the words; the agent, the pattern, sandbox, network and the prompt -/
-def onces : Rows :=
+def onceRows : Rows :=
   [[], ["codex"], ["claude"], ["nobody"], ["--sandbox", "codex"], ["--no-network", "--no-sandbox", "codex"], ["fix", "codex"]].flatMap fun h =>
     prompts.map fun p =>
       let words := h ++ p

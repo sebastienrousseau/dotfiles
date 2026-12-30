@@ -141,7 +141,7 @@ def main : IO Unit := do
   write "session-stop" SessionsVectors.stops
   write "session-restore" SessionsVectors.restores
   write "starts-bg" StartsVectors.starts
-  write "starts-once" StartsVectors.onces
+  write "starts-once" StartsVectors.onceRows
   write "fleet-apply" FleetVectors.apply
   write "fleet-push" FleetVectors.push
   write "fleet-policy" FleetVectors.policy

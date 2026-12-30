@@ -132,7 +132,7 @@ written() {
       O) echo '<!--' ;;
       c) echo '  the end -->' ;;
       b) echo ;;
-      t) echo '# CLAUDE.md: rules' ;;
+      h) echo '# CLAUDE.md: rules' ;;
       r) echo '---' ;;
       p) echo '**Need richer context?** Read on.' ;;
       *) echo "a rule, ${1:i:1}" ;;
@@ -140,7 +140,7 @@ written() {
   done
 }
 letters() {
-  sed -e 's/^a rule, //' -e 's/^<!-- one line -->$/o/' -e 's/^<!--$/O/' -e 's/^  the end -->$/c/' -e 's/^# CLAUDE.md: rules$/t/' \
+  sed -e 's/^a rule, //' -e 's/^<!-- one line -->$/o/' -e 's/^<!--$/O/' -e 's/^  the end -->$/c/' -e 's/^# CLAUDE.md: rules$/h/' \
     -e 's/^---$/r/' -e 's/^\*\*Need richer context?\*\* Read on\.$/p/' -e 's/^$/b/' | tr -d '\n'
 }
 body_row() {

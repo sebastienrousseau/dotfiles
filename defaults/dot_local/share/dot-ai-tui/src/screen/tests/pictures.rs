@@ -201,6 +201,18 @@ fn each_window_shows_what_is_in_the_pictures() {
     compare(&drawn, "pictures.txt", include_str!("pictures.txt"));
 }
 
+/// Each colour code between ⟨ and ⟩, so that it does not run into the word
+/// after it: `⟨1⟩dot ai⟨0⟩`.
+fn readable(lines: &str) -> String {
+    let mut parts = lines.split("\x1b[");
+    let mut text = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let (code, words) = part.split_once('m').expect("only colours are drawn");
+        let _ = write!(text, "⟨{code}⟩{words}");
+    }
+    text
+}
+
 #[test]
 fn colours_on_dark_and_light_are_those_in_the_file() {
     let stage = Stage::new("");
@@ -220,8 +232,7 @@ fn colours_on_dark_and_light_are_those_in_the_file() {
         set(&mut screen);
         screen.redraw();
         let lines = frame::draw(&screen).lines.join("\n");
-        let lines = lines.replace('\x1b', "␛");
-        let _ = writeln!(drawn, "== {name}, dark: {dark}\n{lines}");
+        let _ = writeln!(drawn, "== {name}, dark: {dark}\n{}", readable(&lines));
     }
     compare(&drawn, "colours.txt", include_str!("colours.txt"));
 }
