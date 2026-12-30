@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Security
 
+- `dot ai` no longer lets an agent run a program outside its sandbox. An agent could make a repository inside the project whose settings named one, and the snapshot of the next turn ran it. Snapshots now use a git folder of their own, `~/.local/state/dot-ai/snapshots`, and never read the project's git settings.
 - SSH uses post-quantum key exchange only. The classical `curve25519` was still a fallback, and what is recorded over it can be read once a quantum computer exists. GitHub, GitLab, Codeberg and Bitbucket have it. A server that does not is refused; `~/.ssh/config.d/*.conf` can name it as an exception with `KexAlgorithms +curve25519-sha256`.
 
 ### Added
@@ -18,7 +19,6 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot ai` follows a change between light and dark when you come back to its window, and the box to write in has no band of another colour any more.
 - tmux on Beonux looks like its terminal and `dot ai`: one quiet line in the terminal's own colours, with a terminal sign and the session at the left, the windows in the middle and the time at the right. Windows are named after their program, and Ctrl+L clears the screen again. States are words, and no program or plugin is started that Beonux does not have.
 - Antigravity, Goose, OpenCode and Qwen ask before they change a file in a supervised thread of `dot ai`. They wrote it without a question before, unless their own settings said otherwise.
-- Security: `dot ai` no longer lets an agent run a program outside its sandbox. An agent could make a repository inside the project whose settings named one, and the snapshot of the next turn ran it. Snapshots now use a git folder of their own, `~/.local/state/dot-ai/snapshots`, and never read the project's git settings.
 - Undo in `dot ai` no longer removes what you put in the place of a file that the agent had deleted, nor the files of a repository inside the project. CRLF line ends come back as they were.
 - Undo in `dot ai` no longer deletes files such as `.env` after an agent changed `.gitignore`, and a file that only you could read stays so.
 - Undo covers files that git ignores, up to 1 MB each.

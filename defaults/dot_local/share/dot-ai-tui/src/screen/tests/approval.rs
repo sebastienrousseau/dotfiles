@@ -339,3 +339,26 @@ fn the_end_of_a_long_line_is_seen_before_a_yes_to_it_counts() {
         wait(&mut test, "It ran.");
     }
 }
+
+#[test]
+fn a_window_of_another_width_keeps_the_place_and_reads_nothing_for_you() {
+    let stage = Stage::new("exit 0");
+    let mut screen = Screen::new(stage.world(), "");
+    screen.size = petitcarnets::Size::new(70, 20);
+    screen.open_page("Run", &"word ".repeat(4000), true);
+    for _ in 0..3 {
+        screen.page_key("pgdown");
+    }
+    let place = |screen: &Screen| {
+        let page = screen.page.as_ref().unwrap();
+        (page.from, page.lines.len())
+    };
+    let (from, lines) = place(&screen);
+    assert!(from > 0 && from < lines / 2, "{from} of {lines}");
+    screen.size = petitcarnets::Size::new(45, 20);
+    screen.fold_page();
+    let (now, folded) = place(&screen);
+    assert!(folded > lines, "{folded} narrower lines, {lines} before");
+    assert_eq!(now, from * folded / lines);
+    assert!(!screen.asked.opened, "its end was not in sight");
+}
