@@ -19,9 +19,10 @@ _build_update_args() {
   fi
   # Apply unattended by default (see chezmoi-apply.sh).
   if [[ "${DOTFILES_INTERACTIVE_APPLY:-0}" != "1" ]]; then
-    if [[ ${#args[@]} -gt 0 ]]; then
-      for _a in "${args[@]}"; do [[ "$_a" == "--force" ]] && _has_force=1; done
-    fi
+    # bash 3.2 takes an empty array for an unset variable.
+    for _a in ${args[@]+"${args[@]}"}; do
+      [[ "$_a" != "--force" ]] || _has_force=1
+    done
     if [[ "$_has_force" == "0" ]]; then
       args+=("--force")
     fi
