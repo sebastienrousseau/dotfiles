@@ -6,7 +6,8 @@
 #
 # Beonux puts them into a public image, for every account: a new private file,
 # script or download must not get in by itself. The list is written out here a
-# second time, so that a change of it is a decision.
+# second time, so that a change of it is a decision. The names that Beonux gives
+# to its own tools have to keep their meaning.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,15 +38,13 @@ cz() {
 allowed=".bashrc
 .config/alacritty/alacritty.toml
 .config/bat/config
-.config/btop/btop.conf
-.config/btop/themes/tokyonight.theme
 .config/fish/conf.d/000-perf-cache.fish
 .config/fish/conf.d/aliases.fish
 .config/fish/conf.d/env.fish
-.config/fish/conf.d/functions.fish
 .config/fish/conf.d/init.fish
 .config/fish/conf.d/zzz-path-cleanup.fish
 .config/fish/config.fish
+.config/fish/functions/_cached_eval.fish
 .config/fzf/fzf.zsh
 .config/inputrc
 .config/ripgrep/ripgreprc
@@ -82,6 +81,141 @@ done
 
 test_start "other_profiles_are_not_cut"
 assert_true "[[ $(EXTERNALS=0 cz laptop "" managed --include files --exclude externals 2>/dev/null | wc -l) -gt 300 ]]" "a laptop gets all its files"
+
+# Beonux names its own tools and starts them before these files are read, in
+# /etc/profile.d and /etc/fish/conf.d. After them every name and variable has to
+# mean what it did, and no tool may have been started twice.
+names="ls cat cd grep find du df ps top htop ping dig diff ld ll la lt http rm vim vi fm lg help man"
+vars="EDITOR VISUAL TERMINAL BAT_PAGING WENT started_mise started_atuin started_starship started_zoxide"
+
+# stand_ins <folder>: the tools; each prints a start that counts, with the
+# function that the real one leaves.
+stand_ins() {
+  local tool
+  mkdir -p "$1"
+  cat >"$1/mise" <<'EOF'
+#!/bin/sh
+n=${0##*/}
+case "$1 $*" in
+"init "*fish* | "activate "*fish*) sh=fish ;;
+"init "*zsh* | "activate "*zsh*) sh=zsh ;;
+"init "* | "activate "*) sh=bash ;;
+*) exit 0 ;;
+esac
+case "$n $sh" in
+"starship bash") f=starship_precmd ;;
+"starship zsh") f=prompt_starship_precmd ;;
+"starship fish") f=__starship_set_job_count ;;
+"zoxide "*) f=__zoxide_z ;;
+"mise fish") f=__mise_env_eval ;;
+"mise "*) f=_mise_hook ;;
+"atuin bash") f=__atuin_history ;;
+"atuin zsh") f=_atuin_preexec ;;
+"atuin fish") f=_atuin_search ;;
+esac
+if [ "$sh" = fish ]; then
+  printf 'set -g started_%s "$started_%s"x\nfunction %s; end\n' "$n" "$n" "$f"
+else
+  printf 'started_%s="${started_%s:-}x"\nfunction %s { :; }\n' "$n" "$n" "$f"
+fi
+EOF
+  chmod 755 "${1:?}/mise"
+  for tool in atuin starship zoxide; do cp "$1/mise" "$1/$tool"; done
+  # fish's own start uses cat.
+  printf '#!/bin/sh\nshift\nexec /bin/cat "$@"\n' >"$1/beonux-cat"
+  chmod 755 "${1:?}/beonux-cat"
+}
+
+# system_files <folder>: what Beonux has in /etc, for bash and zsh, and for fish.
+system_files() {
+  local n
+  {
+    echo 'export EDITOR=nvim VISUAL=nvim TERMINAL=kitty BAT_PAGING=never'
+    for n in $names; do [[ "$n" == cd ]] || echo "alias $n='beonux-$n --own'"; done
+    echo 'if [ -n "${ZSH_VERSION:-}" ]; then _s=zsh; else _s=bash; fi'
+    echo 'eval "$(mise activate $_s)"'
+    for n in atuin starship zoxide; do echo "eval \"\$($n init \$_s)\""; done
+    echo 'function cd { builtin cd "$@"; WENT=beonux; }'
+  } >"$1/names.sh"
+  {
+    echo 'set -gx EDITOR nvim; set -gx VISUAL nvim; set -gx TERMINAL kitty; set -gx BAT_PAGING never'
+    for n in $names; do [[ "$n" == cd ]] || echo "function $n; beonux-$n --own \$argv; end"; done
+    echo 'mise activate fish | source'
+    for n in atuin starship zoxide; do echo "$n init fish | source"; done
+    echo 'function cd; builtin cd $argv; set -g WENT beonux; end'
+  } >"$1/names.fish"
+}
+
+# asked <shell>: the lines that print what every name and variable means.
+asked() {
+  local n
+  for n in $names; do
+    case "$1" in
+      fish) echo "echo $n: (functions $n | string match -v '#*'; abbr --query $n; and echo 'and an abbreviation')" ;;
+      *) echo "echo \"$n: \$(alias $n 2>/dev/null || type $n)\"" ;;
+    esac
+  done
+  echo 'cd /'
+  for n in $vars; do echo "echo \"$n=\$$n\""; done
+  echo 'echo "DOTFILES_DIR=$DOTFILES_DIR"'
+}
+
+# session <shell> <before|after>: an interactive shell of an account, with
+# Beonux's files only or with these after them. Leaves out.* and err.*.
+session() {
+  local h="$W/$1.$2" run=(-i)
+  # With that folder there, fish does not start to read the manuals.
+  mkdir -p "$h/.config/fish/conf.d" "$h/.cache/fish/generated_completions"
+  [[ "$2" == before ]] || cp -R "$W/files.d/." "$h/"
+  stand_ins "$h/.local/bin"
+  case "$1" in
+    bash)
+      echo "source '$W/names.sh'" >"$h/rc"
+      [[ "$2" == before ]] || echo 'source ~/.bashrc' >>"$h/rc"
+      run=(--noprofile --rcfile "$h/rc" -i)
+      ;;
+    zsh)
+      local rc="$h/.zshrc"
+      [[ "$2" == before ]] || rc="$h/.config/zsh/.zshrc"
+      touch "$rc"
+      { echo "source '$W/names.sh'" && cat "$rc"; } >"$h/rc" && mv "$h/rc" "$rc"
+      run=(-d -i)
+      ;;
+    fish)
+      cp "$W/names.fish" "$h/.config/fish/conf.d/90-names.fish"
+      run=(-i -c "emit fish_prompt; $(asked fish)")
+      ;;
+  esac
+  { printf 'true\ntrue\n' && asked "$1" && echo exit; } >"$h/in"
+  (cd "$h" && env -i HOME="$h" PATH="$h/.local/bin:$(dirname "$(command -v "$1")"):/usr/bin:/bin" TERM=xterm-256color \
+    "$1" "${run[@]}" <"$h/in" >"$h/all" 2>"$W/err.$1.$2")
+  # fish names the folder to the terminal on the line of the next answer.
+  tr '\r\007' '\n\n' <"$h/all" | sed $'s/^\033\\[K//' | grep -aE '^[a-zA-Z_]+[:=]' >"$W/out.$1.$2"
+}
+
+if [[ "$(uname -s)" == Linux ]]; then
+  mkdir -p "$W/files.d"
+  cz beonux "" archive --format tar --exclude scripts,externals 2>/dev/null | tar -xf - -C "$W/files.d"
+  system_files "$W"
+  for shell in bash zsh fish; do
+    command -v "$shell" >/dev/null 2>&1 || continue
+    session "$shell" before
+    session "$shell" after
+
+    test_start "${shell}_leaves_the_systems_names_alone"
+    assert_file_contains "$W/out.$shell.before" "beonux-ls --own" "the system's names are there to begin with"
+    assert_equals "" "$(diff "$W/out.$shell.before" "$W/out.$shell.after" | grep -v 'DOTFILES_DIR=\|^[0-9,]*c[0-9,]*$\|^---$')" "every name and variable means what it did"
+
+    test_start "${shell}_reads_these_files"
+    assert_file_contains "$W/out.$shell.after" "DOTFILES_DIR=$REPO_ROOT" "they say where they come from"
+
+    test_start "${shell}_starts_each_tool_once"
+    assert_equals 4 "$(grep -c '^started_[a-z]*=x$' "$W/out.$shell.after")" "mise, atuin, starship and zoxide"
+
+    test_start "${shell}_starts_without_an_error"
+    assert_equals "" "$(grep -aiE 'error|not found|unknown|no such' "$W/err.$shell.after")" "nothing is missing"
+  done
+fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

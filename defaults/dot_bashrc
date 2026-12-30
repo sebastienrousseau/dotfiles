@@ -294,14 +294,17 @@ _deferred_hydration() {
     printf 'Cleared %d cached eval file(s) from %s\n' "$count" "$cache_dir"
   }
 
+  # Each tool below leaves a function of its own: where the system has started
+  # it already (Beonux does, in /etc/profile.d), it is not started again.
+
   # Use Starship prompt if available
-  if command -v starship &>/dev/null; then
+  if command -v starship &>/dev/null && ! declare -F starship_precmd >/dev/null; then
     _cached_eval "starship-init" starship init bash || true
   fi
 
   # --- Tool Integration ---
   # Zoxide (smart cd)
-  if command -v zoxide &>/dev/null; then
+  if command -v zoxide &>/dev/null && ! declare -F __zoxide_z >/dev/null; then
     _cached_eval "zoxide-init" zoxide init bash || true
   fi
 
@@ -316,7 +319,9 @@ _deferred_hydration() {
     # typed. After one that HISTIGNORE left out, that is the command before it,
     # which atuin would then save a second time.
     unset HISTIGNORE
-    _cached_eval "atuin-init" atuin init bash --disable-up-arrow || true
+    if ! declare -F __atuin_history >/dev/null; then
+      _cached_eval "atuin-init" atuin init bash --disable-up-arrow || true
+    fi
   fi
 
   # direnv (directory environments)
@@ -351,27 +356,26 @@ if [[ -z "$BASH_EXECUTION_STRING" ]]; then
 fi
 
 # --- Core Aliases ---
-# These provide essential functionality even without full shell config
-alias ls='ls --color=auto'
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
-alias grep='grep --color=auto'
-alias fgrep='fgrep --color=auto'
-alias egrep='egrep --color=auto'
-alias ..='cd ..'
-alias ...='cd ../..'
+# These provide essential functionality even without full shell config. A name
+# that the system has given already keeps its meaning.
+_core_aliases() {
+  local pair
+  for pair in "$@"; do
+    alias "${pair%%=*}" &>/dev/null || alias "${pair?}"
+  done
+}
+_core_aliases 'ls=ls --color=auto' 'll=ls -alF' 'la=ls -A' 'l=ls -CF' \
+  'grep=grep --color=auto' 'fgrep=fgrep --color=auto' 'egrep=egrep --color=auto' \
+  '..=cd ..' '...=cd ../..'
 
 # Safety aliases
-alias rm='rm -i'
-alias cp='cp -i'
-alias mv='mv -i'
+_core_aliases 'rm=rm -i' 'cp=cp -i' 'mv=mv -i'
 
 # Editor aliases
 if command -v nvim &>/dev/null; then
-  alias vim='nvim'
-  alias vi='nvim'
+  _core_aliases 'vim=nvim' 'vi=nvim'
 fi
+unset -f _core_aliases
 
 # --- Shared dotfiles hub (aliases + functions) ---
 # The generated ~/.config/shell/*.sh layers are the single source of truth for

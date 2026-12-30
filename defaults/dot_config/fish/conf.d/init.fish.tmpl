@@ -30,7 +30,9 @@ if test "$DOTFILES_ARTIFACT_MODE" = "1"
 end
 
 # ── Starship (eager — must survive cache clears) ────────────────
-if test "$DOTFILES_ARTIFACT_MODE" = "0"; and command -v starship >/dev/null
+# Each tool below leaves a function of its own: where the system has started it
+# already (Beonux does, in /etc/fish), it is not started again.
+if test "$DOTFILES_ARTIFACT_MODE" = "0"; and command -v starship >/dev/null; and not functions -q __starship_set_job_count
     if not _cached_eval starship init fish
         starship init fish | source
     end
@@ -45,7 +47,7 @@ end
 function _dotfiles_async_init
     # Mise: _cached_eval rewrites the cache when mise is upgraded, and mise's
     # config, which shapes its activation, expires it too.
-    if command -v mise >/dev/null
+    if command -v mise >/dev/null; and not functions -q __mise_env_eval
         set -l mise_cfg "$HOME/.config/mise"
         if set -q MISE_CONFIG_DIR
             set mise_cfg $MISE_CONFIG_DIR
@@ -61,7 +63,7 @@ function _dotfiles_async_init
         _cached_eval mise activate fish
     end
     # Atuin
-    if command -v atuin >/dev/null
+    if command -v atuin >/dev/null; and not functions -q _atuin_search
         if not test -s "$SHELL_CACHE/atuin-init.fish"
             _cached_eval atuin init fish
         else
@@ -69,7 +71,7 @@ function _dotfiles_async_init
         end
     end
     # Zoxide (--cmd=cd replaces cd with zoxide-aware version)
-    if command -v zoxide >/dev/null
+    if command -v zoxide >/dev/null; and not functions -q __zoxide_z
         if not test -s "$SHELL_CACHE/zoxide-init.fish"
             _cached_eval zoxide init --cmd=cd fish
         else
