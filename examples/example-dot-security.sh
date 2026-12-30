@@ -60,6 +60,6 @@ for cmd in "${group_commands[@]}"; do
 done
 
 printf '\n--- live output ---\n\n'
-bash "$dot" security disk show 2>&1 | sed -n '1,5p' || [[ $? -eq 1 ]] # 1: a finding
+bash "$dot" security disk show 2>&1 | sed -n '1,5p' || test $? -eq 1 # 1: a finding
 
 printf '\nOpt-in host hardening example complete.\n'

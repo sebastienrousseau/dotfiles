@@ -55,6 +55,6 @@ for cmd in "${group_commands[@]}"; do
 done
 
 printf '\n--- live output ---\n\n'
-bash "$dot" doctor restore --list 2>&1 | sed -n '1,5p' || [[ $? -eq 1 ]] # 1: no backup yet
+bash "$dot" doctor restore --list 2>&1 | sed -n '1,5p' || test $? -eq 1 # 1: no backup yet
 
 printf '\nBackup and restore example complete.\n'

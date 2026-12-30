@@ -60,6 +60,6 @@ for cmd in "${group_commands[@]}"; do
 done
 
 printf '\n--- live output ---\n\n'
-bash "$dot" ai check 2>&1 | sed -n '1,8p' || [[ $? -eq 1 ]] # 1: a finding
+bash "$dot" ai check 2>&1 | sed -n '1,8p' || test $? -eq 1 # 1: a finding
 
 printf '\nAI providers and the ai cockpit example complete.\n'

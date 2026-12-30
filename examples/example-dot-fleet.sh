@@ -59,6 +59,6 @@ done
 
 printf '\n--- live output ---\n\n'
 bash "$dot" fleet status --json
-bash "$dot" fleet drift | sed -n '1,5p' || [[ $? -eq 1 ]] # 1: a finding
+bash "$dot" fleet drift | sed -n '1,5p' || test $? -eq 1 # 1: a finding
 
 printf '\nFleet status, drift and apply example complete.\n'

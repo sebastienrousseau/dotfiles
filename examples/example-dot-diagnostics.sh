@@ -70,6 +70,6 @@ done
 
 printf '\n--- live output ---\n\n'
 bash "$dot" tool list --locked | sed -n '1,12p'
-bash "$dot" doctor drift --json || [[ $? -eq 1 ]] # 1: a finding
+bash "$dot" doctor drift --json || test $? -eq 1 # 1: a finding
 
 printf '\nDiagnostics and health example complete.\n'
