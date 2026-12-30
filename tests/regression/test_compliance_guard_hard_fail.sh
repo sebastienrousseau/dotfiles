@@ -124,9 +124,10 @@ if command -v shellcheck >/dev/null 2>&1 && command -v rg >/dev/null 2>&1; then
   files=$(cd "$REPO_ROOT" && rg --files -g "*.sh" -g "!tests/**" 2>/dev/null || true)
   if [[ -n "$files" ]]; then
     # shellcheck disable=SC2086  # word-split is what we want here
-    if (cd "$REPO_ROOT" && echo "$files" | xargs shellcheck -x -S warning -e SC1090,SC1091,SC2034 -f gcc >/dev/null 2>&1); then
+    if found=$(cd "$REPO_ROOT" && echo "$files" | xargs shellcheck -x -S warning -e SC1090,SC1091,SC2034 -f gcc 2>&1); then
       assert_exit_code 0 "true"
     else
+      head -40 <<<"$found"
       assert_exit_code 0 "false  # committed shell tree fails portability lint"
     fi
   else

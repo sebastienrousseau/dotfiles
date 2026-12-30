@@ -108,7 +108,8 @@ host() {
   printf '#!/bin/sh\nfor c; do :; done\nexec env -i HOME="%s" PATH="%s" "%s" -c "$c"\n' \
     "$2" "$3" "$WORK/system/$1" >"$WORK/bin/ssh"
   RC=0
-  OUT="$(printf 'in ' | PATH="$WORK/bin:$PATH" fleet_ssh u@alpha.test "$4" 2>&1)" || RC=$?
+  # Not from the repository: a Mac's fish starts mise, which does not trust its mise.toml.
+  OUT="$(cd "$WORK" && printf 'in ' | PATH="$WORK/bin:$PATH" fleet_ssh u@alpha.test "$4" 2>&1)" || RC=$?
 }
 
 NONE="dot is not installed on this host"

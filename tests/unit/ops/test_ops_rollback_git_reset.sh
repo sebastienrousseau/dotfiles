@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../../framework/terminal.sh"
 
 REAL_GIT="$(command -v git)"
 
-_tmp=$(mktemp -d -t dotfiles-rollback.XXXXXX)
+_tmp="$(cd "$(mktemp -d -t dotfiles-rollback.XXXXXX)" && pwd -P)"
 trap 'rm -rf "$_tmp"' EXIT
 source "$SCRIPT_DIR/../../framework/throwaway_tree.sh"
 throwaway_tree "$_tmp/code"

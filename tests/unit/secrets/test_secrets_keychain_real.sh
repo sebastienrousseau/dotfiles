@@ -72,11 +72,15 @@ fi
 
 # An item that trusts no program cannot be read without a person who agrees.
 # With READABLE=1 this security, first on PATH, lets security itself read what
-# it stores; all else is the real one.
+# it stores; all else is the real one. -T on an item that is there changes who
+# may read it, which macOS asks a person about: the item keeps what it has.
 cat >"$WORK/bin/security" <<'EOF'
 #!/bin/sh
 if [ "$1" = -i ] && [ "$READABLE" = 1 ]; then
-  sed 's|-T ""$|-T /usr/bin/security|' | /usr/bin/security -i
+  read -r line
+  service="${line#* -s \"}" trust=" -T /usr/bin/security"
+  ! /usr/bin/security find-generic-password -s "${service%%\"*}" >/dev/null 2>&1 || trust=""
+  printf '%s\n' "${line% -T \"\"}$trust" | /usr/bin/security -i
 else
   exec /usr/bin/security "$@"
 fi

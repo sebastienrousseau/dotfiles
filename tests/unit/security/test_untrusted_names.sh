@@ -49,8 +49,8 @@ if command -v tmux >/dev/null 2>&1; then
   dir="$(hostile control)"
   for n in 1 2 3 4 5 6 7 8 9 10; do
     [[ "$(ran control)" == 0 ]] || break
-    tmux new-session -d -s "control$n" -c "$dir"
-    sleep 0.3
+    # A client that stays: tmux ends the command when the one that asked leaves.
+    sleep 0.5 | tmux -C new-session -s "control$n" -c "$dir" >/dev/null
   done
   assert_equals "1" "$(ran control)" "the test directory does run its command without the escape"
   assert_not_contains "$dir" "$(starts)" "and tmux loses the directory"

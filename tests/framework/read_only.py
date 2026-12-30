@@ -99,7 +99,9 @@ def programs(work, bash, tree, status):
     folder = work / f"bin{status}"
     folder.mkdir()
     for tool in TOOLS:
-        found = bash if tool == "bash" else shutil.which(tool, path="/usr/bin:/bin:/usr/sbin:/sbin:" + os.environ["PATH"])
+        # A Mac's own python3 is 3.9, and dot needs 3.11: the one that runs this.
+        given = {"bash": bash} | ({"python3": sys.executable} if sys.platform == "darwin" else {})
+        found = given.get(tool) or shutil.which(tool, path="/usr/bin:/bin:/usr/sbin:/sbin:" + os.environ["PATH"])
         if found:
             (folder / tool).symlink_to(found)
     for name in STAND_INS + ([] if status else MORE_STAND_INS):
@@ -141,7 +143,7 @@ def new_home(home, tree):
         path = home / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    for folder in (".cache", ".local/share", "tmp", "run"):
+    for folder in (".cache", ".claude", ".local/share", "tmp", "run"):
         (home / folder).mkdir(parents=True, exist_ok=True)
     (home / "run").chmod(0o700)
     (home / ".dotfiles").symlink_to(tree)

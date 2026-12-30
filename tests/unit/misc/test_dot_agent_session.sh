@@ -15,7 +15,7 @@ SESSION_BIN="$REPO_ROOT/defaults/dot_local/bin/executable_dot-agent-session"
 ZSH_FRAGMENT="$REPO_ROOT/defaults/dot_config/zsh/rc.d/46-agent-session.zsh"
 FISH_FRAGMENT="$REPO_ROOT/defaults/dot_config/fish/conf.d/46-agent-session.fish"
 
-SANDBOX="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-agent-session-test.XXXXXX")" && pwd)"
+SANDBOX="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-agent-session-test.XXXXXX")" && pwd -P)"
 trap 'rm -rf "$SANDBOX"' EXIT
 
 mkdir -p "$SANDBOX/bin" "$SANDBOX/code/staticdatagen" "$SANDBOX/code/.dotfiles" "$SANDBOX/plain/my.dir"
@@ -292,8 +292,9 @@ if command -v tmux >/dev/null 2>&1; then
   gone="$SANDBOX/gone"
   repo="$SANDBOX/code/my repo"
   real_bin="$SANDBOX/real-bin"
-  tmux_tmp="$SANDBOX/tmux-deleted-cwd"
-  mkdir -p "$gone" "$repo" "$real_bin" "$tmux_tmp"
+  # A Mac's own temporary folder is too long for the name of a socket.
+  tmux_tmp="$(mktemp -d /tmp/das.XXXXXX)"
+  mkdir -p "$gone" "$repo" "$real_bin"
   git -C "$repo" init -q
   printf '#!/bin/sh\npwd >"%s/agent.pwd"\n' "$SANDBOX" >"$real_bin/codex"
   chmod +x "$real_bin/codex"
@@ -311,6 +312,7 @@ if command -v tmux >/dev/null 2>&1; then
     done
     tmux kill-server 2>/dev/null || true
   )
+  rm -rf "${tmux_tmp:?}"
   assert_equals "$(cd "$repo" && pwd -P)" "$(cat "$SANDBOX/agent.pwd" 2>/dev/null || true)" \
     "starts the agent in the repository even when the tmux server cwd is gone"
 fi

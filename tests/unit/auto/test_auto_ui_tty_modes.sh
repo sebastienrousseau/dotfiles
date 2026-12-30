@@ -302,7 +302,7 @@ else
 fi
 
 test_start "spinner_writes_no_escape_into_a_pipe"
-assert_equals "  • Load..." "$(in_ui 'ui_spinner_start "Load"; ui_spinner_stop' 2>/dev/null | cat -v | sed 's/M-bM-^@M-"/•/')" "one line, no escape"
+assert_equals "  • Load..." "$(in_ui 'ui_spinner_start "Load"; ui_spinner_stop' 2>/dev/null | tr '\033' E)" "one line, no escape"
 
 test_start "tty_spinner_no_color_branch"
 if NO_COLOR=1 tty_run 'ui_spinner_start "Mono"; sleep 0.3; ui_spinner_stop'; then

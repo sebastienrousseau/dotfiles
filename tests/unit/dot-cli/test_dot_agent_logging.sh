@@ -56,7 +56,7 @@ fi
 
 test_start "a_secret_in_the_arguments_is_not_kept"
 export XDG_STATE_HOME="$RUN_STATE_DIR/masked"
-bash "$DOT_CLI" agent mode run --no-sandbox ask env --unset=X echo --password=made-up-1 --api-key made-up-2 \
+bash "$DOT_CLI" agent mode run --no-sandbox ask env -u X echo --password=made-up-1 --api-key made-up-2 \
   TOKEN=made-up-3 "Authorization: Bearer made-up-4" --max-tokens 500 --author me </dev/null >"$RUN_STATE_DIR/said" 2>&1
 assert_file_contains "$RUN_STATE_DIR/said" "made-up-2" "the command gets it: $(tail -1 "$RUN_STATE_DIR/said")"
 assert_equals "" "$(grep -rl made-up "$XDG_STATE_HOME" || true)" "neither the log nor the checkpoint has it"

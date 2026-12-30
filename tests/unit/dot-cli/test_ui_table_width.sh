@@ -29,7 +29,8 @@ on_terminal() {
   python3 "$REPO_ROOT/tests/framework/pty_run.py" --timeout 20 --cols "$1" -- \
     "${BASH:-bash}" "$WORK/table.sh" | tr -d '\r'
 }
-widest() { awk '{ if (length($0) > n) n = length($0) } END { print n + 0 }'; }
+# Not awk: a Mac's counts bytes.
+widest() { python3 -c 'import sys; print(max((len(l.rstrip("\n")) for l in open(0, encoding="utf-8")), default=0))'; }
 
 for cols in 60 80 100; do
   test_start "table_fits_${cols}_columns"

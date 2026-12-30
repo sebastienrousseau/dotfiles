@@ -224,6 +224,12 @@ in_shell() {
 }
 
 # different SHELL WHERE: the lines whose outcome is not that of a plain shell.
+# same_status WHERE N: a Mac's ls fails with 1 and eza, which takes its place at
+# a terminal, with 2: there, that both fail is enough.
+same_status() {
+  cmp -s "$WORK/out.plain/$2.status" "$WORK/out.ours/$2.status" && return
+  [[ "$(uname -s):$1" == Darwin:terminal ]] && ! grep -qx 0 "$WORK/out.plain/$2.status" "$WORK/out.ours/$2.status"
+}
 different() {
   local mode n=0 line
   for mode in plain ours; do
@@ -238,7 +244,7 @@ different() {
   done
   while IFS= read -r line; do
     n=$((n + 1))
-    cmp -s "$WORK/out.plain/$n.status" "$WORK/out.ours/$n.status" &&
+    same_status "$2" "$n" &&
       { [[ "$2" != pipe ]] || cmp -s "$WORK/out.plain/$n" "$WORK/out.ours/$n"; } ||
       printf '%s\n' "$line"
   done <"$WORK/rows"

@@ -27,7 +27,7 @@ for dir in Applications Code Desktop Documents Downloads Music Pictures Videos; 
 # What any Linux or macOS has, and what dotfiles needs, whatever else this
 # computer has.
 STANDARD="awk basename bash cat chgrp chmod chown clear cp crontab cut date df diff dirname du env file find free git grep
-gzip head history id kill killall less ln ls make man mkdir more mount mv open ping ps rm rmdir sed sh sleep
+gzip head history id kill killall less ln ls make man mkdir more mount mv netstat open ping ps rm rmdir sed sh sleep
 sort ss ssh ssh-add ssh-copy-id stat su sudo tail tar tee top touch tr tty umount uname uniq unzip uptime vi wc who whoami xargs xz
 bzip2 zip curl python3"
 for tool in $STANDARD; do

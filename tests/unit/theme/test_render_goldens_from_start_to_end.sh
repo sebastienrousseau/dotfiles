@@ -43,7 +43,7 @@ words = dict(zip(sys.argv[1:-1:2], sys.argv[2:-1:2]))
 with open(work / "asked", "a") as out:
     source = pathlib.Path(words["--source"])
     inputs = sorted(str(p.relative_to(source)) for p in source.rglob("*") if p.is_file())
-    print(sys.argv[-1], os.environ["HOME"], sorted(os.environ), inputs, pathlib.Path(words["--config"]).read_text().strip(), file=out)
+    print(sys.argv[-1], os.environ["HOME"], sorted(set(os.environ) - {"__CF_USER_TEXT_ENCODING"}), inputs, pathlib.Path(words["--config"]).read_text().strip(), file=out)
 wrong = (work / "wrong").read_text().strip()
 if wrong == "refuse":
     sys.exit("template: no such field")

@@ -52,7 +52,7 @@ case "$*" in
     [[ "$wrong:$(cat "$fake/version")" != *:1.0.0 && "$wrong" != new_shells ]] || echo "bash: warning: setlocale" >&2
     ;;
   "system schedule set weekly")
-    [[ "$wrong" != schedule ]]
+    [[ "$wrong" != schedule ]] || exit 1 # a Mac's bash 3.2 goes on after a false [[ ]]
     : >"$fake/job"
     : >"$HOME/Library/LaunchAgents/com.sebastienrousseau.dot-maintenance.plist"
     echo "<key>KeepAlive</key>" >"$HOME/Library/LaunchAgents/com.sebastienrousseau.ollama.plist"
@@ -128,7 +128,7 @@ cat >"$STUBS/launchctl" <<'EOF'
 runs="$HOME/.fake/runs-${2##*.}"
 [ "$1" != kickstart ] || { for t in "$@"; do :; done; n="$HOME/.fake/runs-${t##*.}"; echo $(($(cat "$n" 2>/dev/null || echo 1) + 1)) >"$n"; }
 [ "$1" != print ] || printf '\tstate = %s\n\truns = %s\n\tlast exit code = %s\n' \
-  "$(case "$2" in *ollama) echo running ;; *) echo "not running" ;; esac)" "$(cat "$runs" 2>/dev/null || echo 1)" \
+  "$(case "$2" in (*ollama) echo running ;; (*) echo "not running" ;; esac)" "$(cat "$runs" 2>/dev/null || echo 1)" \
   "$([ "$(cat "$HOME/.wrong")" = jobs ] && echo 78 || echo 0)"
 EOF
 printf '#!/bin/sh\nPATH=/usr/bin:/bin exec sleep 0.1\n' >"$STUBS/sleep"
