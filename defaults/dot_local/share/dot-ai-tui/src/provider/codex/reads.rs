@@ -31,7 +31,7 @@ pub(super) fn only_reads(params: &Value) -> bool {
     let words: Vec<&str> = inner.split(' ').collect();
     is_all
         && match words[..] {
-            ["cat", file] | ["nl", "-ba", file] | ["wc", "-l", file] => is_plain(file),
+            ["cat", file] | ["wc", "-l", file] => is_plain(file),
             ["head" | "tail", "-n", count, file] => is_number(count) && is_plain(file),
             ["sed", "-n", lines, file] => is_range(lines) && is_plain(file),
             _ => false,

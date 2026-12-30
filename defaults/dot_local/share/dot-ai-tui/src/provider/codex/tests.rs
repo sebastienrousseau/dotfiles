@@ -428,7 +428,6 @@ fn codex_reads_a_file_of_the_home_as_it_reads_any_other() {
         "sed -n '7p' ~/a",
         "head -n 20 ~/a",
         "tail -n 20 ~/a",
-        "nl -ba ~/a",
         "wc -l ~/a",
     ] {
         assert!(!is_asked(zsh, read, read, ""), "{read}");
