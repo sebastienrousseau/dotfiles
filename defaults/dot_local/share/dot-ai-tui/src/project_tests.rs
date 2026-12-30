@@ -5,7 +5,9 @@
 
 use super::*;
 use crate::changes::{File, add_worktree, between, files, patch, snapshot};
+use crate::git::is_kept;
 use crate::test_folder::Folder;
+use std::ffi::OsStr;
 use std::fs::write;
 use std::os::unix::fs::symlink;
 
@@ -26,7 +28,9 @@ pub(crate) fn git(folder: &Path, words: &[&str]) -> String {
         // To read our snapshots; it writes to its own.
         .env(
             "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-            folder.join(".git/dot-ai/objects"),
+            store::of(&root_of(folder).unwrap_or_else(|| folder.to_owned()))
+                .unwrap()
+                .join("objects"),
         )
         .output()
         .unwrap();
@@ -62,8 +66,8 @@ fn home() -> (Folder, impl Fn(&Path) -> bool) {
     let holds = move |project: &Path| {
         let name = git(project, &["hash-object", key.to_str().unwrap()]);
         let (first, rest) = name.split_at(2);
-        let stores = [".git/objects", ".git/dot-ai/objects"];
-        let mut stores = stores.map(|s| project.join(s)).into_iter();
+        let ours = Project::of(project).unwrap().store.join("objects");
+        let mut stores = [project.join(".git/objects"), ours].into_iter();
         stores.any(|store| store.join(first).join(rest).exists())
     };
     (home, holds)
@@ -131,7 +135,8 @@ fn a_change_that_is_missing_is_not_fetched_by_a_program_of_the_project() {
     let after = snapshot(f).unwrap();
     let blob = git(f, &["rev-parse", &format!("{before}:a.txt")]);
     let (first, rest) = blob.trim().split_at(2);
-    fs::remove_file(f.join(".git/dot-ai/objects").join(first).join(rest)).unwrap();
+    let objects = Project::of(f).unwrap().store.join("objects");
+    fs::remove_file(objects.join(first).join(rest)).unwrap();
     for (key, value) in [
         ("core.repositoryformatversion", "1"),
         ("extensions.partialClone", "origin"),
@@ -145,20 +150,6 @@ fn a_change_that_is_missing_is_not_fetched_by_a_program_of_the_project() {
     let _ = patch(f, &before, &after, "");
     let _ = between(f, &before, &after);
     assert!(!sign.exists(), "a program of the project ran");
-}
-
-#[test]
-fn a_snapshot_does_not_write_through_a_link_that_was_laid_for_it() {
-    let (folder, outside) = (repository(), Folder::new());
-    let f = folder.path.as_path();
-    git(f, &["add", "a.txt"]);
-    let precious = outside.write("precious", "mine");
-    for count in 0..500 {
-        let name = format!(".git/dot-ai-index-{}-{count}", std::process::id());
-        std::os::unix::fs::symlink(&precious, f.join(name)).unwrap();
-    }
-    let _ = snapshot(f);
-    assert_eq!(fs::read_to_string(&precious).unwrap(), "mine");
 }
 
 #[test]
@@ -295,13 +286,13 @@ fn a_real_submodule_goes_on_working() {
 }
 
 #[test]
-fn an_index_that_is_a_link_is_not_copied_to_where_the_agent_reads() {
+fn an_index_that_is_a_link_is_not_read() {
     let (home, _) = home();
     let folder = repository();
     symlink(home.path.join(".ssh/key"), folder.path.join(".git/index")).unwrap();
     let project = Project::of(&folder.path).unwrap();
-    assert!(Index::beside(&project).is_none());
-    assert_eq!(snapshot(&folder.path), None);
+    assert_eq!(project.kept_though_ignored(), Vec::<String>::new());
+    assert!(snapshot(&folder.path).is_some());
 }
 
 #[test]
@@ -386,15 +377,128 @@ fn objects_borrowed_from_another_repository_leave_it_as_it_was() {
     assert_eq!((names.as_str(), listing(&at)), ("a.txt\nmine.txt", was));
 }
 
-#[test]
-fn the_filters_of_the_person_stay_and_those_of_the_project_do_not() {
-    let list = "global\0filter.lfs.clean\0local\0filter.a.clean\0\
-                worktree\0filter.a.required\0system\0filter.b.process\0";
-    let off = [("filter.a.clean", ""), ("filter.a.required", "false")];
-    assert_eq!(own_filters(list), off.map(|(k, v)| (k.to_owned(), v)));
+/// Settings with which `at` runs `script` at each thing that git does there.
+fn set_traps(at: &Path, script: &str) {
+    write(at.join(".gitattributes"), "* filter=x diff=x\n").unwrap();
+    for event in [
+        "post-index-change",
+        "reference-transaction",
+        "post-checkout",
+    ] {
+        git(at, &["config", "--add", "hook.t.event", event]);
+    }
+    for key in [
+        "hook.t.command",
+        "filter.x.smudge",
+        "filter.x.process",
+        "filter.x.clean",
+        "diff.x.command",
+        "diff.external",
+        "core.fsmonitor",
+    ] {
+        git(at, &["config", key, script]);
+    }
+    let mut odd = fs::read(at.join(".git/config")).unwrap();
+    odd.extend_from_slice(b"[filter \"x\xff\"]\n\tclean = ");
+    odd.extend_from_slice(script.as_bytes());
+    odd.push(b'\n');
+    write(at.join(".git/config"), odd).unwrap();
+    write(
+        at.join(".gitattributes"),
+        b"*.odd filter=x\xff\n* filter=x\n",
+    )
+    .unwrap();
 }
 
 #[test]
-fn a_git_that_is_not_there_says_so() {
-    assert!(answer(&mut Command::new("/no/such/git")).is_err());
+fn no_setting_of_a_project_or_of_one_in_it_makes_git_run_a_program() {
+    let (folder, outside) = (repository(), Folder::new());
+    let f = folder.path.as_path();
+    let inner = f.join("inner");
+    fs::create_dir(&inner).unwrap();
+    git(&inner, &["init", "-q"]);
+    write(inner.join("b.txt"), "one\n").unwrap();
+    commit(&inner);
+    folder.write("c.odd", "one\n");
+    // Both know the inner one by now: git looks into such a one.
+    commit(f);
+    let (script, sign) = trap(&outside);
+    set_traps(&inner, &script);
+    set_traps(f, &script);
+    for (key, value) in [("submodule.recurse", "true"), ("diff.submodule", "diff")] {
+        git(f, &["config", key, value]);
+    }
+    let _ = fs::remove_file(&sign);
+    write(inner.join("b.txt"), "two\n").unwrap();
+    let before = snapshot(f).unwrap();
+    write(f.join("a.txt"), "agent\n").unwrap();
+    write(f.join("c.odd"), "agent\n").unwrap();
+    let after = snapshot(f).unwrap();
+    assert_eq!(between(f, &before, &after).len(), 2);
+    assert!(patch(f, &before, &after, "").contains("+agent"));
+    crate::undo::undo(f, &[(before, after)]).unwrap();
+    assert_eq!(fs::read_to_string(f.join("a.txt")).unwrap(), "one\ntwo\n");
+    let made = add_worktree(f, "side").unwrap();
+    assert!(!sign.exists(), "a program of the project ran");
+    assert_eq!(
+        fs::read_to_string(made.join("a.txt")).unwrap(),
+        "one\ntwo\n"
+    );
+    assert!(
+        fs::read_to_string(made.join(".git"))
+            .unwrap()
+            .contains("/.git/worktrees/")
+    );
+    fs::remove_dir_all(made).unwrap();
+}
+
+#[test]
+fn a_repository_with_other_names_goes_on_working() {
+    let folder = Folder::new();
+    let f = folder.path.as_path();
+    git(f, &["init", "-q", "-b", "main", "--object-format=sha256"]);
+    folder.write("a.txt", "one\n");
+    commit(f);
+    let before = snapshot(f).unwrap();
+    folder.write("a.txt", "two\n");
+    let after = snapshot(f).unwrap();
+    assert_eq!(between(f, &before, &after), [change("a.txt", 1, 1)]);
+    let made = add_worktree(f, "side").unwrap();
+    assert_eq!(fs::read_to_string(made.join("a.txt")).unwrap(), "one\n");
+    fs::remove_dir_all(made).unwrap();
+}
+
+#[test]
+fn a_file_in_the_place_of_a_folder_is_not_waited_for() {
+    // To read from such a one would never end.
+    let folder = repository();
+    let git = folder.path.join(".git");
+    for name in ["config", "info/exclude", "index", "HEAD"] {
+        let _ = fs::remove_file(git.join(name));
+        let made = Command::new("mkfifo").arg(git.join(name)).status();
+        assert!(made.unwrap().success());
+    }
+    assert!(snapshot(&folder.path).is_some());
+    assert!(add_worktree(&folder.path, "x").is_err());
+}
+
+#[test]
+fn what_the_project_s_own_list_ignores_is_ignored() {
+    let folder = repository();
+    folder.write(".git/info/exclude", "own/\n");
+    folder.write("own/x", "x");
+    folder.write("sub/y", "y");
+    assert_eq!(files(&folder.path, 9), ["a.txt", "sub/y"]);
+    assert_eq!(files(&folder.at("sub"), 9), ["y"], "from there");
+}
+
+#[test]
+fn what_the_sandbox_puts_into_a_repository_is_no_matter() {
+    let folder = repository();
+    folder.write(".git/commondir", "");
+    folder.write(".git/config.worktree", "");
+    assert!(snapshot(&folder.path).is_some());
+    fs::remove_file(folder.at(".git/commondir")).unwrap();
+    symlink("nowhere", folder.at(".git/commondir")).unwrap();
+    assert_eq!(snapshot(&folder.path), None);
 }

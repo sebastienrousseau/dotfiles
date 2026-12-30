@@ -5,12 +5,11 @@
 //! changed them: an edit, a command, or a helper of the agent's. What someone
 //! else has changed since is left as it is.
 
-use crate::changes::{File, between, is_tree, left_out, snapshot};
-use crate::ignored::is_left_out;
+use crate::changes::{self, File, between, is_tree, snapshot};
 use crate::project::Project;
+use crate::seen;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 /// How many files one call of git is given: its arguments have an end.
@@ -56,21 +55,23 @@ pub fn undo(folder: &Path, turns: &[(String, String)]) -> Result<Undone, String>
     let now = snapshot(folder).ok_or("git cannot read this project")?;
     let ways = ways(&project, turns)?;
     let there = entries(&project, &now, ways.keys())?;
-    let unseen = left_out(&project, &now, "");
+    let unseen = changes::seen(&project, &now);
     let is_as_left = |path: &String, way: &Way| {
-        let is_same = there.get(path) == way.left.as_ref() && !is_left_out(&unseen, path);
+        let is_same = there.get(path) == way.left.as_ref() && !unseen.leaves_out(path);
         is_same && !way.is_shared
     };
     let (back, others): (BTreeMap<_, _>, BTreeMap<_, _>) = ways
         .into_iter()
         .partition(|(path, way)| is_as_left(path, way));
-    let failed = put_back(&project, &back).err();
+    let mut kept: Vec<String> = others.into_keys().collect();
+    let failed = put_back(&project, &back, &mut kept).err();
+    kept.sort();
     // Also after a failure: what was done can be undone.
     let after = snapshot(folder).unwrap_or_else(|| now.clone());
     Ok(Undone {
         files: between(folder, &now, &after),
         trees: (now, after),
-        kept: others.into_keys().collect(),
+        kept,
         failed,
     })
 }
@@ -86,9 +87,9 @@ fn ways(project: &Project, turns: &[(String, String)]) -> Result<BTreeMap<String
         let list = project.ask(&words);
         let list = list.ok_or("git no longer has the files as they were")?;
         let mut parts = list.split('\0');
-        let out = left_out(project, before, after);
+        let both = [before, after].map(|name| changes::seen(project, name));
         while let (Some(what), Some(path)) = (parts.next(), parts.next()) {
-            if is_left_out(&out, path) {
+            if both.iter().any(|seen| seen.leaves_out(path)) {
                 continue;
             }
             let (was, left) = change(what).ok_or("git answered in another way")?;
@@ -140,34 +141,66 @@ fn entries<'a>(
     Ok(list.split('\0').filter_map(read).collect())
 }
 
-fn put_back(project: &Project, back: &BTreeMap<String, Way>) -> Result<(), String> {
+/// Puts back what is in `back`. A file whose place is taken by something that
+/// no turn left there is added to `kept` instead.
+fn put_back(
+    project: &Project,
+    back: &BTreeMap<String, Way>,
+    kept: &mut Vec<String>,
+) -> Result<(), String> {
     // First what was not there: a folder may have to become a file again.
     let is_new = |way: &Way| way.was.is_none() && way.left.is_some();
     for (path, _) in back.iter().filter(|(_, way)| is_new(way)) {
-        remove(&project.root, path)?;
+        if is_free(&project.root, path, true) {
+            remove(&project.root, path)?;
+        } else {
+            kept.push(path.clone());
+        }
     }
-    let list = project.ask_from_the_top(&["ls-files", "-z", "--cached"]);
-    let list = list.ok_or("git cannot read this project")?;
-    let known: BTreeSet<&str> = list.split('\0').collect();
-    let mut by_tree: BTreeMap<(&str, bool), Vec<String>> = BTreeMap::new();
+    let mut by_tree: BTreeMap<&str, Vec<&String>> = BTreeMap::new();
     for (path, way) in back.iter().filter(|(_, way)| way.was.is_some()) {
-        let is_private = is_private(&project.root.join(path), known.contains(path.as_str()));
-        let paths = by_tree.entry((&way.from, is_private)).or_default();
-        paths.push(format!(":(top,literal){path}"));
+        if is_free(&project.root, path, way.left.is_some()) {
+            by_tree.entry(&way.from).or_default().push(path);
+        } else {
+            kept.push(path.clone());
+        }
     }
-    for ((tree, is_private), paths) in by_tree {
-        for some in paths.chunks(AT_ONCE) {
-            project.restore(tree, some, is_private)?;
+    for (tree, paths) in by_tree {
+        let noted = project.noted(tree);
+        let was = changes::seen(project, tree);
+        for is_private in [true, false] {
+            let is_one = |path: &&&String| {
+                // Where nothing is noted, better too few can read it than all.
+                let is_theirs = noted.is_none()
+                    || was.private.contains(path)
+                    || seen::is_private(&project.root.join(path));
+                is_theirs == is_private
+            };
+            let paths = paths.iter().filter(is_one);
+            let paths: Vec<_> = paths.map(|p| format!(":(top,literal){p}")).collect();
+            for some in paths.chunks(AT_ONCE) {
+                project.restore(tree, some, is_private)?;
+            }
         }
     }
     Ok(())
 }
 
-/// Whether only its owner may read the file at `path`. Git does not keep that,
-/// so the file says it, and where it is gone, whether git knows it.
-fn is_private(path: &Path, is_known: bool) -> bool {
-    let kind = fs::symlink_metadata(path).ok().filter(|k| !k.is_dir());
-    kind.map_or(!is_known, |k| k.permissions().mode() & 0o004 == 0)
+/// Whether nothing is lost when a file is written at `path`: each folder on
+/// the way is one or is not there, and at its end is no more than the file
+/// that a turn left, if it left one.
+fn is_free(root: &Path, path: &str, is_left: bool) -> bool {
+    let file = root.join(path);
+    let above = file.ancestors().skip(1).take_while(|at| *at != root);
+    let is_way = |at: &Path| kind(at).is_none_or(|kind| kind.is_dir());
+    above.into_iter().all(is_way) && kind(&file).is_none_or(|kind| is_left && !kind.is_dir())
+}
+
+/// What is at `path`, itself and not where a link leads; `None` for nothing.
+fn kind(path: &Path) -> Option<fs::FileType> {
+    fs::symlink_metadata(path)
+        .ok()
+        .map(|about| about.file_type())
 }
 
 /// Removes a file, and the folders that are empty without it.

@@ -228,13 +228,8 @@ fn what_git_ignores_goes_back_too() {
         let mode = fs::metadata(work.folder.at(name)).unwrap().permissions();
         assert_eq!(mode.mode() & 0o777, 0o600, "{name}");
     }
-    let git = work.folder.at(".git/objects");
-    let count = |f: &Path| fs::read_dir(f).unwrap().count();
-    assert_eq!(
-        count(&git),
-        2,
-        "info and pack: nothing is among the project's own"
-    );
+    let git = fs::read_dir(work.folder.at(".git/objects")).unwrap();
+    assert_eq!(git.count(), 2, "info and pack: nothing is in the project");
 }
 
 #[test]
@@ -282,4 +277,136 @@ fn a_project_with_a_strange_name_goes_back_as_well() {
         fs::read_to_string(odd.join("edited.txt")).unwrap(),
         "one\ntwo\n"
     );
+}
+
+#[test]
+fn what_stands_in_the_place_of_a_file_since_is_not_lost() {
+    // Each: what the turn does, what the person does then, and what stays.
+    for (turn, person, name, text) in [
+        (
+            "rm gone.txt",
+            "mkdir gone.txt; echo mine >gone.txt/a",
+            "gone.txt/a",
+            "mine\n",
+        ),
+        ("rm -r deep", "echo mine >deep", "deep", "mine\n"),
+        (
+            "rm -r deep",
+            "mkdir -p own/er; echo mine >own/a; ln -s own deep",
+            "deep/a",
+            "mine\n",
+        ),
+        (
+            "rm gone.txt; mkdir gone.txt; echo x >gone.txt/a",
+            "echo '*.big' >.git/info/exclude; head -c 2000000 /dev/zero >gone.txt/x.big",
+            "gone.txt/a",
+            "",
+        ),
+        (
+            "mkdir made; echo x >made/a",
+            "mv made own; ln -s own made",
+            "own/a",
+            "x\n",
+        ),
+    ] {
+        let mut work = Work::new();
+        work.turn(turn);
+        work.sh(person);
+        let done = work.undo();
+        assert_eq!((done.kept.len(), done.failed), (1, None), "{person}");
+        assert_eq!(work.read(name), text, "{person}");
+        assert!(work.folder.at(name.split('/').next().unwrap()).exists());
+    }
+}
+
+#[test]
+fn a_file_comes_back_to_the_byte_whatever_the_project_says_of_its_lines() {
+    let mut work = Work::new();
+    work.sh("printf '* text=auto ident\\n' >.gitattributes
+        printf 'a\\r\\n$Id: mine $\\r\\n' >win.txt; cp win.txt secret");
+    let was = work.read("win.txt");
+    work.turn("echo x >>win.txt; echo x >>secret; git config core.symlinks false; rm link");
+    work.undo();
+    assert_eq!(
+        (work.read("win.txt"), work.read("secret")),
+        (was.clone(), was)
+    );
+    assert!(
+        fs::symlink_metadata(work.folder.at("link"))
+            .unwrap()
+            .is_symlink()
+    );
+}
+
+#[test]
+fn a_file_that_was_private_is_so_again() {
+    let mut work = Work::new();
+    work.sh("chmod 600 secret gone.txt; git add gone.txt");
+    work.turn("umask 022; echo agent >new; mv new secret; rm gone.txt; echo x >>edited.txt");
+    work.undo();
+    let mode = |name| {
+        fs::metadata(work.folder.at(name))
+            .unwrap()
+            .permissions()
+            .mode()
+    };
+    assert_eq!(
+        [mode("secret"), mode("gone.txt")].map(|m| m & 0o777),
+        [0o600; 2]
+    );
+    assert_ne!(mode("edited.txt") & 0o044, 0, "and no other");
+}
+
+#[test]
+fn a_repository_in_the_project_is_left_to_itself() {
+    let mut work = Work::new();
+    work.sh("mkdir sub; cd sub; git init -q; echo mine >a; git add a");
+    work.turn("rm -rf sub/.git; echo x >b");
+    let done = work.undo();
+    assert_eq!(work.read("sub/a"), "mine\n");
+    assert!(!work.folder.at("b").exists());
+    assert_eq!(done.kept, Vec::<String>::new());
+}
+
+#[test]
+fn a_file_that_git_was_told_not_to_look_at_is_looked_at() {
+    let mut work = Work::new();
+    work.sh("git add -A; git update-index --assume-unchanged edited.txt; echo own >>edited.txt");
+    work.turn("git update-index --no-assume-unchanged edited.txt; echo x >new");
+    work.undo();
+    assert_eq!(work.read("edited.txt"), "one\ntwo\nown\n");
+    work.turns.clear();
+    work.turn("echo agent >edited.txt");
+    work.undo();
+    assert_eq!(work.read("edited.txt"), "one\ntwo\nown\n");
+}
+
+#[test]
+fn a_file_that_git_keeps_in_a_folder_it_ignores_goes_back() {
+    let mut work = Work::new();
+    work.sh(
+        "echo many/ >>.gitignore; mkdir many; seq 101 | while read -r n; do echo $n >many/$n; done
+        git add -f many/7",
+    );
+    work.turn("echo agent >many/7; echo agent >many/8");
+    let done = work.undo();
+    assert_eq!(
+        (work.read("many/7"), work.read("many/8")),
+        ("7\n".into(), "agent\n".into())
+    );
+    assert_eq!(done.files.len(), 1);
+}
+
+#[test]
+fn a_name_that_is_no_text_is_never_touched() {
+    use std::os::unix::ffi::OsStrExt;
+    let mut work = Work::new();
+    let odd = work.folder.path.join(std::ffi::OsStr::from_bytes(b"x\xff"));
+    if fs::write(&odd, "mine").is_err() {
+        return eprintln!("skipped: this system has no such names");
+    }
+    work.turn("printf same >'x\u{fffd}'; printf x >\"$(printf 'b\\rc')\"");
+    let done = work.undo();
+    assert_eq!(done.files.len(), 2);
+    assert_eq!(fs::read(&odd).unwrap(), b"mine");
 }

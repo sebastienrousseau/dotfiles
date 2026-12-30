@@ -128,7 +128,7 @@ A new thread starts supervised: the agent asks before it runs a command or chang
 | Access | What passes unasked |
 | --- | --- |
 | Supervised | what the agent holds for harmless, such as reading a file of the project |
-| Auto-accept edits | also changes to the project's own files; a command, the network, a file elsewhere and git's own folder are asked for |
+| Auto-accept edits | also changes to the project's own files; a command, the network, a file elsewhere and a hidden one, such as `.claude/settings.json`, are asked for |
 | Auto (`claude`, `codex`) | what the agent's own reviewer allows; it asks least often short of full access |
 | Full access | all; the sandbox of `dot` still holds it |
 
@@ -146,7 +146,7 @@ After each turn the thread lists the files that changed, whichever agent changed
 - A file that you or someone else has changed since is left alone, and named.
 - Nothing is lost. The thread as it was is archived, and "Only the last change of files" in the same menu brings the files forth again.
 
-It needs a git repository, and does not touch your index or your commits. Files that git ignores, such as `.env`, go back too. Left as they are: such a file of more than 1 MB, an ignored folder of more than 100 files, such as `node_modules`, and what is over 500 ignored files or 16 MB in all. Copies are kept for 30 days in `.git/dot-ai`, which only you can read; you can delete that folder, and with it the way back. Not covered is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
+It needs a git repository, and does not touch your index or your commits. Files that git ignores, such as `.env`, go back too. Left as they are: such a file of more than 1 MB, an ignored folder of more than 100 files, such as `node_modules`, and what is over 500 ignored files or 16 MB in all. So are a file of more than 100 MB, files of more than 1 MB beyond 1 GB in all, a repository inside the project, and a file whose name is no text. Copies are kept for 30 days in `~/.local/state/dot-ai/snapshots`, which only you can read and no agent in the sandbox can; you can delete that folder, and with it the way back. The first turn of a day reads every file of the project once, so in a very large one it starts later. Not covered is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
 
 ### Limits
 
@@ -442,7 +442,7 @@ The choice is kept with the mode, and `DOT_AGENT_SANDBOX=on` or `off` overrides 
 What it does:
 
 - **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks, its configuration and the files that say where it is. On Linux only what exists can be locked, so `dot` makes what is missing: an empty settings file or folder in the agent's state, and `.git/commondir` and `.git/config.worktree`. Agents and git work with them as before. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
-- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. So are the key of `dot`'s own gateway, and the log of what agents were started with. Variables that look like secrets are dropped, except the agent's own keys.
+- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. So are the copies of files that undo in `dot ai` keeps, the key of `dot`'s own gateway, and the log of what agents were started with. Variables that look like secrets are dropped, except the agent's own keys.
 - **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
 - **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
 

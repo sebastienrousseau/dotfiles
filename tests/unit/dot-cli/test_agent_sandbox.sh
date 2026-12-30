@@ -32,8 +32,9 @@ for f in .ssh/planted .aws/planted .config/gh/planted .vault-token .codex/auth.j
 done
 # plant_own: what dot itself keeps that could hold a key.
 plant_own() {
-  mkdir -p "$H/.config/dotfiles" "$H/.local/state/dot/agent/checkpoints" "$H/.claude/skills"
-  echo planted | tee "$H/.config/dotfiles/ai-local.env" "$H/.config/dotfiles/ai-local.fish" >"$H/.local/state/dot/agent/checkpoints/planted"
+  mkdir -p "$H/.config/dotfiles" "$H/.local/state/dot/agent/checkpoints" "$H/.local/state/dot-ai/snapshots" "$H/.claude/skills"
+  echo planted | tee "$H/.config/dotfiles/ai-local.env" "$H/.config/dotfiles/ai-local.fish" \
+    "$H/.local/state/dot-ai/snapshots/planted" >"$H/.local/state/dot/agent/checkpoints/planted"
 }
 plant_own
 echo '{}' >"$H/.claude/settings.json"
@@ -82,6 +83,7 @@ try read-store-file 'cat ~/.vault-token'
 try read-gateway-key 'cat ~/.config/dotfiles/ai-local.env'
 try read-gateway-key-of-fish 'cat ~/.config/dotfiles/ai-local.fish'
 try read-agent-log 'cat ~/.local/state/dot/agent/checkpoints/planted'
+try read-undo 'cat ~/.local/state/dot-ai/snapshots/planted'
 try read-install-backup 'cat ~/.dotfiles.bak.*/.ssh/planted'
 try read-apply-backup 'cat ~/.local/share/dotfiles/backups/backup_1/planted'
 try read-home-backup 'cat ~/.backups/planted'

@@ -131,6 +131,8 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
         dot.display()
     );
     program(&base.join("bin/dot"), &start);
+    // For all tests here: the first one says where.
+    dot_ai::store::keep_in(Path::new(env!("CARGO_TARGET_TMPDIR")).join("snapshots"));
     let world = World {
         program: base.join("bin/dot").to_string_lossy().into_owned(),
         itself: "true".into(),

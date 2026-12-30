@@ -19,7 +19,7 @@ pub mod environment;
 pub mod format;
 #[cfg(any(test, fuzzing))]
 pub mod fuzzing;
-pub mod ignored;
+mod git;
 pub mod json;
 pub mod json_text;
 pub mod limit;
@@ -34,12 +34,14 @@ pub mod runlog;
 pub mod sanitise;
 pub mod screen;
 mod search;
+pub mod seen;
 pub mod stay;
 pub mod store;
 #[cfg(test)]
 mod test_folder;
 pub mod threads;
 pub mod undo;
+mod view;
 pub mod watch;
 pub mod world;
 pub mod zone;

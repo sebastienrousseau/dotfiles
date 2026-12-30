@@ -411,6 +411,7 @@ fn files(report: &mut Report, folder: &Folder) {
     git(&["init", "-q"]);
     git(&["add", "--all"]);
     git(&["commit", "-q", "-m", "x"]);
+    dot_ai::store::keep_in(folder.0.join("snapshots"));
     let before = snapshot(&project).expect("a repository");
     report.time(
         "a snapshot of 2,000 files, 200 ignored",

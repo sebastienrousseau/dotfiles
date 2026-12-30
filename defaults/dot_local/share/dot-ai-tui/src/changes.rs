@@ -4,8 +4,9 @@
 //! What a turn changed in the project, whichever agent made it: git's tree of
 //! the folder before and after, without touching the person's index.
 
-use crate::ignored::{Ignored, is_left_out, of_text, to_text};
-use crate::project::{Index, Project};
+use crate::project::Project;
+use crate::seen::Seen;
+use crate::store::Index;
 use std::path::{Path, PathBuf};
 
 pub use crate::project::branch;
@@ -21,26 +22,22 @@ pub struct File {
     pub removed: u64,
 }
 
-/// The project of `folder` as it is, with the small files that git ignores and
-/// the names of what is left out; or `None` where there is no repository.
+/// The project of `folder` as it is, with what is noted of it; or `None` where
+/// there is no repository.
 #[must_use]
 pub fn snapshot(folder: &Path) -> Option<String> {
     let project = Project::of(folder)?;
-    project.prepare()?;
-    let index = Index::beside(&project)?;
-    project.ask_with(&index, &["add", "--all", "--", ":/"])?;
-    let ignored = Ignored::of(&project)?;
-    project.add_to(&index, &ignored.kept)?;
-    let tree = project.ask_with(&index, &["write-tree"])?;
-    project.note(tree.trim(), &to_text(&ignored.left_out))
+    let index = Index::of(&project);
+    let seen = Seen::of(&project)?;
+    project.hold(&index, &seen.kept)?;
+    let name = project.note(&index, &seen.to_text())?;
+    index.keep();
+    Some(name)
 }
 
-/// What was not looked at in one of two snapshots, or in both: nobody knows
-/// whether it was made, changed or removed in between.
-pub(crate) fn left_out(project: &Project, before: &str, after: &str) -> Vec<String> {
-    let mut paths = of_text(&project.noted(before));
-    paths.extend(of_text(&project.noted(after)));
-    paths
+/// What is noted of a snapshot; nothing where it is none of ours.
+pub(crate) fn seen(project: &Project, snapshot: &str) -> Seen {
+    Seen::of_text(&project.noted(snapshot).unwrap_or_default())
 }
 
 /// What git says of `words` in the project of `folder`; "" when it fails.
@@ -64,9 +61,18 @@ pub fn between(folder: &Path, before: &str, after: &str) -> Vec<File> {
     let Some(project) = Project::of(folder) else {
         return Vec::new();
     };
-    let words = ["diff", "--numstat", "-z", "--no-renames", before, after];
+    let words = [
+        "diff",
+        "--numstat",
+        "-z",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        before,
+        after,
+    ];
     let list = project.ask(&words).unwrap_or_default();
-    let out = left_out(&project, before, after);
+    let both = [before, after].map(|name| seen(&project, name));
     let read = |entry: &str| {
         let mut parts = entry.splitn(3, '\t');
         let (added, removed) = (parts.next()?, parts.next()?);
@@ -79,7 +85,8 @@ pub fn between(folder: &Path, before: &str, after: &str) -> Vec<File> {
         })
     };
     let files = list.split('\0').filter_map(read);
-    files.filter(|f| !is_left_out(&out, &f.path)).collect()
+    let is_known = |file: &File| !both.iter().any(|seen| seen.leaves_out(&file.path));
+    files.filter(is_known).collect()
 }
 
 /// The change of one file, or of all with `path` "", as a patch.
@@ -122,19 +129,9 @@ pub fn add_worktree(folder: &Path, name: &str) -> Result<PathBuf, String> {
 /// The files of the project that git does not ignore, at most `most`.
 #[must_use]
 pub fn files(folder: &Path, most: usize) -> Vec<String> {
-    let words = [
-        "ls-files",
-        "-z",
-        "--cached",
-        "--others",
-        "--exclude-standard",
-    ];
-    let list = ask(folder, &words);
-    list.split('\0')
-        .filter(|f| !f.is_empty())
-        .take(most)
-        .map(str::to_owned)
-        .collect()
+    let project = Project::of(folder);
+    let files = project.map(|p| p.files()).unwrap_or_default();
+    files.into_iter().take(most).collect()
 }
 
 #[cfg(test)]

@@ -51,9 +51,8 @@ fn a_snapshot_leaves_the_person_s_index_as_it_was() {
     let status = git(f, &["status", "--porcelain"]);
     assert!(snapshot(f).is_some());
     assert_eq!(git(f, &["status", "--porcelain"]), status);
-    let left = fs::read_dir(f.join(".git")).unwrap().flatten();
-    let left = left.filter(|e| e.file_name().to_string_lossy().starts_with("dot-ai-index"));
-    assert_eq!(left.count(), 0);
+    let ours = Project::of(f).unwrap().store;
+    assert_eq!(fs::read_dir(ours.join("tmp")).unwrap().count(), 0);
 }
 
 #[test]
@@ -119,4 +118,17 @@ fn a_tree_has_a_long_name_of_hexadecimal_digits() {
     ] {
         assert_eq!(is_tree(&name), is, "{name}");
     }
+}
+
+#[test]
+fn the_first_file_of_an_empty_project_is_seen() {
+    let folder = Folder::new();
+    let f = folder.path.as_path();
+    git(f, &["init", "-q"]);
+    let before = snapshot(f).unwrap();
+    folder.write("made.txt", "x\n");
+    let after = snapshot(f).unwrap();
+    assert_eq!(between(f, &before, &after).len(), 1);
+    fs::remove_file(folder.at("made.txt")).unwrap();
+    assert_eq!(snapshot(f).unwrap(), before);
 }

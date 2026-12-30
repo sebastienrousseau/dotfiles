@@ -12,6 +12,7 @@ use dot_ai::environment::Environment;
 use dot_ai::roster;
 use dot_ai::screen::Screen;
 use dot_ai::stay::{self, Ask};
+use dot_ai::store;
 use dot_ai::world::world;
 use petitcarnets as tea;
 use std::io::IsTerminal;
@@ -88,6 +89,8 @@ fn has_nothing_to_show(environment: &Environment, folder: &Path) -> bool {
 
 /// The screen itself.
 fn show(environment: &Environment, ask: Ask, folder: PathBuf) -> Result<(), String> {
+    let state = environment.folder("XDG_STATE_HOME", ".local/state");
+    store::keep_in(state.join("dot-ai/snapshots"));
     let mut screen = Screen::new(world(environment, folder.clone(), roster::TOOLS), "");
     screen.show_what_is_asked(ask, folder);
     if stay::stays_in(environment).is_some() {

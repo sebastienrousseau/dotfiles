@@ -178,6 +178,10 @@ _sbx_git() {
   while IFS= read -r REPLY; do SBX_PROTECT+=("$REPLY"); done < <(_sbx_git_leads "$SBX_GIT")
 }
 
+# _sbx_undo: make the folder with the copies that undo in dot ai keeps. It is
+# hidden, and one that is made later would not be.
+_sbx_undo() { (umask 077 && _sbx_make "$(_sbx_path .local/state/dot-ai/snapshots)") 2>/dev/null || true; }
+
 # _sbx_state: the agent's own directories, and the one its hooks report to
 # (dot ai wait and dot ai status read it).
 _sbx_state() {
@@ -230,6 +234,7 @@ _sbx_plan() {
   _sbx_workspace || return 1
   _sbx_holds_home "$SBX_WS" || _sbx_git
   _sbx_state
+  _sbx_undo
   while IFS= read -r path; do
     [[ -n "$path" ]] || continue
     path="${path/#\~\//$HOME/}"
