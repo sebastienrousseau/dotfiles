@@ -212,6 +212,8 @@ assert_equals 0 "$RC" "rc"
 out_has "within" "all shells within the threshold"
 
 test_start "a_regressed_baseline_is_reported_with_the_delta"
+# A fast machine starts bash in the 1 ms of the baseline.
+echo 'sleep 0.05' >>"$HOME/.bashrc"
 printf '{"recorded_at":"2026-01-01T00:00:00Z","regression_pct":10,"shells":{"bash":1}}\n' >"$BASELINE"
 perf --shell bash --runs 1 --target 100000
 assert_equals 0 "$RC" "rc"
