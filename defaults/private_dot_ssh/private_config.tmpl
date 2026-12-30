@@ -50,11 +50,15 @@ Host *
   PreferredAuthentications publickey
   PubkeyAuthentication yes
   Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
-  # Remove weak families from this OpenSSH's own defaults instead of naming
-  # algorithms: each version then keeps its strongest exchange (hybrid
-  # post-quantum mlkem768x25519 or sntrup761x25519 first from 9.0), and an
-  # older ssh never sees a name it would reject as a fatal error.
-  KexAlgorithms -ecdh-sha2-*,diffie-hellman-*
+  # Post-quantum key exchange only, so that what is recorded today cannot be
+  # read by a quantum computer later. Every classical family is taken out of
+  # this OpenSSH's own defaults instead of naming what stays: each version then
+  # keeps its hybrids (mlkem768x25519 from 9.9, sntrup761x25519 from 9.0), and
+  # an older ssh never sees a name it would reject as a fatal error. A server
+  # without one is refused; name it in ~/.ssh/config.d/*.conf to allow it:
+  #   Host old.example.com
+  #     KexAlgorithms +curve25519-sha256
+  KexAlgorithms -curve25519-*,ecdh-sha2-*,diffie-hellman-*
   HostKeyAlgorithms ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-256
 
 # Example Jump Host (override in ~/.ssh/config.d/*.conf)

@@ -4,6 +4,10 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ## [0.2.582] - 2026-12-30
 
+### Security
+
+- SSH uses post-quantum key exchange only. The classical `curve25519` was still a fallback, and what is recorded over it can be read once a quantum computer exists. GitHub, GitLab, Codeberg and Bitbucket have it. A server that does not is refused; `~/.ssh/config.d/*.conf` can name it as an exception with `KexAlgorithms +curve25519-sha256`.
+
 ### Changed
 
 - The `~/Code` standards follow release 0.0.33: section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
