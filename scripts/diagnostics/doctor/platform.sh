@@ -33,6 +33,13 @@ _doctor_platform() {
   fi
 }
 
+# _doctor_mac_memory: the GiB in active pages. A page has 16384 bytes on Apple
+# silicon and 4096 on Intel; vm_stat says.
+_doctor_mac_memory() {
+  vm_stat 2>/dev/null | awk '/page size of/ { size = $8 } /Pages active/ { used = $3 }
+    END { printf "%.2f", used * (size ? size : 4096) / 1073741824 }' || true
+}
+
 # --- OS-specific detection ---
 # macOS: model, CPU, GPU, memory, display, packages
 _doctor_detect_macos() {
@@ -44,9 +51,7 @@ _doctor_detect_macos() {
   _gpu="$(system_profiler SPDisplaysDataType 2>/dev/null | awk -F': ' '/Chipset Model|Chip/{print $2; exit}' || echo "n/a")"
   _mem_total="$(sysctl -n hw.memsize 2>/dev/null || echo 0)"
   _mem_total_gb="$(awk "BEGIN{printf \"%.2f\", ${_mem_total}/1073741824}")"
-  # A page has 16384 bytes on Apple silicon and 4096 on Intel; vm_stat says.
-  _mem_used_gb="$(vm_stat 2>/dev/null | awk '/page size of/ { size = $8 } /Pages active/ { used = $3 }
-    END { printf "%.2f", used * (size ? size : 4096) / 1073741824 }' || true)"
+  _mem_used_gb="$(_doctor_mac_memory)"
   _mem="${_mem_used_gb} GiB / ${_mem_total_gb} GiB"
   _resolution="$(system_profiler SPDisplaysDataType 2>/dev/null | awk '/Resolution/{gsub(/^ +/,""); print; exit}' | sed 's/Resolution: //' || echo "n/a")"
   # Guarded like the Linux branch: without brew on PATH the pipeline
