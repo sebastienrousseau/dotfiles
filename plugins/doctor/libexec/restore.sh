@@ -176,7 +176,8 @@ keep_local_changes() {
     log_error "Nothing was restored: your uncommitted changes could not be saved. Commit them first."
     return 1
   fi
-  [[ -z "$saved" ]] || log_info "Your uncommitted changes are saved; to get them back: git -C $SOURCE stash apply ${saved:0:12}"
+  # The whole hash: git takes a short one with digits only for a stash's number.
+  [[ -z "$saved" ]] || log_info "Your uncommitted changes are saved; to get them back: git -C $SOURCE stash apply $saved"
 }
 
 restore_from_git() {

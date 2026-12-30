@@ -124,7 +124,8 @@ reset_state
 restore --git HEAD~1
 assert_equals "one" "$(cat "$REPO/file.txt")" "the file is restored"
 command="$(sed -n 's/.*get them back: git -C [^ ]* //p' <<<"$OUT")"
-assert_contains "stash apply" "$command" "it names the command that brings the edit back"
+# The whole hash: of a short one with digits only, git makes the stash's number.
+assert_equals "stash apply $(fixture_git rev-parse 'stash@{0}')" "$command" "it names the command that brings the edit back"
 fixture_git checkout -q -f HEAD -- .
 fixture_git ${command:-status} >/dev/null 2>&1
 assert_equals "local edit" "$(cat "$REPO/file.txt")" "and that command does"

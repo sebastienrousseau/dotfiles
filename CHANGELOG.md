@@ -114,6 +114,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot doctor check` says when a `~/.bash_profile` that an installer made hides `~/.profile`, so that a new bash does not find `dot`, and which line to add.
 - `dot doctor check` goes on when Homebrew gives no answer. On a Mac the report ended after its first heading.
 - On a Mac, `dot ai gateway serve` fails when it cannot write its two files. It said that routing was on.
+- `dot doctor restore --git` names a command that always brings your saved changes back. For about one restore in 280, git misread it and did nothing; the changes were still in the stash.
 - `dot ai codx` asks "did you mean 'codex'?" and sends nothing. The mistyped name went to Claude as a prompt.
 - The apply no longer offers to install a Nerd Font on a computer that has one. With many fonts installed, it did not see it.
 - `dot config profile set` refuses a mistyped name and lists the choices. The machine ran without its profile's settings.
