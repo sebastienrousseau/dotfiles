@@ -68,11 +68,11 @@ certificates() {
 
   test_start "${NAME}_containers_and_lists"
   INPUT=""
-  run "$ssl" 'openssl() { case $1 in pkcs12) command openssl "$@" -passout pass:x -passin pass:x;; pkcs8) command openssl "$@" -passout pass:x;; *) command openssl "$@";; esac; }
+  run "$ssl" 'openssl() { case $1 in pkcs12) command openssl "$@" -passout pass:x;; pkcs8) command openssl "$@" -passout pass:x;; *) command openssl "$@";; esac; }
     openssl pkcs12 -export -in c.pem -inkey k.pem -out own.p12; sslpkcs8 k.pem k8.pem'
   assert_contains "BEGIN ENCRYPTED PRIVATE KEY" "$(cat "$DIR/k8.pem")" "sslpkcs8 encrypts a key"
   run "$ssl" 'openssl() { command openssl "$@" -passout pass:x; }; sslpkcs12 c.pem k.pem all.p12
-    openssl() { command openssl "$@" -passin pass:x; }; sslpkcs12extract all.p12 all.pem'
+    openssl() { command openssl "$@" -password pass:x; }; sslpkcs12extract all.p12 all.pem'
   assert_equals "2" "$(grep -c -- '-----BEGIN' "$DIR/all.pem")" "sslpkcs12 and back: certificate and key"
   : >"$DIR/index.txt"
   printf '[ca]\ndefault_ca = d\n[d]\ndatabase = index.txt\ndefault_md = sha256\ndefault_crl_days = 1\n' >"$DIR/ca.cnf"

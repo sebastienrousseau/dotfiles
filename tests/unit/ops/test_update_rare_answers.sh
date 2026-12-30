@@ -33,8 +33,8 @@ update() {
   CALLS="$(cat "$H/calls")"
 }
 test_start "an_update_refuses_an_option_it_does_not_know"
-update --forse
-assert_equals "64|dot: unknown option '--forse' for 'dot config update'|" "$RC|$OUT|$CALLS" "and starts nothing"
+update --at-once
+assert_equals "64|dot: unknown option '--at-once' for 'dot config update'|" "$RC|$OUT|$CALLS" "and starts nothing"
 
 # The chezmoi of mise is a link to mise, which reads the mise.toml of the folder
 # it is started in, and refuses to go on when nobody has trusted that.

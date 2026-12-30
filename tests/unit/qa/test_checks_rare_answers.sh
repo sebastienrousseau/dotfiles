@@ -44,8 +44,8 @@ tests/unit/test_c.sh
 tests/unit/test_b.sh" "$RC|$OUT" "a test is its own, and neither a short name nor a part of a word counts"
 
 test_start "an_unknown_way_to_check_is_a_mistake"
-with_functions plugins/config/libexec/lint.sh cmd_lint 'require_source_dir() { pwd; }; _lint_collect() { files=(a); }; dot_usage_error() { echo "$1"; exit 64; }; cmd_lint chek'
-assert_equals "64|unknown lint mode 'chek'" "$RC|$OUT" "and nothing is checked"
+with_functions plugins/config/libexec/lint.sh cmd_lint 'require_source_dir() { pwd; }; _lint_collect() { files=(a); }; dot_usage_error() { echo "$1"; exit 64; }; cmd_lint other'
+assert_equals "64|unknown lint mode 'other'" "$RC|$OUT" "and nothing is checked"
 
 test_start "a_kernel_setting_that_cannot_be_kept_is_reported"
 with_functions scripts/tuning/linux.sh persist_settings 'PROFILE=server; tuning_linux() { echo "Memory|vm.swappiness|10"; }; ui_err() { echo "$2"; }; sudo() { cat >written; return "$ANSWER"; }

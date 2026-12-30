@@ -58,7 +58,7 @@ check_shell() {
   assert_contains "http://$(uname -n):8000" "$OUT" "or the computer's name when it has no address"
 
   test_start "${NAME}_python_serve_refuses_a_word_it_does_not_know"
-  for word in --netwrok 80a '""'; do
+  for word in --everywhere 80a '""'; do
     run python/python "python_serve $word" ADDRESS=192.0.2.7
     assert_equals "1" "$RC" "$word is refused"
     assert_equals "" "$RAN" "and nothing starts"

@@ -55,13 +55,13 @@ def showInit : Init → String
   | .run u aside apply => "run:" ++ u ++ (if aside then ",aside" else "") ++ if apply then ",apply" else ""
 
 def inits : Rows :=
-  let whos := ["alice", "alice/configs", "https://example.com/r.git", "http://example.com/r", "git@host:a/b", "git@host", "a/b/c", "a b", "$x", "",
+  let names := ["alice", "alice/configs", "https://example.com/r.git", "http://example.com/r", "git@host:a/b", "git@host", "a/b/c", "a b", "$x", "",
     "ssh://h/r", "https:/x", "a/", "/a", ".", "a;b/c", "git://h/r"]
   let lines : List (List String) := [[], ["--yes"], ["alice", "--help"], ["--what"], ["alice", "bob"], ["alice", "--yes", "--dry-run"], ["-n", "alice", "-y"],
     ["alice", "--yes", "--no-apply"], ["alice", "--force", "--yes"], ["-f", "-y", "alice"], ["alice", "--force"], ["alice", "--yes", "--"],
     ["--yes", "--", "alice"], ["alice", "--yes", "--", "--dry-run"], ["--yes", "--", "-x"], ["--", "alice", "bob"], ["alice", "-h", "--what"], ["alice", "--dry-run", "--force"]]
   let sources := [("free", Source.free), ("empty-folder", .emptyFolder), ("folder", .there), ("file", .there), ("link-to-nothing", .there)]
-  (whos.map fun w => (["--yes", w], ("free", Source.free), false)) ++
+  (names.map fun w => (["--yes", w], ("free", Source.free), false)) ++
   (lines.flatMap fun l => sources.flatMap fun s => bools.map fun b => (l, s, b)) |>.map fun (ws, s, b) =>
     [showWords ws, s.1, flag b, showInit (init ws s.2 b)]
 

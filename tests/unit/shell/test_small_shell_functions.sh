@@ -127,15 +127,15 @@ if begin "zsh_asks_about_the_command_that_failed" "$ZSH_BIN"; then
   ASK='source $CONFIG/shell/custom/error_analysis.zsh; fc() { print -r -- "$LAST"; }; analyze_last_error'
   in_zsh "$ASK"
   assert_equals "1|No history found to analyze." "$RC|$OUT" "without one there is no question"
-  in_zsh "$ASK" "LAST=git psuh" DOTFILES_DIR="$H/none"
+  in_zsh "$ASK" "LAST=git nothing" DOTFILES_DIR="$H/none"
   assert_contains "Error: ai_core wrapper not found." "$OUT" "nor without the helper"
   mkdir -p "$H/.local/bin" "$H/checkout/defaults/dot_local/bin"
   printf 'echo "checkout $*"\n' >"$H/checkout/defaults/dot_local/bin/executable_ai_core"
-  in_zsh "$ASK" "LAST=git psuh" DOTFILES_DIR="$H/checkout"
-  assert_contains "checkout query I ran the command: 'git psuh' and it failed." "$OUT" "the one of the checkout"
+  in_zsh "$ASK" "LAST=git nothing" DOTFILES_DIR="$H/checkout"
+  assert_contains "checkout query I ran the command: 'git nothing' and it failed." "$OUT" "the one of the checkout"
   printf '#!/bin/sh\necho "installed $*"\n' >"$H/.local/bin/ai_core" && chmod +x "$H/.local/bin/ai_core"
-  in_zsh "$ASK" "LAST=git psuh" DOTFILES_DIR="$H/checkout"
-  assert_contains "installed query I ran the command: 'git psuh' and it failed." "$OUT" "or the installed one, first"
+  in_zsh "$ASK" "LAST=git nothing" DOTFILES_DIR="$H/checkout"
+  assert_contains "installed query I ran the command: 'git nothing' and it failed." "$OUT" "or the installed one, first"
 fi
 
 if begin "fzf_searches_with_the_fastest_tool" "$ZSH_BIN"; then

@@ -62,7 +62,7 @@ assert_equals 0 "$rc" "explicit agent prompt exits 0"
 assert_contains "hello world" "$(cat "$CALLS")" "claude receives explicit agent prompt"
 
 test_start "a_mistyped_agent_is_not_sent_to_claude_as_a_prompt"
-for words in "cloude" "codx|fix the bug"; do
+for words in "claudx" "codx|fix the bug"; do
   IFS='|' read -ra args <<<"$words"
   run_ai run "${args[@]}"
   assert_equals 2 "$rc" "dot ai run ${args[0]} exits 2"
