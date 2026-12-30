@@ -237,6 +237,7 @@ esac
 EOF
 _shim vm_stat <<'EOF'
 #!/usr/bin/env bash
+echo "Mach Virtual Memory Statistics: (page size of 16384 bytes)"
 echo "Pages active:                     100000."
 EOF
 _shim system_profiler <<'EOF'
@@ -298,7 +299,7 @@ _run_doctor
 test_start "s1_darwin_healthy_exit_0"
 assert_equals 0 "$DOC_RC" "healthy macOS scenario exits 0"
 _expect "s1_darwin_platform_lines" \
-  "macOS 15.0" "Fixture M-series (8)" "Fixture GPU" "2560 x 1440" \
+  "1.53 GiB / 16.00 GiB" "macOS 15.0" "Fixture M-series (8)" "Fixture GPU" "2560 x 1440" \
   "(brew)" "Aqua" "FixtureTerm" "zsh 5.9" "2 days"
 _expect "s1_all_probes_ok" \
   "[OK] zsh" "[OK] nu" "[OK] bat" "[OK] nix" "[OK] pueue daemon" \
