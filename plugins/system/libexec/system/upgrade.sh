@@ -184,7 +184,7 @@ dot_upgrade_aur_step() {
   local helper
   [[ "${DOT_UPGRADE_SYSTEM:-}" == pacman ]] || return 0
   helper="$(_dot_upgrade_aur_helper)" || return 0
-  _upgrade_step aur "AUR packages" "$helper…" -- _dot_upgrade_aur "$helper"
+  _upgrade_step aur "AUR packages" "${helper}…" -- _dot_upgrade_aur "$helper"
 }
 
 # _dot_upgrade_keeps: say why no old version may go; false when they may. A
