@@ -142,9 +142,9 @@ assert_equals "0|pass|1 local change(s)
 warn|Not a git repo" "$RC|$OUT" "and ~/.dotfiles only where none is known"
 
 test_start "a_command_just_within_its_limit_is_not_over_it"
-with_functions benches/dot_command_bench.sh still_over 'runner_pct() { echo 200; }; _pct_text() { echo 2.00x; }; measure_ms() { echo "$1 9"; }
+with_functions benches/dot_command_bench.sh 'look_again still_over' 'runner_pct() { echo 200; }; _pct_text() { echo 2.00x; }; measure_ms() { echo "$1 9"; }
   still_over 100 x 0 50 || echo " within"; still_over 101 x 0 50 && echo " over"'
 assert_equals "0|then 100ms, with 100ms allowed at 2.00x within
-then 101ms, with 100ms allowed at 2.00x over" "$RC|$OUT" "one more millisecond is"
+then 101ms, with 100ms allowed at 2.00x; then 101ms, with 100ms allowed at 2.00x over" "$RC|$OUT" "one more millisecond is, when it is so in both looks"
 
 print_summary

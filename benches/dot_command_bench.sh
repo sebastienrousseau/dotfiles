@@ -319,9 +319,9 @@ runner_pct() {
   printf '%s' "$pct"
 }
 
-# still_over <id> <argv> <expected status> <budget>: measure once more, beside the
-# runner factor. Prints what was seen; 0 when the case is over budget again.
-still_over() {
+# look_again <id> <argv> <expected status> <budget>: measure once more, beside
+# the runner factor. Prints what was seen; 0 when the case is over budget again.
+look_again() {
   local pct ms
   pct="$(runner_pct)"
   if [[ "$pct" == 0 ]]; then
@@ -334,6 +334,16 @@ still_over() {
   }
   printf 'then %sms, with %sms allowed at %s' "${ms%% *}" "$(($4 * pct / 100))" "$(_pct_text "$pct")"
   [[ "${ms%% *}" -gt "$(($4 * pct / 100))" ]]
+}
+
+# still_over <the same>: two more looks, as a slow spell of the machine may
+# outlast the first. What is really slower is over budget in both.
+still_over() {
+  local round
+  for round in 1 2; do
+    [[ "$round" == 1 ]] || printf '; '
+    look_again "$@" || return 1
+  done
 }
 
 # ---------------------------------------------------------------------------

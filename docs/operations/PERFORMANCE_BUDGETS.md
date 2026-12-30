@@ -58,9 +58,9 @@ job of `dot-cli-bench.yml` does so on both systems for each pull request.
   download or an upgrade.
 - A budget is 2.5 times the median, and never under 50 ms: below that, noise
   alone would break it.
-- The fastest run of a case counts. A case over its budget is measured again,
-  with the budget multiplied by the [runner factor](#runner-calibration), and
-  fails only when it is over that too.
+- The fastest run of a case counts. A case over its budget is measured twice
+  more, with the budget multiplied by the [runner factor](#runner-calibration),
+  and fails only when it is over that both times.
 - The first budgets are estimates. They start from the medians of a sweep on
   GitHub's runners on 29 December 2026, made before the commands became faster,
   and are lowered by what the change saved on a workstation. Commands that
