@@ -40,6 +40,13 @@ _doctor_mac_memory() {
     END { printf "%.2f", used * (size ? size : 4096) / 1073741824 }' || true
 }
 
+# _doctor_mac_packages: what Homebrew installed. One that is not there, or that
+# fails, must not end the whole report (set -e, pipefail).
+_doctor_mac_packages() {
+  command -v brew >/dev/null 2>&1 || { echo "n/a" && return; }
+  printf '%s (brew)' "$(brew list --formula 2>/dev/null | wc -l | tr -d ' ')"
+}
+
 # --- OS-specific detection ---
 # macOS: model, CPU, GPU, memory, display, packages
 _doctor_detect_macos() {
@@ -54,13 +61,7 @@ _doctor_detect_macos() {
   _mem_used_gb="$(_doctor_mac_memory)"
   _mem="${_mem_used_gb} GiB / ${_mem_total_gb} GiB"
   _resolution="$(system_profiler SPDisplaysDataType 2>/dev/null | awk '/Resolution/{gsub(/^ +/,""); print; exit}' | sed 's/Resolution: //' || echo "n/a")"
-  # Guarded like the Linux branch: a brew that is not there, or that fails,
-  # must not end the whole report here (set -e, pipefail).
-  if command -v brew >/dev/null 2>&1; then
-    _packages="$(brew list --formula 2>/dev/null | wc -l | tr -d ' ' || true) (brew)"
-  else
-    _packages="n/a"
-  fi
+  _packages="$(_doctor_mac_packages)"
   _de="Aqua"
 }
 

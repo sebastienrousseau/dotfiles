@@ -37,12 +37,12 @@ with_functions scripts/diagnostics/doctor/performance.sh _doctor_perf_startup_la
 assert_equals "0|ok|startup latency|not measured while the setup is still installing" "$RC|$OUT" "and the report says so"
 
 test_start "an_unknown_package_count_is_not_nought"
-with_functions scripts/diagnostics/doctor/platform.sh "_doctor_mac_memory _doctor_detect_macos" '_arch=arm64; command() { return 1; }
+with_functions scripts/diagnostics/doctor/platform.sh "_doctor_mac_memory _doctor_mac_packages _doctor_detect_macos" '_arch=arm64; command() { return 1; }
   sw_vers() { echo 15.0; }; sysctl() { echo 0; }; system_profiler() { :; }; vm_stat() { :; }; _doctor_detect_macos 2>/dev/null; echo "$_os, packages: $_packages"'
 assert_equals "0|macOS 15.0, packages: n/a" "$RC|$OUT" "on a Mac without Homebrew"
 
 test_start "a_homebrew_that_fails_does_not_end_the_report"
-with_functions scripts/diagnostics/doctor/platform.sh "_doctor_mac_memory _doctor_detect_macos" 'set -euo pipefail; _arch=arm64; brew() { return 1; }
+with_functions scripts/diagnostics/doctor/platform.sh "_doctor_mac_memory _doctor_mac_packages _doctor_detect_macos" 'set -euo pipefail; _arch=arm64; brew() { return 1; }
   sw_vers() { echo 15.0; }; sysctl() { echo 0; }; system_profiler() { :; }; vm_stat() { :; }; _doctor_detect_macos 2>/dev/null; echo "$_os, packages: $_packages"'
 assert_equals "0|macOS 15.0, packages: 0 (brew)" "$RC|$OUT" "it counts nothing"
 
