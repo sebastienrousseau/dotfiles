@@ -85,6 +85,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - Colours can be read on a light terminal: 4.5:1 or better for all text.
 - `dot help` and `dot <command> --help` take about a third less work, and `dot --version` a sixth less. `dot help --help` shows the overview.
 - In zsh on a Mac, Homebrew sends no analytics and neither updates nor cleans up by itself. Our settings said so before, but a login shell did not read them.
+- Every shell file is on a nightly schedule of planted faults; 462 files were on none.
 
 ### Fixed
 
@@ -165,6 +166,9 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot doctor` no longer reports as an error what the setup is still installing.
 - `dot config add` without a file says so. Without chezmoi, it spoke of that instead.
 - An archive that was interrupted no longer locks its folder, zsh completions are compiled once, and `dot doctor perf --ready --pty` waits for the shell's answer.
+- In `dot ai`, the last answer to a question is no longer cut short where the three just fit.
+- The gateway of `dot ai` answers an unreadable request line with a status, on Python before 3.15 too.
+- `dot doctor perf` also shows a shell that starts in under a millisecond.
 
 ## [0.2.580] - 2026-12-29
 
