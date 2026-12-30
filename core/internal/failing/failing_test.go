@@ -100,3 +100,21 @@ func TestAMemoryDiskIsUsedWhereThereIsOne(t *testing.T) {
 		t.Fatal("temporary folders are in", os.TempDir())
 	}
 }
+
+func TestACallThatWasTakenBackIsNotCounted(t *testing.T) {
+	s := supervisor{listener: listenForNobody(t), dir: "/", n: 1, forGood: true, failed: None}
+	s.answerOne()
+	if s.count != 0 || s.failed != None {
+		t.Fatal("counted a call that nobody made:", s.count, s.failed)
+	}
+}
+
+// listenForNobody is an open file at which no call ever waits.
+func listenForNobody(t *testing.T) int {
+	file, err := os.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { file.Close() })
+	return int(file.Fd())
+}

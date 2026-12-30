@@ -139,9 +139,7 @@ func supervise(listener int, dir string, n int, forGood bool, done <-chan struct
 // kernel asks again.
 func (s *supervisor) answerOne() {
 	var call notice
-	if ask(s.listener, receive, unsafe.Pointer(&call)) != 0 {
-		return
-	}
+	_ = ask(s.listener, receive, unsafe.Pointer(&call)) // a call taken back leaves id 0, which has no answer
 	counts := !slices.Contains(onDescriptor, uint32(call.number)) || within(s.dir, call.args[0])
 	fails := counts && s.mustFail(s.count+1)
 	reply := answer{id: call.id, flags: letThrough}
