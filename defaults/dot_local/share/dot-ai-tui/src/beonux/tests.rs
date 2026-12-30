@@ -171,3 +171,33 @@ fn the_socket_is_the_persons_own() {
     folder.write("beonux-ai/model.sock", "");
     assert!(is_on(&there));
 }
+
+#[test]
+fn a_refusal_before_the_question_was_read_is_said() {
+    let folder = Folder::new();
+    let listener = UnixListener::bind(folder.at("s")).unwrap();
+    let refuses = thread::spawn(move || {
+        for answer in [
+            "HTTP/1.1 503 Busy\r\n\r\n{\"error\":{\"message\":\"Loading\"}}\n",
+            "",
+        ] {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream.write_all(answer.as_bytes()).unwrap();
+        }
+    });
+    // More than a socket holds, so that the writing fails.
+    let long = format!("{{\"n\":\"{}\"}}", "x".repeat(4 << 20));
+    let answer = |text: &str| {
+        let mut out = Vec::new();
+        match ask(&folder.at("s"), text) {
+            Ok((_, from)) => pass_on(from, &mut out).map(|()| String::from_utf8(out).unwrap()),
+            Err(error) => Err(error),
+        }
+    };
+    assert_eq!(
+        answer(&long).unwrap(),
+        format!("{{\"error\":{{\"message\":\"Loading\"}}}}\n{END}\n")
+    );
+    assert!(answer(&long).is_err(), "it said nothing");
+    refuses.join().unwrap();
+}

@@ -11,6 +11,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -81,10 +82,17 @@ impl Drop for Open {
     }
 }
 
-fn wait_for(what: &str, mut is_so: impl FnMut() -> bool) {
+/// Waits until a thread holds `what`.
+fn wait_for(home: &Home, what: &str, picture: &Mutex<String>) {
     let start = Instant::now();
-    while !is_so() {
-        assert!(start.elapsed() < Duration::from_secs(20), "{what}");
+    while !home.threads().contains(what) {
+        let (late, picture) = (start.elapsed() > Duration::from_secs(20), picture.lock());
+        let threads = home.threads();
+        assert!(
+            !late,
+            "no {what} in {threads:?}, and the window shows {picture:?}"
+        );
+        drop(picture);
         thread::sleep(Duration::from_millis(20));
     }
 }
@@ -98,9 +106,14 @@ fn answer_at(socket: &Path) {
             let (mut first, mut line) = (String::new(), String::new());
             let mut from = BufReader::new(stream.try_clone().unwrap());
             from.read_line(&mut first).unwrap();
+            let mut length = 0;
             while from.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+                if let Some(n) = line.strip_prefix("Content-Length: ") {
+                    length = n.trim().parse().unwrap();
+                }
                 line.clear();
             }
+            from.read_exact(&mut vec![0; length]).unwrap();
             let body = if first.starts_with("GET /props ") {
                 "{\"default_generation_settings\":{\"n_ctx\":4096}}\n"
             } else {
@@ -125,13 +138,18 @@ fn beonux_answers_on_the_screen() {
         assert!(n > 0, "{picture}");
         picture.push_str(&String::from_utf8_lossy(&buffer[..n]));
     }
-    thread::spawn(move || std::io::copy(&mut shown, &mut std::io::sink()));
+    let later = Arc::new(Mutex::new(String::new()));
+    let of_the_reader = Arc::clone(&later);
+    thread::spawn(move || {
+        while let Ok(n @ 1..) = shown.read(&mut buffer) {
+            let more = String::from_utf8_lossy(&buffer[..n]);
+            of_the_reader.lock().unwrap().push_str(&more);
+        }
+    });
     let mut keys = window.0.stdin.take().unwrap();
     keys.write_all(b"hello\r").unwrap();
     keys.flush().unwrap();
-    wait_for("the answer", || {
-        home.threads().contains(r#"{"is":"agent","text":"Ahoy."}"#)
-    });
+    wait_for(&home, r#"{"is":"agent","text":"Ahoy."}"#, &later);
 }
 
 #[test]

@@ -79,8 +79,8 @@ pub fn talk<W: Write + Send + 'static>(
             continue;
         }
         match ask(socket, &line) {
-            Ok(stream) => {
-                let (from, mut to) = (stream.try_clone()?, output());
+            Ok((stream, from)) => {
+                let mut to = output();
                 let answer = thread::spawn(move || {
                     let _ = pass_on(from, &mut to);
                 });
@@ -106,27 +106,35 @@ fn room(socket: &Path) -> Option<u64> {
     let request = b"GET /props HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     stream.write_all(request).ok()?;
     let mut answer = Vec::new();
-    pass_on(stream, &mut answer).ok()?;
+    pass_on(BufReader::new(stream), &mut answer).ok()?;
     let answer = String::from_utf8(answer).ok()?;
     let props = Value::parse(answer.lines().next()?)?;
     props.at("default_generation_settings.n_ctx").as_u64()
 }
 
-/// Sends `request` to the model.
-fn ask(socket: &Path, request: &str) -> std::io::Result<UnixStream> {
+/// Sends `request` to the model: the stream, and what comes out of it. A model
+/// that refuses may close before it has read everything; what it said counts.
+fn ask(socket: &Path, request: &str) -> std::io::Result<(UnixStream, BufReader<UnixStream>)> {
     let mut stream = UnixStream::connect(socket)?;
+    let mut from = BufReader::new(stream.try_clone()?);
     let head = "POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n";
     let length = request.len();
-    write!(
-        stream,
-        "{head}Content-Type: application/json\r\nContent-Length: {length}\r\n\r\n{request}"
-    )?;
-    Ok(stream)
+    let sent = stream.write_all(
+        format!(
+            "{head}Content-Type: application/json\r\nContent-Length: {length}\r\n\r\n{request}"
+        )
+        .as_bytes(),
+    );
+    if let Err(error) = sent {
+        if from.fill_buf().map_or(true, <[u8]>::is_empty) {
+            return Err(error);
+        }
+    }
+    Ok((stream, from))
 }
 
-/// Writes each piece of the answer in `stream` as a line, and [`END`].
-fn pass_on(stream: UnixStream, out: &mut impl Write) -> std::io::Result<()> {
-    let mut from = BufReader::new(stream);
+/// Writes each piece of the answer in `from` as a line, and [`END`].
+fn pass_on(mut from: BufReader<UnixStream>, out: &mut impl Write) -> std::io::Result<()> {
     let mut in_chunks = false;
     let mut line = String::new();
     while from.read_line(&mut line).is_ok_and(|n| n > 0) && line != "\r\n" {
