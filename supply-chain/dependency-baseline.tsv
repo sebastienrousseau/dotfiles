@@ -11,7 +11,7 @@ defaults/dot_local/share/dot-policy/go.sum	1
 defaults/dot_local/share/dot-ui/Cargo.lock	2
 flake.lock	5
 fuzz/go.sum	2
-lib/wasm-tools/Cargo.lock	53
+lib/wasm-tools/Cargo.lock	44
 lib/wasm-tools/fuzz/Cargo.lock	17
 mise.lock	198
 nix/flake.lock	3

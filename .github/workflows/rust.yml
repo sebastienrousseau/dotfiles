@@ -48,7 +48,7 @@ env:
   CARGO_INCREMENTAL: 0
   RUSTFLAGS: -D warnings
   # Keep in sync with `rust-version` in lib/wasm-tools/Cargo.toml.
-  MSRV: '1.86.0'
+  MSRV: '1.85.1'
 
 defaults:
   run:
@@ -63,7 +63,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        toolchain: [stable, '1.86.0', beta]
+        toolchain: [stable, '1.85.1', beta]
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -78,7 +78,7 @@ jobs:
         if: matrix.toolchain != 'stable' && matrix.toolchain != 'beta'
         run: |
           test "${{ matrix.toolchain }}" = "$MSRV"
-          grep -q "^rust-version = \"${MSRV%.0}\"" Cargo.toml
+          grep -q "^rust-version = \"${MSRV%.*}\"" Cargo.toml
 
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:

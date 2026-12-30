@@ -13,7 +13,7 @@
 use std::hint::black_box;
 use std::io;
 
-use criterion::{criterion_group, criterion_main, Criterion};
+use criterion::Criterion;
 
 use dot_sys::attest::{Report, MAX_AGE_DEFAULT};
 use dot_sys::time::parse_rfc3339_utc;
@@ -147,5 +147,12 @@ fn cli_verify(c: &mut Criterion) {
     g.finish();
 }
 
-criterion_group!(benches, json_reader, timestamps, policy, cli_verify);
-criterion_main!(benches);
+// By hand: the macros of criterion 0.7 make a public function without documentation.
+fn main() {
+    let mut criterion = Criterion::default().configure_from_args();
+    json_reader(&mut criterion);
+    timestamps(&mut criterion);
+    policy(&mut criterion);
+    cli_verify(&mut criterion);
+    criterion.final_summary();
+}

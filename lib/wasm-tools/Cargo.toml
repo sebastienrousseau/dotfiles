@@ -5,7 +5,7 @@
 name = "dot-sys"
 version = "0.2.0"
 edition = "2021"
-rust-version = "1.86"
+rust-version = "1.85"
 resolver = "3"
 license = "Apache-2.0 OR MIT"
 description = "Health-probe record emitted by the dotfiles framework's Rust helper"
@@ -31,7 +31,8 @@ bench = false
 # has no supply chain than pulling serde/serde_json for three fields.
 
 [dev-dependencies]
-criterion = { version = "0.8", default-features = false }
+# 0.8 needs Rust 1.86; Debian Stable has 1.85.
+criterion = { version = "0.7", default-features = false }
 
 [[bench]]
 name = "status"

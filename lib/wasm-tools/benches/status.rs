@@ -11,7 +11,7 @@
 use std::io;
 use std::time::{Duration, UNIX_EPOCH};
 
-use criterion::{criterion_group, criterion_main, Criterion};
+use criterion::Criterion;
 use std::hint::black_box;
 
 use dot_sys::{cli, Error, Status};
@@ -103,5 +103,13 @@ fn cli_run(c: &mut Criterion) {
     g.finish();
 }
 
-criterion_group!(benches, constructors, serialise, parse, errors, cli_run);
-criterion_main!(benches);
+// By hand: the macros of criterion 0.7 make a public function without documentation.
+fn main() {
+    let mut criterion = Criterion::default().configure_from_args();
+    constructors(&mut criterion);
+    serialise(&mut criterion);
+    parse(&mut criterion);
+    errors(&mut criterion);
+    cli_run(&mut criterion);
+    criterion.final_summary();
+}

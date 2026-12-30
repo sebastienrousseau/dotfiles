@@ -23,7 +23,6 @@ denied = ["serde@1.0.229"]
 # dependencies.
 crates = [
   "aho-corasick",
-  "alloca",
   "anes",
   "anstyle",
   "arbitrary",
@@ -53,7 +52,6 @@ crates = [
   "memchr",
   "num-traits",
   "oorandom",
-  "page_size",
   "petitcarnets",
   "proc-macro2",
   "quote",
@@ -71,10 +69,7 @@ crates = [
   "tinytemplate",
   "unicode-ident",
   "walkdir",
-  "winapi",
-  "winapi-i686-pc-windows-gnu",
   "winapi-util",
-  "winapi-x86_64-pc-windows-gnu",
   "windows-link",
   "windows-sys",
   "zerocopy",

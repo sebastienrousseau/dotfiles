@@ -43,7 +43,7 @@ says why. It runs on macOS and Linux; on Windows `dot` prints plain text.
 
 ## Development
 
-Rust 1.86 or later. Everything runs from this folder.
+Rust 1.85 or later, which Debian Stable has. Everything runs from this folder.
 
 ```bash
 cargo build --release --locked            # what an apply compiles
