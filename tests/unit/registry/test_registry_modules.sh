@@ -168,6 +168,8 @@ else
   jq --arg d "file://$WORK/a/docs/registry/modules" '.modules[].archive_url |= ($d + "/" + (split("/") | last))' "$idx" >"$WORK/index.json"
   minisign -G -W -p "$WORK/key.pub" -s "$WORK/key.sec" >/dev/null 2>&1 </dev/null
   minisign -S -s "$WORK/key.sec" -m "$WORK/index.json" -t "test index" >/dev/null 2>&1 </dev/null
+  # minisign 2 signs with a new kind of key, in a file of another name.
+  [[ ! -f "$WORK/index.json.minisig2" ]] || mv "$WORK/index.json.minisig2" "$WORK/index.json.minisig"
   H="$WORK/home"
   mkdir -p "$H"
   for name in claude-statusline ai-policy-pack; do

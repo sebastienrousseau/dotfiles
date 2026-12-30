@@ -57,6 +57,11 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$sandbox/bin/chezmoi"
 for _t in open xdg-open osascript; do
   printf '#!/bin/sh\nexit 0\n' >"$sandbox/bin/$_t"
 done
+# A job without mise has none to list: this one has a single tool.
+command -v mise >/dev/null 2>&1 || cat >"$sandbox/bin/mise" <<'EOF'
+#!/bin/sh
+case "$1 $2" in "ls --json") echo '{"node":[{"version":"26.15.1","installed":true,"active":true}]}' ;; esac
+EOF
 chmod +x "$sandbox/bin"/*
 # Seed the registry index cache so `dot cli list --available …` stays offline. The cache
 # is keyed by the URL it came from, so ask registry.sh where the active URL's
