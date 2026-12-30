@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Exercises the new configuration files with the programs that read them:
 #
-#   ripgreprc, .fdignore, bat/config   the real rg / fd / bat
+#   .fdignore, bat/config   the real fd / bat
 #   firefox user.js, waybar, fish      rendered by the real chezmoi, then
 #                                      parsed (user.js, JSONC, CSS) or
 #                                      loaded into a real fish
@@ -40,7 +40,6 @@ skip_case() { # <name> <reason>
 
 # Config files that must exist
 configs=(
-  defaults/dot_config/ripgrep/ripgreprc
   defaults/dot_fdignore
   defaults/dot_config/mpv/mpv.conf
   defaults/dot_config/mpv/input.conf
@@ -61,32 +60,6 @@ for cfg in "${configs[@]}"; do
   test_start "${name}_exists"
   assert_file_exists "$REPO_ROOT/$cfg" "$name must exist"
 done
-
-# ===========================================================================
-# ripgrep: run rg with the config as RIPGREP_CONFIG_PATH
-# ===========================================================================
-RG_TREE="$WORK/rg"
-mkdir -p "$RG_TREE/src" "$RG_TREE/node_modules/pkg"
-printf 'Hello World\n' >"$RG_TREE/src/upper.txt"
-printf 'hello lower\n' >"$RG_TREE/src/lower.txt"
-printf 'hello shell\n' >"$RG_TREE/src/run.sh"
-printf 'hello vendored\n' >"$RG_TREE/node_modules/pkg/index.txt"
-
-rg_files() { # <args...> — sorted list of matching files, relative to the tree
-  (cd "$RG_TREE" && RIPGREP_CONFIG_PATH="$CFG/ripgrep/ripgreprc" rg --no-messages -l "$@" . </dev/null | sed "s,^\./,," | LC_ALL=C sort)
-}
-
-test_start "ripgrep_smart_case"
-if command -v rg >/dev/null 2>&1; then
-  assert_equals $'src/lower.txt\nsrc/run.sh\nsrc/upper.txt' "$(rg_files hello)" \
-    "an all-lowercase pattern matches case-insensitively"
-  assert_equals "src/upper.txt" "$(rg_files Hello)" \
-    "a pattern with an uppercase letter is case-sensitive"
-  assert_equals "src/run.sh" "$(rg_files -t shell hello)" \
-    "the custom 'shell' type selects shell scripts only"
-else
-  skip_case "ripgrep_smart_case" "ripgrep is not installed"
-fi
 
 # ===========================================================================
 # fd: the ignore file deployed as ~/.fdignore applies below $HOME

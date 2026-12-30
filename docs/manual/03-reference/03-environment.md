@@ -269,6 +269,7 @@ A default of `0` means off, and `1` means on.
 | `DOT_THEME_SEQUENTIAL` | `0` | `1` reloads one program after the other when the theme changes. For finding a fault. | `dot theme` |
 | `DOT_THEME_SKIP_WALLPAPER_AGENT` | `0` | macOS: `1` changes the theme faster. Other Spaces keep their old wallpaper until you log in again. | `dot theme` |
 | `DOT_THEME_LOCK_TIMEOUT` | 120 | Seconds a theme change waits for another one. | `dot theme` |
+| `DOT_THEME_CHEZMOI_WAIT` | `300` | Seconds a theme change waits for an update that is running. | `dot theme` |
 | `DOT_THEME_TRANSACTION_RETENTION` | `20` | How many past theme changes are kept. | `dot theme` |
 | `DOTFILES_CURSOR_THEME` | `Bibata-Modern-Ice` | Mouse pointer that `scripts/theme/install-cursors.sh` installs. | `dot theme` |
 | `DOTFILES_CURSOR_SIZE` | `24` | Its size in pixels. | `dot theme` |

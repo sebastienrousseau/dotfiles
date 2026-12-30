@@ -239,7 +239,7 @@
 .config/raycast/README.md
 .config/rectangle/README.md	settings of a program, which you may use by now
 .config/redis/redisclirc
-.config/ripgrep/ripgreprc
+.config/ripgrep/ripgreprc	settings that no program reads by itself; your RIPGREP_CONFIG_PATH may name it
 .config/rofi/config.rasi	settings of a program, which you may use by now
 .config/shell/00-container-detect.sh
 .config/shell/00-core-paths.sh

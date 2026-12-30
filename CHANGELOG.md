@@ -28,6 +28,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The bash prompt shows that a command failed also where another tool adds its own hook. Our start code then ran at every prompt, and hid the exit status.
+- The colours follow light and dark also when an update runs at that moment: the job waits for it, where it gave up.
 - `uuid` no longer fails on a system without `uuidgen` whose `od` writes line by line, as on Ubuntu 26.04.
 - A login shell of bash keeps the language that is set; it put American English over it. The kernel version in `OS_VERSION` and fish's `HOSTNAME` are those of now, not of the last update of the dotfiles.
 - `fd` puts no colour codes into a pipe.
@@ -40,6 +42,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Removed
 
+- `~/.config/ripgrep/ripgreprc`: no program read it. Your copy stays, for the case that a `RIPGREP_CONFIG_PATH` of yours names it.
 - The old words of `dot ai` that 0.2.581 announced: `chat`, `serve`, `watch`, `dashboard`, `dash`, `proxy` and `local`, and `dot agent a2a-card`. Each names its new command and exits with 127.
 
 ## [0.2.581] - 2026-12-30
