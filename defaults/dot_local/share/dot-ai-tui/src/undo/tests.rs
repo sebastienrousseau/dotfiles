@@ -149,6 +149,9 @@ fn what_cannot_be_undone_says_why() {
         "it is not known what this turn changed"
     );
     let none = "0123456789".repeat(4);
+    for (before, after) in [("", &none[..]), (&none[..], "")] {
+        assert_eq!(of(before, after), "it is not known what this turn changed");
+    }
     assert_eq!(
         of(&none, &none[..]),
         "git no longer has the files as they were"

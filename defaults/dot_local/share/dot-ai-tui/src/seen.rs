@@ -200,6 +200,7 @@ fn is_in(list: &[String], path: &str) -> bool {
 mod tests {
     use super::*;
     use crate::test_folder::Folder;
+    use std::os::unix::fs::PermissionsExt;
     use std::os::unix::net::UnixListener;
 
     #[test]
@@ -227,6 +228,12 @@ mod tests {
         let _open = UnixListener::bind(folder.at("s")).unwrap();
         assert_eq!(size(&folder.at("s"), 2), None, "nothing is read from it");
         assert_eq!(size(&folder.at("none"), 2), None);
+        // One that is the person's own is kept, where it can be read.
+        for mode in [0o600, 0o000] {
+            fs::set_permissions(&file, fs::Permissions::from_mode(mode)).unwrap();
+            let is_kept = size(&file, 2).is_some();
+            assert_eq!(is_kept, fs::File::open(&file).is_ok(), "{mode:o}");
+        }
     }
 
     #[test]

@@ -214,6 +214,9 @@ mod tests {
         let folder = Folder::new();
         let [one, two] = ["a b", "ab"].map(|name| of(&folder.at(name)).unwrap());
         assert_ne!(one, two);
+        // Another name for the same path would lose what is kept.
+        let same = name(Path::new("/a/my project"));
+        assert_eq!(same, "myproject-9dbee6bed495365d");
         fs::write(one.join("of"), "another").unwrap();
         assert_eq!(of(&folder.at("a b")), None);
     }
@@ -223,6 +226,11 @@ mod tests {
         assert_eq!(of(Path::new("/no/project")), None);
         keep_in(PathBuf::from("not/absolute"));
         assert_eq!(of(Path::new("/no/project")), None);
+        let folder = Folder::new();
+        keep_in(folder.at("all"));
+        let store = of(Path::new("/no/project")).unwrap();
+        assert_eq!(store.parent(), Some(folder.at("all").as_path()));
+        assert_eq!(of(Path::new("/")), None, "it would hold its own copies");
     }
 
     #[test]
@@ -249,6 +257,7 @@ mod tests {
         assert!(new.iter().all(|path| path.exists()));
         assert!(!old.iter().any(|path| path.exists()));
         assert_eq!(is_older(&swept, A_DAY), Some(false));
+        assert_eq!(A_DAY.as_secs(), 86_400);
     }
 
     #[test]

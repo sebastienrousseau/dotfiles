@@ -132,3 +132,13 @@ fn the_first_file_of_an_empty_project_is_seen() {
     fs::remove_file(folder.at("made.txt")).unwrap();
     assert_eq!(snapshot(f).unwrap(), before);
 }
+
+#[test]
+fn a_snapshot_reads_again_only_what_changed() {
+    let folder = Folder::new();
+    git(folder.path.as_path(), &["init", "-q"]);
+    folder.write("a.txt", "one");
+    let _ = snapshot(&folder.path).unwrap();
+    let store = crate::project::Project::of(&folder.path).unwrap().store;
+    assert!(store.join("index").is_file(), "it is left for the next one");
+}
