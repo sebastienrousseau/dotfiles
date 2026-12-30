@@ -14,6 +14,9 @@
 //! | `table` | rows, cells separated by U+001F | a table |
 //! | `pick` | one choice a line | a list, on `/dev/tty` |
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 pub mod colour;
 pub mod decide;
 pub mod event;

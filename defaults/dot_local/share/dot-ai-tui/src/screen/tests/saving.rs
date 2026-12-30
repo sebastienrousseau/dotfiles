@@ -4,6 +4,9 @@
 //! What is kept when the disk is full, when the person leaves, and when two
 //! screens show one thread.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{AGENT, Stage, finish, hides, press, send, settle, shows, wait};
 use crate::threads::Item;

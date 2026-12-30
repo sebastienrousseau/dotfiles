@@ -5,6 +5,8 @@
 //! sandbox and its policy, starts a stand-in agent of each protocol in a home
 //! that is thrown away. No real agent is started and no prompt leaves.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(unix)]
 
 use dot_ai::screen::{Agent, Screen, World};

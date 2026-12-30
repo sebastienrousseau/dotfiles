@@ -3,6 +3,9 @@
 
 //! The commands and keys of Claude Code, which do the same with every agent.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::commands::{Command, KEYS, TABLE};
 use super::super::*;
 use super::stage::{AGENT, Stage, click, command, finish, hides, press, send, shows, text, wait};

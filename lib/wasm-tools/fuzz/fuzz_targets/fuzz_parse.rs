@@ -6,6 +6,8 @@
 //! `to_json` / `Display` / `FromStr` unchanged, and every rejection carries a
 //! byte offset that lies inside the input on a character boundary.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use dot_sys::{Error, Status};

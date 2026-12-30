@@ -3,6 +3,9 @@
 
 //! What stands above the box, row by row, and in the menus and the list.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::frame::Part;
 use super::menu::{Choice, Entry, Menu, Source};

@@ -3,6 +3,9 @@
 
 //! The entry point: everything is in the library.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use dot_ai::cli::{self, Next};
 use dot_ai::environment::Environment;
 use dot_ai::roster;

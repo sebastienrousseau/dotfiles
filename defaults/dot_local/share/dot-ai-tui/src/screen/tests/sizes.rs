@@ -4,6 +4,9 @@
 //! A window of any size: a whole screen, a half, a third or a quarter of one,
 //! beside or above another.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{AGENT, Stage, click, command, press, send, text, wait};
 use crate::decide::{LEAST_COLUMNS, LEAST_ROWS};

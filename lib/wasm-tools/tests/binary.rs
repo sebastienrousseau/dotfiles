@@ -7,6 +7,8 @@
 //! `cargo miri test`; the same logic is covered in-process by `cli::main`.
 //! The WebAssembly build of the same binary is exercised by `wasm.rs`.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(not(miri))]
 
 mod common;

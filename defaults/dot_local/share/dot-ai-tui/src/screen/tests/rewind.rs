@@ -3,6 +3,9 @@
 
 //! Going back to an earlier point: the files, the conversation, or both.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::*;
 use crate::threads::Item;

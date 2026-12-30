@@ -4,6 +4,9 @@
 //! What happens seldom: news that comes late, and threads that lack
 //! something.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::commands::Command;
 use super::super::*;
 use super::stage::{AGENT, Stage, click, command, finish, git, press, send, shows, wait};

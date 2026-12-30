@@ -3,6 +3,9 @@
 
 //! A yes is the person's own, and to what they have read.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{AGENT, Stage, click, click_with, command, press, send, settle, text, wait};
 use petitcarnets::testing::TestProgram;

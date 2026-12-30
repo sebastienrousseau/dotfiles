@@ -5,6 +5,8 @@
 //! sub-second noise) and checks the exit code, the stream that received
 //! output, and that a successful record parses back to `Status::at(secs)`.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use std::time::{Duration, UNIX_EPOCH};

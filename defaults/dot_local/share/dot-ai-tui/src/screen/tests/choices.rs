@@ -3,6 +3,9 @@
 
 //! Choosing: the menus, the panes, and what is written in the box.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{AGENT, Stage, click, command, git, press, send, text, wait};
 use std::fs;

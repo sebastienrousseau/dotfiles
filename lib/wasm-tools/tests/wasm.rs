@@ -24,6 +24,8 @@
 //! a missing module or runtime is a failure. Process spawning is invisible
 //! to Miri, so the file is skipped there like `binary.rs`.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(not(miri))]
 
 mod common;

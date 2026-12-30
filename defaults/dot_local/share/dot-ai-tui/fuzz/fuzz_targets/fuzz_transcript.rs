@@ -4,6 +4,8 @@
 //! Any bytes as a transcript of each kind: counted whole, or in two parts as
 //! a file that grows, the sums are the same.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use dot_ai::fuzzing::count_transcript;

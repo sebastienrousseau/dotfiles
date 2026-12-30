@@ -8,6 +8,8 @@
 //! shows up in `cargo bench` output. `cargo bench -- --quick` is the CI
 //! smoke run.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(not(miri))]
 
 use std::hint::black_box;

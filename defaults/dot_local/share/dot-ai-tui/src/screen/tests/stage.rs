@@ -3,6 +3,9 @@
 
 //! The stand-in for `dot` and its agents, and the person's hands.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use crate::test_folder::Folder;
 use petitcarnets::Key;

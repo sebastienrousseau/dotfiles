@@ -3,6 +3,9 @@
 
 //! The program itself: its status, its messages, and what a signal leaves.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::ExitStatusExt;

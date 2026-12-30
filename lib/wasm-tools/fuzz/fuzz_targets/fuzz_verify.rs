@@ -9,6 +9,8 @@
 //! corpus seed is readable: eight little-endian bytes of `now`, eight of
 //! `max_age`, then the evidence document as UTF-8.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use dot_sys::attest::{Outcome, Report};

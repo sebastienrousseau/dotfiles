@@ -3,6 +3,9 @@
 
 //! What the menus offer, and what their commands do.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{
     AGENT, Stage, click, command, finish, hides, press, send, settle, shows, text, wait,

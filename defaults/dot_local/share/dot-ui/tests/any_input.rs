@@ -4,6 +4,9 @@
 //! No input may stop the program, or reach the terminal as more than text.
 //! The inputs are random, and the same every time: a failure names its seed.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use dot_ui::palette::{Background, Palette, Styles};
 use dot_ui::terminal::Profile;
 use dot_ui::{Session, dispatch, pick, text};

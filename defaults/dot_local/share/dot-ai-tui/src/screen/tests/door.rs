@@ -3,6 +3,9 @@
 
 //! Leaving the screen, and coming back to it from another window.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::*;
 use crate::stay::Ask;

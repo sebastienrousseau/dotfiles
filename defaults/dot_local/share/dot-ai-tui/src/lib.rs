@@ -5,6 +5,9 @@
 //! commands without a screen that share its data (`cost`, `watch`,
 //! `--log-event`).
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 pub mod calendar;
 pub mod changes;
 pub mod cli;

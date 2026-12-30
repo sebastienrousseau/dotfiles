@@ -5,6 +5,9 @@
 //! prints the median of each and ends with status 1 when one is over.
 //! Everything happens in a folder of its own, with stand-ins for agents.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use dot_ai::cli;
 use dot_ai::environment::Environment;
 use dot_ai::provider::{Setup, wire};

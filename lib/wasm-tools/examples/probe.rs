@@ -7,6 +7,9 @@
 //! cargo run --example probe
 //! ```
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::time::{Duration, UNIX_EPOCH};
 
 use dot_sys::{Error, Status, ENGINE, ENGINE_NATIVE, ENGINE_WASM, STATUS_OK};

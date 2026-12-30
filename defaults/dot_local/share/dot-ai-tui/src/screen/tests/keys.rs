@@ -3,6 +3,9 @@
 
 //! What each key and click does.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{AGENT, Stage, click, hides, press, send, settle, shows, wait};
 use crate::changes::File;

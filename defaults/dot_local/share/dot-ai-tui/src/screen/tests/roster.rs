@@ -3,6 +3,9 @@
 
 //! The agents at work in the list: who needs the person, and a look at one.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::*;
 use crate::changes::File;

@@ -9,6 +9,8 @@
 //! module reads evidence it did not produce, so `json` is the only code in
 //! the crate exposed to input an attacker chooses.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use dot_sys::{json, Error};

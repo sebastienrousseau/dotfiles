@@ -3,6 +3,9 @@
 
 //! The program as the shell runs it, on a real terminal.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 mod common;
 
 use common::OnTerminal;

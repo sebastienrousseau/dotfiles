@@ -4,6 +4,8 @@
 //! The program on a terminal of its own, made by `script`, which Linux and
 //! macOS both have: no agent runs on once the screen is gone, however it went.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(unix)]
 
 use std::fs;

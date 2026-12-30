@@ -5,6 +5,9 @@
 //! place, each mark and each click. When a change is meant, look at the file
 //! that the failing test names and put it there instead.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::Stage;
 use crate::changes::File;

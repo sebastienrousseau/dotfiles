@@ -6,6 +6,8 @@
 //! One benchmark per entry point, so a regression in any of them shows up
 //! in `cargo bench` output. `cargo bench -- --quick` is the CI smoke run.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(not(miri))]
 
 use std::io;

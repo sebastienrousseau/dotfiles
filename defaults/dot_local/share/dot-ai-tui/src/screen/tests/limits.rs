@@ -3,6 +3,9 @@
 
 //! An agent is stopped once its thread has used what it may.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::*;
 use crate::limit::Amounts;

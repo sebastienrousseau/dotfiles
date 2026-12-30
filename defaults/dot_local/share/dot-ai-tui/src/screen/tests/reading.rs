@@ -4,6 +4,9 @@
 //! Reading what is there: pages, folds, the wheel, and going from one thread
 //! to the next.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{AGENT, Stage, click, press, send, settle, text, wait};
 use crate::changes::File;

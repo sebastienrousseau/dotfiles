@@ -3,6 +3,9 @@
 
 //! Text of others: what it says is shown, and none of it acts.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{AGENT, Stage, command, press, send, settle, text, wait};
 use crate::changes::File;
