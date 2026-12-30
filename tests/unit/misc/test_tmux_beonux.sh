@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016
-# tmux on Beonux: one quiet bar, in the terminal's own colours.
+# tmux on Beonux: one quiet line, in the terminal's own colours.
 #
 # The settings are loaded by a tmux of the test's own, which a second one shows,
 # so that the bar is drawn and can be read.
@@ -67,44 +67,57 @@ outer -f /dev/null new-session -d -s shown -x 100 -y 20 \
   "env -u TMUX TMUX_TMPDIR='$W' tmux -L inner attach -t work" >/dev/null 2>&1
 outer set -g status off
 
-test_start "one_window_needs_no_bar"
-assert_equals "off" "$(soon off inner show -v -t work status)" "the whole window is for the work"
-
-test_start "a_second_window_brings_the_bar"
+test_start "the_bar_is_one_quiet_line"
 inner new-window -d -n logs cat
-assert_contains "1 edit" "$(soon "2 logs" bar)" "the window in use"
-assert_contains "work" "$(bar)" "and the session"
+assert_contains "• edit  • logs" "$(soon "• logs" bar)" "the windows"
+assert_contains "work " "$(bar)" "and the session"
+assert_not_contains $'\e[4' "$(coloured_bar | sed $'s/\e\\[49m//g')" "nothing in it is filled"
 
 test_start "the_window_in_use_is_told_without_colour"
 assert_contains $'\e[1m' "$(coloured_bar)" "it is bold"
 
-test_start "a_bell_and_new_output_have_a_sign"
+test_start "a_bell_has_a_sign"
 inner send-keys -t work:logs $'\a' Enter
-assert_contains "logs !" "$(soon "logs !" bar)" "a bell is a !"
-inner new-window -d -n more cat
-inner send-keys -t work:more hello Enter
-assert_contains "more +" "$(soon "more +" bar)" "new output is a +"
+assert_contains "! logs" "$(soon "! logs" bar)" "in the place of the dot"
 
 test_start "states_are_words"
 outer send-keys -t shown C-a
 assert_contains "prefix" "$(soon prefix bar)" "the prefix waits for a key"
 outer send-keys -t shown '['
 assert_contains "copy" "$(soon copy bar)" "what is shown stands still"
-outer send-keys -t shown Escape
+outer send-keys -t shown q
+inner split-window -t work:1 cat
+inner resize-pane -Z -t work:1
+assert_contains "edit full" "$(soon full bar)" "one pane has all the room"
+inner setw -t work:1 synchronize-panes on
+assert_contains "typing in all panes" "$(soon typing bar)" "every pane gets the keys"
+inner setw -t work:1 synchronize-panes off
 
 test_start "a_long_name_leaves_room"
 inner rename-window -t work:1 "$(printf 'n%.0s' {1..60})"
-assert_contains "2 logs" "$(soon "nnn" bar)" "the others are still there"
+assert_contains "logs" "$(soon "nnn" bar)" "the others are still there"
 
-test_start "the_bar_goes_with_the_last_choice"
-inner kill-window -t work:logs
-inner kill-window -t work:more
-assert_equals "off" "$(soon off inner show -v -t work status)" "one window again"
+test_start "more_windows_than_fit_show_the_one_in_use"
+for n in 11 12 13 14 15 16 17 18 19 20 21 22; do inner new-window -d -t "work:$n" -n "window-$n" cat; done
+inner select-window -t work:22
+assert_contains "window-22" "$(soon window-22 bar)" "at the end"
+inner select-window -t work:1
+assert_contains "nnn" "$(soon nnn bar)" "and at the start"
 
 test_start "the_keys_reach_the_program"
 assert_equals "on" "$(inner show -gv extended-keys)" "Shift+Enter is not Enter"
 assert_contains "sync" "$(inner show -sv terminal-features)" "a picture comes in one piece"
 assert_contains "dot ai" "$(inner list-keys -T prefix A)" "the agents are two keys away"
+
+test_start "ctrl_l_still_clears_the_screen"
+assert_equals "" "$(inner list-keys -T root | grep -E '^bind-key +-T root +C-[hjkl] ')" "h, j, k and l move between panes after the prefix only"
+assert_contains "select-pane -L" "$(inner list-keys -T prefix h)" "and there they do"
+
+test_start "a_window_has_the_name_of_its_program"
+inner new-window -d -t work:9
+inner send-keys -t work:9 'sleep 60' Enter
+assert_contains "sleep" "$(soon sleep inner list-windows -t work -F '#{window_name}')" "not the one of the shell"
+assert_contains "nnn" "$(inner list-windows -t work -F '#{window_name}')" "a name that a person gave stays"
 
 test_start "every_other_profile_keeps_its_theme"
 render laptop >"$W/laptop.conf"

@@ -59,10 +59,10 @@
 # --- GENERAL SETTINGS ---
 set -g default-terminal "xterm-256color"
 if-shell 'uname | grep -q Linux' 'set -g default-terminal "tmux-256color"'
-{{- if not $beonux }}
+{{ if not $beonux -}}
 set-option -sa terminal-overrides ",*256col*:Tc"
-{{- end }}
 
+{{ end -}}
 unbind C-b
 set -g prefix C-a
 bind C-a send-prefix
@@ -73,7 +73,7 @@ set -g set-clipboard on
 set -g escape-time 10
 set -g focus-events on
 set -g repeat-time 600
-{{- if not $beonux }}
+{{ if not $beonux -}}
 # New panes inherit an explicit appearance signal even when OSC 11 cannot pass
 # through tmux. Gemini, Qwen, Claude, OpenCode, and other adaptive TUIs use it.
 set-environment -g COLORTERM "truecolor"
@@ -85,7 +85,7 @@ set-environment -g AIDER_USER_INPUT_COLOR "{{ $t.term.c2 }}"
 set-environment -g AIDER_TOOL_ERROR_COLOR "{{ $t.term.c1 }}"
 set-environment -g AIDER_TOOL_WARNING_COLOR "{{ $t.term.c3 }}"
 set-environment -g AIDER_ASSISTANT_OUTPUT_COLOR "{{ $t.term.c4 }}"
-{{- end }}
+{{ end -}}
 setw -g xterm-keys on
 set -g base-index 1
 setw -g pane-base-index 1
@@ -96,7 +96,12 @@ set -g visual-activity off
 set -g visual-bell off
 set -g visual-silence off
 setw -g allow-rename off
+{{ if $beonux -}}
+# A window is named after its program, until a person names it.
+setw -g automatic-rename on
+{{ else -}}
 setw -g automatic-rename off
+{{ end -}}
 setw -g mode-keys vi
 
 # --- COPY MODE (Vim-style) ---
@@ -121,6 +126,7 @@ if-shell 'uname | grep -q Darwin' {
   bind ] run "pbpaste | tmux load-buffer - && tmux paste-buffer"
 }
 
+{{ if not $beonux -}}
 # --- SMART NAVIGATION (Neovim + Tmux) ---
 # Seamless C-h/j/k/l navigation between Neovim splits and Tmux panes.
 # When the active pane runs Neovim, keys are forwarded to it; otherwise
@@ -133,6 +139,7 @@ bind -n C-j if-shell "$is_vim" "send-keys C-j" "select-pane -D"
 bind -n C-k if-shell "$is_vim" "send-keys C-k" "select-pane -U"
 bind -n C-l if-shell "$is_vim" "send-keys C-l" "select-pane -R"
 
+{{ end -}}
 # Restore C-h/j/k/l in copy-mode-vi so scrolling / cursor movement
 # is not intercepted by the smart-navigation bindings above.
 bind -T copy-mode-vi C-h select-pane -L
@@ -145,7 +152,7 @@ bind -T copy-mode-vi C-l select-pane -R
 # Reload Config
 bind r source-file ~/.config/tmux/tmux.conf \; display "tmux.conf reloaded"
 
-{{- if not $beonux }}
+{{ if not $beonux -}}
 # Themes without leaving tmux: the `dot theme` picker in a popup, or a random
 # wallpaper theme. Both run the same AAA pipeline and reload tmux themselves.
 bind T display-popup -E -w 80% -h 80% -T " Theme " "~/.local/bin/dot theme"
@@ -155,7 +162,7 @@ bind C-t run-shell -b "~/.local/bin/dot theme random >/dev/null 2>&1" \; display
 # for the picker.
 bind f display-popup -E -w 80% -h 80% -T " Sessions " "~/.local/bin/tmux-sessionizer"
 
-{{- end }}
+{{ end -}}
 # Window Management
 bind -r C-h previous-window
 bind -r C-l next-window
@@ -196,10 +203,11 @@ bind q kill-pane
 # Toggle synchronize-panes (type in all panes simultaneously)
 bind S setw synchronize-panes \; display "Sync panes: #{?synchronize-panes,ON,OFF}"
 
-{{- if $beonux }}
+{{ if $beonux -}}
 # The AI agents, in a window of their own.
 bind A new-window -n "dot ai" -c "#{pane_current_path}" "dot ai"
-{{- else }}
+
+{{ else -}}
 # AI cockpit — launch a provider in a named window rooted at the active pane.
 # The status bar detects these sessions and labels the active provider.
 # The pane id, never its path: the menu puts the value into a command tmux
@@ -215,17 +223,17 @@ bind A display-menu -T "#[align=centre] AI CLI cockpit " -x C -y C \
   "Goose" g "run-shell '~/.local/bin/tmux-ai launch goose #{pane_id}'" \
   "Kimi" k "run-shell '~/.local/bin/tmux-ai launch kimi #{pane_id}'" \
   "Qwen" q "run-shell '~/.local/bin/tmux-ai launch qwen #{pane_id}'"
-{{- end }}
 
+{{ end -}}
 # Session Management
 bind C-c new-session
 bind C-f command-prompt -p find-session 'switch-client -t %%'
 # Q, not K: K is resize-up in the Pane Resizing block above.
 bind Q confirm-before -p "kill all sessions? (y/n)" kill-server
 
-{{- if $beonux }}
+{{ if $beonux -}}
 {{ includeTemplate "tmux-beonux.conf" . }}
-{{- else }}
+{{ else -}}
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║  THEME — Session Block Bars                                              ║
 # ║  Colors from .theme-manifest/themes.toml ({{ $themeName }})  ║
@@ -337,8 +345,8 @@ setw -g clock-mode-style 24
 # --- Copy Mode Highlight ---
 set -g copy-mode-match-style "bg={{ $warning }},fg={{ $status_text }}"
 set -g copy-mode-current-match-style "bg={{ $accent }},fg={{ $accent_text }},bold"
-{{- end }}
 
+{{ end -}}
 # --- LINUX SPECIFIC ---
 if-shell 'uname | grep -q Linux' {
   bind -n WheelDownPane select-pane -t= \; send-keys -M
@@ -353,7 +361,7 @@ if-shell 'uname | grep -q Linux' {
 {{- end }}
 }
 
-{{- if not $beonux }}
+{{ if not $beonux -}}
 # --- PLUGINS (TPM) ---
 set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'tmux-plugins/tmux-resurrect'
@@ -365,7 +373,7 @@ set -g @continuum-save-interval '15'
 # Initialize TMUX plugin manager
 run '~/.tmux/plugins/tpm/tpm'
 
-{{- end }}
+{{ end -}}
 # --- LOCAL OVERRIDES ---
 # Loaded last, so your own keys and options win over the generated defaults,
 # the theme and plugins, and survive every `dot theme` re-render. Optional.
