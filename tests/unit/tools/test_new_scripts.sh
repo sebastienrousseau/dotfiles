@@ -22,6 +22,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 BIN_DIR="$REPO_ROOT/defaults/dot_local/bin"
 REAL_BASH="${BASH:-$(command -v bash)}"
@@ -40,7 +41,7 @@ printf '[user]\n\tname = Test\n\temail = test@example.invalid\n[init]\n\tdefault
   >"$GIT_CONFIG_GLOBAL"
 
 skip_case() { # <name> <reason>
-  printf '  - SKIP %s: %s\n' "$1" "$2"
+  test_skip "$2"
 }
 
 # All new scripts created in this session
@@ -63,7 +64,7 @@ DEPLOY="$WORK/deploy"
 mkdir -p "$DEPLOY"
 for script in "${SCRIPTS[@]}"; do
   if [[ -f "$BIN_DIR/$script" ]]; then
-    cp "$BIN_DIR/$script" "$DEPLOY/${script#executable_}"
+    trace_copy "$BIN_DIR/$script" "$DEPLOY/${script#executable_}"
     chmod +x "$DEPLOY/${script#executable_}"
   fi
 done
@@ -105,7 +106,7 @@ run() {
   shift 2
   : >"$CALLS"
   RC=0
-  (cd "$dir" && command env -i HOME="$HOME" PATH="$STUBS:$TOOLS:$SYS" \
+  (cd "$dir" && command env -i "${TRACE_ENV[@]}" HOME="$HOME" PATH="$STUBS:$TOOLS:$SYS" \
     XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_DATA_HOME="$XDG_DATA_HOME" \
     GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" \
     GIT_CEILING_DIRECTORIES="$GIT_CEILING_DIRECTORIES" CALLS="$CALLS" LC_ALL=C \
@@ -198,7 +199,7 @@ if command -v rg >/dev/null 2>&1; then
   assert_equals "0" "$rc" "the copyright validator accepts every script ($(tail -1 "$OUT"))"
   assert_contains "All ${#SCRIPTS[@]} file(s)" "$(cat "$OUT")" "the validator checked all ${#SCRIPTS[@]} scripts"
 else
-  skip_case "scripts_copyright_headers" "rg not installed (the validator needs it)"
+  skip_case "scripts_copyright_headers" "ripgrep is not installed"
 fi
 
 # ===========================================================================
@@ -326,7 +327,7 @@ if [[ -x "$TOOLS/jq" ]]; then
   assert_contains "niri msg action spawn -- editor --new-window" "$(calls)" \
     "an app that is not running is spawned through niri by its short name"
 else
-  skip_case "dot_launch_or_focus_uses_niri" "jq not installed"
+  skip_case "dot_launch_or_focus_uses_niri" "jq is not installed"
 fi
 
 test_start "dot_launch_or_focus_falls_back_without_niri"
@@ -379,7 +380,7 @@ if [[ -x "$TOOLS/openssl" ]]; then
   assert_equals "no" "$([[ -n "$pw_value" && "$(out)" == *"$pw_value"* ]] && echo yes || echo no)" \
     "the password itself is not printed"
 else
-  skip_case "pw_uses_cb" "openssl not installed"
+  skip_case "pw_uses_cb" "openssl is not installed"
 fi
 rm -f "$CALLS.cb"
 run "$NOREPO" pw 0
@@ -399,7 +400,7 @@ if [[ -x "$TOOLS/jq" ]]; then
     "$(calls)" "the Docker Hub tags endpoint for the image is queried"
   assert_equals $'3.9\n3.10\n3.11' "$(cat "$OUT")" "the tags are printed in version order"
 else
-  skip_case "dtags_queries_docker_hub" "jq not installed"
+  skip_case "dtags_queries_docker_hub" "jq is not installed"
 fi
 
 # ===========================================================================
@@ -425,6 +426,13 @@ printf -- '- cmd: fish-secret\n' >"$FISH_HIST"
 
 test_start "rec_start_backs_up_histfile"
 RUN_ENV=(HISTFILE="$HIST")
+run "$NOREPO" rec-start --help
+assert_equals "0" "$RC" "--help succeeds"
+assert_equals "Usage: rec-start" "$(out | head -n 1)" "with the usage"
+assert_file_exists "$HIST" "and hides nothing"
+run "$NOREPO" rec-start now
+assert_equals "1|Unknown option: now (usage: rec-start)" "$RC|$(out)" "an unknown word is refused"
+assert_file_exists "$HIST" "and hides nothing either"
 run "$NOREPO" rec-start
 assert_equals "0" "$RC" "rec-start exits 0"
 assert_file_not_exists "$HIST" "the HISTFILE is moved out of the way"
@@ -443,4 +451,4 @@ assert_file_not_exists "$HIST.bak" "the backup is consumed"
 assert_equals "- cmd: fish-secret" "$(cat "$FISH_HIST" 2>/dev/null)" "the fish history is restored"
 assert_contains "Recording mode OFF (2 files restored)" "$(out)" "the switch is reported"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

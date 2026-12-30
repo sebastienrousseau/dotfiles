@@ -79,7 +79,14 @@ from shell_lexer import ShellLexer, starts_comment
 #      `done | cat` IS traced (the pipeline's next element runs
 #      there), so it stays. `done < <(cmd)` is traced there only outside
 #      a function: inside one, bash reports `cmd` at the function's first
-#      line, so no test could ever cover the line.
+#      line, so no test could ever cover the line. `done <<<"$(cmd)"` and
+#      `} < <(cmd)` are the same.
+#
+#   6. The end of a group that is a loop's body (`}; done`) or runs in the
+#      background (`) &`): the statements inside have their own records.
+#
+#   7. A compound terminator whose line ends in an operator (`done |`,
+#      `fi &&`): the command after it has its own line and its own record.
 #
 # Deliberately NOT excluded — see the report in #883 for the evidence:
 #   * `(` / `)` of a bare subshell group and `{` / `}` of a brace group:
@@ -88,19 +95,18 @@ from shell_lexer import ShellLexer, starts_comment
 #   * Lines that are merely untested (an `if` branch never taken, a
 #     function never called). Those are the thing coverage is for.
 # -----------------------------------------------------------------------------
-excl_line_re = re.compile(r"#\s*LCOV_EXCL_LINE")
-excl_start_re = re.compile(r"#\s*LCOV_EXCL_START")
-excl_stop_re = re.compile(r"#\s*LCOV_EXCL_STOP")
-# Scripts that explicitly turn off xtrace can't be measured by this
-# mechanism — the bash runtime simply stops emitting trace records.
-# Treat everything after `set +x` / `set +o xtrace` as excluded so it
-# doesn't sink the denominator.
-xtrace_off_re = re.compile(r"^\s*set\s+(\+x|\+o\s+xtrace)\b")
+# Nothing in a script leaves its own lines out: a marker would hide them from
+# the list of lines that no test runs, tools/ci/unrun-lines.toml.
 structural_re = re.compile(
     r"^\s*("
     r"fi|done|else|elif|esac|then|do|in|"
     r"done\s+[0-9]*<\s*<\(.*\)|"  # see 5 above
-    r"\}|\{|\(|"
+    r"done\s+[0-9]*<<<.*|"
+    r"\}\s+[0-9]*<\s*<\(.*\)|"
+    r"\}\s*;\s*done|\)\s*&|"  # see 6 above
+    r"(done|fi|esac|\}|\))\s*(\|&?|&&|\|\|)|"  # see 7 above
+    r"\}|\{|((if|elif|while|until)\s+)?(!\s+)?\(|"
+    r"\)([^;|&]|>&)*;\s*(then|do)|"
     r"\)\s*;?;?\s*$|"  # bare `)` (subshell / case-pattern close)
     r";;&?\s*$|"       # `;;` / `;;&` case-clause terminators
     r";&\s*$"          # `;&` fallthrough terminator
@@ -125,7 +131,7 @@ cont_op_head_re = re.compile(r"^\s*(\|\||&&|\||;;?|&)")
 # and to its own line on 5.3. See _is_reported_elsewhere().
 cont_andor_re = re.compile(r"^\s*(&&|\|\|)")
 cont_op_tail_re = re.compile(
-    r"(\|\||&&|\||;|&|\(|\{|!|\bthen\b|\bdo\b|\belse\b)\s*$"
+    r"(\|\||&&|\||(?<!\\);|&|\(|\{|!|\bthen\b|\bdo\b|\belse\b)\s*$"
 )
 def strip_comment(line):
     """Drop a trailing unquoted `#` comment."""
@@ -173,7 +179,7 @@ def never_traced(line):
         return True
     return any(
         r.match(line)
-        for r in (xtrace_off_re, structural_re, func_hdr_re, func_hdr_kw_re)
+        for r in (structural_re, func_hdr_re, func_hdr_kw_re)
     )
 
 
@@ -217,8 +223,6 @@ class LineClassifier:
         self.has_subst = False  # anywhere in the statement so far
         self.case_depth = 0
         self.at_pattern = False  # a `case` pattern comes next, or goes on
-        self.excluding = False
-        self.xtrace_disabled = False
 
     def feed(self, lineno, line, next_line):
         if self.heredocs:
@@ -232,7 +236,6 @@ class LineClassifier:
         self.has_subst = self.has_subst or seen.has_subst
 
         self._record(lineno, self._verdict(line, next_line, seen))
-        self._follow_markers(line)
         if is_start:
             self._follow_statement(line)
         self._follow_pattern(line)
@@ -257,8 +260,6 @@ class LineClassifier:
     def _verdict(self, line, next_line, seen):
         """Return "exec" (denominator entry), "alias" (fold onto the
         statement's first line) or "skip" (not measurable at all)."""
-        if self._is_excluded(line):
-            return "skip"
         if self.continues == "quote":
             return "alias"
         if self.at_pattern and (is_case_label(line) or self._pattern_goes_on(line)):
@@ -277,13 +278,6 @@ class LineClassifier:
     def _pattern_goes_on(line):
         """True for `a | \\`: the `)` of the pattern is on a later line."""
         return line.endswith("\\") and not closes_pattern(line)
-
-    def _is_excluded(self, line):
-        return (
-            self.excluding
-            or self.xtrace_disabled
-            or any(r.search(line) for r in (excl_start_re, excl_stop_re, excl_line_re))
-        )
 
     def _is_reported_elsewhere(self, line, next_line, seen):
         """True for a statement head whose trace line depends on the bash."""
@@ -323,18 +317,8 @@ class LineClassifier:
         elif verdict == "alias":
             self.alias[lineno] = self.stmt_start
 
-    def _follow_markers(self, line):
-        if excl_start_re.search(line):
-            self.excluding = True
-        elif excl_stop_re.search(line):
-            self.excluding = False
-
     def _follow_statement(self, line):
-        """Follow `set +x` and the nesting of `case` from a first line."""
-        if xtrace_off_re.match(line):
-            self.xtrace_disabled = True
-        if self.excluding:
-            return
+        """Follow the nesting of `case` from the first line of a statement."""
         if case_open_re.match(line):
             self.case_depth += 1
         elif esac_re.match(line):

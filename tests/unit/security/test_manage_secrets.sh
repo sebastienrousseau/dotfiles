@@ -11,15 +11,16 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
-source "$SCRIPT_DIR/../../framework/fake_root.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
-MANAGE="$REPO_ROOT/scripts/security/manage-secrets.sh"
 WORK="$(mktemp -d -t dot-manage-secrets.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 FIX="$WORK/repo"
 TEMPLATE="$FIX/.github/security-policies/environment-template.env"
-fake_root_init "$REPO_ROOT" "$FIX" "$WORK/bin"
-mkdir -p "$FIX/scripts/security" "${TEMPLATE%/*}" "$FIX/.git"
+MANAGE="$FIX/scripts/security/manage-secrets.sh"
+mkdir -p "$WORK/bin" "$FIX/scripts/security" "${TEMPLATE%/*}" "$FIX/.git"
+ln -s "$REPO_ROOT/lib" "$FIX/lib"
+trace_copy "$REPO_ROOT/scripts/security/manage-secrets.sh" "$MANAGE"
 printf 'GITHUB_TOKEN="fixture-value"\n' >"$TEMPLATE"
 
 # manage ARGS...: run the script on the fixture; sets OUT and RC.
@@ -155,6 +156,15 @@ manage check
 rm -r "$FIX/many"
 assert_contains "Found 256 potential hardcoded secrets" "$OUT" "counts them all"
 assert_equals "1" "$RC" "and exits 1"
+
+test_start "check_does_not_pass_on_part_of_the_files"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/bin/find"
+chmod +x "$WORK/bin/find"
+manage check
+printf '#!/bin/sh\nexec "%s" "$@"\n' "$(type -P find)" >"$WORK/bin/find"
+assert_equals "1" "$RC" "exits 1"
+assert_not_contains "No hardcoded secrets detected" "$OUT" "it does not say that there are none"
+assert_contains "Cannot list every file" "$OUT" "it says that it could not look"
 
 test_start "rotate_guides"
 manage rotate

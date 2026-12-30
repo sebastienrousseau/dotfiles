@@ -56,7 +56,7 @@ STATE="$WORK/home/.local/state/dot/system"
 sys() {
   local os="$1"
   shift
-  env -u XDG_STATE_HOME -u XDG_CONFIG_HOME HOME="$WORK/home" DOT_SYSTEM_OS="$os" DOT_SYSTEM_UNLOAD_INTERVAL=0 \
+  env -u XDG_STATE_HOME -u XDG_CONFIG_HOME HOME="$WORK/home" DOT_SYSTEM_OS="$os" DOT_LAUNCHD_INTERVAL=0 \
     DOT_LAUNCHCTL="$WORK/bin/launchctl" DOT_SYSTEMCTL="${DOT_SYSTEMCTL:-$WORK/bin/systemctl}" \
     DOT_SYSTEM_DOT="$WORK/bin/dot" bash "$REPO_ROOT/bin/dot" system "$@"
 }
@@ -65,8 +65,8 @@ calls() { paste -sd '|' "$WORK/calls"; }
 test_start "macos_set_writes_and_loads_the_agent"
 : >"$WORK/calls"
 assert_equals "Maintenance: weekly (launchd)" "$(sys Darwin schedule set weekly)" "reports the schedule"
-assert_equals "launchctl bootout gui/$UID_NOW/com.sebastienrousseau.dot-maintenance|launchctl bootstrap gui/$UID_NOW $PLIST" \
-  "$(calls)" "replaces any loaded copy, then loads it"
+assert_equals "launchctl bootout gui/$UID_NOW/com.sebastienrousseau.dot-maintenance|launchctl print gui/$UID_NOW/com.sebastienrousseau.dot-maintenance|launchctl bootstrap gui/$UID_NOW $PLIST" \
+  "$(calls)" "replaces any loaded copy, once launchd let go of it, then loads it"
 assert_file_contains "$PLIST" "<string>$WORK/bin/dot</string>" "runs this dot"
 assert_file_contains "$PLIST" "<key>Weekday</key><integer>0</integer><key>Hour</key><integer>10</integer>" "on Sundays at 10:00"
 if [[ "$(uname -s)" == Darwin ]] && command -v plutil >/dev/null 2>&1; then

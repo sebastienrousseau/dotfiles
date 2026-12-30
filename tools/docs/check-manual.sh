@@ -62,13 +62,23 @@ _check_one_link() {
 
 check_links() {
   log "checking internal links"
-  local broken=0 mdfile link
+  local broken=0 mdfile link pages links
+  pages="$(find "$MANUAL_DIR" -name '*.md' -type f)" || {
+    fail "the pages could not all be listed, so the link check is not complete"
+    return 0
+  }
   while IFS= read -r mdfile; do
+    [[ -n "$mdfile" ]] || continue
+    # grep exits 1 for a page without links.
+    links="$(grep -oE '\[[^]]+\]\([^)]+\.md[^)]*\)' "$mdfile")" || [[ $? -eq 1 ]] || {
+      fail "cannot read $mdfile, so the link check is not complete"
+      broken=$((broken + 1))
+    }
     while IFS= read -r link; do
       [[ -z "$link" ]] && continue
       _check_one_link "$mdfile" "$link" || broken=$((broken + 1))
-    done < <(grep -oE '\[[^]]+\]\([^)]+\.md[^)]*\)' "$mdfile" 2>/dev/null)
-  done < <(find "$MANUAL_DIR" -name '*.md' -type f)
+    done <<<"$links"
+  done <<<"$pages"
   if [[ $broken -eq 0 ]]; then log "  ✓ all internal links resolve"; fi
 }
 

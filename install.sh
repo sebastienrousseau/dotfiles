@@ -23,6 +23,7 @@ DOTFILES_APPLY_UMASK=0022
 umask 077
 
 RED='\033[0;31m' GREEN='\033[0;32m' BLUE='\033[0;34m' CYAN='\033[0;36m' BOLD='\033[1m' NC='\033[0m'
+[ -z "${NO_COLOR:-}" ] || RED='' GREEN='' BLUE='' CYAN='' BOLD='' NC=''
 
 # Without SOURCE_DIR: the release mise installed, when this script is in one, else
 # ~/.dotfiles. Any other copy (npx, an unpacked archive) may be temporary.
@@ -147,7 +148,7 @@ chezmoi_apply() {
   [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]] || flags+=(--force --no-tty)
   (
     umask "$DOTFILES_APPLY_UMASK"
-    DOTFILES_AI=1 chezmoi apply ${flags[@]+"${flags[@]}"}
+    DOTFILES_AI="${DOTFILES_AI:-1}" chezmoi apply ${flags[@]+"${flags[@]}"}
   )
 }
 
@@ -162,8 +163,19 @@ _backup_one() {
   cp -a "$1" "$BACKUP_DIR/$rel"
 }
 
-# backup_managed_files: copy every existing file chezmoi manages (and would
-# overwrite) to BACKUP_DIR. Needs a chezmoi config; a re-run overwrites the copies.
+# _files_apply_changes: the files the next apply overwrites or removes, one path
+# per line; when chezmoi cannot tell (no network, say), every file it manages.
+_files_apply_changes() {
+  local rows
+  if rows="$(chezmoi status --path-style=absolute 2>/dev/null)"; then
+    awk 'substr($0, 2, 1) ~ /[MD]/ { print substr($0, 4) }' <<<"$rows"
+  else
+    chezmoi managed --path-style=absolute 2>/dev/null || true
+  fi
+}
+
+# backup_managed_files: copy every existing file that chezmoi is about to change
+# to BACKUP_DIR; a run that changes none leaves no folder behind. Needs a chezmoi config; a re-run overwrites the copies.
 backup_managed_files() {
   local file count=0
   command -v chezmoi >/dev/null && [[ -f "$CHEZMOI_CONFIG_FILE" ]] || {
@@ -172,11 +184,11 @@ backup_managed_files() {
   }
   while IFS= read -r file; do
     if _backup_one "$file"; then count=$((count + 1)); fi
-  done < <(chezmoi managed --path-style=absolute 2>/dev/null || true)
+  done < <(_files_apply_changes)
   if [[ "$count" -gt 0 ]]; then
     echo "   Backed up $count files to $BACKUP_DIR"
   else
-    echo "   No existing dotfiles to back up."
+    echo "   Nothing to back up: none of your files would change."
     rm -rf "$BACKUP_DIR" 2>/dev/null || true
   fi
 }
@@ -186,7 +198,7 @@ show_help() {
 Usage: install.sh [version] [options]
 
 Arguments:
-  version       The version (tag or branch) to install (default: v0.2.580)
+  version       The version (tag or branch) to install (default: v0.2.581)
 
 Options:
   --help        Show this help message
@@ -350,7 +362,7 @@ parse_install_args() {
 set_version_arg() {
   [[ $version_set -eq 0 ]] || error "Multiple versions specified: $version and $1"
   if [[ ! "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.-]+)?$ ]]; then
-    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.580)."
+    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.581)."
   fi
   version="$1"
   version_set=1
@@ -496,8 +508,18 @@ backup_existing() {
   backup_managed_files
 }
 
+# report_missing_tools: the tools this release pins that mise, already here, has
+# not installed. With --provision or --minimal nothing is amiss.
+report_missing_tools() {
+  local missing lib="$SOURCE_DIR/lib/dot/preflight.sh"
+  command -v mise >/dev/null 2>&1 && [[ -f "$lib" ]] || return 0
+  # shellcheck source=lib/dot/preflight.sh
+  missing="$(source "$lib" && dot_mise_missing)" || return 0
+  [[ -z "$missing" ]] || step "Tools not installed yet: $missing. Install them: cd ~ && mise install"
+}
+
 main() {
-  local version="v0.2.580" version_set=0 minimal=0 want_minimal=0
+  local version="v0.2.581" version_set=0 minimal=0 want_minimal=0
   local provision="${DOTFILES_PROVISION:-0}" provision_all=""
   parse_install_args "$@"
 
@@ -520,6 +542,7 @@ main() {
   deploy_source "$want_minimal"
   provision_toolchain "$provision" "$want_minimal" "$provision_all"
   success "Configuration loaded. Please restart your shell."
+  [[ "$provision" == 1 || "$want_minimal" -eq 1 ]] || report_missing_tools
   print_identity_hint
   step "Run 'dot help tour' for an interactive tour of your new dotfiles."
 }

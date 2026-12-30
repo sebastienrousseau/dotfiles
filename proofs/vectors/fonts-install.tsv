@@ -1,0 +1,58 @@
+linux	none	JetBrainsMono FiraCode Iosevka	good good good	new new new	JetBrainsMono FiraCode Iosevka	0
+linux	none	JetBrainsMono FiraCode Iosevka	lost good good	none new new	FiraCode Iosevka	1
+linux	none	JetBrainsMono FiraCode Iosevka	good torn good	new none new	JetBrainsMono FiraCode Iosevka	1
+linux	none	JetBrainsMono FiraCode Iosevka	good good lost	new new none	JetBrainsMono FiraCode	1
+linux	none	JetBrainsMono FiraCode Iosevka	lost torn lost	none none none	FiraCode	1
+linux	none	3270	torn	none	3270	1
+linux	none	iA-Writer	good	new	iA-Writer	0
+linux	none	FiraCode ../x	good good	none none		64
+linux	none	FiraCode --force	good good	none none		64
+linux	none	FiraCode a/b	good good	none none		64
+linux	none	FiraCode a.b	good good	none none		64
+linux	none	FiraCode a_b	good good	none none		64
+linux	none	FiraCode $HOME	good good	none none		64
+linux	none	FiraCode *	good good	none none		64
+linux	none	FiraCode -	good good	none none		64
+linux	none	FiraCode é	good good	none none		64
+linux	old	JetBrainsMono FiraCode Iosevka	good good good	new new new	JetBrainsMono FiraCode Iosevka	0
+linux	old	JetBrainsMono FiraCode Iosevka	lost good good	old new new	FiraCode Iosevka	1
+linux	old	JetBrainsMono FiraCode Iosevka	good torn good	new old new	JetBrainsMono FiraCode Iosevka	1
+linux	old	JetBrainsMono FiraCode Iosevka	good good lost	new new old	JetBrainsMono FiraCode	1
+linux	old	JetBrainsMono FiraCode Iosevka	lost torn lost	old old old	FiraCode	1
+linux	old	3270	torn	old	3270	1
+linux	old	iA-Writer	good	new	iA-Writer	0
+linux	old	FiraCode ../x	good good	old old		64
+linux	old	FiraCode --force	good good	old old		64
+linux	old	FiraCode a/b	good good	old old		64
+linux	old	FiraCode a.b	good good	old old		64
+linux	old	FiraCode a_b	good good	old old		64
+linux	old	FiraCode $HOME	good good	old old		64
+linux	old	FiraCode *	good good	old old		64
+linux	old	FiraCode -	good good	old old		64
+linux	old	FiraCode é	good good	old old		64
+mac	none	JetBrainsMono FiraCode Iosevka	good good good	new new new		0
+mac	none	JetBrainsMono FiraCode Iosevka	lost good good	none new new		1
+mac	none	JetBrainsMono FiraCode Iosevka	good good lost	new new none		1
+mac	none	iA-Writer	good	new		0
+mac	none	FiraCode ../x	good good	none none		64
+mac	none	FiraCode --force	good good	none none		64
+mac	none	FiraCode a/b	good good	none none		64
+mac	none	FiraCode a.b	good good	none none		64
+mac	none	FiraCode a_b	good good	none none		64
+mac	none	FiraCode $HOME	good good	none none		64
+mac	none	FiraCode *	good good	none none		64
+mac	none	FiraCode -	good good	none none		64
+mac	none	FiraCode é	good good	none none		64
+mac	old	JetBrainsMono FiraCode Iosevka	good good good	new new new		0
+mac	old	JetBrainsMono FiraCode Iosevka	lost good good	old new new		1
+mac	old	JetBrainsMono FiraCode Iosevka	good good lost	new new old		1
+mac	old	iA-Writer	good	new		0
+mac	old	FiraCode ../x	good good	old old		64
+mac	old	FiraCode --force	good good	old old		64
+mac	old	FiraCode a/b	good good	old old		64
+mac	old	FiraCode a.b	good good	old old		64
+mac	old	FiraCode a_b	good good	old old		64
+mac	old	FiraCode $HOME	good good	old old		64
+mac	old	FiraCode *	good good	old old		64
+mac	old	FiraCode -	good good	old old		64
+mac	old	FiraCode é	good good	old old		64

@@ -283,7 +283,12 @@ _link_if_safe() {
       _log "SKIP '$name': rmdir of empty dir failed (race? permissions?) — no action"
       return 0
     fi
-    ln -s "$source" "$target"
+    # `set -e` is off in here (the caller asks `||`), so ask each step.
+    if ! ln -s "$source" "$target"; then
+      mkdir "$target" || true # which says so when it cannot
+      _log "ERR  '$name': the link could not be made"
+      return 0
+    fi
     _log "LINK '$name': created symlink -> iCloud"
     return 0
   fi
@@ -293,7 +298,10 @@ _link_if_safe() {
     _log "DRY  '$name': would create symlink to iCloud (target missing)"
     return 0
   fi
-  ln -s "$source" "$target"
+  if ! ln -s "$source" "$target"; then
+    _log "ERR  '$name': the link could not be made"
+    return 0
+  fi
   _log "LINK '$name': created symlink -> iCloud (target didn't exist)"
   return 0
 }

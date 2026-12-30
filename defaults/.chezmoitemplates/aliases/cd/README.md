@@ -63,8 +63,6 @@ Sets the variables listed above; defines no aliases or functions.
 | `bml` | `command bm list` | List bookmarks. |
 | `bmg` | function |  |
 | `dh` | `dirhistory` | Show directory history. |
-| `pr` | `proj` | Navigate to project root. |
-| `ld` | `lwd` | Return to last directory. |
 
 ### `cd-navigation.aliases.sh`
 

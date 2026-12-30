@@ -44,7 +44,7 @@ class GatewayUsage(unittest.TestCase):
             VALIDATOR.validate(report)
             self.assertEqual(("ok", 1), (text, report["by_model"]["haiku"]["requests"]))
 
-    def test_the_schema_refuses_an_unknown_field(self):
+    def test_the_usage_schema_refuses_an_unknown_field(self):
         srv = load()
         report = {**srv.usage_report(), "prompt": "never"}
         self.assertFalse(VALIDATOR.is_valid(report))

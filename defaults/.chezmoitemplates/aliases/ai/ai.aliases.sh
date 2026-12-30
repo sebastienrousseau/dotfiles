@@ -22,6 +22,17 @@ alias dkma='dot ai kimi --style architect'
 alias dkmh='dot ai kimi --style hardener'
 alias dkmr='dot ai kimi --style refactor'
 
+# _ai_ask_copilot TASK WORD...: one question for the Copilot CLI that gh runs.
+_ai_ask_copilot() {
+  if [ $# -lt 2 ]; then
+    echo "Say what to ask: ghe <command>, ghs <task>" >&2
+    return 64
+  fi
+  local task="$1"
+  shift
+  gh copilot -p "$task: $*"
+}
+
 _ai_vendor_aliases() {
   # Aider (AI Pair Programming)
   if command -v aider &>/dev/null; then
@@ -36,7 +47,7 @@ _ai_vendor_aliases() {
   # Claude Code
   if command -v claude &>/dev/null; then
     alias cl='claude'
-    alias clc='claude --chat'
+    alias clc='claude'
     # Provide context as a system prompt if possible (assuming file read support or piping)
     alias clp='claude < ~/.config/ai/identity.md'
   fi
@@ -68,8 +79,8 @@ _ai_vendor_aliases() {
   # GitHub Copilot CLI
   if command -v gh &>/dev/null; then
     alias ghcp='gh copilot'
-    alias ghe='gh copilot explain'
-    alias ghs='gh copilot suggest'
+    alias ghe='_ai_ask_copilot "Explain this shell command"'
+    alias ghs='_ai_ask_copilot "Suggest a shell command for this"'
   fi
 }
 

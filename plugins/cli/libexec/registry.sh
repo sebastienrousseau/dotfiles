@@ -36,13 +36,16 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/ui.sh disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 # shellcheck source=../../../lib/dot/sdk.sh disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/verified-download.sh disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/verified-download.sh"
+# shellcheck source=registry/registry-url.sh disable=SC1091
+source "$SCRIPT_DIR/registry/registry-url.sh"
 # shellcheck source=registry/registry-trust.sh disable=SC1091
 source "$SCRIPT_DIR/registry/registry-trust.sh"
 # shellcheck source=registry/registry-module.sh disable=SC1091
@@ -53,32 +56,6 @@ source "$SCRIPT_DIR/registry/registry-verify.sh"
 source "$SCRIPT_DIR/registry/registry-run.sh"
 # shellcheck source=registry/registry-change.sh disable=SC1091
 source "$SCRIPT_DIR/registry/registry-change.sh"
-
-_registry_default_url() {
-  printf '%s\n' "https://doc.dotfiles.io/registry.json"
-}
-
-_registry_config_file() {
-  printf '%s/dotfiles/registry.toml\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
-}
-
-_registry_url() {
-  if [[ -n "${DOTFILES_REGISTRY_URL:-}" ]]; then
-    printf '%s\n' "$DOTFILES_REGISTRY_URL"
-    return
-  fi
-  local cfg
-  cfg="$(_registry_config_file)"
-  if [[ -f "$cfg" ]]; then
-    local u
-    u="$(awk -F'[ \t]*=[ \t]*' '/^url[ \t]*=/{gsub(/"/,"",$2); print $2; exit}' "$cfg")"
-    [[ -n "$u" ]] && {
-      printf '%s\n' "$u"
-      return
-    }
-  fi
-  _registry_default_url
-}
 
 _registry_cache_dir() {
   printf '%s/dotfiles/registry\n' "${XDG_CACHE_HOME:-$HOME/.cache}"
@@ -288,7 +265,7 @@ _registry_download_archive() {
 ## one). Not printed: errors go to stdout like every install message.
 _registry_extract() {
   local archive="$1" extract="$2" entry module_root roots=()
-  tar -xzf "$archive" -C "$extract" --no-same-owner --no-same-permissions
+  tar -xzf "$archive" -C "$extract" --no-same-owner --no-same-permissions || return 1
   module_root="$extract"
   while IFS= read -r entry; do roots+=("$entry"); done < <(find "$extract" -mindepth 1 -maxdepth 1 -print)
   if [[ ${#roots[@]} -eq 1 && -d "${roots[0]}" ]]; then
@@ -319,15 +296,17 @@ _registry_module_metadata() {
   printf '%s\n' "$metadata"
 }
 
-## _registry_commit <metadata> <module root> <destination> <tmp> — move the
-## previewed module into place, apply it, record it and keep its proof.
+## _registry_commit <metadata> <module root> <destination> <tmp> — save what
+## the module replaces, move it into place, apply it, record it and keep its
+## proof.
 _registry_commit() {
   local metadata="$1" module_root="$2" destination="$3" tmp="$4" words
+  _registry_install_save "$module_root" "$(basename "$(dirname "$destination")")" || return $?
   mkdir -p "$(dirname "$destination")" || return $?
   rm -rf "$destination" || return $?
   mv "$module_root" "$destination" || return $?
   _registry_apply "$destination" "$tmp" || return $?
-  _registry_installed_record "$metadata" "$destination" >"$(dirname "$destination")/installed.json"
+  _registry_installed_record "$metadata" "$destination" >"$(dirname "$destination")/installed.json" || return 1
   _registry_keep_proof "$tmp/module.tar.gz" "$(dirname "$destination")" || return $?
   words="$(_registry_module_words "$destination" | paste -sd ' ' -)"
   [[ -z "$words" ]] || ui_info "New in dot" "dot ${words// /, dot }"
@@ -355,6 +334,7 @@ _registry_install() (
   _registry_extract "$archive" "$tmp/source" || return $?
 
   _registry_preview "$archive" "$_REGISTRY_MODULE_ROOT"
+  ! _registry_in_the_way "$name" "$(_registry_change_targets "$_REGISTRY_MODULE_ROOT")" "" || return 1
   if [[ "$apply" != "1" ]]; then
     ui_info "Preview only" "rerun with --yes to install and apply"
     return 0
@@ -423,38 +403,6 @@ Default registry: $(_registry_default_url)
 EOF
 }
 
-## _registry_set_url <url> — persist the registry URL to the user config.
-_registry_set_url() {
-  local new_url="${1:-}" cfg tmp
-  [[ -n "$new_url" ]] || {
-    ui_err "set-url" "missing URL"
-    return 1
-  }
-  # Refuse non-HTTPS schemes. The index is also minisign-verified on
-  # every fetch; HTTPS keeps it confidential and fresh. The `file://`
-  # exemption is for local testing only (the bench-script and unit
-  # tests use it, with DOTFILES_REGISTRY_UNSIGNED=1).
-  if [[ ! "$new_url" =~ ^(https://|file://) ]]; then
-    ui_err "set-url" "registry URL must use https:// (or file:// for local testing) — got: $new_url"
-    return 1
-  fi
-  cfg="$(_registry_config_file)"
-  mkdir -p "$(dirname "$cfg")"
-  # Atomic write so a concurrent invocation can't read a half-written file.
-  tmp="$(mktemp "${cfg}.XXXXXX")"
-  if ! printf 'url = "%s"\n' "$new_url" >"$tmp"; then
-    rm -f "$tmp"
-    ui_err "set-url" "failed to write $cfg"
-    return 1
-  fi
-  if ! mv "$tmp" "$cfg"; then
-    rm -f "$tmp"
-    ui_err "set-url" "failed to commit $cfg"
-    return 1
-  fi
-  ui_ok "registry" "set to $new_url ($cfg)"
-}
-
 _registry_list() {
   local index
   _registry_require_jq || return $?
@@ -471,11 +419,8 @@ _registry_list() {
 
 _registry_search() {
   local q="${1:-}" index
+  [[ -n "$q" ]] || dot_usage_error "missing query" "dot cli list --available <words>"
   _registry_require_jq || return $?
-  [[ -n "$q" ]] || {
-    ui_err "search" "missing query"
-    return 1
-  }
   index="$(_registry_fetch)" || return $?
   ui_header "Registry search: $q"
   echo ""
@@ -484,11 +429,8 @@ _registry_search() {
 
 _registry_info() {
   local name="${1:-}" index found key value
+  [[ -n "$name" ]] || dot_usage_error "missing module name" "dot cli show <name>"
   _registry_require_jq || return $?
-  [[ -n "$name" ]] || {
-    ui_err "info" "missing module name"
-    return 1
-  }
   index="$(_registry_fetch)" || return $?
   found="$(jq -r --arg n "$name" '.modules[] | select(.name == $n) | "OK"' "$index" 2>/dev/null)"
   if [[ "$found" != "OK" ]]; then
@@ -505,10 +447,7 @@ _registry_info() {
 ## `install`, then install or preview.
 _registry_install_args() {
   local name="${1:-}" apply=0
-  [[ -n "$name" ]] || {
-    ui_err "install" "missing module name"
-    return 1
-  }
+  [[ -n "$name" ]] || dot_usage_error "missing module name" "dot cli install <name> [--yes|--dry-run]"
   case "${2:-}" in
     "" | --dry-run | -n) ;;
     --yes | -y) apply=1 ;;
@@ -521,14 +460,18 @@ _registry_install_args() {
 }
 
 _registry_installed() {
-  local modules_dir module version description
+  local modules_dir record module version description
   _registry_require_jq || return $?
   modules_dir="$(_registry_data_dir)"
   if [[ ! -d "$modules_dir" ]]; then
-    ui_info "registry" "no modules installed"
+    ui_info "registry" "no modules installed; dot cli list --available shows what there is"
     return 0
   fi
-  find "$modules_dir" -name installed.json -type f -exec jq -r "$_REGISTRY_JQ_CLEAN"'"\(.name | clean)\t\(.version | clean)\t\(.description | clean)"' {} \; |
+  # Not with find -exec: that would not be bin/dot's jq (_dot_plain_jq).
+  find "$modules_dir" -name installed.json -type f |
+    while IFS= read -r record; do
+      jq -r "$_REGISTRY_JQ_CLEAN"'"\(.name | clean)\t\(.version | clean)\t\(.description | clean)"' "$record" || true
+    done |
     while IFS=$'\t' read -r module version description; do
       ui_ok "$module" "v$version — $description"
     done

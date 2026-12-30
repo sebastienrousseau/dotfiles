@@ -47,6 +47,11 @@
           "planned": { "const": true, "description": "Declared but not built yet, in a plugin with an entry" },
           "lock": { "const": false, "description": "A write command that runs the user's own process (an agent session, an editor) takes no domain lock (N17)" },
           "summary": { "$ref": "#/$defs/summary" },
+          "usage": {
+            "type": "string",
+            "pattern": "^[^ \\n][^\\n]*$",
+            "description": "The words after the spelling, as `dot help` shows them: <file> [--dry-run]"
+          },
           "passes": { "enum": ["options", "words"], "description": "What the command hands to another program unread (N18): every option, which that program checks, or all that follows the first word" },
           "output": { "type": "string", "pattern": "^[a-z]{2,8}/[a-z][a-z0-9-]*\\.v[0-9]+$", "description": "Schema id of the --json output (N13, N14)" },
           "flags": {
@@ -57,7 +62,7 @@
               "additionalProperties": false,
               "required": ["long", "summary"],
               "properties": {
-                "long": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+                "long": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
                 "short": { "type": "string", "pattern": "^[A-Za-z]$" },
                 "value": { "type": "string", "pattern": "^[a-z][a-z-]*$", "description": "Name of the value the flag takes, if any" },
                 "summary": { "$ref": "#/$defs/summary" }
@@ -83,8 +88,8 @@
         "additionalProperties": false,
         "required": ["name", "target", "kind"],
         "properties": {
-          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-          "target": { "type": "string", "pattern": "^[a-z]{2,8}( [a-z]+){0,2}( --[a-z][a-z-]*)*$" },
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)?$", "description": "The old top-level name, or this domain and the old word after it (`ai dashboard`)" },
+          "target": { "type": "string", "pattern": "^[a-z]{2,8}( [a-z]+){0,2}( --[a-z][a-z0-9-]*)*$" },
           "kind": { "enum": ["shortcut", "deprecated", "removed"] },
           "until": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "Family release from which a deprecated name exits 127; kept on a removed name to record when it went" },
           "legacy": { "type": "string", "pattern": "^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$", "description": "Route a deprecated alias's flagged target runs today, when it is not the alias name alone" }

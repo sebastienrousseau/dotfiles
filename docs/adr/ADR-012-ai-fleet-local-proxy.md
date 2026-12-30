@@ -80,7 +80,9 @@ present it behind a flat, verb-first surface modelled on the Claude CLI.
   interactive shell environment.
 - **Cockpit (`dot-ai-tui`).** A Bubble Tea (Go) TUI built on `chezmoi apply`
   via the mise-managed Go toolchain. It shells out to the `dot ai` verbs so
-  behaviour has one source of truth.
+  behaviour has one source of truth. *Since 0.2.581 it is a Rust program with a
+  list of threads, and the release's signed binary is installed
+  ([ADR-026](ADR-026-terminal-programs-in-rust.md)).*
 
 ## Consequences
 

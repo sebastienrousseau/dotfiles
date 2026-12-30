@@ -7,18 +7,29 @@ render_with_liquid: false
 ## How to Upgrade
 
 ```bash
-# 1. Pre-upgrade check
-dot doctor
-
-# 2. Pull latest changes
-cd ~/.dotfiles && git pull
-
-# 3. Apply with diagnostics
-dot apply
-
-# 4. Post-upgrade verification
-dot doctor
+dot update   # the newest release, its tools and, after asking, your packages
+dot doctor   # check the result
 ```
+
+`dot update` prints one line for each part and says which one failed. To move
+only the configuration, run `dot config update`.
+
+Do not run `git pull` in `~/.dotfiles`. The installer leaves a release there,
+not a branch: `git pull` answers "Already up to date", exits 0 and changes
+nothing. It also checks no signature; both commands above
+[do](../security/UPDATE_VERIFICATION.md).
+
+## Upgrading to 0.2.581
+
+Releases before 0.2.581 put files on your computer that were meant for the maintainer of this project alone: their rules for AI agents, which let an agent merge pull requests and sign off commits in your name, their coding standards, and on macOS a job that copied their repositories to `~/Code` each night.
+
+0.2.581 stops the job and removes its script, `~/.local/bin/corralctl-sync.sh`. It names the rule files that are still there and leaves them, because you may have written in them since. Look at each, and delete those that are not yours:
+
+```bash
+head -5 ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.perplexity/AGENTS.md ~/.gemini/GEMINI.md ~/Code/*.md
+```
+
+The maintainer's `~/.claude/CLAUDE.md` says "Personal, cross-project Claude Code preferences" in its first lines, and `~/Code/AGENTS.md` "Code Repositories Standard". A repository you did not clone yourself in `~/Code` may come from the nightly job.
 
 ## Version History
 
@@ -67,7 +78,7 @@ records every later release and its breaking changes.
 
 If you are upgrading from v0.2.500 or earlier, note these changes:
 
-1. **`themes.toml` is now generated** — do not hand-edit. Run `dot theme rebuild` to regenerate from wallpapers
+1. **`themes.toml` is now generated** — do not hand-edit. `dot theme rebuild` makes themes from your own wallpapers, in a file of their own
 2. **Theme names changed** — old hand-crafted names (e.g. `catppuccin-mocha`, `macos-tahoe-dark` with hardcoded palettes) are replaced by wallpaper-derived names. The picker only shows paired wallpaper themes.
 3. **Wallpaper format** — custom wallpapers should be dynamic HEIC (single file, both appearances). Use `bash scripts/theme/merge-wallpaper.sh` to merge separate dark/light pairs.
 4. **Build caches relocated** — Cargo/Go/pip/uv/Zig now write to `/tmp/builds/`. Restart your shell after upgrade so `mise [env]` picks up the new paths.

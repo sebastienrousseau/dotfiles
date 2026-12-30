@@ -35,7 +35,7 @@ assert_contains "USAGE" "$out" "the help printed"
 assert_equals "" "$(printf '%s' "$out" | grep -F "$ESC")" "no colour through a pipe"
 
 if ! command -v script >/dev/null 2>&1; then
-  echo "SKIP: the terminal cases need script(1)"
+  echo "SKIP: script(1) is not installed"
 else
   test_start "terminal_help_is_coloured"
   out="$(on_tty TERM=xterm-256color)"

@@ -70,7 +70,7 @@ first:
 mv "$HOME/.dotfiles" "$HOME/.dotfiles.bare.bak"
 alias config='git --git-dir=$HOME/.dotfiles.bare.bak --work-tree=$HOME'
 
-# Download and verify the release installer per docs/guides/INSTALL.md first.
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 ```
 
@@ -151,9 +151,14 @@ somewhere and used it for a while.
 ```sh
 bash ~/.dotfiles/scripts/uninstall.sh --force
 rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
+[ ! -e "$HOME/.dotfiles" ] || mv "$HOME/.dotfiles" "$HOME/.dotfiles.imported"
 mv "$HOME/.dotfiles.bare.bak" "$HOME/.dotfiles"
 git --git-dir=$HOME/.dotfiles --work-tree=$HOME checkout -- .
 ```
+
+The uninstaller keeps this project's checkout when it holds edits of yours,
+as after step 4. The third line moves it aside: delete
+`~/.dotfiles.imported` once nothing in it is needed.
 
 Or, if you pushed in step 1, clone the remote bare again — which is
 why step 1 says to push.

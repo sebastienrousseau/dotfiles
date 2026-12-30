@@ -241,7 +241,7 @@ shrink_input() {
 }
 
 # Test invariants for serialization functions
-test_serialization_roundtrip() {
+encoding_survives_a_round_trip() {
   local input="$1"
 
   # Test encode64/decode64 roundtrip
@@ -260,7 +260,7 @@ test_serialization_roundtrip() {
 }
 
 # Test path manipulation invariants
-test_path_safety() {
+path_stays_in_its_folder() {
   local path="$1"
 
   # Test that path manipulation doesn't create dangerous paths
@@ -278,7 +278,7 @@ test_path_safety() {
 }
 
 # Test parser invariants
-test_parser_invariant() {
+parser_survives_any_input() {
   local input="$1"
 
   # Test that parser doesn't crash on any input
@@ -290,7 +290,7 @@ test_parser_invariant() {
 }
 
 # Test mathematical properties
-test_math_property() {
+addition_commutes() {
   local input="$1"
 
   # Test that numeric operations are commutative

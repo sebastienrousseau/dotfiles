@@ -4,7 +4,7 @@ render_with_liquid: false
 
 # Introduction
 
-This manual describes `.dotfiles` v0.2.580 — a trusted agent workstation baseline for macOS, Linux, and WSL.
+This manual describes `.dotfiles` v0.2.581 — a trusted agent workstation baseline for macOS, Linux, and WSL.
 
 The repository is more than a personal dotfiles collection. It ships as workstation infrastructure: signed, attested, multi-platform, AI-aware, and self-healing. Chezmoi handles templating and platform differences. The `dot` CLI sits on top and coordinates lifecycle operations.
 
@@ -53,7 +53,7 @@ dot help --manual text      # pipe plain text to pager
 ## Quick Install
 
 ```sh
-# After the verified release download documented in the root README:
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 dot doctor
 ```

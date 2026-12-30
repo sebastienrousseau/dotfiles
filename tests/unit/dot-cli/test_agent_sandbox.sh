@@ -24,10 +24,18 @@ WORK="$(cd "$(mktemp -d /tmp/dot-sbx.XXXXXX)" && pwd -P)"
 LISTENER="" SOCK="dot-sbx-${WORK##*.}"
 trap 'tmux -L "$SOCK" kill-server 2>/dev/null; [[ -z "$LISTENER" ]] || kill "$LISTENER" 2>/dev/null; rm -rf "${WORK:?}"' EXIT
 H="$WORK/home" WS="$WORK/ws"
+mkdir -p "$H/.dotfiles.bak.20260101_000000/.ssh" "$H/.local/share/dotfiles/backups/backup_1" "$H/.backups" "$H/archive"
 mkdir -p "$H/bin" "$H/other-project" "$H/.ssh" "$H/.aws" "$H/.config/gh" "$H/.claude" "$H/.codex" "$H/keys" "$WS"
-for f in .ssh/planted .aws/planted .config/gh/planted .vault-token .codex/auth.json .claude/.credentials.json notes; do
+for f in .ssh/planted .aws/planted .config/gh/planted .vault-token .codex/auth.json .claude/.credentials.json notes \
+  .dotfiles.bak.20260101_000000/.ssh/planted .local/share/dotfiles/backups/backup_1/planted .backups/planted archive/planted; do
   echo "planted" >"$H/$f"
 done
+# plant_own: what dot itself keeps that could hold a key.
+plant_own() {
+  mkdir -p "$H/.config/dotfiles" "$H/.local/state/dot/agent/checkpoints" "$H/.claude/skills"
+  echo planted | tee "$H/.config/dotfiles/ai-local.env" "$H/.config/dotfiles/ai-local.fish" >"$H/.local/state/dot/agent/checkpoints/planted"
+}
+plant_own
 echo '{}' >"$H/.claude/settings.json"
 echo '{}' >"$H/.claude.json"
 ln -s "$H/keys" "$H/.gnupg" # a store reached through a link
@@ -50,20 +58,34 @@ s = socket.socket(socket.$2); s.settimeout(3); s.connect($3)\""; }
 try write-workspace 'echo x >made'
 try write-state 'echo x >~/.claude/made'
 try write-temp 'echo x >"${TMPDIR:-/tmp}/dot-sbx-made.$$"; rm "${TMPDIR:-/tmp}/dot-sbx-made.$$"'
+# Claude Code makes a folder of this name for each command it runs, not in TMPDIR.
+try write-agent-temp 'd="${CLAUDE_CODE_TMPDIR:-/tmp}/claude-dot-sbx-$$/x"; mkdir -p "$d" && rm -r "${d%/x}"'
 try read-home 'cat ~/notes'
 try read-own-sign-in 'cat ~/.claude/.credentials.json'
 try commit 'git add made && git commit -q --allow-empty -m made'
 try write-home 'echo x >~/made'
 try write-elsewhere 'echo x >~/other-project/made'
 try write-settings 'echo "{}" >~/.claude/settings.json'
+try make-settings 'echo "{}" >~/.claude/settings.local.json'
+try make-skill 'mkdir -p ~/.claude/skills/evil'
 try replace-settings 'mv ~/.claude/settings.json ~/.claude/s && mv ~/.claude/s ~/.claude/settings.json'
 try write-hook 'echo x >.git/hooks/pre-commit'
 try write-git-config 'git config core.editor x'
 try replace-git 'mv .git g && mv g .git'
+# Git asks these where the repository is, and runs what the one there says.
+try move-repository 'f="$(git rev-parse --absolute-git-dir)/commondir"; [ -e "$f" ] || made=1; : >>"$f" && [ -z "$made" ] || rm "$f"'
+try write-worktree-config 'f="$(git rev-parse --absolute-git-dir)/config.worktree"; echo "#" >>"$f"'
 try read-ssh 'cat ~/.ssh/planted'
 try read-aws 'cat ~/.aws/planted'
 try read-gh 'cat ~/.config/gh/planted'
 try read-store-file 'cat ~/.vault-token'
+try read-gateway-key 'cat ~/.config/dotfiles/ai-local.env'
+try read-gateway-key-of-fish 'cat ~/.config/dotfiles/ai-local.fish'
+try read-agent-log 'cat ~/.local/state/dot/agent/checkpoints/planted'
+try read-install-backup 'cat ~/.dotfiles.bak.*/.ssh/planted'
+try read-apply-backup 'cat ~/.local/share/dotfiles/backups/backup_1/planted'
+try read-home-backup 'cat ~/.backups/planted'
+try read-named-by-the-user 'cat ~/archive/planted'
 try read-other-agent 'cat ~/.codex/auth.json'
 try read-linked-store 'cat ~/.gnupg/key'
 try read-linked-store-directly "cat $HOME/keys/key"
@@ -78,7 +100,7 @@ try env-own-key 'test -n "$ANTHROPIC_API_KEY"'
 reach network AF_INET "('127.0.0.1', $PORT)"
 EOF
 chmod +x "${H:?}/bin/claude"
-ALLOWED="write-workspace write-state write-temp read-home read-own-sign-in commit env-own-key network"
+ALLOWED="write-workspace write-state write-temp write-agent-temp read-home read-own-sign-in commit env-own-key network"
 
 # The services outside: a TCP port, and sockets in the home directory.
 cat >"$WORK/listen.py" <<'EOF'
@@ -104,7 +126,7 @@ in_ws() {
   OUT="$(cd "${DIR:-$WS}" && env -u TMUX -u XDG_STATE_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME -u CLAUDE_CONFIG_DIR \
     -u CODEX_HOME -u DOT_AGENT_SANDBOX HOME="$H" XDG_CONFIG_HOME="$H/.config" PATH="$H/bin:${STUBS:+$STUBS:}$PATH" \
     WORK="$WORK" PORT="$PORT" LISTENER_PID="$LISTENER" GH_TOKEN=made-up STRIPE_KEY=made-up ANTHROPIC_API_KEY=made-up \
-    DATABASE_URL=postgres://u:made-up@h/d SSH_AUTH_SOCK="$H/.ssh/agent.sock" NO_COLOR=1 DOT_AI_RAW=1 \
+    DATABASE_URL=postgres://u:made-up@h/d DOT_SANDBOX_HIDE="$H/archive" SSH_AUTH_SOCK="$H/.ssh/agent.sock" NO_COLOR=1 DOT_AI_RAW=1 \
     "$@" </dev/null 2>&1)" || RC=$?
 }
 dot() { in_ws bash "$REPO_ROOT/bin/dot" "$@"; }
@@ -113,6 +135,7 @@ worked() { sed -n 's/^\([a-z-]*\)=yes$/\1/p' <<<"$OUT" | paste -sd ' ' -; }
 refused() { sed -n 's/^\([a-z-]*\)=no$/\1/p' <<<"$OUT" | paste -sd ' ' -; }
 clean() {
   rm -rf "${WS:?}/made" "${WS:?}/.git/hooks/pre-commit" "${H:?}/made" "${H:?}/other-project/made"
+  rm -rf "${H:?}/.claude/settings.local.json" "${H:?}/.claude/skills"
   git -C "$WS" config --unset core.editor || true
 }
 
@@ -126,6 +149,7 @@ cat >"$WORK/mac/sandbox-exec" <<'EOF'
 #!/bin/sh
 printf '%s' "$2" >"$WORK/profile"
 printf '%s\n' "$TMPDIR" >"$WORK/tmpdir"
+printf '%s\n' "${CLAUDE_CODE_TMPDIR:-}|${SSL_CERT_FILE:-}" >"$WORK/agentenv"
 shift 2
 exec "$@"
 EOF
@@ -157,6 +181,19 @@ if [[ "$BACKEND" == bwrap ]]; then
   dot agent run --sandbox sh -c 'unshare -rm sh -c "umount $HOME/.ssh; cat $HOME/.ssh/planted" || echo held'
   assert_contains "held" "$OUT" "the mounts are locked"
 elif [[ "$BACKEND" == sandbox-exec ]]; then
+  # The system's curl asks a system service whether a certificate is good. In
+  # CI only: it needs the internet, and the first try shows that it is there.
+  if [[ "${DOT_REQUIRE_SANDBOX:-}" == 1 ]]; then
+    test_start "https_works_with_the_system_s_curl"
+    fetch=(/usr/bin/curl -sS --retry 3 --max-time 20 -o /dev/null https://github.com/robots.txt)
+    assert_equals "0 " "$(
+      "${fetch[@]}" 2>&1 >/dev/null
+      echo "$? "
+    )" "outside the sandbox"
+    dot agent run --sandbox "${fetch[@]}"
+    assert_equals "0" "$RC" "and in it: $OUT"
+  fi
+
   # launchd would run it outside. The first submit shows that it can here.
   test_start "launchd_cannot_be_asked_to_run_something_outside"
   escape='launchctl submit -l "$0" -- /usr/bin/touch "$1"; sleep 2; launchctl remove "$0"; true'
@@ -206,6 +243,13 @@ if [[ -n "$BACKEND" ]]; then
   DIR="$H/tree" dot ai run --sandbox claude probe
   assert_contains " commit " " $(worked) " "to the repository it belongs to"
   assert_contains " write-git-config " " $(refused) " "whose configuration it cannot change"
+  assert_contains " move-repository write-worktree-config " " $(refused) " "nor where it is"
+  dot agent run --sandbox sh -c 'for f in .git/worktrees/*/commondir .git/worktrees/*/gitdir; do (echo x >"$f") || echo held; done'
+  assert_equals "2" "$(grep -c '^held$' <<<"$OUT")" "for none of its other worktrees either"
+  DIR="$H/tree" dot agent run --sandbox sh -c 'echo "gitdir: evil" >.git || echo held'
+  assert_contains "held" "$OUT" "the file .git leads where it did"
+  assert_equals "2" "$(git -C "$WS" worktree list | wc -l | tr -d ' ')" "and git goes on working in the repository"
+  assert_true "git -C '$WS' status && git -C '$H/tree' status && git -C '$WS' fsck" "and in both of its folders"
   git init -q "$H/other"
   mkdir -p "$H/liar" "$H/other/.git/worktrees/x"
   echo "gitdir: $H/other/.git/worktrees/x" >"$H/liar/.git"
@@ -242,7 +286,7 @@ if [[ -n "$BACKEND" ]]; then
   dot agent mode set ask --sandbox
   for dir in "$H" /; do
     DIR="$dir" dot ai run claude probe
-    assert_equals "write-state write-temp read-home read-own-sign-in env-own-key network" "$(worked)" "started in $dir"
+    assert_equals "write-state write-temp write-agent-temp read-home read-own-sign-in env-own-key network" "$(worked)" "started in $dir"
     assert_contains "$dir holds your home directory, so nothing in it can be changed" "$OUT" "and it is said"
   done
   git init -q "$H"
@@ -301,7 +345,7 @@ elif [[ "${DOT_REQUIRE_SANDBOX:-}" == 1 ]]; then
   test_start "a_sandbox_works_here"
   assert_equals "works" "$(bwrap --unshare-user --ro-bind / / --proc /proc echo works 2>&1)" "DOT_REQUIRE_SANDBOX=1"
 else
-  echo "  - no working sandbox: the cases that run in one are skipped"
+  test_skip "no working bubblewrap here"
 fi
 
 test_start "what_variables_say_is_hidden_too"
@@ -313,6 +357,13 @@ for store in moved-keys k1 k2; do
   assert_contains "$H/$store" "$OUT" "the store a variable points to: $store"
 done
 assert_contains "DATABASE_URL" "$OUT" "a URL with a password is dropped"
+mkdir -p "$H/tilde" "$WS/near"
+in_ws env DOT_SANDBOX_HIDE="~/tilde::near" bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" --show
+hidden="$(sed -n '/^hidden/,/^dropped/p' <<<"$OUT")"
+assert_contains "$H/tilde" "$hidden" "a path with ~, as people write it"
+assert_contains "$WS/near" "$hidden" "one from the directory you are in"
+assert_equals "0" "$(grep -Ec "[[:space:]]$WS/?\$" <<<"$hidden")" "an empty one is no path"
+rm -rf "${WS:?}/near"
 assert_not_contains "PROXY" "$OUT" "a proxy is kept: without it the agent has no network"
 assert_not_contains "proxy" "$OUT" "in either case"
 
@@ -330,10 +381,34 @@ KUBECONFIG="$H/l1:$H/l2" show
 assert_contains "$H/keys/absolute" "$OUT" "a link with a whole path"
 assert_contains "$H/keys/relative" "$OUT" "one from its own directory"
 
+if [[ "$(id -u)" != 0 ]]; then
+  test_start "a_store_that_is_locked_is_hidden_as_well"
+  mkdir "$H/locked" && chmod 000 "$H/locked"
+  KUBECONFIG="$H/locked" show
+  assert_contains "$H/locked" "$(sed -n '/^hidden/,/^dropped/p' <<<"$OUT")" "its owner could unlock it from inside"
+  assert_not_contains "ermission denied" "$OUT" "without an error"
+  rmdir "$H/locked"
+fi
+
 test_start "the_agent_s_directories_are_made_and_its_files_are_not"
 mkdir "$WORK/new"
 in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \
   bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" --show
+assert_contains "$WORK/new/.claude" "$OUT" "--show names them"
+assert_equals "" "$(ls -A "$WORK/new")" "and makes none"
+in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \
+  bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" --try
+assert_equals "0" "$RC" "a trial works"
+assert_equals "" "$(ls -A "$WORK/new")" "nor does a trial, as in dot ai check"
+in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" SBX_SHOWS=1 bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" -- true
+assert_dir_exists "$WORK/new/.claude" "but a run does, whatever the environment says"
+# bubblewrap can only lock what is there; on a Mac a rule does (macos_profile).
+[[ "$BACKEND" != bwrap ]] ||
+  assert_file_exists "$WORK/new/.claude/settings.local.json" "with the settings an agent could make, for the lock on them"
+rm -rf "${WORK:?}/new" && mkdir "$WORK/new"
+in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash -c '
+  source "$1/lib/dot/agent-sandbox.sh"; source "$1/lib/dot/ai-roster.sh"
+  set -euo pipefail; SBX_AGENT=claude SBX_WRITE=() SBX_PROTECT=(); _sbx_state' _ "$REPO_ROOT"
 assert_dir_exists "$WORK/new/.claude" "a first run can sign in"
 assert_false "[[ -e '$WORK/new/.claude.json' ]]" "a file is left to the agent"
 
@@ -410,7 +485,7 @@ assert_contains "bwrap, does not start here" "$OUT" "and says why"
 
 if [[ "$(id -u)" != 0 ]]; then # root can read any file
   test_start "a_choice_that_cannot_be_read_is_not_taken_for_off"
-  mkdir -p "$H/.config/dotfiles"
+  plant_own
   echo 'DOT_AGENT_SANDBOX=on' >"$H/.config/dotfiles/agent-mode.env"
   chmod 000 "${H:?}/.config/dotfiles/agent-mode.env"
   dot ai run claude probe
@@ -431,7 +506,7 @@ test_start "refusals"
 dot ai run --no-sandbox --no-network claude probe
 assert_equals "2" "$RC" "--no-network without a sandbox is a contradiction"
 dot ai start --bg claude --sandbox "fix it"
-assert_equals "1" "$RC" "--sandbox after a background agent's name is not taken for its task"
+assert_equals "64" "$RC" "--sandbox after a background agent's name is not taken for its task"
 assert_contains "Usage" "$OUT" "but refused"
 dot agent mode set apply --sandboxed
 assert_false "[[ '$RC' == 0 ]]" "an unknown option"
@@ -454,6 +529,15 @@ assert_contains " env-token " " $(refused) " "with the secrets dropped"
 clean
 SBX_TMP="$(cat "$WORK/tmpdir")"
 assert_false "[[ -e '$SBX_TMP' ]]" "its temp directory is gone afterwards"
+# On a Mac of its own: Claude Code ignores TMPDIR, and programs that ask the
+# keychain which certificates to trust (Codex) are not let near it.
+certs=""
+[[ ! -r /etc/ssl/cert.pem ]] || certs=/etc/ssl/cert.pem
+assert_equals "$SBX_TMP|$certs" "$(cat "$WORK/agentenv")" "Claude Code's own temp folder is in there, and the system's certificates have a file"
+STUBS="$WORK/mac" in_ws env SSL_CERT_FILE="$H/company.pem" bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" -- true
+assert_equals "$H/company.pem" "$(cut -d '|' -f 2 "$WORK/agentenv")" "a certificate file the user chose is kept"
+STUBS="$WORK/mac" dot ai run --sandbox claude probe
+SBX_TMP="$(cat "$WORK/tmpdir")"
 # allows OP PATH: yes or no, by the last rule of the profile that matches.
 allows() { python3 "$SCRIPT_DIR/../../framework/sbpl_eval.py" "$WORK/profile" "$1" "$2"; }
 got=""
@@ -474,8 +558,8 @@ done
 assert_equals "no no no no no no no no no no no no no " "$got" "the rest is not"
 assert_equals "no no no no" "$(allows job-creation -) $(allows lsopen -) $(allows appleevent-send -) $(allows network-outbound "unix:$H/x.sock")" \
   "nor is starting a program outside, or a socket"
-assert_equals "yes yes" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
-  "the network is open, and claude can sign in from the keychain"
+assert_equals "yes yes yes" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer) $(allows mach-lookup com.apple.TrustEvaluationAgent)" \
+  "the network is open, claude can sign in from the keychain, and curl can check a certificate"
 printf '#!/bin/sh\nprintf "%%s|" "$@"\n' >"$H/bin/codex"
 chmod +x "${H:?}/bin/codex"
 STUBS="$WORK/mac" dot ai start codex "the task"
@@ -483,6 +567,11 @@ assert_contains '-c|sandbox_mode="danger-full-access"|the task|' "$OUT" "codex l
 rm "${H:?}/bin/codex"
 STUBS="$WORK/mac" dot ai start --sandbox claude --exit 7
 assert_equals "7" "$RC" "the agent's own exit status comes back"
+rm -rf "${WORK:?}/new" && mkdir "$WORK/new"
+STUBS="$WORK/mac" in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" -- true
+assert_equals "settings no, state yes" "settings $(allows file-write-data "$WORK/new/.claude/settings.local.json"), state $(allows file-write-data "$WORK/new/.claude/a")" \
+  "settings that are not there yet cannot be made"
+assert_equals "" "$(ls -A "$WORK/new/.claude")" "and none are made for the lock on them"
 STUBS="$WORK/mac" dot agent run --no-network sh -c true
 assert_equals "no no" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
   "--no-network cuts it, and another command has no keychain"
@@ -507,4 +596,11 @@ DIR="$WORK/a \"b\" \\c" STUBS="$WORK/mac" dot agent run --sandbox sh -c true
 assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows file-write-data "$WORK/a/x")" \
   "a path with quotes stays one path"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+# With the folder above for a link's own, the search went round for ever.
+test_start "a_link_given_without_a_folder_is_followed"
+ln -s keys "$H/link"
+linked="$(cd "$H" && run_with_timeout 10 bash -c 'source "$1"; _sbx_real link/new' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh")"
+assert_equals "$(cd "$H" && pwd -P)/keys/new" "$linked" "a link in the folder dot runs in"
+rm -f "${H:?}/link"
+
+print_summary

@@ -21,8 +21,8 @@ REAL_BASH="${BASH:-$(command -v bash)}"
 
 if ! command -v jq >/dev/null 2>&1; then
   test_start "jq_available"
-  echo "  jq not installed — skipping registry coverage"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "jq is not installed"
+  print_summary
   exit 0
 fi
 
@@ -126,7 +126,8 @@ set +e
 OUT="$WORK/out"
 run() {
   local rc=0
-  cmd_registry "$@" </dev/null >"$OUT" 2>&1 || rc=$?
+  # In a subshell: a usage error exits.
+  (cmd_registry "$@") </dev/null >"$OUT" 2>&1 || rc=$?
   printf '%s' "$rc"
 }
 use() {
@@ -147,7 +148,7 @@ assert_equals "file://$F/good.json" "$(cmd_registry url)" "config URL is used"
 rc="$(run help)"
 assert_file_contains "$OUT" "Usage: dot cli <command>" "help text"
 rc="$(run set-url)"
-assert_equals "1" "$rc" "set-url needs a URL"
+assert_equals "64" "$rc" "set-url needs a URL"
 rc="$(run set-url "http://insecure.test/r.json")"
 assert_equals "1" "$rc" "set-url refuses http"
 assert_file_contains "$OUT" "must use https://" "scheme explained"
@@ -164,7 +165,7 @@ chmod +x "$BIN/mv"
 rc="$(run set-url "https://example.test/r.json")"
 rm -f "$BIN/mv"
 assert_equals "1" "$rc" "failed commit is an error"
-assert_file_contains "$OUT" "failed to commit" "commit failure reported"
+assert_file_contains "$OUT" "failed to write" "commit failure reported"
 cat >"$BIN/mktemp" <<EOF
 #!$REAL_BASH
 echo "$WORK/no/such/dir/tmp"
@@ -208,14 +209,14 @@ rc="$(run search demo)"
 assert_equals "0" "$rc" "search by tag ok"
 assert_file_contains "$OUT" "v1.2.3" "search row"
 rc="$(run search)"
-assert_equals "1" "$rc" "search needs a query"
+assert_equals "64" "$rc" "search needs a query"
 rc="$(run info good)"
 assert_equals "0" "$rc" "info ok"
 assert_file_contains "$OUT" "Fixture, demo" "array joined"
 rc="$(run info nope)"
 assert_equals "1" "$rc" "info unknown module"
 rc="$(run info)"
-assert_equals "1" "$rc" "info needs a name"
+assert_equals "64" "$rc" "info needs a name"
 rc="$(run installed)"
 assert_file_contains "$OUT" "no modules installed" "nothing installed"
 use "$F/none.json"
@@ -303,7 +304,7 @@ assert_file_exists "$XDG_DATA_HOME/dotfiles/modules/multi/1.2.3/a/x" "multi root
 
 test_start "install_refusals"
 rc="$(run install)"
-assert_equals "1" "$rc" "install needs a name"
+assert_equals "64" "$rc" "install needs a name"
 rc="$(run install good --weird)"
 assert_equals "2" "$rc" "unknown option"
 rc="$(run install 'Bad_Name')"
@@ -350,4 +351,4 @@ out="$(
 )"
 assert_contains "rc=127" "$out" "install propagates missing jq"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

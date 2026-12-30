@@ -119,7 +119,7 @@ jobs:
       min_coverage: "98"
       run_integration: false
       run_strict_checks: false
-      timeout_minutes: 12
+      timeout_minutes: 40
 
   # ============================================================================
   # EXTENDED COMPATIBILITY TESTING

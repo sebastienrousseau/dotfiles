@@ -6,28 +6,33 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/log.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/log.sh"
+# shellcheck source=../../lib/dot/probe.sh
+source "$SCRIPT_DIR/../../lib/dot/probe.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # Deliberately NOT lib/dot/utils.sh's has_command, though it is identical.
 # health.sh has to run against a minimal tree: the matrix test in
 # tests/unit/diagnostics/test_diagnostics_health_matrix.sh builds one that
-# symlinks ui.sh and log.sh and nothing else, because a health check whose
-# own dependencies are missing is worth very little. Sourcing utils.sh here
+# symlinks ui.sh, log.sh, probe.sh and source-tree.sh and nothing else, because
+# a health check whose own dependencies are missing is worth very little. Sourcing utils.sh here
 # would pull in platform.sh, preflight.sh and the rest of the SDK and
 # break in exactly the degraded tree this script exists to diagnose.
 has_command() { command -v "$1" >/dev/null 2>&1; }
 
 # Colors (fallback when gum is unavailable; respect NO_COLOR)
-if [[ -z "${NO_COLOR:-}" ]] && [[ -t 1 ]]; then
+if [[ -z "${NO_COLOR:-}" && "${TERM:-}" != dumb && -t 1 ]]; then
   RED='\033[0;31m' GREEN='\033[0;32m' YELLOW='\033[1;33m'
-  BLUE='\033[0;34m' CYAN='\033[0;36m' GRAY='\033[0;90m' NC='\033[0m'
+  GRAY='\033[0;90m' NC='\033[0m'
 else
-  RED='' GREEN='' YELLOW='' BLUE='' CYAN='' GRAY='' NC=''
+  RED='' GREEN='' YELLOW='' GRAY='' NC=''
 fi
 
 # Parse arguments (VERBOSE exported for potential use by sourced scripts)
@@ -59,21 +64,20 @@ reset_stats() {
 reset_stats
 declare -a RESULTS=()
 ui_init
-use_ui="$UI_ENABLED"
 
 # _health_title <ui-function> <plain-line> <text>
 _health_title() {
   if $JSON_OUTPUT; then
     return
   fi
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     "$1" "$3"
   else
     printf '%b\n' "$2"
   fi
 }
-header() { _health_title ui_header "${CYAN}$1${NC}" "$1"; }
-section() { _health_title ui_section "\n${BLUE}▸ $1${NC}" "$1"; }
+header() { _health_title ui_header "${BOLD}$1${NC}" "$1"; }
+section() { _health_title ui_section "\n${BOLD}$1${NC}" "$1"; }
 
 # _health_plain <color> <glyph> <label> <name> <message>: one plain-text
 # warning/failure row.
@@ -86,7 +90,7 @@ _health_plain() {
 # _health_render <name> <status> <message>: one result row.
 _health_render() {
   local name="$1" status="$2" message="$3"
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     case "$status" in
       pass) ui_ok "$name" ;;
       warn) ui_warn "$name" "$message" ;;
@@ -95,16 +99,14 @@ _health_render() {
     return 0
   fi
   case "$status" in
-    pass) printf "${GREEN}✓${NC} %-35s ${GREEN}OK${NC}\n" "$name" ;;
-    warn) _health_plain "$YELLOW" "⚠" "WARNING" "$name" "$message" ;;
-    fail) _health_plain "$RED" "✗" "FAILED" "$name" "$message" ;;
+    pass) printf "${GREEN}${_GL_OK}${NC} %-35s ${GREEN}OK${NC}\n" "$name" ;;
+    warn) _health_plain "$YELLOW" "$_GL_WARN" "WARNING" "$name" "$message" ;;
+    fail) _health_plain "$RED" "$_GL_FAIL" "FAILED" "$name" "$message" ;;
   esac
 }
 
 check() {
-  local name="$1"
-  local status="$2"
-  local message="${3:-}"
+  local name="$1" status="$2" message="${3:-}"
 
   TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
 
@@ -150,7 +152,7 @@ check_section() {
   if ! $JSON_OUTPUT; then
     echo ""
     section "$1"
-    [[ "$use_ui" = "1" ]] || echo "───────────────────────────────────────────────"
+    [[ "$UI_ENABLED" = "1" ]] || ui_rule
   fi
 }
 
@@ -161,11 +163,7 @@ check_dotfiles_core() {
 
   if has_command chezmoi; then
     check "Chezmoi installed" "pass"
-    if [[ -d "${HOME}/.local/share/chezmoi" ]] || [[ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]]; then
-      check "Chezmoi source directory" "pass"
-    else
-      check "Chezmoi source directory" "fail" "Not found"
-    fi
+    check_that "Chezmoi source directory" "fail" "Not found" dot_applied_tree "$SCRIPT_DIR/../.."
   else
     check "Chezmoi installed" "fail" "Not installed"
   fi
@@ -228,10 +226,10 @@ check_dev_tools() {
 
   if has_command fnm; then
     check "fnm (Node version manager)" "pass"
-  elif has_command mise && has_command node; then
+  elif has_command mise; then
     check "Node version manager" "pass" "mise"
   else
-    check "fnm" "warn" "Not installed"
+    check "Node version manager" "warn" "Not installed (mise or fnm)"
   fi
 
   if has_command python3; then
@@ -245,7 +243,9 @@ check_dev_tools() {
     check "Python" "warn" "Not installed"
   fi
 
-  check_that "Rust toolchain" "warn" "Not installed" has_command rustc
+  # rustup's rustc is there without a toolchain, and then does not answer.
+  check_that "Rust toolchain" "warn" "$(has_command rustc && echo "rustup has none: rustup default stable" || echo "Not installed")" \
+    dot_probe 5 rustc --version
 
   check_that "Go" "warn" "Not installed" has_command go
 }
@@ -352,6 +352,9 @@ _health_check_ssh() {
   done
 }
 
+# gpg makes the folder of its keys when there is none: then there is no key.
+_health_has_gpg_key() { [[ -d "${GNUPGHOME:-$HOME/.gnupg}" ]] && grep -q sec < <(gpg --list-secret-keys 2>/dev/null); }
+
 # SSH commit signing when fully configured, else GPG secret keys.
 _health_check_signing() {
   local signing_format signing_key allowed_signers
@@ -365,7 +368,7 @@ _health_check_signing() {
 
   if [[ "$signing_format" == "ssh" ]] && [[ -n "$signing_key" ]] && [[ -f "${signing_key/#\~/$HOME}" ]] && [[ -f "${allowed_signers/#\~/$HOME}" ]]; then
     check "Git signing" "pass" "ssh"
-  elif grep -q sec < <(gpg --list-secret-keys 2>/dev/null); then
+  elif _health_has_gpg_key; then
     check "GPG keys" "pass"
   else
     check "GPG keys" "warn" "No secret keys"
@@ -461,8 +464,11 @@ _health_chezmoi_sync() {
 }
 
 _health_git_tree() {
-  local dotfiles_dir="${DOTFILES_DIR:-$HOME/.dotfiles}" git_status="" changes
-  if [[ ! -d "$dotfiles_dir/.git" ]]; then
+  local dotfiles_dir git_status="" changes
+  dotfiles_dir="$(dot_applied_tree "$SCRIPT_DIR/../..")" || dotfiles_dir="$HOME/.dotfiles"
+  # What mise installed is a release, not a checkout: there is nothing to say.
+  ! dot_source_is_mise "$dotfiles_dir/" || return 0
+  if [[ ! -e "$dotfiles_dir/.git" ]]; then
     check "Git working tree" "warn" "Not a git repo"
     return 0
   fi
@@ -516,7 +522,7 @@ _health_summary_json() {
 }
 
 _health_summary_counts() {
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     printf "  %-12s %s\n" "Total checks:" "${TOTAL_CHECKS}"
     printf "  %-12s %s\n" "Passed:" "$(gum style --foreground 2 "$PASSED_CHECKS")"
     printf "  %-12s %s\n" "Warnings:" "$(gum style --foreground 3 "$WARNINGS")"
@@ -554,7 +560,7 @@ _health_score_bar() {
     empty_bar+="${_GL_BAR_EMPTY}"
   done
 
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     printf "  Health Score: [%s%s] %s%%\n\n" \
       "$(gum style --foreground "$(_health_band "$score" 2 3 1)" "$filled_bar")" \
       "$empty_bar" \
@@ -569,17 +575,17 @@ _health_score_bar() {
 _health_verdict() {
   local score="$1"
   if [[ $score -ge 90 ]]; then
-    printf '%b\n' "  ${GREEN}⚡ Excellent! Your dotfiles are in great shape.${NC}"
+    ui_ok "Excellent! Your dotfiles are in great shape."
   elif [[ $score -ge 70 ]]; then
-    printf '%b\n' "  ${GREEN}✓ Good! Minor improvements possible.${NC}"
+    ui_ok "Good! Minor improvements possible."
   elif [[ $score -ge 50 ]]; then
-    printf '%b\n' "  ${YELLOW}⚠ Fair. Consider addressing warnings.${NC}"
+    ui_warn "Fair. Consider addressing warnings."
   else
-    printf '%b\n' "  ${RED}✗ Needs attention. Multiple issues found.${NC}"
+    ui_fail "Needs attention. Multiple issues found."
   fi
   echo ""
   if [[ $WARNINGS -gt 0 || $FAILURES -gt 0 ]]; then
-    printf '%b\n' "  ${CYAN}Tip:${NC} Run 'dot doctor status --fix' to auto-repair common issues."
+    printf '%b\n' "  Tip: Run 'dot doctor status --fix' to auto-repair common issues."
     echo ""
   fi
 }
@@ -614,7 +620,7 @@ _health_fix() {
       bash "$heal_script" || true
     fi
   elif ! $JSON_OUTPUT; then
-    printf '%b\n' "${YELLOW}⚠${NC} heal.sh not found, skipping auto-fix."
+    ui_warn "heal.sh not found, so nothing was repaired"
   fi
   reset_stats
   run_checks

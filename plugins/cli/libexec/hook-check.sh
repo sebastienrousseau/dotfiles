@@ -32,15 +32,30 @@ _check_deny() {
   fi
 }
 
+# _check_absent PATH: there is certainly no file at PATH. A link that leads
+# nowhere, on the way or at the end, is there, and a folder that cannot be
+# searched hides what it holds: neither may read as "no policy".
+_check_absent() {
+  local at="$1"
+  [[ "$at" == /* ]] || at="$PWD/$at"
+  [[ ! -e "$at" && ! -L "$at" ]] || return 1
+  while [[ -n "$at" && ! -e "$at" && ! -L "$at" ]]; do at="${at%/*}"; done
+  [[ -d "${at:-/}" && -x "${at:-/}" ]]
+}
+
 # _check_floor AGENT KIND BIN PAYLOAD: with no policy file, the deny-only
 # floor deployed beside dot-policy ($DOT_AI_POLICY_FLOOR) decides a tool
 # call, always in its one mode "floor". A prompt, a missing floor or a
 # missing dot-policy allows, as before the floor existed: a machine without
-# Go must not lose every tool call.
+# Go must not lose every tool call. A dot-policy that is there and fails
+# denies.
 _check_floor() {
-  local floor="${DOT_AI_POLICY_FLOOR:-${XDG_DATA_HOME:-$HOME/.local/share}/dot-policy/floor.toml}" out
-  if [[ "$2" == tool && -e "$floor" && -x "$3" ]] &&
-    out="$(printf '%s' "$4" | "$3" check --agent "$1" --mode floor --policy "$floor")" && [[ -n "$out" ]]; then
+  local floor="${DOT_AI_POLICY_FLOOR:-${XDG_DATA_HOME:-$HOME/.local/share}/dot-policy/floor.toml}" out=""
+  if [[ "$2" == tool ]] && ! _check_absent "$floor" && ! _check_absent "$3"; then
+    out="$(printf '%s' "$4" | "$3" check --agent "$1" --mode floor --policy "$floor")" ||
+      out="$(_check_deny "$1" "$2" "dot ai policy: $3 is there but dot-policy is missing or failed (install Go with mise, then chezmoi apply); every tool call is denied")"
+  fi
+  if [[ -n "$out" ]]; then
     printf '%s\n' "$out"
   elif [[ "$1" == gemini ]]; then
     printf '{}\n'
@@ -58,7 +73,7 @@ check_main() {
   fi
   # dot-policy's verdict counts only when it ran to the end: a crash, or a
   # file that is not dot-policy, must not read as an allow.
-  if [[ ! -e "$policy" ]]; then
+  if _check_absent "$policy"; then
     _check_floor "$agent" "$kind" "$bin" "$payload"
   elif [[ -x "$bin" ]] && out="$(printf '%s' "$payload" | "$bin" check --agent "$agent" --policy "$policy")"; then
     [[ -z "$out" ]] || printf '%s\n' "$out"

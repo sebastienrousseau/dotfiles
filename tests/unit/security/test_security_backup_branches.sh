@@ -45,12 +45,7 @@ mkdir -p "$_shim"
 cat >"$_shim/tar" <<'SHIM'
 #!/usr/bin/env bash
 # Simulate tar dying after creating a partial archive.
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -czf) echo partial >"$2"; shift 2 ;;
-    *) shift ;;
-  esac
-done
+echo partial
 exit 1
 SHIM
 chmod +x "$_shim/tar"
@@ -59,6 +54,6 @@ _out="$(PATH="$_shim:$PATH" DOTFILES_BACKUP_SRC="$_src" DOTFILES_BACKUP_DIR="$_d
 _rc=$?
 assert_equals 1 "$_rc" "failed backup exits 1"
 assert_contains "Backup failed" "$_out" "failure reported"
-assert_equals "" "$(find "$_dest2" -name 'dotfiles-backup-*.tgz')" "partial archive removed"
+assert_equals "" "$(ls -A "$_dest2")" "partial archive removed"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

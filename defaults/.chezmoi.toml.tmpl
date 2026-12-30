@@ -1,7 +1,7 @@
 encryption = "age"
-# Source directory for dotfiles - uses chezmoi's built-in homeDir variable
-# Template syntax: .chezmoi.homeDir accesses chezmoi's internal data
-sourceDir = "{{ .chezmoi.homeDir }}/.dotfiles"
+# The dotfiles this file is made from: ~/.dotfiles, or the release that mise
+# installed. The folder above .chezmoi.sourceDir, which is defaults/ in it.
+sourceDir = {{ dir .chezmoi.sourceDir | quote }}
 
 # Variable fallback - Age encryption variables with fallback chain:
 # promptString function behavior:

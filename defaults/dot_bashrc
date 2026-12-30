@@ -13,11 +13,14 @@
 # References:
 #   - Bash Manual: https://www.gnu.org/software/bash/manual/
 
-# Prevent double-sourcing
-if [[ -n "$BASHRC_SOURCED" ]]; then
+# Prevent double-sourcing in one shell. The mark is this shell's own: exported,
+# it kept every bash started from another one (typed, in tmux, in a terminal
+# after a graphical login) without prompt, aliases, options and history.
+if [[ "${BASHRC_SOURCED:-}" == "$$" ]]; then
   return 0
 fi
-export BASHRC_SOURCED=1
+unset BASHRC_SOURCED
+BASHRC_SOURCED=$$
 
 # --- XDG Base Directory Specification ---
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -39,6 +42,13 @@ if [[ -z "${SSH_AUTH_SOCK:-}" ]] && [[ -n "${XDG_RUNTIME_DIR:-}" ]] \
   && [[ -S "${XDG_RUNTIME_DIR}/ssh-agent.socket" ]]; then
   export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.socket"
 fi
+
+# ~/.profile does this too, but bash does not read that file where there is a
+# ~/.bash_profile, as Fedora gives every new user: `dot` was not found there.
+case ":${PATH}:" in
+  *":${HOME}/.local/bin:"*) ;;
+  *) export PATH="${HOME}/.local/bin:${PATH}" ;;
+esac
 
 # If not running interactively, exit early
 case $- in
@@ -390,14 +400,13 @@ done
 
 # ── Deferred layers: everything else ─────────────────────────────
 # 40-ls-colors, 50/51-logic-functions-{core,extra}, 90-ux-aliases,
-# 91-ux-aliases-lazy, and 10-secrets are staged behind PROMPT_COMMAND.
+# and 91-ux-aliases-lazy are staged behind PROMPT_COMMAND.
 _dotfiles_deferred_loaded=0
 _dotfiles_load_deferred_layers() {
   [[ "${_dotfiles_deferred_loaded:-0}" == 1 ]] && return 0
   local _layer
   for _layer in 40-ls-colors 50-logic-functions-core \
-      51-logic-functions-extra 90-ux-aliases 91-ux-aliases-lazy \
-      10-secrets; do
+      51-logic-functions-extra 90-ux-aliases 91-ux-aliases-lazy; do
     if [[ -f "${_dotfiles_shell_dir}/${_layer}.sh" ]]; then
       # shellcheck source=/dev/null
       . "${_dotfiles_shell_dir}/${_layer}.sh"
@@ -456,9 +465,9 @@ unset _hub_layer
 # --- Optional secret bucket auto-loader ---
 # Shared with zsh (dot_zshrc sources the same file). No-op unless
 # DOTFILES_SECRETS_AUTO_LOAD=1; emits POSIX export lines bash can source.
-if [[ -f "$HOME/.config/shell/10-secrets.sh" ]]; then
+if [[ -f "${_dotfiles_shell_dir}/10-secrets.sh" ]]; then
   # shellcheck source=/dev/null
-  . "$HOME/.config/shell/10-secrets.sh"
+  . "${_dotfiles_shell_dir}/10-secrets.sh"
 fi
 
 # --- Source local overrides ---

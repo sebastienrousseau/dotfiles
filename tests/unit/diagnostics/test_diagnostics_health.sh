@@ -7,6 +7,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
@@ -22,8 +23,8 @@ cov_setup_sandbox
 HL="$DOTFILES_COV_TMPDIR/health-fixture"
 mkdir -p "$HL/repo/scripts/diagnostics" "$HL/repo/scripts/ops" "$HL/repo/defaults" "$HL/bin"
 cp "$HEALTH_FILE" "$HL/repo/scripts/diagnostics/health.sh"
-cp -R "$REPO_ROOT/lib" "$HL/repo/"
-cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$HL/repo/defaults/.chezmoidata.toml"
+trace_copy "$REPO_ROOT/lib" "$HL/repo/"
+trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$HL/repo/defaults/.chezmoidata.toml"
 printf '#!/bin/sh\necho "heal $*" >>"%s/heal.log"\n' "$HL" >"$HL/repo/scripts/ops/heal.sh"
 chmod +x "$HL/repo/scripts/ops/heal.sh"
 
@@ -46,7 +47,7 @@ health() {
   shift
   mkdir -p "$home"
   H_RC=0
-  env -i HOME="$home" PATH="$HL/bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
+  env -i "${TRACE_ENV[@]}" HOME="$home" PATH="$HL/bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
     ${envs[@]+"${envs[@]}"} bash "$HL/repo/scripts/diagnostics/health.sh" "$@" >"$HL/out" 2>/dev/null || H_RC=$?
 }
 
@@ -101,6 +102,15 @@ stub mise
 test_start "health_node_manager_mise"
 health "$HL/h-node" -- -j
 assert_equals "pass|mise" "$(check_of 'Node version manager')" "mise counts as the node version manager"
+
+test_start "health_rustup_without_a_toolchain"
+stub rustc 'echo "rustup could not choose a version of rustc to run" >&2; exit 1'
+health "$HL/h-rust" -- -v
+assert_file_contains "$HL/out" "rustup has none: rustup default stable" "rustc alone is no toolchain"
+stub rustc 'echo "rustc 1.99.0"'
+health "$HL/h-rust" -- -v
+assert_output_not_contains "rustup has none" "cat '$HL/out'" "one that answers is"
+rm -f "${HL:?}/bin/rustc"
 
 test_start "health_nerd_font_found"
 mkdir -p "$HL/h-font/.local/share/fonts"

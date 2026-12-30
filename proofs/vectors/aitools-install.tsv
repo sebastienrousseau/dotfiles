@@ -1,0 +1,384 @@
+ppp	all	yes		0
+ppp	all	no		0
+ppp	native	yes		0
+ppp	native	no		0
+ppp	two	yes		0
+ppp	two	no		0
+ppp	none	yes		1
+ppp	none	no		1
+ppf	all	yes	six	1
+ppf	all	no		0
+ppf	native	yes	six	1
+ppf	native	no		0
+ppf	two	yes		0
+ppf	two	no		0
+ppf	none	yes		1
+ppf	none	no		1
+ppb	all	yes	six	1
+ppb	all	no		0
+ppb	native	yes	six	1
+ppb	native	no		0
+ppb	two	yes		0
+ppb	two	no		0
+ppb	none	yes		1
+ppb	none	no		1
+pnp	all	yes	two	0
+pnp	all	no		0
+pnp	native	yes	two	0
+pnp	native	no		0
+pnp	two	yes	two	0
+pnp	two	no	two	0
+pnp	none	yes		1
+pnp	none	no		1
+pnf	all	yes	two six	1
+pnf	all	no		0
+pnf	native	yes	two six	1
+pnf	native	no		0
+pnf	two	yes	two	0
+pnf	two	no	two	0
+pnf	none	yes		1
+pnf	none	no		1
+pnb	all	yes	two six	1
+pnb	all	no		0
+pnb	native	yes	two six	1
+pnb	native	no		0
+pnb	two	yes	two	0
+pnb	two	no	two	0
+pnb	none	yes		1
+pnb	none	no		1
+pmp	all	yes	two	0
+pmp	all	no		0
+pmp	native	yes		0
+pmp	native	no		0
+pmp	two	yes	two	0
+pmp	two	no	two	0
+pmp	none	yes		1
+pmp	none	no		1
+pmf	all	yes	two six	1
+pmf	all	no		0
+pmf	native	yes	six	1
+pmf	native	no		0
+pmf	two	yes	two	0
+pmf	two	no	two	0
+pmf	none	yes		1
+pmf	none	no		1
+pmb	all	yes	two six	1
+pmb	all	no		0
+pmb	native	yes	six	1
+pmb	native	no		0
+pmb	two	yes	two	0
+pmb	two	no	two	0
+pmb	none	yes		1
+pmb	none	no		1
+pfp	all	yes	two	1
+pfp	all	no		0
+pfp	native	yes	two	1
+pfp	native	no		0
+pfp	two	yes	two	1
+pfp	two	no	two	1
+pfp	none	yes		1
+pfp	none	no		1
+pff	all	yes	two six	1
+pff	all	no		0
+pff	native	yes	two six	1
+pff	native	no		0
+pff	two	yes	two	1
+pff	two	no	two	1
+pff	none	yes		1
+pff	none	no		1
+pfb	all	yes	two six	1
+pfb	all	no		0
+pfb	native	yes	two six	1
+pfb	native	no		0
+pfb	two	yes	two	1
+pfb	two	no	two	1
+pfb	none	yes		1
+pfb	none	no		1
+npp	all	yes	one	0
+npp	all	no		0
+npp	native	yes	one	0
+npp	native	no		0
+npp	two	yes		0
+npp	two	no		0
+npp	none	yes		1
+npp	none	no		1
+npf	all	yes	one six	1
+npf	all	no		0
+npf	native	yes	one six	1
+npf	native	no		0
+npf	two	yes		0
+npf	two	no		0
+npf	none	yes		1
+npf	none	no		1
+npb	all	yes	one six	1
+npb	all	no		0
+npb	native	yes	one six	1
+npb	native	no		0
+npb	two	yes		0
+npb	two	no		0
+npb	none	yes		1
+npb	none	no		1
+nnp	all	yes	one two	0
+nnp	all	no		0
+nnp	native	yes	one two	0
+nnp	native	no		0
+nnp	two	yes	two	0
+nnp	two	no	two	0
+nnp	none	yes		1
+nnp	none	no		1
+nnf	all	yes	one two six	1
+nnf	all	no		0
+nnf	native	yes	one two six	1
+nnf	native	no		0
+nnf	two	yes	two	0
+nnf	two	no	two	0
+nnf	none	yes		1
+nnf	none	no		1
+nnb	all	yes	one two six	1
+nnb	all	no		0
+nnb	native	yes	one two six	1
+nnb	native	no		0
+nnb	two	yes	two	0
+nnb	two	no	two	0
+nnb	none	yes		1
+nnb	none	no		1
+nmp	all	yes	one two	0
+nmp	all	no		0
+nmp	native	yes	one	0
+nmp	native	no		0
+nmp	two	yes	two	0
+nmp	two	no	two	0
+nmp	none	yes		1
+nmp	none	no		1
+nmf	all	yes	one two six	1
+nmf	all	no		0
+nmf	native	yes	one six	1
+nmf	native	no		0
+nmf	two	yes	two	0
+nmf	two	no	two	0
+nmf	none	yes		1
+nmf	none	no		1
+nmb	all	yes	one two six	1
+nmb	all	no		0
+nmb	native	yes	one six	1
+nmb	native	no		0
+nmb	two	yes	two	0
+nmb	two	no	two	0
+nmb	none	yes		1
+nmb	none	no		1
+nfp	all	yes	one two	1
+nfp	all	no		0
+nfp	native	yes	one two	1
+nfp	native	no		0
+nfp	two	yes	two	1
+nfp	two	no	two	1
+nfp	none	yes		1
+nfp	none	no		1
+nff	all	yes	one two six	1
+nff	all	no		0
+nff	native	yes	one two six	1
+nff	native	no		0
+nff	two	yes	two	1
+nff	two	no	two	1
+nff	none	yes		1
+nff	none	no		1
+nfb	all	yes	one two six	1
+nfb	all	no		0
+nfb	native	yes	one two six	1
+nfb	native	no		0
+nfb	two	yes	two	1
+nfb	two	no	two	1
+nfb	none	yes		1
+nfb	none	no		1
+mpp	all	yes	one	0
+mpp	all	no		0
+mpp	native	yes		0
+mpp	native	no		0
+mpp	two	yes		0
+mpp	two	no		0
+mpp	none	yes		1
+mpp	none	no		1
+mpf	all	yes	one six	1
+mpf	all	no		0
+mpf	native	yes	six	1
+mpf	native	no		0
+mpf	two	yes		0
+mpf	two	no		0
+mpf	none	yes		1
+mpf	none	no		1
+mpb	all	yes	one six	1
+mpb	all	no		0
+mpb	native	yes	six	1
+mpb	native	no		0
+mpb	two	yes		0
+mpb	two	no		0
+mpb	none	yes		1
+mpb	none	no		1
+mnp	all	yes	one two	0
+mnp	all	no		0
+mnp	native	yes	two	0
+mnp	native	no		0
+mnp	two	yes	two	0
+mnp	two	no	two	0
+mnp	none	yes		1
+mnp	none	no		1
+mnf	all	yes	one two six	1
+mnf	all	no		0
+mnf	native	yes	two six	1
+mnf	native	no		0
+mnf	two	yes	two	0
+mnf	two	no	two	0
+mnf	none	yes		1
+mnf	none	no		1
+mnb	all	yes	one two six	1
+mnb	all	no		0
+mnb	native	yes	two six	1
+mnb	native	no		0
+mnb	two	yes	two	0
+mnb	two	no	two	0
+mnb	none	yes		1
+mnb	none	no		1
+mmp	all	yes	one two	0
+mmp	all	no		0
+mmp	native	yes		0
+mmp	native	no		0
+mmp	two	yes	two	0
+mmp	two	no	two	0
+mmp	none	yes		1
+mmp	none	no		1
+mmf	all	yes	one two six	1
+mmf	all	no		0
+mmf	native	yes	six	1
+mmf	native	no		0
+mmf	two	yes	two	0
+mmf	two	no	two	0
+mmf	none	yes		1
+mmf	none	no		1
+mmb	all	yes	one two six	1
+mmb	all	no		0
+mmb	native	yes	six	1
+mmb	native	no		0
+mmb	two	yes	two	0
+mmb	two	no	two	0
+mmb	none	yes		1
+mmb	none	no		1
+mfp	all	yes	one two	1
+mfp	all	no		0
+mfp	native	yes	two	1
+mfp	native	no		0
+mfp	two	yes	two	1
+mfp	two	no	two	1
+mfp	none	yes		1
+mfp	none	no		1
+mff	all	yes	one two six	1
+mff	all	no		0
+mff	native	yes	two six	1
+mff	native	no		0
+mff	two	yes	two	1
+mff	two	no	two	1
+mff	none	yes		1
+mff	none	no		1
+mfb	all	yes	one two six	1
+mfb	all	no		0
+mfb	native	yes	two six	1
+mfb	native	no		0
+mfb	two	yes	two	1
+mfb	two	no	two	1
+mfb	none	yes		1
+mfb	none	no		1
+fpp	all	yes	one	1
+fpp	all	no		0
+fpp	native	yes	one	1
+fpp	native	no		0
+fpp	two	yes		0
+fpp	two	no		0
+fpp	none	yes		1
+fpp	none	no		1
+fpf	all	yes	one six	1
+fpf	all	no		0
+fpf	native	yes	one six	1
+fpf	native	no		0
+fpf	two	yes		0
+fpf	two	no		0
+fpf	none	yes		1
+fpf	none	no		1
+fpb	all	yes	one six	1
+fpb	all	no		0
+fpb	native	yes	one six	1
+fpb	native	no		0
+fpb	two	yes		0
+fpb	two	no		0
+fpb	none	yes		1
+fpb	none	no		1
+fnp	all	yes	one two	1
+fnp	all	no		0
+fnp	native	yes	one two	1
+fnp	native	no		0
+fnp	two	yes	two	0
+fnp	two	no	two	0
+fnp	none	yes		1
+fnp	none	no		1
+fnf	all	yes	one two six	1
+fnf	all	no		0
+fnf	native	yes	one two six	1
+fnf	native	no		0
+fnf	two	yes	two	0
+fnf	two	no	two	0
+fnf	none	yes		1
+fnf	none	no		1
+fnb	all	yes	one two six	1
+fnb	all	no		0
+fnb	native	yes	one two six	1
+fnb	native	no		0
+fnb	two	yes	two	0
+fnb	two	no	two	0
+fnb	none	yes		1
+fnb	none	no		1
+fmp	all	yes	one two	1
+fmp	all	no		0
+fmp	native	yes	one	1
+fmp	native	no		0
+fmp	two	yes	two	0
+fmp	two	no	two	0
+fmp	none	yes		1
+fmp	none	no		1
+fmf	all	yes	one two six	1
+fmf	all	no		0
+fmf	native	yes	one six	1
+fmf	native	no		0
+fmf	two	yes	two	0
+fmf	two	no	two	0
+fmf	none	yes		1
+fmf	none	no		1
+fmb	all	yes	one two six	1
+fmb	all	no		0
+fmb	native	yes	one six	1
+fmb	native	no		0
+fmb	two	yes	two	0
+fmb	two	no	two	0
+fmb	none	yes		1
+fmb	none	no		1
+ffp	all	yes	one two	1
+ffp	all	no		0
+ffp	native	yes	one two	1
+ffp	native	no		0
+ffp	two	yes	two	1
+ffp	two	no	two	1
+ffp	none	yes		1
+ffp	none	no		1
+fff	all	yes	one two six	1
+fff	all	no		0
+fff	native	yes	one two six	1
+fff	native	no		0
+fff	two	yes	two	1
+fff	two	no	two	1
+fff	none	yes		1
+fff	none	no		1
+ffb	all	yes	one two six	1
+ffb	all	no		0
+ffb	native	yes	one two six	1
+ffb	native	no		0
+ffb	two	yes	two	1
+ffb	two	no	two	1
+ffb	none	yes		1
+ffb	none	no		1

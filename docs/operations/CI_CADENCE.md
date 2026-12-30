@@ -38,6 +38,7 @@ trigger is path-filtered.
 
 | Workflow | Triggers | Schedule (UTC) | Why this cadence |
 |---|---|---|---|
+| `anneal.yml` | push `main` (paths), PR (paths), dispatch | — | Proves the decisions of `dot-ui` and `dot-ai-tui` with Anneal (alpha). It reports, and blocks nothing. |
 | `branch-drift-guard.yml` | schedule + dispatch | Mon 07:00 (weekly) | Long-lived branches must not silently drift from `main`; a weekly check is enough. |
 | `cflite_pr.yml` | PR (paths) | — | Builds the ClusterFuzzLite fuzzers on PRs that touch them; fuzzing itself runs in `fuzz.yml`. |
 | `ci.yml` | push `main` + `v*.*.*` tags (paths), PR (paths), merge queue, schedule, dispatch | Mon 06:00 (weekly) | Lint / test on every PR; weekly schedule catches drift from external dependencies (apt mirrors, Homebrew bottles) even when no code lands. |
@@ -55,14 +56,14 @@ trigger is path-filtered.
 | `docs-link-check.yml` | push `main`, PR, schedule, dispatch | Mon 06:00 (weekly) | External links rot without a code change. |
 | `dot-cli-bench.yml` | PR (called by `ci-enforced.yml`), push `main` (paths) | — | CLI cold-start bench when the CLI changes. |
 | `drill-newcomer.yml` | PR (called by `ci-enforced.yml`, when the change can reach a new machine), push `main` (paths), release, schedule, dispatch | Mon 05:17 (weekly) | The README's install on a new Ubuntu and macOS, within 300 s. |
-| `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Then the scripted day (`tools/ci/drill-day.sh`) on Ubuntu and macOS, which fails on the first unexpected result. Daily because both are cheap. |
+| `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Then the scripted day (`tools/ci/drill-day.sh`) on Ubuntu and macOS, which fails on the first unexpected result, and one real use of each remaining area (`tools/ci/drill-areas.sh`, see [Real-system tests](REAL_SYSTEM_TESTS.md)). Daily because all are cheap. |
 | `flake-detector.yml` | schedule + dispatch, PR of a `feat/v*` branch (called by `ci-enforced.yml`) | **Daily 02:41** | The unit suite five times on Ubuntu and on macOS, each run a job of its own, to find tests that fail now and then. A release pull request gets one macOS run. |
 | `fuzz.yml` | push `main`, PR (paths), dispatch | — | Native Go fuzz harnesses. |
 | `go-tests.yml` | PR (paths), push `main`, schedule, dispatch | Mon 06:17 (weekly) | Every Go module: tests, coverage, linters and govulncheck, whose database changes without a code change. |
 | `install-fuzz.yml` | schedule, dispatch, PR (paths) | Mon 03:00 (weekly) | `install.sh` argument fuzzing; weekly plus PRs that touch the installer. |
-| `install-routes.yml` | PR of a `feat/v*` branch (called by `ci-enforced.yml`), dispatch | — | Builds the release and installs it by every route before the release can merge. |
+| `install-routes.yml` | PR of a `feat/v*` branch (called by `ci-enforced.yml`), dispatch | — | Builds the release, installs it by every route, and updates the last public release to it, before the release can merge. |
 | `manual-publish.yml` | push `main` (paths), PR (paths), release published, dispatch | — | Builds the manual on change; attaches it to each published Release. |
-| `mutation-nightly.yml` | schedule + dispatch | **Daily 03:17** | Scores the core scripts' mutation coverage every night (the PR gate scores only changed lines), against a 90% floor. |
+| `mutation-nightly.yml` | schedule + dispatch | **Daily 03:17** | Scores the core scripts' mutation coverage every night (the PR gate scores only changed lines), against a 90% floor, and each plugin and every other shell file, by area, against 80%. |
 | `nightly.yml` | schedule + dispatch | **Sun 02:00 (weekly)** | Was daily; flipped to weekly under [#861](https://github.com/sebastienrousseau/dotfiles/issues/861). Jobs (dependency updates, test suite, extended OS matrix on macOS 13/14/15-intel/latest, beta tools, extended security, performance tracking) don't need daily cadence. |
 | `npm-publish.yml` | release published, dispatch | — | Publishes the npm package for each Release. |
 | `pages.yml` | push `main` (paths), dispatch | — | Deploys the docs site when its sources change. |
@@ -73,10 +74,11 @@ trigger is path-filtered.
 | `release-attestation-check.yml` | release published, schedule, dispatch | Mon 07:00 (weekly) | Downloads the latest Release and verifies it: immutable, checksums, signatures and provenance of every file. The weekly run also checks that dot-top, dotfiles.github.io and dotfiles.io are at the same release. |
 | `release-distribute-aur.yml`, `-homebrew.yml`, `-scoop.yml` | release published, dispatch | — | Publish each Release to its channel. |
 | `release-install-smoke.yml` | release published, dispatch | — | Clean install of each published Release. |
-| `release-build.yml` | called by `release-package-dot.yml` and `install-routes.yml` | — | Builds the release files, twice, and starts the Go helpers on six systems. |
+| `release-build.yml` | called by `release-package-dot.yml` and `install-routes.yml` | — | Builds the release files, twice, and starts the compiled helpers on six systems. |
 | `release-package-dot.yml` | dispatch | — | Signs and publishes what `release-build.yml` builds; never scheduled. |
 | `reliability-gate.yml` | PR, push `main`, dispatch | — | Reliability audit on every PR; no scheduled cadence. |
 | `reusable-*.yml` (×7) | `workflow_call` | — | Called by other workflows; not directly triggered. |
+| `rust-helpers.yml` | push `main` (paths), PR (paths), dispatch | — | `dot-ui` and `dot-ai-tui`: tests on Linux and macOS, oldest and newest Rust, lints, coverage, the time of each feature, and the fuzz targets of `dot-ai-tui`. |
 | `rust.yml` | push `main` (paths), PR (paths), dispatch | — | Rust `dot-sys` build and tests, only when that code changes. |
 | `sbom-diff.yml` | PR | — | Generates SBOM diff per PR. |
 | `scorecard.yml` | branch-protection change, schedule, push `main`, dispatch | Mon 06:00 (weekly) | OpenSSF Scorecard. |

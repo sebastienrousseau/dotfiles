@@ -18,6 +18,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 SANDBOX="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "${SANDBOX:?}"' EXIT
@@ -42,9 +43,9 @@ if command -v chezmoi >/dev/null 2>&1; then
   render "$D/dot_config/zsh/dot_zshrc.tmpl" >"$H/.zshrc"
   render "$D/dot_config/fish/conf.d/init.fish.tmpl" >"$FISH/conf.d/init.fish"
 else
-  echo "SKIP: zsh and fish need chezmoi"
+  echo "SKIP: chezmoi is not installed"
 fi
-cp "$D/dot_bashrc" "$H/.bashrc"
+trace_copy "$D/dot_bashrc" "$H/.bashrc"
 cp "$D"/dot_config/fish/functions/_cached_eval*.fish "$FISH/functions/"
 cp "$D/dot_config/nushell/cached_eval.nu" "$H/.config/nushell/"
 # As after an apply some time ago, so that a cache written now is newer.
@@ -126,12 +127,14 @@ draw() {
       ;;
     bash)
       flags=(--norc -i)
-      code="source ~/.bashrc; _deferred_hydration; $up; draw"
+      code="[ -z \"\${BASH_ENV:-}\" ] || . \"\$BASH_ENV\"; source ~/.bashrc; _deferred_hydration; $up; draw"
       ;;
     fish) code="$up; fish_prompt" ;;
   esac
-  env -i HOME="$H" PATH="$M/shims:$M/bin:/usr/bin:/bin" TERM=dumb \
-    "$(command -v "$shell")" "${flags[@]}" -c "$code" 2>"$SANDBOX/err" </dev/null | tail -n 1 >"$SANDBOX/out"
+  printf '%s\n' "$code" >"$SANDBOX/code"
+  [[ "$shell" == fish ]] || trace_code "$SANDBOX/code" "$code"
+  env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$M/shims:$M/bin:/usr/bin:/bin" TERM=dumb \
+    "$(command -v "$shell")" "${flags[@]}" -c ". '$SANDBOX/code'" 2>"$SANDBOX/err" </dev/null | tail -n 1 >"$SANDBOX/out"
   grep -F "$STARSHIPS/" "$SANDBOX/err" | head -n 1 >"$SANDBOX/version-error"
   if [[ -s "$SANDBOX/version-error" ]]; then cat "$SANDBOX/version-error"; else cat "$SANDBOX/out"; fi
 }

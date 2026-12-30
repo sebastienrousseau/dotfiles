@@ -61,7 +61,7 @@ if command -v jq >/dev/null 2>&1; then
   out="$(agent "$PATH" checkpoint replay empty1)"
   assert_contains "Checkpoint has no replayable command: empty1" "$out" "empty argv refused"
 else
-  echo "  jq not installed — replay case skipped"
+  test_skip "jq is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

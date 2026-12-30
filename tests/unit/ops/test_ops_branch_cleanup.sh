@@ -26,32 +26,32 @@ assert_file_exists "$TEST_SCRIPT" "branch-cleanup.sh should exist"
 # `pr list` returns the merged-PR table (name, headRefOid, number).
 W="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/branch-cleanup.XXXXXX")" && pwd)"
 trap 'rm -rf "$W"; cov_teardown_sandbox' EXIT
-g() { "$REAL_GIT" -c user.email=t@example.com -c user.name=t -c commit.gpgsign=false "$@"; }
+fixture_git() { "$REAL_GIT" -c user.email=t@example.com -c user.name=t -c commit.gpgsign=false "$@"; }
 (
   set -e
   "$REAL_GIT" init -q --bare -b main "$W/origin.git"
-  g clone -q "$W/origin.git" "$W/root/repo" 2>/dev/null
+  fixture_git clone -q "$W/origin.git" "$W/root/repo" 2>/dev/null
   cd "$W/root/repo"
-  echo a >a && g add a && g commit -qm a
-  for b in gh-pages develop trunk master; do g branch "$b"; done
-  g checkout -qb feature/done && echo b >b && g add b && g commit -qm b
-  g checkout -q main && g merge -q --no-ff feature/done -m merge-done
-  g checkout -qb pr/landed main && echo c >c && g add c && g commit -qm c
-  g checkout -qb pr/moved main && echo d >d && g add d && g commit -qm d
-  g rev-parse HEAD >"$W/moved-pr-sha"
-  echo d2 >>d && g commit -qam d2
-  g checkout -qb wip main && echo e >e && g add e && g commit -qm e
-  g checkout -qb feature/late main && echo f >f && g add f && g commit -qm f
-  g checkout -q main
-  g push -q origin --all
-  g remote set-head origin main
+  echo a >a && fixture_git add a && fixture_git commit -qm a
+  for b in gh-pages develop trunk master; do fixture_git branch "$b"; done
+  fixture_git checkout -qb feature/done && echo b >b && fixture_git add b && fixture_git commit -qm b
+  fixture_git checkout -q main && fixture_git merge -q --no-ff feature/done -m merge-done
+  fixture_git checkout -qb pr/landed main && echo c >c && fixture_git add c && fixture_git commit -qm c
+  fixture_git checkout -qb pr/moved main && echo d >d && fixture_git add d && fixture_git commit -qm d
+  fixture_git rev-parse HEAD >"$W/moved-pr-sha"
+  echo d2 >>d && fixture_git commit -qam d2
+  fixture_git checkout -qb wip main && echo e >e && fixture_git add e && fixture_git commit -qm e
+  fixture_git checkout -qb feature/late main && echo f >f && fixture_git add f && fixture_git commit -qm f
+  fixture_git checkout -q main
+  fixture_git push -q origin --all
+  fixture_git remote set-head origin main
   # Another clone merges feature/late into origin/main; this clone has not
   # fetched since, so its origin/main does not contain feature/late yet.
-  g clone -q "$W/origin.git" "$W/other" 2>/dev/null
-  cd "$W/other" && g merge -q --no-ff origin/feature/late -m merge-late && g push -q origin main
+  fixture_git clone -q "$W/origin.git" "$W/other" 2>/dev/null
+  cd "$W/other" && fixture_git merge -q --no-ff origin/feature/late -m merge-late && fixture_git push -q origin main
 ) >/dev/null 2>&1
 printf 'pr/landed\t%s\t1\npr/moved\t%s\t2\n' \
-  "$(g -C "$W/root/repo" rev-parse pr/landed)" "$(cat "$W/moved-pr-sha")" >"$W/prs.tsv"
+  "$(fixture_git -C "$W/root/repo" rev-parse pr/landed)" "$(cat "$W/moved-pr-sha")" >"$W/prs.tsv"
 mkdir -p "$W/bin"
 printf '#!/bin/sh\ncase "$1 $2" in "auth status") exit 0 ;; "pr list") cat "%s" ;; esac\n' "$W/prs.tsv" >"$W/bin/gh"
 chmod +x "$W/bin/gh"
@@ -61,8 +61,8 @@ cleanup() {
   env PATH="$W/bin:$REAL_GIT_DIR:$PATH" BRANCH_CLEANUP_ROOT="$W/root" APPLY="${1:-0}" bash "$TEST_SCRIPT" >"$W/out" 2>&1 || true
 }
 # has_ref <ref>: the clone (local) or origin.git (remote) has it.
-local_has() { g -C "$W/root/repo" show-ref --verify --quiet "refs/heads/$1"; }
-remote_has() { g -C "$W/origin.git" show-ref --verify --quiet "refs/heads/$1"; }
+local_has() { fixture_git -C "$W/root/repo" show-ref --verify --quiet "refs/heads/$1"; }
+remote_has() { fixture_git -C "$W/origin.git" show-ref --verify --quiet "refs/heads/$1"; }
 # row <status> <scope> <branch>: the newest manifest has that row.
 row() { awk -F'\t' -v s="$1" -v c="$2" -v b="$3" '$1==s && $3==c && $4==b {f=1} END{exit !f}' "$(ls -t "$W/root/.branch-cleanup/"*.manifest.tsv | head -1)"; }
 
@@ -115,7 +115,7 @@ assert_true 'local_has gh-pages && remote_has develop && local_has pr/moved && r
 test_start "branch_cleanup_restore_brings_branches_back"
 done_sha="$(awk -F'\t' '$3=="local" && $4=="feature/done" {print $5}' "$(ls -t "$W/root/.branch-cleanup/"*apply.manifest.tsv | head -1)")"
 env PATH="$REAL_GIT_DIR:$PATH" bash "$(ls -t "$W/root/.branch-cleanup/"*-restore.sh | head -1)" >/dev/null 2>&1 || true
-assert_true 'local_has feature/done && remote_has feature/done && remote_has pr/landed && [[ "$(g -C "$W/root/repo" rev-parse feature/done)" == "$done_sha" ]]' \
+assert_true 'local_has feature/done && remote_has feature/done && remote_has pr/landed && [[ "$(fixture_git -C "$W/root/repo" rev-parse feature/done)" == "$done_sha" ]]' \
   "the restore script re-creates deleted branches at their old tips, locally and on origin"
 
 test_start "branch_cleanup_missing_root_is_not_an_error"

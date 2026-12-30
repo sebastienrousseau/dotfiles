@@ -194,6 +194,7 @@ does not exist.
 
 | Workflow | Job | Locally | Egress | Secrets |
 |---|---|---|---|---|
+| `anneal.yml` | Anneal (reports only) | `bash tools/ci/anneal.sh` | unrestricted | — |
 | `branch-drift-guard.yml` | Long-lived branches are not drifting | none: compares open branches with main on GitHub | unrestricted | — |
 | `cflite_pr.yml` | ClusterFuzzLite / Build | `make fuzz` (the ClusterFuzzLite build itself needs Docker) | unrestricted | — |
 | `ci-enforced.yml` | Lint / Shell (Zero Warnings) | `make lint-shell` | reusable | — |
@@ -205,7 +206,7 @@ does not exist.
 | `ci-enforced.yml` | Security / Infrastructure Scan | `checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/` | unrestricted | — |
 | `ci-enforced.yml` | Test / ${{ matrix.os }} | `make test` | unrestricted | — |
 | `ci-enforced.yml` | Test / Unit Tests | `make test-unit` | reusable | — |
-| `ci-enforced.yml` | Lint / Tests run the code | `python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py` | unrestricted | — |
+| `ci-enforced.yml` | Lint / Tests run the code | `python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py && python3 tools/ci/check-names.py` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Install pins | `make lint` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet | `python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet (Go) | `python3 tools/ci/complexity_polyglot.py --lang go` | unrestricted | — |
@@ -241,7 +242,6 @@ does not exist.
 | `ci.yml` | Test / Windows | `pwsh scripts/qa/powershell-contract.ps1` | unrestricted | — |
 | `ci.yml` | Test / Integration (Docker) | `docker build .` (needs Docker) | unrestricted | — |
 | `ci.yml` | Quality / Performance budgets (${{ matrix.os }}) | `bash benches/test_perf_budgets.sh` | unrestricted | — |
-| `ci.yml` | Quality / Idempotency | `chezmoi apply twice; the second apply changes nothing` | unrestricted | — |
 | `ci.yml` | Quality / Nix | `nix flake check` | reusable | — |
 | `ci.yml` | Benchmark / Linux | `make bench` | unrestricted | — |
 | `ci.yml` | Quality Gate | none: aggregates the jobs above | unrestricted | — |
@@ -258,7 +258,8 @@ does not exist.
 | `core-contracts.yml` | visual | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | npm-consumer | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | API & Schema Breakage Check | `python3 tools/ci/check-breakage.py` (needs go and the release tags) | unrestricted | — |
-| `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh` | unrestricted | — |
+| `coverage.yml` | Coverage / bash 3.2 | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
+| `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
 | `cross-platform-test.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
 | `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
@@ -285,19 +286,21 @@ does not exist.
 | `dot-cli-bench.yml` | dot CLI sweep / ${{ matrix.os }} | `DOT_BENCH_BUDGET_MS=150 DOT_BENCH_RUNS=11 bash tools/ci/dot-cli-startup-bench.sh` | unrestricted | — |
 | `drift-detection.yml` | Drift / Master | none: scheduled housekeeping | unrestricted | — |
 | `drift-detection.yml` | Scripted day / ${{ matrix.os }} | `bash tools/ci/drill-day.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
+| `drift-detection.yml` | Real areas / ${{ matrix.os }} | none: scheduled housekeeping | unrestricted | — |
 | `drill-newcomer.yml` | Drill A1 / ${{ matrix.os }} | `bash tools/ci/drill-newcomer.sh --print` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `flake-detector.yml` | Flakes / ${{ matrix.os }} / run ${{ matrix.pass }} | `./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>` | unrestricted | — |
 | `flake-detector.yml` | Flakes / ${{ matrix.os }} / report | `./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>` | unrestricted | — |
 | `fuzz.yml` | Fuzz / Replay corpus (${{ matrix.name }}) | `make fuzz` | unrestricted | — |
 | `fuzz.yml` | Fuzz / Harness self-containment | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `fuzz.yml` | Fuzz / ${{ matrix.harness }} | `make fuzz FUZZTIME=60s` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.module }} / staticcheck + golangci-lint | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> cov.out, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.dir }} / staticcheck + golangci-lint | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> cov.out, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> cov.out, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
 | `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |
 | `install-routes.yml` | Install routes / Homebrew | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / upgrade, ${{ matrix.way }} on ${{ matrix.os }} | `bash tools/ci/drill-upgrade.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / Nix | `nix flake check && nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
 | `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |
@@ -311,8 +314,9 @@ does not exist.
 | `manual-publish.yml` | Attach to Release | none: attaches the manual to a release | unrestricted | — |
 | `mise-toolchain.yml` | Mise install / ${{ matrix.os }} | `mise install` | unrestricted | — |
 | `mutation-nightly.yml` | Mutation / core scripts | `python3 tools/ci/mutation-test.py --full --min-score 90 $(grep -vE '^\s*(#\|$)' tools/ci/mutation-core.txt)` | unrestricted | — |
-| `mutation-nightly.yml` | List the plugins with code of their own | none: lists the plugins for the job below | unrestricted | — |
+| `mutation-nightly.yml` | List the plugins and the areas | none: lists the plugins and areas for the jobs below | unrestricted | — |
 | `mutation-nightly.yml` | Mutation / plugin ${{ matrix.plugin }} | `python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 40 $(git ls-files 'plugins/<name>/*.sh')` | unrestricted | — |
+| `mutation-nightly.yml` | Mutation / area ${{ matrix.area }} | `python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 120 $(python3 tools/ci/mutation-schedule.py <area>)` | unrestricted | — |
 | `nightly.yml` | Dependency Updates | `make test && make bench` | unrestricted | — |
 | `nightly.yml` | Nightly / Test Suite | `make test && make bench` | reusable | — |
 | `nightly.yml` | Extended OS Testing (${{ matrix.os }}) | `make test && make bench` | unrestricted | — |
@@ -334,9 +338,11 @@ does not exist.
 | `release-attestation-check.yml` | Verify the latest release | `bash tools/release/verify-release.sh v<version>` | unrestricted | — |
 | `release-attestation-check.yml` | Verify the family is released at one version | `python3 tools/release/check-family.py` | unrestricted | — |
 | `release-build.yml` | Build the CLI archives, .deb and .rpm | `bash tools/release/build-release.sh --version <version>` | unrestricted | — |
-| `release-build.yml` | Build the Go helpers | `bash tools/release/build-go-helpers.sh --version <version>` | unrestricted | — |
-| `release-build.yml` | Build again elsewhere and compare | `bash tools/ci/compare-release-builds.sh <first> <second>` (after two builds) | unrestricted | — |
-| `release-build.yml` | Run the Go helpers / ${{ matrix.platform }} | `bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>` | unrestricted | — |
+| `release-build.yml` | Compile the helpers / ${{ matrix.part }} | `bash tools/release/build-go-helpers.sh --version <version> --targets <list>` | unrestricted | — |
+| `release-build.yml` | Join the helpers' archives | `bash tools/release/build-go-helpers.sh --version <version> --checksums` | unrestricted | — |
+| `release-build.yml` | Build the CLI again elsewhere and compare | `bash tools/ci/compare-release-builds.sh <first> <second>` (after two builds) | unrestricted | — |
+| `release-build.yml` | Compile the helpers again and compare / ${{ matrix.part }} | `bash tools/ci/compare-release-builds.sh <first> <second>` (after two builds) | unrestricted | — |
+| `release-build.yml` | Run the helpers / ${{ matrix.platform }} | `bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>` | unrestricted | — |
 | `release-distribute-aur.yml` | Distribute AUR Package | none: publishes to the AUR on release | allow-listed | `AUR_SSH_KEY` |
 | `release-distribute-homebrew.yml` | Distribute Homebrew Formula | none: opens the tap pull request on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-distribute-scoop.yml` | Distribute Scoop Manifest | none: updates the bucket on release | allow-listed | `TAP_PUSH_TOKEN` |
@@ -346,8 +352,9 @@ does not exist.
 | `release-package-dot.yml` | Check that a release is built from its tag | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `release-package-dot.yml` | Build, compare and try | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | reusable | — |
 | `release-package-dot.yml` | Sign and publish the CLI archives, .deb and .rpm | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
-| `release-package-dot.yml` | Sign and publish the Go helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
+| `release-package-dot.yml` | Sign and publish the compiled helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
+| `reliability-gate.yml` | Reliability / second half / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --half 2` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
 | `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict` | unrestricted | — |
 | `reliability-gate.yml` | WSL Contract | `bash scripts/qa/wsl-contract.sh` | unrestricted | — |
@@ -360,6 +367,10 @@ does not exist.
 | `reusable-security-baseline.yml` | Security Baseline | `make sbom` | allow-listed | — |
 | `reusable-shell-lint.yml` | Shell Lint | `make lint-shell` | unrestricted | — |
 | `reusable-test-suite.yml` | Test Suite | `RUN_INTEGRATION=1 ./tests/framework/test_runner.sh --jobs auto` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo test --locked` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / coverage >= 99.5% | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo llvm-cov --fail-under-lines 99.5` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / each feature within its time | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo bench` | unrestricted | — |
+| `rust-helpers.yml` | dot-ai-tui / fuzz / ${{ matrix.target }} | `cd defaults/dot_local/share/dot-ai-tui && cargo +nightly fuzz run <target> -- -max_total_time=60` | unrestricted | — |
 | `rust.yml` | Test / ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd lib/wasm-tools && cargo test` | unrestricted | — |
 | `rust.yml` | WebAssembly / wasm32-wasip1 under wasmtime | `cd lib/wasm-tools && cargo build --target wasm32-wasip1` | unrestricted | — |
 | `rust.yml` | Lint / rustfmt | `cd lib/wasm-tools && cargo fmt --check` | unrestricted | — |
@@ -468,9 +479,10 @@ table: `make completions` into `share/completions/<shell>/`, the release
 tarball into the archive (and the bash, zsh and fish ones where an FHS
 install puts them), and `chezmoi apply` where each shell looks
 (`defaults/run_onchange_after_37-dot-completions.sh.tmpl`, rerun when an
-input changes). PowerShell's profile regenerates its own copy when the
-command table is newer (`scripts/dot/powershell/DotCompletion.ps1`), which
-is also how Windows gets it. `dot cli completion show <shell>` generates
+input changes). PowerShell reads its own copy at the first Tab after `dot`
+and regenerates it first when the command table is newer
+(`scripts/dot/powershell/DotCompletion.ps1`), which is also how Windows gets
+it. `dot cli completion show <shell>` generates
 in a checkout and prints the staged copy in a packaged tree.
 `doc-drift.yml` generates all five and checks the bash, zsh and
 PowerShell ones parse. A packaged install can never ship a page or a

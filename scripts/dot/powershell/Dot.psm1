@@ -63,7 +63,7 @@ function script:Write-DotBanner {
         return
     }
     $esc = [char]27
-    Write-Host "$esc[1;38;5;212mDot · $Section$esc[0m"
+    Write-Host "$esc[1mDot · $Section$esc[0m"
 }
 
 function script:Assert-DotCommand {
@@ -324,7 +324,8 @@ function Get-DotFleetStatus {
     [CmdletBinding()]
     param([switch]$AsJson)
     $drift = 'unknown'
-    if (Get-Command chezmoi -ErrorAction SilentlyContinue) { $drift = (Get-DotStatus -AsObject).State }
+    # No chezmoi, or one that fails, gives no answer: the rest is still told.
+    try { $drift = (Get-DotStatus -AsObject).State } catch { Write-Verbose $_.Exception.Message }
     $runtime = [System.Runtime.InteropServices.RuntimeInformation]
     if ($AsJson) {
         # The names `dot fleet status --json` has on other systems, so one

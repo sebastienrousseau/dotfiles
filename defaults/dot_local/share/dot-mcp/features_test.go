@@ -68,10 +68,10 @@ func featureRows(t *testing.T, path string) [][2]string {
 	return rows
 }
 
-// TestFeatureMatrixComplete guards FEATURES.md against drift: every row must
+// TestEveryServerFeatureNamesItsTests guards FEATURES.md against drift: every row must
 // name at least one test function, and every named function must exist in
 // this package's test files.
-func TestFeatureMatrixComplete(t *testing.T) {
+func TestEveryServerFeatureNamesItsTests(t *testing.T) {
 	rows := featureRows(t, "FEATURES.md")
 	if len(rows) < 30 {
 		t.Fatalf("FEATURES.md lists only %d features — the matrix looks truncated", len(rows))
@@ -93,10 +93,10 @@ func TestFeatureMatrixComplete(t *testing.T) {
 	t.Logf("feature matrix: %d rows verified", len(rows))
 }
 
-// TestFeatureMatrixCoversEveryFuzzAndBenchmark is the reverse direction:
+// TestEveryServerFuzzerAndBenchmarkIsAFeature is the reverse direction:
 // every Fuzz*/Benchmark* function in the package is referenced by the matrix,
 // so a new harness cannot land undocumented.
-func TestFeatureMatrixCoversEveryFuzzAndBenchmark(t *testing.T) {
+func TestEveryServerFuzzerAndBenchmarkIsAFeature(t *testing.T) {
 	b, err := os.ReadFile("FEATURES.md")
 	if err != nil {
 		t.Fatal(err)

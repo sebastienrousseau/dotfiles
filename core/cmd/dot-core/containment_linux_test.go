@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sebastienrousseau/dot-core/internal/built"
 )
 
 func TestContainedCommandLifecycle(t *testing.T) {
@@ -17,9 +19,7 @@ func TestContainedCommandLifecycle(t *testing.T) {
 	core, plugin := filepath.Join(parent, "dot-core"), filepath.Join(parent, "dot-hello")
 	runner := filepath.Join(parent, "dot-sandbox")
 	for output, source := range map[string]string{core: ".", plugin: "../dot-hello", runner: "../dot-sandbox"} {
-		if b, err := exec.Command("go", "build", "-o", output, source).CombinedOutput(); err != nil {
-			t.Fatalf("build %s: %s %v", source, b, err)
-		}
+		built.Command(t, output, source)
 	}
 	root := filepath.Join(parent, "managed")
 	command := func(args ...string) string {

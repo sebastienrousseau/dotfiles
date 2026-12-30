@@ -18,6 +18,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t health-cov.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -25,7 +26,7 @@ trap 'rm -rf "$WORK"' EXIT
 T="$WORK/tree"
 H="$WORK/home"
 mkdir -p "$T/scripts/diagnostics" "$T/defaults" "$H" "$WORK/stubs"
-cp -R "$REPO_ROOT/lib" "$T/lib"
+trace_copy "$REPO_ROOT/lib" "$T/lib"
 ln -s "$REPO_ROOT/scripts/diagnostics/health.sh" "$T/scripts/diagnostics/health.sh"
 printf 'default_shell = "zsh" # fixture\n' >"$T/defaults/.chezmoidata.toml"
 printf '#!/bin/sh\nexit 0\n' >"$WORK/stubs/zsh"

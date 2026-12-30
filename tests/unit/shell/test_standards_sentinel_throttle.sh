@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 SENTINEL="$REPO_ROOT/defaults/dot_config/zsh/rc.d/45-standards.zsh"
 
 if ! command -v zsh >/dev/null 2>&1; then
-  echo "SKIP: zsh is required"
+  echo "SKIP: zsh is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -33,7 +33,7 @@ cat >"$SANDBOX/bin/standards-sync" <<EOF
 #!/bin/sh
 sleep "\${STUB_SLEEP:-0}"
 [ "\${STUB_RC:-0}" = 0 ] || echo "[DRIFT] AGENTS.md"
-echo "\$*" >>"$CALLS"
+echo "\$* \${STANDARDS_TARGETS:-}" >>"$CALLS"
 exit "\${STUB_RC:-0}"
 EOF
 chmod +x "$SANDBOX/bin/standards-sync"
@@ -61,7 +61,7 @@ assert_exit_code 0 "zsh -n '$SENTINEL'"
 test_start "first_shell_runs_the_check"
 new_shell
 settled "[[ -f '$STAMP' ]]"
-assert_equals "0|1|--check --quiet" "$?|$(calls)|$(head -1 "$CALLS")" "the first shell checks, and a pass is remembered"
+assert_equals "0|1|--check --quiet $SANDBOX/home/Code" "$?|$(calls)|$(head -1 "$CALLS")" "the first shell checks ~/Code, and a pass is remembered"
 
 test_start "a_passing_check_is_not_repeated_within_a_day"
 new_shell

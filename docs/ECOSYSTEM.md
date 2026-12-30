@@ -16,9 +16,9 @@ render_with_liquid: false
 | `dot` CLI | `bin/dot` + `plugins/<domain>/` + `lib/dot/` (plus the remaining `scripts/dot/commands/` routes) | It is the product. Splitting it from the configuration it manages would create a version-skew problem between the CLI and the config schema it reads (`defaults/.chezmoidata.toml`). |
 | Configuration tree | `defaults/` (chezmoi source, rebased via `.chezmoiroot`) | Same reason, inverted: the config depends on the CLI's template data. |
 | **MCP governance surface and server** | `plugins/mcp/` → `dot mcp`, server in `defaults/dot_local/share/dot-mcp/` (Go), discovery card at `.well-known/mcp/server-card.json` | See below. |
-| **A2A agent card** | `.well-known/agent-card.json`, validated by `dot agent a2a-card --validate` (a plugin verb outside the ADR-020 names, still routed), conformance suite via `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
-| AI cockpit TUI | `defaults/dot_local/share/dot-ai-tui/` (Go) | Tested by `go-tests.yml`. Ships as part of the config tree; useless without it. |
-| `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Go) | Tested by `go-tests.yml`. Same reasoning. |
+| **A2A agent card** | `.well-known/agent-card.json`, shown by `dot agent card show --a2a` and checked by `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
+| The screen of `dot ai` | `defaults/dot_local/share/dot-ai-tui/` (Rust: [ADR-026](adr/ADR-026-terminal-programs-in-rust.md)) | Tested by `rust-helpers.yml`. Ships as part of the config tree; useless without it. |
+| `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Rust) | Tested by `rust-helpers.yml`. Same reasoning. |
 | **WASM verifier** | `lib/wasm-tools/` (Rust, crate `dot-sys`), built for `wasm32-wasip1` and run under `wasmtime` by `dot attest verify` | See below. |
 | Module registry | `docs/registry.json` + schema in `docs/schema/`, served over Pages, validated by `tools/ci/check-registry.sh` | A JSON document, not a service. |
 | Packaging recipes | `pkg/` (brew, scoop, aur, nix, docker) | The *published* taps are separate repos and have to be — see the next table. |
@@ -114,7 +114,7 @@ JSON-RPC 2.0 over newline-delimited frames on stdin/stdout. It
 implements `initialize`, `notifications/initialized`, `ping`,
 `tools/list`, `tools/call`, `resources/list`, `resources/read`,
 `resources/templates/list` and `logging/setLevel`, and shuts down
-cleanly on EOF. It is a third Go module,
+cleanly on EOF. It is a Go module,
 [`defaults/dot_local/share/dot-mcp`](../defaults/dot_local/share/dot-mcp/README.md),
 deployed to `~/.local/bin/dot-mcp` alongside `dot-ui` and `dot-ai-tui`.
 
@@ -269,7 +269,7 @@ The claims above are checkable rather than aspirational:
 | `lib/wasm-tools` really builds and runs as wasm | `cargo build --release --target wasm32-wasip1 --manifest-path lib/wasm-tools/Cargo.toml && wasmtime run lib/wasm-tools/target/wasm32-wasip1/release/dot-sys.wasm` → a record whose `engine` is `wasm` |
 | The host build of the same source says so | `cargo run --manifest-path lib/wasm-tools/Cargo.toml` → `"engine": "native"` |
 | The verifier has a caller | `dot attest verify`; `rg -l attest-verify scripts/` |
-| The A2A card is valid | `dot agent a2a-card --validate`; conformance with `dot agent card check` |
+| The A2A card is valid | `dot agent card check` |
 | Card versions match the manifest | `bash scripts/verify-release-versions` (both cards are checked surfaces) |
 | The three taps are generated, not authored | `pkg/README.md` and the `release-distribute-*.yml` workflows |
 | The registry document is schema-valid | `bash tools/ci/check-registry.sh` |
@@ -281,12 +281,12 @@ page is the bug.
 
 ```bash
 # The framework (everything, chezmoi-managed)
-bash "$installer_dir/dotfiles-install.sh"  # after the verified download in the README
+bash "$installer_dir/dotfiles-install.sh"  # after step 1 of docs/guides/INSTALL.md
 
 # Only the dot CLI, from the attested release archive
 gh release download --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'  # the latest release
 
-# The Go satellites: apply installs the release's attested binaries, and
+# The compiled helpers: apply installs the release's attested binaries, and
 # compiles them only when it cannot, or is told to (DOT_BUILD_FROM_SOURCE=1)
 #   defaults/run_onchange_24-build-dot-ui.sh.tmpl
 #   defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl

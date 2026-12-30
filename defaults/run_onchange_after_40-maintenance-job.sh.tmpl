@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Points the job of `dot system schedule set` at ~/.local/bin/dot when it names
+# one version of dot (plugins/system/libexec/system/schedule.sh, repair). Such a
+# job runs nothing once mise prunes that version, and no one is told. It
+# schedules nothing by itself. Runs again with each release, before the prune.
+{{- if ne .chezmoi.os "windows" }}
+{{- $checkout := dir .chezmoi.sourceDir }}
+{{- $script := joinPath $checkout "plugins" "system" "libexec" "system" "schedule.sh" }}
+# schedule.sh: {{ include $script | sha256sum }}
+# version: {{ .dotfiles_version }}
+
+set -euo pipefail
+
+script={{ $script | quote }}
+[[ -f "$script" && -x "$HOME/.local/bin/dot" ]] || exit 0
+unset DOT_SDK # of the release that runs this apply
+# shellcheck source=/dev/null
+source "$script"
+dot_system_schedule_repair || true
+exit 0
+{{- end }}

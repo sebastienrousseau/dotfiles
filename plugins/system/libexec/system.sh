@@ -11,7 +11,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=system/schedule.sh
@@ -24,8 +25,8 @@ source "$SCRIPT_DIR/system/clean.sh"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
 # shellcheck source=../../../lib/dot/source-verify.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-verify.sh"
-# shellcheck source=system/mise-source.sh
-source "$SCRIPT_DIR/system/mise-source.sh"
+# shellcheck source=../../../lib/dot/mise-source.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/mise-source.sh"
 
 # _system_unknown: not a command (127, the one message D7 gives). The
 # words are left out, since one may be a secret.
@@ -66,22 +67,8 @@ _upgrade_failure_tail() {
   fi
 }
 
-# _upgrade_dotfiles_mise: the Dotfiles phase when mise installed the source:
-# pin the newest release, point chezmoi at its install, apply. No git: the
-# development checkout's branch never decides what this machine runs.
-_upgrade_dotfiles_mise() {
-  local dir
-  if ! command -v mise >/dev/null 2>&1; then
-    printf 'the dotfiles source is a mise install, but mise is not on PATH\n' >&2
-    return 1
-  fi
-  dir="$(dot_mise_source_install latest)" || return 1
-  printf 'Dotfiles source: %s\n' "$dir"
-  chezmoi apply --no-tty
-}
-
 # _upgrade_dotfiles: the Dotfiles phase of cmd_upgrade. A mise-installed
-# source moves its pin (_upgrade_dotfiles_mise). A checkout pulls and applies
+# source moves its pin (dot_mise_source_update). A checkout pulls and applies
 # only what an accepted signer signed (lib/dot/source-verify.sh), unless it is
 # in a state a pull would break or rewrite: those return EX_TEMPFAIL (75) with
 # the reason as the last line. A source without git is chezmoi's to update.
@@ -89,7 +76,7 @@ _upgrade_dotfiles() {
   local update_source
   update_source="$(chezmoi source-path 2>/dev/null)" || update_source=""
   if dot_source_is_mise "$update_source"; then
-    _upgrade_dotfiles_mise
+    dot_mise_source_update --no-tty
     return
   fi
   if ! dot_source_is_checkout "$update_source"; then
@@ -98,7 +85,7 @@ _upgrade_dotfiles() {
   fi
   _upgrade_checkout_is_clean "$update_source" || return $?
   dot_source_update "$update_source" || return $?
-  chezmoi apply --no-tty
+  dot_chezmoi_apply --no-tty
 }
 
 # _upgrade_checkout_is_clean <source>: succeed when nothing local is in the
@@ -108,8 +95,12 @@ _upgrade_dotfiles() {
 # the step line. Commits not yet on the upstream are work too, and the rebase
 # would rewrite them (a merge commit comes back flattened).
 _upgrade_checkout_is_clean() {
-  local ahead
-  if [[ -n "$(git -C "$1" status --porcelain)" ]]; then
+  local ahead changed
+  changed="$(git -C "$1" status --porcelain)" || {
+    printf 'git cannot say whether %s has changes, so it is left as it is\n' "$1" >&2
+    return 1
+  }
+  if [[ -n "$changed" ]]; then
     printf 'uncommitted changes; commit or stash them, then rerun\n' >&2
     return "${EX_TEMPFAIL:-75}"
   fi
@@ -170,7 +161,6 @@ cmd_upgrade() {
   # Every question is asked here, before the phases take the terminal.
   dot_upgrade_prepare "$@"
   ui_steps_begin "Upgrade" ""
-  dot_upgrade_nix_steps "$src_dir"
   # --no-tty: chezmoi otherwise opens /dev/tty directly for its
   # overwrite prompt, bypassing the closed stdin above and hanging.
   _upgrade_step dotfiles "Dotfiles" "updating the dotfiles…" -- _upgrade_dotfiles
@@ -199,8 +189,9 @@ cmd_upgrade() {
   if [ "${DOTFILES_FONTS:-}" = "1" ] &&
     [ -f "$src_dir/scripts/fonts/install-nerd-fonts.sh" ]; then
     _upgrade_step fonts "Nerd Fonts" "installing…" -- \
-      sh "$src_dir/scripts/fonts/install-nerd-fonts.sh"
+      bash "$src_dir/scripts/fonts/install-nerd-fonts.sh"
   fi
+  dot_upgrade_prune_step
 
   local n=${#fail_labels[@]} i=0
   ui_steps_end "$([[ "$n" -eq 0 ]] && echo "requested upgrade phases completed" || echo "$n step(s) failed")"

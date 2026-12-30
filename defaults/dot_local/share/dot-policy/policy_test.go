@@ -68,7 +68,7 @@ func TestParsePolicyRejects(t *testing.T) {
 	}
 }
 
-func TestLoadPolicy(t *testing.T) {
+func TestAMissingPolicyIsNotAnInvalidOne(t *testing.T) {
 	dir := t.TempDir()
 	if _, err := LoadPolicy(filepath.Join(dir, "none.toml")); !errors.Is(err, ErrNoPolicy) {
 		t.Fatalf("missing file: %v, want ErrNoPolicy", err)

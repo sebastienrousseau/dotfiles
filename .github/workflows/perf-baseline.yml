@@ -292,7 +292,7 @@ jobs:
           fi
           # Again after a while: a download that fails says nothing about speed.
           for wait in 20 60 0; do
-            ! brew install starship mise direnv zoxide fzf atuin || break
+            ! brew install starship mise direnv zoxide fzf atuin fish nushell || break
             ((wait > 0)) || exit 1
             sleep "$wait"
           done
@@ -320,6 +320,41 @@ jobs:
           set -euo pipefail
           python3 tools/ci/perf-ab.py measure --name dot_version_ms --iters 30 \
             --cmd "bash bin/dot --version" --max-ms 10 --rounds 3 | tee "$RUNNER_TEMP/version.json"
+
+      # Each shell against the target `dot doctor perf show` holds it to
+      # (scripts/diagnostics/perf.sh). Every median goes to the log and to the
+      # run's summary, in time or not. The last row is PowerShell without our
+      # profile, for comparison only. A shell that is not installed fails the step.
+      - name: Shell starts
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          targets="$(bash scripts/diagnostics/perf.sh --json --no-baseline-check --runs 1)"
+          failed=0
+          row() { echo "| $1 | $2 | $3 | $4 |" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          # median <command> <target> <rounds>: time it and print its row.
+          median() {
+            local figures rc=0
+            figures="$(python3 tools/ci/perf-ab.py measure --name start_ms --iters 10 \
+              --cmd "$1" --max-ms "$2" --rounds "$3" </dev/null)" || rc=$?
+            row "$1" "$(jq -r .start_ms <<<"$figures")" "$4" "$(jq -r .runner <<<"$figures")"
+            return "$rc"
+          }
+          row Start "Median ms" "Target ms" "Runner factor"
+          row --- --- --- ---
+          for start in "bash -i -c 'exit 0'" "fish -i -c 'exit 0'" "nu -c 'exit 0'" "pwsh -Command 'exit 0'"; do
+            shell="${start%% *}"
+            target="$(jq -r --arg s "$shell" '.shells[$s].target_ms // empty' <<<"$targets")"
+            if [[ -z "$target" ]]; then
+              echo "::error::$shell is not installed, so its start was not timed"
+              row "$start" "not installed" - -
+              failed=1
+              continue
+            fi
+            median "$start" "$target" 3 "$target" || failed=1
+          done
+          median "pwsh -NoProfile -Command 'exit 0'" 60000 1 - || true
+          exit "$failed"
 
       - name: Add the run to the history
         env:

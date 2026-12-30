@@ -43,6 +43,7 @@ dot_bounded() {
     }
     my $timed_out = 0;
     $SIG{ALRM} = sub { $timed_out = 1; kill("KILL", -$pid); };
+    $SIG{$_} = sub { kill("KILL", -$pid); exit(130); } for qw(INT TERM);
     alarm($secs);
     my $reaped;
     do { $reaped = waitpid($pid, 0); } while ($reaped == -1 && $!{EINTR});

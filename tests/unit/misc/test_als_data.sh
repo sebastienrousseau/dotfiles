@@ -12,7 +12,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 TMPL="$REPO_ROOT/defaults/dot_config/shell/als_data.txt.tmpl"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi is needed to render the template"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -41,8 +41,8 @@ set_demo_aliases() {
 }
 EOF
 
-# desc_of <alias>: the description the rendered list gives <alias>.
-desc_of() {
+# description_of <alias>: the description the rendered list gives <alias>.
+description_of() {
   sed $'s/\x1b\\[[0-9;]*m//g' "$WORK/out.txt" |
     awk -v name="$1" -F'[|]SEP[|]' '$3 == name { sub(/^.* — /, "", $1); sub(/ +$/, "", $1); print $1 }'
 }
@@ -56,16 +56,16 @@ test_start "als_data_renders"
 assert_equals "0" "$render_status" "template renders: $(cat "$WORK/err.txt")"
 
 test_start "als_data_comment_does_not_cross_code"
-assert_equals "Shell command" "$(desc_of stray)" "a comment above other code is not the alias's description"
+assert_equals "Shell command" "$(description_of stray)" "a comment above other code is not the alias's description"
 
 test_start "als_data_comment_above_alias"
-assert_equals "Above its alias." "$(desc_of above)" "the comment directly above an alias describes it"
+assert_equals "Above its alias." "$(description_of above)" "the comment directly above an alias describes it"
 
 test_start "als_data_comment_above_control_line"
-assert_equals "Above an if: still this alias's description." "$(desc_of guarded)" \
+assert_equals "Above an if: still this alias's description." "$(description_of guarded)" \
   "a comment survives the if that wraps its alias"
 
 test_start "als_data_inline_comment"
-assert_equals "Inline wins." "$(desc_of inline)" "an inline comment describes its alias"
+assert_equals "Inline wins." "$(description_of inline)" "an inline comment describes its alias"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

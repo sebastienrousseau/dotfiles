@@ -27,6 +27,28 @@ A comprehensive troubleshooting guide for WSL2 edge cases, Nix integration issue
 
 ## WSL2 Edge Cases
 
+### Changing wsl.conf
+
+Three fixes on this page change the file `/etc/wsl.conf`. It is one file with
+one section per subject: add or change a section, and keep the others. Open it
+in an editor as administrator. With all three fixes in it, it looks like this:
+
+```ini
+[automount]
+enabled = true
+root = /mnt/
+options = "metadata,umask=22,fmask=11"
+
+[network]
+generateResolvConf = false
+
+[boot]
+systemd = true
+```
+
+Then close every WSL window and run `wsl --shutdown` in PowerShell. The change
+works from the next start.
+
 ### Filesystem Issues
 
 #### Problem: Symlinks fail to work between Windows and WSL2
@@ -41,19 +63,19 @@ ls -la ~/.dotfiles/
 
 **Solutions:**
 
-1. **Enable Developer Mode** (Windows 10/11):
+1. **Turn on Developer Mode** (Windows 10 and 11). Windows then lets your user
+   create links. In PowerShell, this opens the right page; switch on
+   "Developer Mode" there:
 
    ```powershell
-   # Run in PowerShell as Administrator
-   dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+   start ms-settings:developers
    ```
 
 2. **Use WSL2 native filesystem**:
 
    ```bash
-   # Move dotfiles to WSL2 filesystem
-   cd ~
-   git clone https://github.com/sebastienrousseau/dotfiles.git .dotfiles
+   # The checkout belongs in your Linux home, not under /mnt/c
+   git clone https://github.com/sebastienrousseau/dotfiles.git ~/.dotfiles
    ```
 
 3. **Configure Git for WSL2**:
@@ -80,21 +102,8 @@ time ls -la ~/
 mount | grep drvfs
 ```
 
-**Solution:** Remount with proper permissions:
-
-```bash
-# Create /etc/wsl.conf
-sudo tee /etc/wsl.conf > /dev/null <<EOF
-[automount]
-enabled = true
-root = /mnt/
-options = "metadata,umask=22,fmask=11"
-mountFsTab = false
-EOF
-
-# Restart WSL2 from Windows PowerShell
-wsl --shutdown
-```
+**Solution:** add the `[automount]` section shown under
+[Changing wsl.conf](#changing-wslconf), then restart WSL.
 
 ### Networking Issues
 
@@ -115,23 +124,13 @@ ping github.com
    sudo bash -c 'echo "nameserver 8.8.8.8" > /etc/resolv.conf'
    ```
 
-2. **Configure permanent DNS**:
-
-   ```bash
-   sudo tee /etc/wsl.conf > /dev/null <<EOF
-
-[network]
-generateResolvConf = false
-EOF
-
-   sudo tee /etc/resolv.conf > /dev/null <<EOF
-nameserver 1.1.1.1
-nameserver 8.8.8.8
-EOF
-
-   ```
+2. **Keep your own DNS servers.** WSL writes `/etc/resolv.conf` again at each
+   start. To stop that, add the `[network]` section shown under
+   [Changing wsl.conf](#changing-wslconf) and restart WSL. Then write your
+   servers in `/etc/resolv.conf`, one line each, such as `nameserver 1.1.1.1`.
 
 #### Problem: Port forwarding doesn't work
+
 ```bash
 # Check if port is bound
 netstat -tulpn | grep :3000
@@ -166,7 +165,17 @@ swap=2GB
 
 #### Problem: WSL2 doesn't release memory back to Windows
 
-**Solution:** Compact WSL2 virtual disk:
+**Solution:** let WSL give unused memory back. Add this to
+`%UserProfile%\.wslconfig`, then run `wsl --shutdown` in PowerShell:
+
+```ini
+[experimental]
+autoMemoryReclaim=gradual
+```
+
+#### Problem: The WSL2 disk file stays large after you delete files
+
+**Solution:** Compact the virtual disk:
 
 ```powershell
 # Run in PowerShell as Administrator
@@ -195,7 +204,7 @@ which nix
 
 **Solutions:**
 
-1. **Use deterministic installer**:
+1. **Run the official installer** with its background service:
 
    ```bash
    curl -L https://nixos.org/nix/install | sh -s -- --daemon
@@ -208,18 +217,12 @@ which nix
    sudo chmod -R 755 /nix/var/nix/profiles/per-user/$(whoami)/
    ```
 
-3. **Enable systemd for Nix daemon** (WSL2 Ubuntu 22.04+):
-
-   ```bash
-   sudo tee /etc/wsl.conf > /dev/null <<EOF
-
-[boot]
-systemd=true
-EOF
-
-   ```
+3. **Turn on systemd, which starts the Nix service** (WSL2 Ubuntu 22.04 or
+   later): add the `[boot]` section shown under
+   [Changing wsl.conf](#changing-wslconf), then restart WSL.
 
 #### Problem: Nix flakes not recognized
+
 ```bash
 # Test flakes support
 nix flake --help
@@ -380,13 +383,12 @@ nix-store --optimise
 #### Scenario: Dotfiles installation completely broken
 
 ```bash
-# 1. Backup current state
-cp ~/.zshrc ~/.zshrc.backup.$(date +%s)
-cp ~/.bashrc ~/.bashrc.backup.$(date +%s)
+# 1. Start a shell that reads none of the configuration
+bash --noprofile --norc
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
 
-# 2. Reset to minimal shell
-export PATH=/usr/bin:/bin
-unset ZDOTDIR
+# 2. Keep a copy of the files zsh and bash read
+tar -czf ~/shell-backup-$(date +%F).tar.gz -C ~ .zshenv .config/zsh .bashrc .config/shell
 
 # 3. Move the source checkout aside (keeps any uncommitted edits). The
 #    installer uses ~/.dotfiles; ~/.local/share/chezmoi is the legacy path.
@@ -396,9 +398,8 @@ ts=$(date +%s)
 [ -d ~/.dotfiles ] && mv ~/.dotfiles ~/.dotfiles.backup.$ts
 [ -d ~/.local/share/chezmoi ] && mv ~/.local/share/chezmoi ~/.local/share/chezmoi.backup.$ts
 
-# 4. Reinstall from scratch
-cd /tmp
-# Download and SHA256-verify the release installer per docs/guides/INSTALL.md.
+# 4. Reinstall. In this terminal, do step 1 (download and check) of
+#    docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 ```
 
@@ -416,9 +417,13 @@ wsl --unregister Ubuntu
 # 3. Reinstall from Microsoft Store or import backup
 wsl --import Ubuntu C:\WSL\Ubuntu Ubuntu-backup.tar
 
-# 4. Reinstall dotfiles
-# First copy the release-pinned, SHA256-verified installer into the distro.
-wsl -d Ubuntu -u root -- bash /tmp/dotfiles-install.sh
+# 4. An imported system starts as root. Start it as your own user instead.
+wsl --manage Ubuntu --set-default-user <your-linux-user>
+
+# 5. Open Ubuntu. If the dotfiles are damaged, install them again there, as
+#    your own user, with the steps in docs/guides/INSTALL.md. Run as root, the
+#    installer would write to root's home and leave yours as it is.
+wsl -d Ubuntu
 ```
 
 ### Partial Recovery
@@ -446,28 +451,24 @@ which nix
 
 #### Fix broken shell configuration
 
+zsh reads `~/.zshenv` first. That file tells it to read everything else from
+`~/.config/zsh`, so a new `~/.zshrc` changes nothing. Move `~/.zshenv` away and
+zsh starts plain:
+
 ```bash
-# 1. Use emergency shell config
-cat > ~/.zshrc.emergency <<'EOF'
-export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-export SHELL=/bin/zsh
-alias ll='ls -la'
-alias la='ls -la'
-PS1='%n@%m:%~$ '
-EOF
+# 1. Get a shell that works
+zsh -f          # reads no configuration of yours
 
-# 2. Test emergency config
-zsh -c 'source ~/.zshrc.emergency && echo "Emergency config works"'
+# 2. Turn the configuration off for every new shell
+mv ~/.zshenv ~/.zshenv.off
 
-# 3. Gradually restore
-mv ~/.zshrc ~/.zshrc.broken
-ln -s ~/.zshrc.emergency ~/.zshrc
+# 3. Find the fault: the first error names the file and the line
+ZDOTDIR=~/.config/zsh zsh -i -c exit
 
-# 4. Reinstall dotfiles piece by piece
-cd ~/.dotfiles
-chezmoi init --force
-chezmoi apply --dry-run
-chezmoi apply
+# 4. Put the released files back. This also restores ~/.zshenv
+export PATH="$HOME/.local/bin:$PATH"
+dot diff
+dot apply
 ```
 
 ### Data Recovery
@@ -520,7 +521,6 @@ git config --get core.editor
 ```bash
 # 1. Move frequently accessed files to WSL2 filesystem
 mkdir -p ~/workspace
-ln -s ~/workspace ~/workspace
 
 # 2. Configure Git for performance
 git config --global core.preloadindex true
@@ -536,8 +536,8 @@ export EDITOR="nvim"
 
 ```bash
 # 1. Limit shell history
-echo 'HISTSIZE=1000' >> ~/.zshrc
-echo 'SAVEHIST=1000' >> ~/.zshrc
+echo 'HISTSIZE=1000' >> ~/.zshrc.local
+echo 'SAVEHIST=1000' >> ~/.zshrc.local
 
 # 2. Disable unnecessary services
 sudo systemctl disable apache2 2>/dev/null || true
@@ -748,7 +748,7 @@ chezmoi status               # Chezmoi status
 
 # Quick fixes
 chezmoi apply                # Reapply dotfiles
-source ~/.zshrc              # Reload shell config
+exec zsh                     # Start the shell again
 nix-collect-garbage          # Clean Nix store
 sudo systemctl restart nix-daemon  # Restart Nix daemon
 

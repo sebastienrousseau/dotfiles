@@ -19,9 +19,21 @@ With no arguments, `dot` prints the overview (same as `dot help`). A domain on i
 | Flag | Purpose |
 |:---|:---|
 | `-h`, `--help` | Show help for the command (or the overview if no command is given) |
-| `-V`, `--version` | Print the dotfiles version and source directory, then exit (same as `dot version`) |
+| `-V`, `--version` | Print `dot` and its version on one line, then exit. `dot version` also shows the logo |
 
-There is no global `--json` or `--verbose`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
+These work with every command. Write them after it, as in `dot doctor --plain`:
+
+| Flag | Purpose |
+|:---|:---|
+| `-v`, `--verbose` | Write more to the local log. Some commands also show more on the screen; their `--help` says so |
+| `-q`, `--quiet` | Show the result only: no logo and no progress |
+| `--plain` | Show plain text: no colour, no boxes, no list to pick from |
+| `--no-color` | Show no colour. `NO_COLOR=1` does the same for every command you run |
+| `--no-motion` | Show nothing that moves |
+
+What follows the first word of `dot agent run` or `dot ai run`, or a `--`, belongs to the program that is started, and is not read as one of these.
+
+There is no global `--json`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
 
 Errors that any command can raise, such as an unknown option or a held lock, end their first line with an id such as `[dot.cli.E0004]`. Scripts can rely on it: see [Error ids](../../reference/ERRORS.md).
 
@@ -90,6 +102,8 @@ dot diff [<path>]     # show unified diff (all or one path)
 
 Open the source directory in `$EDITOR` (falling back to `nvim`, then `vim`). Short for `dot config edit`.
 
+`dot edit ~/.zshenv` opens the source of that one file; an encrypted file is decrypted for the editor and encrypted again when you close it. Run `dot apply` afterwards. A file that is not managed yet is refused: start with `dot config add <file>`.
+
 ### `dot system update`
 
 Update the dotfiles, your mise tools and, if you agree, your system packages.
@@ -109,8 +123,7 @@ Every question is asked before anything runs:
    cask may need it (a cask installed from a `.pkg`); with no terminal to
    ask, it names those casks and upgrades everything else.
 
-Then it runs, as tracked steps: the Nix flake update and garbage collection
-(when a flake is present), the dotfiles (pull, [check who signed
+Then it runs, as tracked steps: the dotfiles (pull, [check who signed
 them](../../security/UPDATE_VERIFICATION.md), apply),
 `mise install` and `mise upgrade` (plus `mise self-update` for a mise that
 `dot` installed), the Neovim plugin sync, and the system-package upgrade you
@@ -238,7 +251,8 @@ Measure heavy-layer (nvm, rbenv, direnv) readiness time.
 
 ### `dot ai`
 
-The cockpit for your AI-CLI fleet. Bare `dot ai` opens a Bubble Tea TUI;
+Work with coding agents. Bare `dot ai` opens a screen of threads, each a
+conversation with an agent in a folder ([AI.md](../../AI.md));
 `dot ai run` runs a one-shot; `dot ai gateway serve` gives any
 Anthropic/OpenAI-protocol tool a local Claude endpoint on your Anthropic API
 key (`ANTHROPIC_API_KEY` or `dot secret`). Running the tools on your Claude
@@ -246,7 +260,7 @@ subscription is an explicit opt-in, `DOT_AI_GATEWAY_SUBSCRIPTION=1`, which
 prints Anthropic's terms on every start ([AI.md](../../AI.md)).
 
 ```
-dot ai                               # open the cockpit (TUI)
+dot ai                               # open the screen of threads
 dot ai run "fix the auth bug"        # one-shot on Claude
 dot ai run codex "add tests"         # one-shot on a named tool
 dot ai start [tool]                  # interactive session
@@ -262,8 +276,8 @@ dot ai policy check [--policy FILE]  # validate the AI policy, name the active m
 dot ai login [tool]                  # authenticate
 dot ai check [--on <host>]           # health-check fleet + gateway, here or on a host
 dot ai status [--fleet] [--json]     # each agent session of the last 24 h, here or fleet-wide
-dot ai watch                         # follow agents' states; notify when one is blocked
-dot ai watch service on|off|status   # keep dot ai watch running from login (opt-in)
+dot ai status --watch                # follow agents' states; notify when one is blocked
+dot ai status --watch service on|off|status  # keep that running from login (opt-in)
 dot ai start --bg <tool> [task]      # in a terminal of its own; --name N, --cwd DIR
 dot ai run codex "..."               # in the OS sandbox (start too); --no-sandbox without, --no-network cuts the network
 dot ai send <name> <text>            # give that agent more work
@@ -272,12 +286,12 @@ dot ai wait [<name>] [--timeout S]   # until it stops working (default 180 s)
 
 `dot ai start --bg` starts an agent in a terminal that outlives the shell: on herdr-core (`dot ai install hc`) when it is installed, else in a detached tmux session. It is named `<tool>-<n>` unless `--name` says otherwise; with a task, it waits up to 30 seconds for the agent's first report, then types the task in. `dot ai send` types more text and submits it. `dot ai wait` returns once the agent stops working (idle, blocked on a question or a permission, an error, or its exit) and prints `name: state`; it exits 124 when the agent still works after the timeout, leaving it running. With no name it waits for every agent started with `--bg` (on herdr-core, the children of the terminal it runs in). On tmux, wait follows the state each agent's hook records with its pane, so an agent without hooks counts as working until the timeout. `dot session open <name>` takes over its terminal. `dot ai delegate` is retired onto these.
 
-`dot ai status` reads the state file each agent's hook writes (`dot cli hook install` wires the hooks), so it needs nothing running: one row per session heard from in the last 24 hours (agent, state, time, session), newest first, with ended sessions left out. With the cockpit binary (`dot-ai-tui`), a COST column gives each session's cost from `dot ai cost show` (`-` when none is known). `--json` prints the `agent-event.v1` records, one per line; `dot ai cost show --by session --json` has the costs. `--fleet` asks every host in `fleet.toml` at once over SSH (5 s to connect each) and adds a HOST column; a host that does not answer is named with the reason, and the command exits 1. With `--json` it prints one `ai/fleet-status.v1` line per host ([schema](../../../schemas/cli/ai-fleet-status.v1.schema.json)), this machine first. `dot ai check --on <host>` runs `dot ai check` on one of them. Earlier, `dot ai status` was a deprecated name for `dot ai tools` (now `dot ai list`).
+`dot ai status` reads the state file each agent's hook writes (`dot cli hook install` wires the hooks), so it needs nothing running: one row per session heard from in the last 24 hours (agent, state, time, session), newest first, with ended sessions left out. With `dot-ai-tui` installed, a COST column gives each session's cost from `dot ai cost show` (`-` when none is known). `--json` prints the `agent-event.v1` records, one per line; `dot ai cost show --by session --json` has the costs. `--fleet` asks every host in `fleet.toml` at once over SSH (5 s to connect each) and adds a HOST column; a host that does not answer is named with the reason, and the command exits 1. With `--json` it prints one `ai/fleet-status.v1` line per host ([schema](../../../schemas/cli/ai-fleet-status.v1.schema.json)), this machine first. `dot ai check --on <host>` runs `dot ai check` on one of them. Earlier, `dot ai status` was a deprecated name for `dot ai tools` (now `dot ai list`).
 
-`dot ai watch` runs in a terminal of its own. It listens on the socket the hooks send to, starts from the state files, prints a line each time an agent's state changes, and posts a desktop notification when a session becomes blocked on a permission prompt or a question, at most once per session every 30 seconds. It is part of the cockpit binary (`dot-ai-tui`, built when `DOTFILES_AI=1`); only one runs at a time, and the hooks never start it. `dot ai watch service on` keeps it running from login instead: a launchd agent on macOS (`~/Library/LaunchAgents/com.sebastienrousseau.dot-ai-watch.plist`, logging to `~/.local/state/dot/ai/watch.log`) or a systemd user service on Linux (`dot-ai-watch.service`). It is restarted when it fails and stays down after a clean exit; `off` unloads and deletes it, and `status` says whether it is loaded.
+`dot ai status --watch` runs in a terminal of its own (press Ctrl-C to stop it). It listens on the socket the hooks send to, starts from the state files, prints a line each time an agent's state changes, and posts a desktop notification when a session becomes blocked on a permission prompt or a question, at most once per session every 30 seconds. It is part of `dot-ai-tui`, which an apply installs unless `DOTFILES_AI=0`; only one runs at a time, and the hooks never start it. `dot ai status --watch service on` keeps it running from login instead: a launchd agent on macOS (`~/Library/LaunchAgents/com.sebastienrousseau.dot-ai-watch.plist`, logging to `~/.local/state/dot/ai/watch.log`) or a systemd user service on Linux (`dot-ai-watch.service`). It is restarted when it fails and stays down after a clean exit; `off` unloads and deletes it, and `status` says whether it is loaded.
 
 Add `--style <name>` (architect, hardener, refactor) to `dot ai run` to steer a prompt.
-The top-level forms (`dot cl`, `dot claude`, `dot ai-setup`, `dot ai-query`) were removed in 0.2.538 and exit 127. A few old `dot ai` verbs (`dot ai dashboard`, `dot ai proxy`) still run with a deprecation notice. See [AI.md](../../AI.md) for the full guide.
+The top-level forms (`dot cl`, `dot claude`, `dot ai-setup`, `dot ai-query`) were removed in 0.2.538 and exit 127. A few old words of `dot ai` (`chat`, `serve`, `watch`, `dashboard`, `dash`, `proxy`, `local`) still run, name the new command, and stop working in 0.2.582. <!-- version-sync:keep --> See [AI.md](../../AI.md) for the full guide.
 
 ### `dot session`
 
@@ -356,7 +370,7 @@ dot agent skill check [--json]  # each skill's form, and copies that differ
 dot agent export              # the AI bill of materials, as CycloneDX JSON
 dot agent log show [<n>]      # last n agent log entries (default 20)
 dot agent checkpoint list     # saved checkpoints
-dot agent card show           # the agent card
+dot agent card show           # the agent card (--a2a: the published one)
 dot agent card check          # check the agent card against the A2A spec
 ```
 
@@ -373,11 +387,11 @@ dot theme              # interactive picker
 dot theme show         # current theme and palette
 dot theme set <name>   # switch directly (e.g. dot theme set tahoe-dark)
 dot theme toggle       # swap dark and light within the family
-dot theme list         # show themes with their System/Custom source
-dot theme rebuild [--force|--list]  # regenerate from wallpapers
+dot theme list         # show themes, and where each comes from
+dot theme rebuild      # make themes from your own wallpapers
 ```
 
-`toggle` and `rebuild` are older verbs of the theme script that `dot theme` still passes through; they are not in `dot help theme`.
+`dot theme help` explains these and the other words of the theme switcher. `rebuild` takes `--force` (make every theme again), `--list` (list the images found) and `--dry-run` (say what would be made). It never changes the shipped themes.
 
 ### `dot tool`
 
@@ -403,17 +417,17 @@ The profile is the `profile` key in `[data]` of `~/.config/chezmoi/chezmoi.toml`
 
 ### `dot secret`
 
-Manage the age-encrypted secrets file (`~/.config/chezmoi/encrypted_secrets.age`).
+Manage the age-encrypted secrets file (`~/.config/chezmoi/encrypted_secrets.env.age`).
 
 ```
 dot secret list              # secret names, without values
 dot secret show <KEY>        # one secret
 dot secret set <KEY> <VALUE> # store one secret
-dot secret edit              # open the encrypted secrets file in $EDITOR (via chezmoi edit)
+dot secret edit              # open the encrypted secrets file in $EDITOR (via chezmoi edit-encrypted)
 dot secret check             # audit secret hygiene
 ```
 
-`dot secret edit` needs the age key at `~/.config/chezmoi/key.txt` (run `dot secret init` first).
+`dot secret edit` needs the age key at `~/.config/chezmoi/key.txt` (run `dot secret init` first) and the file that `dot secret new` makes.
 
 ## Fleet
 

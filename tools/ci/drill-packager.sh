@@ -54,15 +54,19 @@ blocks() {
 # systems: each once, in the order of the document.
 systems() { blocks | awk '$0 != "all" && !/^skip/ && !seen[$0]++'; }
 
+# unpack <folder>: the archive on stdin. A Mac's tar leaves at the end mark, and
+# the tar that still fills its last block would fail: read what is left.
+unpack() { tar -xf - -C "$1" && cat >/dev/null; }
+
 # copy_source <folder>: the files of this repository, without its history.
 copy_source() {
   local file
   if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
     git -C "$ROOT" ls-files -z | (cd "$ROOT" && while IFS= read -r -d '' file; do
       [[ ! -e "$file" && ! -L "$file" ]] || printf '%s\0' "$file"
-    done | tar --null -T - -cf -) | tar -xf - -C "$1"
+    done | tar --null -T - -cf -) | unpack "$1"
   else
-    (cd "$ROOT" && tar --exclude=./.git -cf - .) | tar -xf - -C "$1"
+    (cd "$ROOT" && tar --exclude=./.git -cf - .) | unpack "$1"
   fi
 }
 

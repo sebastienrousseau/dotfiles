@@ -123,7 +123,7 @@ class Tools(unittest.TestCase):
             with self.subTest(tools=tools), self.assertRaises(ValueError):
                 self.tools_of({"tools": tools})
 
-    def test_tool_choice(self):
+    def test_a_tool_choice_limits_the_tools(self):
         tools = {"tools": [anthropic_tool()]}
         self.assertEqual([], self.tools_of({**tools, "tool_choice": {"type": "none"}}).tools)
         self.assertEqual([], self.tools_of({**tools, "tool_choice": "none"}).tools)
@@ -332,7 +332,7 @@ class Wire(unittest.TestCase):
         self.assertTrue(chunks[0]["id"].startswith("chatcmpl-"))
         self.assertEqual([(3, 3, None)], self.done, "cache reads count as input")
 
-    def test_whole_responses(self):
+    def test_a_whole_response_has_each_shape(self):
         a = self.wire.anthropic_response("m", "hi", {"input_tokens": 1, "cache_creation_input_tokens": 1, "output_tokens": 2})
         self.assertEqual(([{"type": "text", "text": "hi"}], "end_turn", {"input_tokens": 2, "output_tokens": 2}),
                          (a["content"], a["stop_reason"], a["usage"]))

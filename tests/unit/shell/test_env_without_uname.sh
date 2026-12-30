@@ -11,7 +11,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! chezmoi_bin="$(command -v chezmoi)"; then
-  echo "SKIP: chezmoi is required"
+  echo "SKIP: chezmoi is not installed"
   exit 0
 fi
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/env-uname.XXXXXX")"

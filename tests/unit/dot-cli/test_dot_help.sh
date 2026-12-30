@@ -23,6 +23,9 @@ source "$SCRIPT_DIR/../../framework/pinned_dot.sh"
 DOT_CLI="$(pinned_dot "$WORK/pinned" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$REPO_ROOT/bin/dot")")"
 pin_planned "$WORK/pinned" "secret status" "secret key list"
 TABLE="$WORK/pinned/lib/dot/data/commands.txt"
+# And one with a usage line, whichever of the two files is read.
+printf 'usage|doctor perf show|[--runs <count>] [json|text]\n' |
+  tee -a "$WORK/pinned/plugins/doctor/commands.txt" >>"$TABLE"
 
 # dot ARGS...: run the CLI in a sandboxed HOME; stdout to out, stderr to err.
 dot() {
@@ -49,6 +52,39 @@ done < <(awk -F'|' '$1 == "alias" && $3 == "shortcut" { print $2 }' "$TABLE")
 assert_equals "" "$missing" "every shortcut is listed with its target"
 assert_output_not_contains "upgrade" "cat '$WORK/out'" "no deprecated name"
 
+# A command that needs a name or a file says so before you leave it out.
+test_start "help_shows_the_words_a_command_needs"
+silent=""
+while read -r spelling; do
+  rc=0
+  # shellcheck disable=SC2086 # the words of a spelling
+  dot $spelling || rc=$?
+  [[ "$rc" == 64 ]] || silent+=" $spelling:$rc"
+  # shellcheck disable=SC2086
+  dot $spelling --help
+  grep -qE "^Usage: dot $spelling (<|\[<profile>\] <)" "$WORK/out" || silent+=" $spelling"
+done <<'SPELLINGS'
+agent skill install
+ai pattern show
+ai send
+cli registry set
+cli show
+config add
+fleet policy set
+secret set
+secret show
+session new
+session open
+session stop
+tool new
+SPELLINGS
+assert_equals "" "$silent" "it ends with 64 without them, and its help names them"
+
+test_start "a_command_that_takes_your_words_has_a_usage_line"
+missing="$(awk -F'|' '$1 == "usage" { has[$2] = 1 } $1 == "pass" && $3 == "words" { takes[$2] = 1 }
+  END { for (c in takes) if (!has[c]) print c }' "$TABLE")"
+assert_equals "" "$missing" "each says what its words are"
+
 test_start "help_all_lists_every_built_spelling_once"
 dot help all
 want="$(field cmd 3 | grep -c .)"
@@ -66,16 +102,29 @@ assert_equals "$want" "$got" "one line per command"
 assert_equals "$(field cmd 2 | cut -d' ' -f1 | uniq)" "$(sed -n 's/^dot \([a-z]*\)$/\1/p' "$WORK/out")" "one heading per domain that has commands"
 assert_not_empty "$(grep -E 'dot secret key list .*\(planned\)' "$WORK/out")" "a planned command is marked"
 
-test_start "command_help_shows_effect_route_and_flags"
+test_start "command_help_shows_usage_effect_and_flags"
 rc=0
 dot help doctor perf show || rc=$?
 assert_equals "0" "$rc" "exits 0"
 assert_file_contains "$WORK/out" "dot doctor perf show · Startup timings" "its summary"
 assert_file_contains "$WORK/out" "effect     read" "its effect"
-assert_file_contains "$WORK/out" "runs       dot-doctor perf show, the plugin's entry" "the entry that runs it"
+assert_equals "Usage: dot doctor perf show [--runs <count>] [json|text]" "$(sed -n 3p "$WORK/out")" "how it is called, before the rest"
+assert_equals "" "$(grep -E "dot-doctor|entry" "$WORK/out")" "nothing about how dot is built"
 assert_not_empty "$(grep -E -- '--runs, -r <count> +Number of runs' "$WORK/out")" "its flags, with the value they take"
 dot help secret key list
 assert_file_contains "$WORK/out" "planned, not built yet" "a planned command says so"
+
+test_start "command_help_keeps_its_columns_and_says_what_is_passed_on"
+while IFS= read -r command; do
+  # shellcheck disable=SC2086 # a spelling is words
+  dot help $command
+  grep -E '^  --' "$WORK/out"
+done < <(awk -F'|' '$1 == "flag" { print $2 }' "$TABLE" | sort -u) >"$WORK/options"
+assert_equals "" "$(grep -vE '^  --.{27} [^ ]' "$WORK/options")" "every option's text starts in the same column"
+dot help config diff
+assert_file_contains "$WORK/out" "not listed here goes to the program" "a command that hands its options on says so"
+dot help agent run
+assert_file_contains "$WORK/out" "passed on as you wrote it" "and one that hands its words on"
 
 test_start "domain_help_lists_only_its_commands"
 rc=0
@@ -87,6 +136,9 @@ assert_equals "" "$(grep -F '(planned)' "$WORK/out")" "planned ones are hidden (
 dot help secret
 assert_equals "" "$(grep 'dot secret key list' "$WORK/out")" "a planned command is not listed"
 assert_file_contains "$WORK/out" "'dot help --all' lists them" "but counted, with where to find it"
+assert_equals "" "$(grep '^  Also: ' "$WORK/out")" "nor other words, since the domain has none"
+dot help theme
+assert_file_contains "$WORK/out" "Also: dot theme toggle, " "a domain that takes more words names them"
 rc=0
 dot secret || rc=$?
 assert_equals "0" "$rc" "a domain alone whose default is planned lists its commands"
@@ -146,6 +198,8 @@ assert_equals "0" "$rc" "a term that matches exits 0"
 assert_file_contains "$WORK/out" "dot security score show" "a command whose spelling matches, case-insensitively"
 dot help scorecard
 assert_file_contains "$WORK/out" "dot scorecard                    now dot doctor score, until" "an old name, with its new spelling"
+DOT_BIN="$REPO_ROOT/bin/dot" dot help scorecard
+assert_file_contains "$WORK/out" "dot scorecard                    removed; use dot doctor score" "one that no longer works says so"
 dot help sync
 assert_file_contains "$WORK/out" "dot config sync" "a shortcut shows its target"
 

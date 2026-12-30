@@ -16,33 +16,33 @@ REAL_GIT="$(command -v git)"
 W="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/bc-outcomes.XXXXXX")" && pwd -P)"
 trap 'rm -rf "$W"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-g() { "$REAL_GIT" -c user.email=t@t -c user.name=t -c init.defaultBranch=main "$@"; }
+fixture_git() { "$REAL_GIT" -c user.email=t@t -c user.name=t -c init.defaultBranch=main "$@"; }
 
 # mkrepo <name> [default-branch]: origin + clone; feat/done merged (ancestor),
 # feat/wip unmerged, both pushed; local/done merged but local only.
 mkrepo() {
   local name="$1" def="${2:-main}"
-  g init -q --bare -b "$def" "$W/origins/$name.git"
-  g clone -q "$W/origins/$name.git" "$W/root/$name" 2>/dev/null
+  fixture_git init -q --bare -b "$def" "$W/origins/$name.git"
+  fixture_git clone -q "$W/origins/$name.git" "$W/root/$name" 2>/dev/null
   (
     cd "$W/root/$name" || exit 1
-    g checkout -q -b "$def" 2>/dev/null
-    echo a >a && g add a && g commit -qm a && g push -q origin "$def"
-    g checkout -qb feat/done && echo b >b && g add b && g commit -qm b && g push -q origin feat/done
-    g checkout -q "$def" && g merge -q --ff-only feat/done && g push -q origin "$def"
-    g checkout -qb feat/wip && echo c >c && g add c && g commit -qm c && g push -q origin feat/wip
-    g branch local/done "$def"
-    g checkout -q "$def"
-    g remote set-head origin "$def" >/dev/null 2>&1
+    fixture_git checkout -q -b "$def" 2>/dev/null
+    echo a >a && fixture_git add a && fixture_git commit -qm a && fixture_git push -q origin "$def"
+    fixture_git checkout -qb feat/done && echo b >b && fixture_git add b && fixture_git commit -qm b && fixture_git push -q origin feat/done
+    fixture_git checkout -q "$def" && fixture_git merge -q --ff-only feat/done && fixture_git push -q origin "$def"
+    fixture_git checkout -qb feat/wip && echo c >c && fixture_git add c && fixture_git commit -qm c && fixture_git push -q origin feat/wip
+    fixture_git branch local/done "$def"
+    fixture_git checkout -q "$def"
+    fixture_git remote set-head origin "$def" >/dev/null 2>&1
   )
 }
 
 mkrepo good
 mkrepo nextdef next
 mkrepo dirty && echo x >>"$W/root/dirty/a"
-mkrepo detached && g -C "$W/root/detached" checkout -q --detach main
-mkrepo nofetch && g -C "$W/root/nofetch" remote set-url origin "$W/origins/missing.git"
-mkrepo offdefault && g -C "$W/root/offdefault" checkout -q feat/wip
+mkrepo detached && fixture_git -C "$W/root/detached" checkout -q --detach main
+mkrepo nofetch && fixture_git -C "$W/root/nofetch" remote set-url origin "$W/origins/missing.git"
+mkrepo offdefault && fixture_git -C "$W/root/offdefault" checkout -q feat/wip
 
 run() {
   OUT="$(env -i HOME="$W" PATH="/usr/bin:/bin:$(dirname "$REAL_GIT")" GIT_CONFIG_GLOBAL=/dev/null \

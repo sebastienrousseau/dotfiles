@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 ACTIVATE="$REPO_ROOT/defaults/dot_config/ollama/executable_activate.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
@@ -42,7 +43,7 @@ exit 0
 EOF
 mkstub plutil <<'EOF'
 cat >/dev/null
-exit 0
+exit "${FAKE_LINT:-0}"
 EOF
 # `print` fails until the agent is loaded: FAKE_LOADED=1, or a bootstrap.
 mkstub launchctl <<'EOF'
@@ -81,7 +82,7 @@ for t in awk grep seq cat id; do ln -s "$(command -v "$t")" "$TOOLS/$t"; done
 
 run_activate() { # [VAR=value...]
   rm -f "$CALLS"/*
-  command env -i HOME="$HOME_DIR" PATH="$STUBS:$TOOLS" CALLS="$CALLS" "$@" \
+  command env -i "${TRACE_ENV[@]}" HOME="$HOME_DIR" PATH="$STUBS:$TOOLS" CALLS="$CALLS" "$@" \
     "$REAL_BASH" "$ACTIVATE" >"$WORK/out" 2>"$WORK/err"
 }
 spawn() { # a child that stands in for an `ollama serve`; its pid in $last
@@ -124,4 +125,11 @@ assert_equals 0 $? "activate exits 0: $(cat "$WORK/err")"
 assert_equals 4 "$(grep -c '^list$' "$CALLS/ollama")" \
   "it polls until the third answer, stops there, then lists the models once"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+test_start "ollama_activate_checks_the_plist_first"
+run_activate FAKE_LINT=1
+assert_equals 1 $? "a plist that is not valid stops it"
+assert_equals "cat $HOME_DIR/Library/LaunchAgents/com.sebastienrousseau.ollama.plist" \
+  "$(cat "$CALLS/chezmoi")" "before the file is written"
+assert_file_not_exists "$CALLS/launchctl" "and before launchd is asked"
+
+print_summary

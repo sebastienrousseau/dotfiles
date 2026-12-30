@@ -10,6 +10,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 
 ui_init
 ui_dot_banner "Diagnostics"
@@ -37,14 +39,8 @@ resolve_dot_bin() {
     return
   fi
   local src_dir=""
-  if [[ -n "${CHEZMOI_SOURCE_DIR:-}" && -d "${CHEZMOI_SOURCE_DIR}" ]]; then
-    src_dir="${CHEZMOI_SOURCE_DIR}"
-  elif [[ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]]; then
-    src_dir="${DOTFILES_DIR:-$HOME/.dotfiles}"
-  elif [[ -d "$HOME/.local/share/chezmoi" ]]; then
-    src_dir="$HOME/.local/share/chezmoi"
-  fi
-  if [[ -n "$src_dir" && -x "$src_dir/bin/dot" ]]; then
+  src_dir="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || return 1
+  if [[ -x "$src_dir/bin/dot" ]]; then
     printf "%s\n" "$src_dir/bin/dot"
     return
   fi

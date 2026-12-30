@@ -10,13 +10,15 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/drill-steps.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 FAKE="$WORK/checkout"
 mkdir -p "${FAKE:?}/tools/ci" "${FAKE:?}/bin" "${FAKE:?}/lib/dot" "${FAKE:?}/defaults"
-cp "$REPO_ROOT/tools/ci/drill-day.sh" "$REPO_ROOT/tools/ci/drill-newcomer.sh" "${FAKE:?}/tools/ci/"
-cp "$REPO_ROOT/lib/dot/provision-state.sh" "${FAKE:?}/lib/dot/"
+trace_copy "$REPO_ROOT/tools/ci/drill-day.sh" "${FAKE:?}/tools/ci/"
+trace_copy "$REPO_ROOT/tools/ci/drill-newcomer.sh" "${FAKE:?}/tools/ci/"
+trace_copy "$REPO_ROOT/lib/dot/provision-state.sh" "${FAKE:?}/lib/dot/"
 printf '#!/bin/sh\necho "dot 1.2.3"\n' >"${FAKE:?}/bin/dot"
 touch "${FAKE:?}/defaults/.keep"
 
@@ -79,7 +81,7 @@ day() {
 }
 
 if ! env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin sh -c 'command -v zsh' >/dev/null; then
-  echo "SKIP: zsh not installed in the system's folders, where the drill looks for it"
+  echo "SKIP: zsh is not in the folders of the system"
   echo "RESULTS:0:0:0"
   exit 0
 fi

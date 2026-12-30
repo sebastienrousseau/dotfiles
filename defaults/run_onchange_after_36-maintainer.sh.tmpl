@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# The maintainer's own rules and jobs (features.maintainer): loads the nightly
+# job where the flag is on; where it is off, stops the job that releases before
+# 0.2.581 gave to every Mac, and names the rules they left behind.
+{{- if ne .chezmoi.os "windows" }}
+# job: {{ include "private_Library/LaunchAgents/com.sebastienrousseau.corralctl.plist.tmpl" | sha256sum }}
+
+set -euo pipefail
+{{- if eq .chezmoi.os "darwin" }}
+
+label="com.sebastienrousseau.corralctl"
+# Only in the account's own home: see run_onchange_after_31.
+account_home="$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')"
+if [[ -n "$account_home" && "$HOME" -ef "$account_home" ]]; then
+  # shellcheck source=/dev/null
+{{- $checkout := dir .chezmoi.sourceDir }}
+  source {{ joinPath $checkout "lib" "dot" "launchd.sh" | quote }}
+{{-   if .features.maintainer }}
+  # Its message says what to run when launchd refuses, and dot doctor repeats it.
+  dot_launchd_load "$label" "$HOME/Library/LaunchAgents/${label}.plist" || true
+{{-   else }}
+  dot_launchd_unload "$label" || true
+{{-   end }}
+fi
+{{- end }}
+{{- if not .features.maintainer }}
+
+# drop FILE SHA256...: delete it when it is as a release put it there; one
+# that was changed since is the person's.
+drop() {
+  local file="${HOME:?}/$1" is
+  [[ -f "$file" && ! -L "$file" ]] || return 0
+  is="$({ sha256sum "$file" 2>/dev/null || shasum -a 256 "$file"; } | cut -d' ' -f1)"
+  shift
+  [[ " $* " != *" $is "* ]] || rm -f "$file"
+}
+drop .local/bin/corralctl-sync.sh \
+  2e263f993dc0f90bfa58078ecf97b482066c7efc0b09c8f6b0afbc90dc8d08e5 \
+  40a9ba0e39df9ac74856d877adbdb262d0058ae405cbf38d23938943de5167ac \
+  864eefc128375a1bc138c2cab8555e7ce2c5b6c0c8086d67417c1ebede0dfcb5 \
+  cd5cc6bc7341f618c7087273dcf07b29a205fcb364e568fab034fed8e5a8e154 \
+  d23ee811b1d7b44695f64394695c5527df73f5a6bc35d029eddbdbc46cce1ede \
+  dfcd93005f0f405541d16734250606bef314e321b15a71b580137f6a6f633517 \
+  eed0ce82de0e40ea2b3b0191ea6ebc2ca01416569274f60aaed244f722e28232 \
+  f836ae75d3b9c27d8a0a68cc7d0cdbf4c244240ba2249f2f9cf3ba748dd1f35d \
+  f9c71064f2439ce3851f92877f13582b91fe496967d907d0adf064b7991d63f9
+drop .config/zsh/rc.d/45-standards.zsh \
+  161b500351e71351b618c59aa157fce1d860c81f95ab953abd8bfe7516478685 \
+  a5df017272e892ed191881ae8402652d2867f03c865cb15a585a2071d4ae02ce \
+  b1600694ddc5f3e060be2f302f74f0e2ef38166d249435f7dd8f5ed6dc459ddd \
+  be51ae825daca428cd2e14b56d81167b7192af0ccefce06167fedd232fabc5ec
+left=""
+for file in .claude/CLAUDE.md .codex/AGENTS.md .perplexity/AGENTS.md .gemini/GEMINI.md .gemini/config/GEMINI.md Code/AGENTS.md Code/GEMINI.md; do
+  if grep -qsE 'my standing instruction to merge|It is my standard for every repository|^# AGENTS\.md: Code Repositories Standard|^# Global Code Repositories Standard' "$HOME/$file"; then
+    left="$left"$'\n'"  ~/$file"
+  fi
+done
+if [[ -n "$left" ]]; then
+  printf 'dot: an earlier release put the rules that its maintainer gives to AI agents here:%s\n' "$left"
+  printf 'They let an agent merge and sign off. dot no longer installs or updates them: delete them, unless they are yours.\n'
+fi
+{{- end }}
+exit 0
+{{- end }}

@@ -36,7 +36,7 @@ for rule in $rules; do
 done
 
 if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "SKIP: gitleaks not installed"
+  echo "SKIP: gitleaks is not installed"
   print_summary
   exit 0
 fi
@@ -82,6 +82,14 @@ d="$(new_fixture deadbeef)"
 printf 'GITHUB_TOKEN=%s\n' "$(github_pat_with 'aB3deadbeefXk9Lm2Np5Qr8St1Uv4Wx7Yz0Cd6')" >"$d/env.sh"
 assert_contains "github-pat" "$(scan_rules "$d")" \
   "a token containing 'deadbeef' must not be allowlisted by substring"
+
+test_start "only_the_published_charm_fingerprint_is_allowed"
+d="$(new_fixture charm)"
+grep -h 'CHARM_GPG_EXPECTED_FPR=' "$REPO_ROOT/CHANGELOG.md" >"$d/CHANGELOG.md"
+assert_not_empty "$(cat "$d/CHANGELOG.md")" "the changelog quotes it"
+assert_equals "" "$(scan_rules "$d")" "and a copy without the history passes"
+printf 'sourcegraph %s%s\n' '3f9a1c7be2d84056' 'a7b1c9e3f5d20846b8ce17fa' >"$d/CHANGELOG.md"
+assert_contains "sourcegraph-access-token" "$(scan_rules "$d")" "another 40 digits are still reported"
 
 test_start "gitleaks_reports_secret_in_docs_markdown"
 d="$(new_fixture docs)"

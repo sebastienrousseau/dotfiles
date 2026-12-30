@@ -92,7 +92,7 @@ if [[ -n "$REAL_MISE" ]]; then
   assert_equals "0" "$RC" "exits 0"
   assert_equals '[tools]|node = "24"' "$(paste -sd'|' "$CFG")" "only the zai-cli line goes"
 else
-  echo "  - skipped: mise not installed"
+  test_skip "mise is not installed"
 fi
 
 test_start "real_mise_removes_the_line"
@@ -103,9 +103,9 @@ if [[ -n "$REAL_MISE" ]]; then
   assert_equals "0" "$RC" "exits 0"
   assert_equals '[tools]|node = "24"' "$(paste -sd'|' "$CFG")" "only the kiro-cli line goes"
 else
-  echo "  - skipped: mise not installed"
+  test_skip "mise is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

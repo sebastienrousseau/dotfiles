@@ -9,7 +9,7 @@
 # their checksums. The packages are built in containers pinned by digest, so
 # this needs docker or podman (DOT_CONTAINER names another). Every date in them
 # is the commit's (SOURCE_DATE_EPOCH overrides it): one commit, one result.
-# The Go helpers come from build-go-helpers.sh.
+# The compiled helpers come from build-go-helpers.sh.
 # =============================================================================
 set -euo pipefail
 

@@ -47,22 +47,27 @@ _init_colors() {
   C_OK=$'\033[32m' C_INFO=$'\033[36m' C_WARN=$'\033[33m' C_ERR=$'\033[31m' C_RST=$'\033[0m'
 }
 _init_colors
-info() { printf '  %s•%s %s\n' "$C_INFO" "$C_RST" "$*"; }
-ok() { printf '  %s✓%s %s\n' "$C_OK" "$C_RST" "$*"; }
+MARK_OK="✓" MARK_INFO="•" MARK_ERR="✗"
+# What a screen reader would spell out is a word instead.
+[[ "${DOTFILES_ACCESSIBILITY:-0}" != 1 ]] || MARK_OK="[OK]" MARK_INFO="[INFO]" MARK_ERR="[FAIL]"
+info() { printf "  %s$MARK_INFO%s %s\n" "$C_INFO" "$C_RST" "$*"; }
+ok() { printf "  %s$MARK_OK%s %s\n" "$C_OK" "$C_RST" "$*"; }
 warn() { printf '  %s!%s %s\n' "$C_WARN" "$C_RST" "$*" >&2; }
-err() { printf '  %s✗%s %s\n' "$C_ERR" "$C_RST" "$*" >&2; }
+err() { printf "  %s$MARK_ERR%s %s\n" "$C_ERR" "$C_RST" "$*" >&2; }
 
 usage() {
   cat <<EOF
-Usage: dot ai proxy <start|stop|restart|status|logs|setup>
-       dot ai local <on|off|status>
+Usage: dot-ai-proxy <start|stop|restart|status|logs|setup>
+       dot-ai-proxy local <on|off|status>
 
-  proxy start     Launch dot-ai-serve (background) at $BASE_URL
-  proxy stop      Stop the running server
-  proxy restart   Stop then start
-  proxy status    Show process + /health + local-routing state
-  proxy logs [-f] Show (or follow) the server log
-  proxy setup     Check the engine (claude CLI) and the upstream key
+'dot ai gateway serve' does start and local on together; with stop, both ends.
+
+  start           Launch dot-ai-serve (background) at $BASE_URL
+  stop            Stop the running server
+  restart         Stop then start
+  status          Show process + /health + local-routing state
+  logs [-f]       Show (or follow) the server log
+  setup           Check the engine (claude CLI) and the upstream key
 
   local on        Route the AI tools through the proxy (writes env)
   local off       Stop routing through the proxy (removes env)
@@ -174,13 +179,13 @@ proxy_start() {
   for i in $(seq 1 20); do
     if _have curl && curl -fsS -m 2 "$BASE_URL/health" >/dev/null 2>&1; then
       ok "Proxy started (pid $(cat "$PID_FILE")) at $BASE_URL"
-      info "Point any tool at it, or run: dot ai local on"
+      info "Point any tool at it, or run: dot-ai-proxy local on"
       return 0
     fi
     sleep 0.3
   done
   warn "Server launched (pid $(cat "$PID_FILE")) but /health is not ready yet."
-  info "Check: dot ai proxy logs"
+  info "Check: dot ai gateway serve logs"
 }
 
 proxy_stop() {
@@ -230,7 +235,7 @@ proxy_status() {
     fi
   fi
   if [[ -f "$ENV_SH" ]]; then
-    ok "local routing: ON  (AI tools → $BASE_URL)"
+    ok "local routing: ON  (AI tools -> $BASE_URL)"
   else
     info "local routing: OFF"
   fi
@@ -251,7 +256,7 @@ proxy_setup() {
   if _have claude; then
     ok "claude CLI found — the engine is ready."
   else
-    err "claude CLI not on PATH — install it ('dot ai tools')."
+    err "claude CLI not on PATH — install it with 'dot ai install claude'."
     return 1
   fi
   _load_upstream_key
@@ -304,17 +309,14 @@ _gateway_token() {
   printf '%s\n' "$tok"
 }
 
-local_on() {
-  local key
-  if ! key="$(_gateway_token)"; then
-    err "Could not read or create the gateway token at $TOKEN_FILE"
-    return 1
-  fi
-  local model="${DOT_AI_DEFAULT_MODEL:-sonnet}"
-  mkdir -p "$CONFIG_DIR"
-  (
-    umask 077
-    cat >"$ENV_SH" <<EOF
+# _write_routing KEY MODEL: the two files that send the other AI tools through
+# the gateway, as a whole or with a status that says so.
+_write_routing() (
+  local key="$1" model="$2"
+  umask 077
+  # They hold the key. Made anew: an old file would keep its mode.
+  rm -f "$ENV_SH" "$ENV_FISH" &&
+    cat >"$ENV_SH" <<EOF &&
 # Managed by 'dot ai' — routing for NON-Claude AI tools only.
 # Consumed per-invocation by 'dot ai <tool>'; NOT sourced into your shell.
 # The primary 'claude' is never routed (it uses its native session).
@@ -340,10 +342,23 @@ set -gx OPENAI_API_KEY "$key"
 set -gx GOOSE_PROVIDER "anthropic"
 set -gx GOOSE_MODEL "$model"
 EOF
-  )
-  ok "Routing ON — non-Claude tools via 'dot ai <tool>' → $BASE_URL"
+)
+
+local_on() {
+  local key
+  if ! key="$(_gateway_token)"; then
+    err "Could not read or create the gateway token at $TOKEN_FILE"
+    return 1
+  fi
+  local model="${DOT_AI_DEFAULT_MODEL:-sonnet}"
+  mkdir -p "$CONFIG_DIR"
+  if ! _write_routing "$key" "$model"; then
+    err "Could not write $ENV_SH and $ENV_FISH"
+    return 1
+  fi
+  ok "Routing ON: non-Claude tools via 'dot ai <tool>' -> $BASE_URL"
   info "The primary 'claude' keeps its native session (not routed)."
-  [[ -n "$(_running_pid)" ]] || info "Start the engine with: dot ai proxy start"
+  [[ -n "$(_running_pid)" ]] || info "Start the engine with: dot ai gateway serve"
 }
 
 local_off() {
@@ -353,13 +368,13 @@ local_off() {
 
 local_status() {
   if [[ -f "$ENV_SH" ]]; then
-    ok "local routing: ON  (AI tools → $BASE_URL)"
+    ok "local routing: ON  (AI tools -> $BASE_URL)"
     info "env file: $ENV_SH"
   else
     info "local routing: OFF"
   fi
   # An `[[ … ]] && info` tail would make the status exit 1 whenever the
-  # variable is unset — the normal case — failing `dot ai local status`.
+  # variable is unset — the normal case — failing `local status`.
   if [[ -n "${ANTHROPIC_BASE_URL:-}" ]]; then
     info "this shell: ANTHROPIC_BASE_URL=$ANTHROPIC_BASE_URL"
   fi
@@ -371,7 +386,7 @@ local_cmd() {
     off) local_off ;;
     status | "") local_status ;;
     *)
-      err "Usage: dot ai local <on|off|status>"
+      err "Usage: dot-ai-proxy local <on|off|status>"
       return 1
       ;;
   esac

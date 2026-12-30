@@ -79,7 +79,7 @@ As a hook it blocks staged commits when likely secret patterns are found. In str
 ## SSH Key Encryption
 
 ```bash
-dot secret key new ~/.ssh/id_ed25519
+dot secret key new ~/.ssh/id_ed25519   # to encrypted_id_ed25519.age; each key has its own file
 ```
 
 This creates a local encrypted file, which you can add to chezmoi with `chezmoi add --encrypt` if needed.

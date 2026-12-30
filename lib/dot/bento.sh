@@ -8,7 +8,7 @@
 set -euo pipefail
 
 # shellcheck source-path=SCRIPTDIR source=ui.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ui.sh"
+source "${BASH_SOURCE[0]%/*}/ui.sh"
 
 # _bento_os: the system's name.
 _bento_os() {
@@ -33,7 +33,7 @@ _bento_row() {
 
 _dotfiles_bento_render() {
   ui_init
-  printf '\n  %sD O T F I L E S%s  [v0.2.580]\n\n' "$BOLD$CYAN" "$NORMAL"
+  printf '\n  %sD O T F I L E S%s  [v0.2.581]\n\n' "$BOLD" "$NORMAL"
   _bento_row Platform "$(id -un)@$(uname -n) ($(_bento_os) $(uname -m))"
   _bento_row Shell "${SHELL##*/}"
   _bento_row Theme "${DOTFILES_THEME:-}"

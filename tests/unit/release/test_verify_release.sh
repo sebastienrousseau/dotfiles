@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 # macOS has shasum; the script runs where releases are checked, on Linux.
 command -v sha256sum >/dev/null 2>&1 || {
-  echo "SKIP: sha256sum not installed"
+  echo "SKIP: sha256sum is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 }
@@ -99,7 +99,7 @@ release() {
   for file in dot-9.9.9.tar.gz dot-9.9.9.zip dotfiles-install-9.9.9.sh dotfiles-cli_9.9.9_all.deb \
     dotfiles-cli-9.9.9-1.noarch.rpm dot-helpers-9.9.9-{linux,darwin,windows}-{amd64,arm64}.tar.gz; do
     echo "$file" >"$1/$file"
-    echo "$WHO/release-package-dot.yml@refs/tags/v9.9.9 $(sum "$1/$file")" |
+    echo "$WHO/${SIGNER:-release-package-dot.yml}@refs/tags/v9.9.9 $(sum "$1/$file")" |
       tee "$1/$file.sigstore.json" >"$STATE/provenance/$file"
   done
   for file in SHA256SUMS dotfiles-manual.SHA256SUMS dotfiles-sbom.spdx.json dotfiles-sbom.spdx.json.pem dotfiles-sbom.spdx.json.intoto.jsonl \
@@ -123,6 +123,14 @@ verify v9.9.9 --dir "$WORK/good"
 assert_equals "0|" "$RC|$FAILS" "nothing fails"
 assert_equals "11" "$(grep -c '^ok .*Sigstore bundle' <<<"$OUT")" "with a bundle for each of the eleven installable files"
 assert_equals "11" "$(grep -c '^ok .*SLSA provenance' <<<"$OUT")" "and provenance"
+
+test_start "the_build_workflow_may_sign_its_own_files"
+SIGNER=release-build.yml release "$WORK/bad"
+verify v9.9.9 --dir "$WORK/bad"
+assert_equals "0|" "$RC|$FAILS" "which is what SLSA level 3 needs"
+echo "$WHO/release-build.yml@refs/tags/v9.9.9 $(sum "$WORK/bad/ALL_SHA256SUMS")" >"$WORK/bad/ALL_SHA256SUMS.sig"
+verify v9.9.9 --dir "$WORK/bad"
+assert_equals "1|ALL_SHA256SUMS: signed by security-release.yml on v9.9.9" "$RC|$FAILS" "but not the manifest"
 
 test_start "sha256sums_is_the_manifest_or_is_listed_in_it"
 OLD_SUMS=1 release "$WORK/bad"
@@ -169,7 +177,8 @@ verify v9.9.9 --dir "$WORK/bad"
 assert_equals "1|ALL_SHA256SUMS: signed by security-release.yml on v9.9.9" "$RC|$FAILS" "though every digest agrees with it"
 
 test_start "another_signer_in_this_repository_fails"
-for who in "$WHO/ci.yml@refs/tags/v9.9.9" "$WHO/release-package-dot.yml@refs/heads/main" "$WHO/release-package-dot.yml@refs/tags/v9.9.8"; do
+for who in "$WHO/ci.yml@refs/tags/v9.9.9" "$WHO/release-package-dot.yml@refs/heads/main" "$WHO/release-package-dot.yml@refs/tags/v9.9.8" \
+  "$WHO/release-build.yml@refs/heads/main" "$WHO/release-build.yml@refs/tags/v9.9.8" "$WHO/my-release-build.yml@refs/tags/v9.9.9"; do
   release "$WORK/bad"
   echo "$who $(sum "$WORK/bad/dot-9.9.9.zip")" >"$WORK/bad/dot-9.9.9.zip.sigstore.json"
   echo "$who $(sum "$WORK/bad/dot-9.9.9.zip")" >"$STATE/provenance/dot-9.9.9.zip"

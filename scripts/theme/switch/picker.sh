@@ -9,18 +9,23 @@
 # _theme_picker_rows <current family> <current mode>: one picker row per
 # paired family: marker, family, wallpaper source, active mode.
 _theme_picker_rows() {
-  local family source marker active_mode
+  local family marker active_mode REPLY
+  load_own_sources
+  # The current family comes first, so that Enter alone changes nothing.
   while IFS= read -r family; do
     [[ -n "$family" ]] || continue
-    source="$(wallpaper_source "$family")"
+    wallpaper_source "$family"
     marker="○"
     active_mode=""
     if [[ "$family" == "$1" ]]; then
       marker="✓"
       active_mode="$2"
     fi
-    printf '%s  %-35s  %-8s  %s\n' "$marker" "$family" "$source" "$active_mode"
-  done < <(paired_families)
+    printf '%s  %-35s  %-8s  %s\n' "$marker" "$family" "$REPLY" "$active_mode"
+  done < <(
+    paired_families | grep -xF -- "$1"
+    paired_families | grep -vxF -- "$1"
+  )
 }
 
 # _theme_apply_pick <selected family or ""> <current theme>
@@ -86,23 +91,24 @@ list_themes() {
   [[ "$current_family" != "$current" ]] || current_family="${current%-light}"
 
   local count=0
-  local family source
+  local family REPLY
+  load_own_sources
 
   printf '  %-35s  %s\n' "WALLPAPER" "SOURCE"
   printf '  %-35s  %s\n' "---------" "------"
   while IFS= read -r family; do
     [[ -n "$family" ]] || continue
-    source="$(wallpaper_source "$family")"
+    wallpaper_source "$family"
     if [[ "$family" == "$current_family" ]]; then
-      ui_ok "$family" "$source ◀"
+      ui_ok "$family" "$REPLY (current)"
     else
-      printf '  %-35s  %s\n' "$family" "$source"
+      printf '  %-35s  %s\n' "$family" "$REPLY"
     fi
     count=$((count + 1))
   done < <(paired_families)
 
   echo ""
-  ui_info "Current" "$(current_theme) ($count wallpaper themes available)"
+  ui_info "Current" "$current ($count wallpaper themes available)"
 }
 
 # Toggle between light and dark within the same family, or switch families
@@ -110,26 +116,18 @@ toggle_theme() {
   local current
   current="$(current_theme)"
 
-  if is_dark_theme "$current"; then
-    if [[ "$current" == *-dark ]]; then
-      set_theme "${current%-dark}-light"
-    else
-      set_theme "$DEFAULT_LIGHT"
-    fi
-  else
-    if [[ "$current" == *-light ]]; then
-      set_theme "${current%-light}-dark"
-    else
-      set_theme "$DEFAULT_DARK"
-    fi
-  fi
+  case "$current" in
+    *-dark) set_theme "${current%-dark}-light" ;;
+    *-light) set_theme "${current%-light}-dark" ;;
+    *) set_theme "$DEFAULT_DARK" ;;
+  esac
 }
 
 # Switch to the next wallpaper family while preserving mode.
 switch_family() {
   local current family
   current="$(current_theme)"
-  family="$(get_theme_family "$current")"
+  family="$(theme_family "$current")"
   local mode="dark"
   local families=()
   local idx=0
@@ -171,7 +169,7 @@ switch_family() {
 show_current() {
   local current family
   current="$(current_theme)"
-  family="$(get_theme_family "$current")"
+  family="$(theme_family "$current")"
   local mode="dark"
   if ! is_dark_theme "$current" 2>/dev/null; then
     mode="light"
@@ -278,7 +276,7 @@ _theme_cmd_random() {
     is_dark_theme "$current" 2>/dev/null || _rand_mode="light"
   fi
   if ! pick="$(_theme_random_family "$(_theme_family_of "$current")")"; then
-    ui_err "No themes" "run 'dot theme rebuild' first"
+    ui_err "No themes" "$THEMES_FILE holds no family with a dark and a light theme"
     exit 1
   fi
   if [[ "$(theme_mode_preference)" == "auto" && "$_rand_explicit" == false ]]; then
@@ -317,7 +315,7 @@ _theme_cmd_help() {
   ui_ok "import <file>" "Restore theme+fit from a snapshot"
   ui_ok "sync" "Enable auto mode and sync with system appearance"
   ui_ok "ambient" "Time-based mode switch (run|enable|disable|status)"
-  ui_ok "rebuild" "Regenerate themes from system + custom wallpapers"
+  ui_ok "rebuild" "Make themes from your own wallpapers, beside the shipped ones"
   echo ""
   show_current
 }

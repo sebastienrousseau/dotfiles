@@ -67,7 +67,7 @@ chmod +x "$WORK/stubs/dot-ai-serve"
 px_run start
 assert_contains "is not ready yet" "$PX_OUT" \
   "an unready server should be reported, not silently accepted"
-assert_contains "dot ai proxy logs" "$PX_OUT" "and the log command suggested"
+assert_contains "dot ai gateway serve logs" "$PX_OUT" "and the log command suggested"
 
 # ── 3. stop escalates when the server ignores SIGTERM ──────────────────────
 test_start "ai_proxy_stop_escalates_past_sigterm"
@@ -147,6 +147,14 @@ test_start "ai_proxy_env_key_wins"
 DOT_AI_API_KEY=explicit-key px_run local on
 assert_file_contains "$CONFIG/ai-local.env" 'ANTHROPIC_AUTH_TOKEN="explicit-key"' \
   "DOT_AI_API_KEY overrides the token file"
+
+test_start "ai_proxy_routing_files_are_private_again"
+chmod 644 "${CONFIG:?}/ai-local.env" "${CONFIG:?}/ai-local.fish"
+px_run local on
+for f in env fish; do
+  perms="$(stat -c '%a' "$CONFIG/ai-local.$f" 2>/dev/null || stat -f '%Lp' "$CONFIG/ai-local.$f" 2>/dev/null)"
+  assert_equals "600" "$perms" "ai-local.$f holds the key: only you can read it"
+done
 
 test_start "ai_proxy_status_reports_routing_on"
 assert_file_exists "$CONFIG/ai-local.env" "the posix routing file should be written"

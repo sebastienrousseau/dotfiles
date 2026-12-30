@@ -10,7 +10,8 @@
 
 set -euo pipefail
 
-_THEME_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_THEME_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_THEME_DIR" == /* ]] || _THEME_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_THEME_DIR/../../lib/dot}/sdk.sh"
 

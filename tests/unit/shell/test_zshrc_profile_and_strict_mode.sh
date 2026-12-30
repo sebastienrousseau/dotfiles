@@ -20,7 +20,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-zshrc-profile.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "  chezmoi unavailable: skipped"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -56,4 +56,4 @@ strict_mode = true')" "aliases.policy.strict_mode = true turns it on"
 assert_equals "0" "$(value DOTFILES_ALIAS_STRICT_MODE '[data]
 profile = "laptop"')" "the shipped default (false) leaves it off"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -11,7 +11,7 @@ import "golang.org/x/sys/unix"
 // AUDIT_ARCH_X86_64 and would otherwise miss every exact-number rule.
 const x32Bit = 0x40000000
 
-func nativeAuditArch() (uint32, error) { return unix.AUDIT_ARCH_X86_64, nil }
+const nativeAuditArch = unix.AUDIT_ARCH_X86_64
 
 // architectureSyscallGuard kills any x32 system call. It runs straight after
 // the architecture check and before the number is compared to the denylist.

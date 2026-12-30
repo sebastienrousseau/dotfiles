@@ -9,7 +9,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # --- dot fleet commands (observe & operate across machines) ---
 printf 'Fleet cockpit dashboard:          dot fleet cockpit\n'
 printf 'Show configuration drift:         dot fleet drift\n'
-printf 'Recent fleet events:              dot fleet events\n'
+printf 'Recent fleet events:              dot fleet log show\n'
 printf 'List / select a namespace:        dot fleet namespace\n'
 printf 'Inspect a node:                   dot fleet node <name>\n'
 

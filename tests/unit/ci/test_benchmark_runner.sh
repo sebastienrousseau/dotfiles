@@ -7,6 +7,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
 
 RUNNER="$REPO_ROOT/benches/benchmark_runner.sh"
 WORK="$(mktemp -d)"
@@ -15,6 +16,7 @@ trap 'rm -rf "$WORK"' EXIT
 # Extract function definitions from benches/benchmark_runner.sh without running main.
 FUNCS="$WORK/funcs.sh"
 awk '/^main\(\)/ { exit } { print }' "$RUNNER" >"$FUNCS"
+trace_as "$FUNCS" "$RUNNER"
 
 test_start "benchmark_function_sourcing_fails_when_zero_functions"
 empty_root="$WORK/empty"
@@ -32,9 +34,9 @@ assert_contains "No function files found" "$out" "reports missing function files
 
 test_start "benchmark_function_sourcing_counts_real_functions"
 full_root="$WORK/full"
-mkdir -p "$full_root/defaults/.chezmoitemplates/functions"
-printf 'dummy_fn() { :; }\n' >"$full_root/defaults/.chezmoitemplates/functions/a.sh"
-printf 'dummy_fn2() { :; }\n' >"$full_root/defaults/.chezmoitemplates/functions/b.sh"
+mkdir -p "$full_root/defaults/.chezmoitemplates/functions"/{one,two}
+printf 'dummy_fn() { :; }\n' >"$full_root/defaults/.chezmoitemplates/functions/one/a.sh"
+printf 'dummy_fn2() { :; }\n' >"$full_root/defaults/.chezmoitemplates/functions/two/b.sh"
 out="$(
   bash -c "
     source '$FUNCS'
@@ -129,5 +131,72 @@ out="$(
 )"
 assert_contains "increased 50%" "$out" "a start 50% slower than the baseline is a regression"
 assert_contains "failures=1" "$out" "and is counted"
+
+# The whole run on this repository: the function files moved into folders of
+# their own, and the weekly run found none and failed before the comparison.
+SHELLS="$WORK/shells"
+mkdir -p "$SHELLS"
+for tool in awk basename bash cat cp cut dirname grep mkdir ps tail tr; do ln -s "$(type -P "$tool")" "$SHELLS/$tool"; done
+for tool in zsh fish nu; do
+  printf '#!/bin/sh\necho "${0##*/} $*" >>"%s/starts"\n' "$WORK" >"$SHELLS/$tool"
+  chmod +x "${SHELLS:?}/$tool"
+done
+# Without perl the clock is `date +%s`. This one goes STEP seconds on each time
+# it is read, so what a run measures does not depend on the computer.
+cat >"$SHELLS/date" <<EOF
+#!/bin/sh
+[ "\$1" = +%s ] || exec "$(type -P date)" "\$@"
+read -r now <"$WORK/clock"
+echo "\$((now + STEP))" | tee "$WORK/clock"
+EOF
+chmod +x "${SHELLS:?}/date"
+ln -s "$(type -P tee)" "$SHELLS/tee"
+echo 1000 >"$WORK/clock"
+# benchmark NAME=VALUE...: one run, on that clock.
+benchmark() {
+  rc=0
+  out="$(env -i "${TRACE_ENV[@]}" PATH="$SHELLS" HOME="$WORK/home" RESULTS_DIR="$WORK/results" STEP=0 "$@" "$BASH" "$RUNNER" 2>&1)" || rc=$?
+}
+
+test_start "benchmark_run_measures_everything"
+mkdir -p "$WORK/home"
+benchmark
+assert_equals 0 "$rc" "the run passes: $out"
+assert_equals "bash_startup zsh_startup fish_startup nushell_startup memory_usage_kb" \
+  "$(sed 's/.*"metric": "\([a-z_]*\)".*/\1/' "$WORK"/results/benchmark_*.json | tr '\n' ' ' | sed 's/ $//')" "each shell and the memory have a line"
+assert_equals "fish -c exit
+nu -i -c exit
+zsh -i -c exit" "$(LC_ALL=C sort -u "$WORK/starts")" "each shell is started, all but fish as an interactive one"
+assert_equals 18 "$(grep -c . "$WORK/starts")" "six times"
+assert_contains "Saving current run as baseline" "$out" "the first run is the baseline"
+assert_file_exists "$WORK/results/baseline.json" "which is kept"
+
+test_start "benchmark_run_reports_what_changed"
+rm "$WORK"/results/benchmark_*.json
+sed 's/\("bash_startup", "value": \)[0-9]*/\110000/; s/\("zsh_startup", "value": \)[0-9]*/\1900/; /fish/d' "$WORK/results/baseline.json" >"$WORK/slow" && mv "$WORK/slow" "$WORK/results/baseline.json"
+benchmark
+assert_equals 0 "$rc" "faster than the baseline passes"
+assert_contains "zsh_startup decreased 100%" "$out" "and is said"
+assert_not_contains "fish_startup" "$out" "what the baseline does not have is not compared"
+rm "$SHELLS/fish"
+benchmark STEP=1
+assert_equals 1 "$rc" "a shell above its limit fails the run"
+assert_contains "zsh startup 1000ms exceeds 500ms" "$out" "with its time"
+assert_contains "BENCHMARK FAILED" "$out" "and the run says so"
+assert_contains "fish not available" "$out" "a shell that is not there is left out"
+
+test_start "benchmark_warns_of_slow_files"
+out="$(
+  bash -c "
+    source '$FUNCS'
+    REPO_ROOT='$full_root'
+    measure_time_ms() { echo 201; }
+    benchmark_function_sourcing
+    echo end
+  " 2>&1
+)"
+assert_contains "a.sh took 201ms" "$out" "the first one"
+assert_contains "b.sh took 201ms" "$out" "does not end the run"
+assert_not_contains "within threshold" "$out" "and they are not called good"
 
 print_summary

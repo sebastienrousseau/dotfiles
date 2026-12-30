@@ -50,12 +50,16 @@ TAG = re.compile(r"<[^>]+>")
 
 
 def slug(text: str) -> str:
-    """Heading id. Used for both Markdown source and rendered HTML text."""
+    """Heading id. Used for both Markdown source and rendered HTML text.
+
+    A dot vanishes, as on GitHub ("0.2.581" is 02581), so that a link to a
+    heading works in both places.
+    """
     text = TAG.sub("", text)
     text = html.unescape(text)
     text = text.replace("&", " and ")
-    for apostrophe in ("'", "’"):
-        text = text.replace(apostrophe, "")
+    for dropped in ("'", "’", "."):
+        text = text.replace(dropped, "")
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c))
     text = re.sub(r"[^a-z0-9]+", "-", text.lower())
@@ -236,7 +240,7 @@ def rewrite_links(
 # ── HTML fragments carried in front matter ───────────────────────────────
 
 
-def a(href: str, text: str, current: bool = False, cls: str = "") -> str:
+def link(href: str, text: str, current: bool = False, cls: str = "") -> str:
     attrs = f' class="{cls}"' if cls else ""
     if current:
         attrs += ' aria-current="page"'
@@ -258,7 +262,7 @@ def side_nav(order: list[Page], current: Page, base: str) -> str:
     parts = []
     for name, members in blocks:
         items = "".join(
-            f"<li>{a(base + p.url, p.headline if p.url else 'Overview', p is current)}</li>"
+            f"<li>{link(base + p.url, p.headline if p.url else 'Overview', p is current)}</li>"
             for p in members
         )
         parts.append(
@@ -431,7 +435,7 @@ def crumb_group(order: list[Page], p: Page, base: str) -> str:
     if not p.group:
         return ""
     first = next(q for q in order if q.group == p.group)
-    return f"<li>{a(base + first.url, p.group)}</li>"
+    return f"<li>{link(base + first.url, p.group)}</li>"
 
 
 def page_fields(

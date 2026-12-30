@@ -37,7 +37,7 @@ if ((BASH_VERSINFO[0] < 5)); then
   [[ -n "$BASH5" ]] && "$BASH5" -c '[[ -n "${EPOCHREALTIME:-}" ]]' 2>/dev/null || BASH5=""
 fi
 if [[ -z "$BASH5" ]]; then
-  echo "  (no bash 5 on PATH: hook-bench cases skipped)"
+  test_skip "no bash 5 on PATH"
   print_summary
   exit 0
 fi

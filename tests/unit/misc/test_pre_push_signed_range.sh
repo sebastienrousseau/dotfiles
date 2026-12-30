@@ -16,7 +16,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/pre-push-range.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v ssh-keygen >/dev/null 2>&1; then
-  echo "SKIP: ssh-keygen not available"
+  echo "SKIP: ssh-keygen is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

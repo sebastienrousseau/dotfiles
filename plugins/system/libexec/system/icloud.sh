@@ -142,36 +142,40 @@ _icloud_decisions() {
 
 # icloud_status [--json]
 icloud_status() {
-  local json=0 out reason rc=0
+  local json=0 out reason rows rc=0
   case "${1:-}" in
     --json) json=1 ;;
     "") ;;
     *) _icloud_usage ;;
   esac
   out="$(_icloud_decisions "$json")" || rc=$?
-  [[ "$rc" == 0 ]] || return "$rc"
-  if [[ "$out" != "[icloud-symlinks]"* ]]; then
+  if [[ "$rc" != 0 ]]; then
+    [[ -z "$out" ]] || printf '%s\n' "$out" >&2
+    return "$rc"
+  fi
+  if [[ "$out" != *"[icloud-symlinks]"* ]]; then
     printf '%s\n' "$out"
     return 0
   fi
   reason="$(printf '%s\n' "$out" | sed -n 's/^\[icloud-symlinks\] SKIP-ALL: //p' | head -n 1)"
-  if [[ "$json" == 1 ]]; then
-    _icloud_json "$(printf '%s\n' "$out" | _icloud_rows)" "$reason"
-  else
-    _icloud_text "$(printf '%s\n' "$out" | _icloud_rows)" "$reason"
-  fi
+  rows="$(printf '%s\n' "$out" | _icloud_rows)"
+  if [[ "$json" == 1 ]]; then _icloud_json "$rows" "$reason"; else _icloud_text "$rows" "$reason"; fi
+  [[ "$(_icloud_count "$rows" error)" == 0 ]]
 }
 
-# icloud_apply: run the hook now, as chezmoi apply would.
+# icloud_apply: run the hook now, as chezmoi apply would. The hook goes on
+# after an error, so that an apply does; here it is a failure.
 icloud_apply() {
-  local hook rc=0
+  local hook out rc=0
   [[ $# -eq 0 ]] || _icloud_usage
   hook="$(mktemp "${TMPDIR:-/tmp}/dot-icloud-hook.XXXXXX")"
   _icloud_render "$hook" || rc=$?
   if [[ "$rc" == 0 && ! -s "$hook" ]]; then
     echo "iCloud links: macOS only"
   elif [[ "$rc" == 0 ]]; then
-    bash "$hook" || rc=$?
+    out="$(bash "$hook")" || rc=$?
+    printf '%s\n' "$out"
+    [[ "$out" != *"[icloud-symlinks] ERR "* ]] || rc=1
   fi
   rm -f "$hook"
   return "$rc"

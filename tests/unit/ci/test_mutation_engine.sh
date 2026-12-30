@@ -187,6 +187,12 @@ for name in check checks; do
   assert_equals "$want" "$(status_of "$d" 4)" "$why"
 done
 
+test_start "mutation_a_script_is_known_by_a_name_of_its_own"
+related="$(cd "$REPO_ROOT/tools/ci" && python3 -c 'from mutation_select import needles_for
+for name in "check-tls.sh", "setup.sh", "README-ci.md":
+    print(name in needles_for("tools/ci/" + name))' | paste -sd ' ' -)"
+assert_equals "True False False" "$related" "check-tls.sh alone names one script; setup.sh could be any"
+
 test_start "mutation_a_test_counts_through_its_fixture"
 d="$(fixture shared)"
 mkdir -p "$d/tests/framework"
@@ -319,7 +325,7 @@ if unshare --user --map-current-user --pid --fork --mount-proc true 2>/dev/null;
   assert_false "grep -qxF '$(readlink /proc/self/ns/pid)' '$WORK/ns.log'" \
     "no test ran in the caller's PID namespace"
 else
-  echo "  (skip mutation_tests_run_in_their_own_pid_namespace: no user namespaces here)"
+  test_skip "no user namespaces here"
 fi
 
 test_start "mutation_refuses_to_run_without_a_sandbox"
@@ -361,4 +367,4 @@ assert_equals "3 3 5" "$(workers 3 "") $(workers 3 true) $(workers 3 true --jobs
 assert_contains "needs at least 1 worker, not '0'" "$(workers 0 "")" "none is refused"
 assert_contains "needs at least 1 worker, not 'many'" "$(workers many "")" "and so is a word"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

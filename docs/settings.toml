@@ -1,0 +1,485 @@
+# Every setting a user can change, and every file dotfiles installs.
+#
+# tools/docs/gen_settings.py writes the reference pages from this file, and
+# fails when the code reads a DOT_* or DOTFILES_* variable that is not here,
+# when nothing reads one that is, when a default differs from the code's, when
+# defaults/.chezmoidata.toml has a key that is not here, or when defaults/
+# installs a file that no line of [files] covers.
+#
+# [variables."Group"]  NAME = ["default", "what it does"]; a default in
+#                      parentheses is a description, and is not compared
+# [internal]           "why nobody sets it" = ["NAME", ...]
+# [keys]               "table.key" = "what it does" (defaults come from the file)
+# [files]              "path/" or "path" = "what it is" (the longest match wins);
+#                      "(not installed) why" for a file that stays in the source
+
+[variables."Answers and output"]
+DOTFILES_YES = ["0", "`1` answers yes to the questions of `dot system update` and `dot ai install`, as `--yes` does. Without it and without a terminal, they install nothing extra."]
+DOTFILES_NONINTERACTIVE = ["0", "`1` never asks a question. The installer takes the safe answer. A `dot` command that has to ask before it changes something changes nothing, unless `--yes` or `--force` is given; `dot doctor fix` goes ahead."]
+DOTFILES_SILENT = ["0", "`1` makes `install.sh` print errors only, as `install.sh --silent` does."]
+DOT_QUIET = ["0", "`1` leaves out the banner, spinners and progress notes, as `--quiet` does."]
+DOTFILES_NO_TUI = ["0", "`1` prints plain tables instead of boxes and opens no screen or list, as `--plain` does."]
+DOTFILES_NO_MOTION = ["0", "`1` stops spinners and other moving parts, as `--no-motion` does."]
+DOTFILES_ACCESSIBILITY = ["0", "`1` prints plain ASCII: no symbols, boxes or menus."]
+DOTFILES_SHOW_LOGO = ["1", "`0` leaves out the `dot` logo above a command's output."]
+DOTFILES_ALIAS_WRAPPER = ["(the `features.alias_wrapper` key)", "`1` makes zsh print the list of `alias` as a table, `0` as zsh does."]
+DOTFILES_TABLE_BORDER_FG = ["240", "Colour number (0 to 255) of the lines of a table."]
+DOTFILES_TABLE_HEADER_FG = ["212", "Colour number (0 to 255) of the headings of a table."]
+DOT_UI_ACCENT = ["(built in)", "Accent colour of the `dot-ui` screens, as `#rrggbb`."]
+DOT_UI_BG = ["(the terminal's)", "Background colour of the `dot-ui` screens, as `#rrggbb`."]
+DOT_UI_BORDER = ["(built in)", "Border colour of the `dot-ui` screens, as `#rrggbb`."]
+DOT_UI_ERROR = ["(built in)", "Error colour of the `dot-ui` screens, as `#rrggbb`."]
+DOT_UI_INFO = ["(built in)", "Information colour of the `dot-ui` screens, as `#rrggbb`."]
+DOT_UI_SUCCESS = ["(built in)", "Success colour of the `dot-ui` screens, as `#rrggbb`."]
+DOT_UI_WARNING = ["(built in)", "Warning colour of the `dot-ui` screens, as `#rrggbb`."]
+DOT_OPENER = ["(the system's)", "Command that opens a file or a web page, for example `open -a Firefox`."]
+DOTFILES_MANUAL_URL = ["https://sebastienrousseau.github.io/dotfiles/manual", "Address of the manual that `dot help --manual` opens."]
+
+[variables."Logs, locks and history"]
+DOT_LOG_LEVEL = ["info", "The lowest level written to the logs in `$XDG_STATE_HOME/dot/<domain>/log.jsonl`: `debug`, `info`, `warn` or `error`. `dot -v` writes `debug` when this is not set."]
+DOT_LOG_RETENTION_DAYS = ["30", "Days those logs are kept. Older records go once a day, at the end of `dot config apply` or `dot sync`."]
+DOT_AUDIT_RETENTION_DAYS = ["90", "Days the AI gateway's usage log, the security logs, the drift history and agent checkpoints are kept ([PRIVACY.md](../../../PRIVACY.md))."]
+DOT_LOCK_WAIT = ["0", "Seconds a command that changes something waits for another `dot` command of the same domain, before it stops with exit code 75."]
+DOTFILES_JSON_LOG = ["0", "`1` writes the messages of the provisioning scripts as JSON, one object per line."]
+DOTFILES_HISTORY_DB = [":memory:", "Where `dot shell history list` puts its database. By default it is kept in memory and gone when the command ends; a path keeps a copy of your shell history there."]
+
+[variables."Install and apply"]
+DOTFILES_DIR = ["~/.dotfiles", "Where the dotfiles checkout is. The shells set it to the real place when you have not."]
+DOTFILES_DEV_DIR = ["(none)", "Checkout in which `dot ai update` writes new pins, when chezmoi's source is not a Git checkout. Without it, no pin is written then."]
+DOTFILES_PROFILE = ["laptop", "Profile of this session. The shells take it from the `profile` key when you have not set it."]
+DOTFILES_MINIMAL = ["0", "`1` installs the minimal profile, as `install.sh --minimal` does."]
+DOTFILES_PROVISION = ["0", "`1` also installs the tools, as `install.sh --provision` does."]
+DOTFILES_READY_SECONDS = ["150", "Seconds `install.sh --provision` waits before it leaves the rest to the background."]
+DOTFILES_CONTAINER = ["0", "Set by a container image: `1` skips the Go and Rust tools. `0` tells `install.sh` that a container is an ordinary machine."]
+DOTFILES_GO_IN_CONTAINER = ["0", "`1` installs the Go tools even with `DOTFILES_CONTAINER=1`."]
+DOTFILES_RUST_IN_CONTAINER = ["0", "`1` installs the Rust tools even with `DOTFILES_CONTAINER=1`."]
+DOTFILES_RUST_CROSS = ["0", "`1` also installs `cross` and `cargo-zigbuild`."]
+DOTFILES_RUST_SCCACHE = ["0", "`1` also installs `sccache`."]
+DOTFILES_SET_ZSH = ["0", "`1` makes zsh your login shell during provisioning. It may ask for your password."]
+DOTFILES_SET_FISH = ["0", "`1` makes fish your login shell during provisioning. It may ask for your password."]
+DOT_MISE_FIRST_TRY_SECONDS = ["150", "Seconds the first `mise install` of the provisioning may take before it is started again."]
+DOTFILES_NO_DOT_UI = ["0", "`1` does not install the `dot-ui` program. `dot` then prints plain text."]
+DOT_BUILD_FROM_SOURCE = ["0", "`1` compiles `dot`'s helper programs during an apply, instead of installing the signed ones of the release."]
+DOTFILES_INSECURE = ["0", "`1` takes an update, and the helper programs of a release, without [checking who signed them](../../security/UPDATE_VERIFICATION.md). It prints a warning. There is no option for it."]
+DOTFILES_INTERACTIVE_APPLY = ["0", "`1` lets chezmoi ask before it overwrites a file you changed. Without it, `dot config apply` writes the version from the source."]
+DOTFILES_BACKUP_ON_APPLY = ["1", "`0` applies without saving your files first, so there is no way back with `dot doctor rollback`."]
+DOTFILES_MAX_BACKUPS = ["10", "How many saved states `dot doctor rollback` keeps."]
+DOTFILES_SNAPSHOT_ON_APPLY = ["1", "`0` does not record the baseline snapshot on the first apply."]
+DOTFILES_EXTERNALS = ["1", "`0` applies without the files that chezmoi downloads (`defaults/.chezmoiexternal.toml.tmpl`), for when one of them cannot be fetched. Files downloaded before stay."]
+DOTFILES_CHEZMOI_STATUS = ["1", "`0` leaves out the status at the end of an apply."]
+DOTFILES_CHEZMOI_VERBOSE = ["0", "`1` passes `--verbose` to chezmoi."]
+DOTFILES_CHEZMOI_KEEP_GOING = ["0", "`1` lets chezmoi continue after a file that fails."]
+DOTFILES_CHEZMOI_APPLY_FLAGS = ["unset", "More options for chezmoi's apply, separated by spaces."]
+DOTFILES_CHEZMOI_UPDATE_FLAGS = ["unset", "More options for chezmoi's update, separated by spaces."]
+DOTFILES_CHEZMOI_DIFF_EXCLUDES = ["(scripts)", "Kinds of entries `dot config diff` leaves out, separated by commas."]
+DOTFILES_ASYNC_UPDATE = ["0", "`1` updates in the background, as `dot sync --async` does."]
+DOTFILES_POST_APPLY_REPAIR = ["1", "`0` skips the checks after an apply."]
+DOTFILES_PREWARM_ON_APPLY = ["1", "`0` does not prepare the shell caches after an apply."]
+DOTFILES_PREWARM_TIMEOUT = ["30", "Seconds each tool may take while the shell caches are prepared."]
+DOTFILES_SKIP_ZCOMPILE = ["0", "`1` does not compile the zsh completions during an apply."]
+DOTFILES_ZSH_BIN = ["(the first `zsh` on `PATH`)", "The zsh that the checks after an apply run."]
+DOTFILES_ZWC_CACHE_DIRS = ["(`~/.config/shell ~/.config/zsh`)", "Folders, separated by spaces, in which an apply removes stale compiled zsh files."]
+DOTFILES_ICLOUD_SYMLINKS = ["1", "macOS: `0` does not link folders of your home to iCloud Drive."]
+DOTFILES_ICLOUD_DRY_RUN = ["0", "macOS: `1` writes down what the iCloud step would do, and does nothing."]
+DOTFILES_BUNDLE_NIX = ["0", "`1` adds the Nix store to the offline bundle. It can be very large."]
+
+[variables."Updates and tools"]
+DOTFILES_APP_STORES = ["1", "`0` skips the App Store, Flatpak and Snap during `dot system update`. Use it when a store's command is installed but does not work."]
+DOTFILES_FONTS = ["0", "`1` also updates the Nerd Fonts during `dot system update`."]
+DOTFILES_PACKAGES_TIMEOUT = ["10", "Seconds each query of `dot tool list --packages` may take before it is reported as `timed out`."]
+DOTFILES_HEAL_MISE_INSTALL = ["0", "`1` makes `dot doctor fix` run `mise install` even when no tool is missing."]
+DOT_BUILD_ROOT = ["~/.cache/dot/builds", "Folder of the shared build caches of Go, pip, uv and Zig."]
+DOT_BUILD_CACHE_WARN_GB = ["10", "Size in GiB from which `dot` warns that the build caches are large."]
+DOTFILES_REGISTRY_URL = ["(the configured one)", "Address of the module registry, for one command."]
+DOTFILES_REGISTRY_PUBKEY = ["(`security/registry.pub`)", "File with the public key that must have signed the registry."]
+DOTFILES_REGISTRY_UNSIGNED = ["0", "`1` accepts an unsigned registry, only from a `file://` address. For testing your own."]
+DOT_ALLOW_PATH_PLUGINS = ["0", "`1` lets a word that `dot` does not know run `~/.config/dotfiles/commands/<word>.sh`, or `dot-<word>` on `PATH`. Deprecated: a module installed with `dot cli install` can [add a command](../../operations/REGISTRY.md#adding-a-command) with its signature checked."]
+DOTFILES_CMATRIX_COLOR = ["green", "Colour of the `cmatrix` function."]
+DOTFILES_CMATRIX_ASYNC = ["0", "`1` lets the columns of `cmatrix` scroll at different speeds."]
+DOTFILES_CMATRIX_RAINBOW = ["0", "`1` runs `cmatrix` in all colours."]
+DOTFILES_FIGLET_FONT = ["slant", "Font of the `banner` function."]
+
+[variables."Shell start"]
+DOTFILES_STARTUP_MODE = ["full", "`fast` skips the slow parts of zsh's start. `ultra` starts with a plain prompt and nothing else."]
+DOTFILES_FAST = ["0", "`1` is the `fast` mode above."]
+DOTFILES_ULTRA_FAST = ["0", "`1` is the `ultra` mode above."]
+DOTFILES_ULTRA_FAST_PROMPT = ["1", "`0` leaves the prompt as it is in the `ultra` mode."]
+DOTFILES_DEBUG = ["0", "`1` prints how long each part of zsh's start takes."]
+DOTFILES_TRACE = ["0", "`1` writes every command of zsh's start to `$XDG_STATE_HOME/dot/shell/debug.log`."]
+DOTFILES_ENABLE_COMPINIT = ["(`1` on a laptop or desktop)", "`0` starts zsh without its completion system."]
+DOTFILES_DEFER_COMPINIT = ["1", "`0` loads the completion system at the start."]
+DOTFILES_DEFER_CARAPACE = ["1", "`0` loads the carapace completions at the start."]
+DOTFILES_DEFER_COLORS = ["1", "With `DOTFILES_ENABLE_COLORS=1`: `0` loads the colours at the start."]
+DOTFILES_DEFER_TOOLS = ["1", "`0` loads the shell tools at the start."]
+DOTFILES_DEFER_ZINIT = ["1", "`0` loads zinit at the start."]
+DOTFILES_DEFER_ZINIT_MODE = ["preexec", "`preexec` loads zinit at your first command. Any other value loads it at the first prompt."]
+DOTFILES_ENABLE_COLORS = ["0", "`1` loads zsh's `colors` function."]
+DOTFILES_LAYERS_LOAD = ["ondemand", "`background` loads the aliases and functions a second after the first prompt. `ondemand` loads them when you first use one."]
+DOTFILES_LAYERS_PREWARM = ["system,text,api", "Function groups that `background` loads, separated by commas."]
+DOTFILES_PROMPT_ASYNC = ["1", "`0` draws the whole prompt at once. The prompt can then wait for a large Git repository."]
+DOTFILES_ARTIFACT_MODE = ["0", "`1` shows a prompt with nothing but an arrow."]
+DOTFILES_AUTO_LS = ["1", "`0` does not list a folder when you enter it."]
+DOTFILES_BELL_SOUND = ["1", "`0` turns the terminal's bell off."]
+DOTFILES_BELL_VISUAL = ["1", "`0` turns the visual bell off."]
+DOTFILES_LOGIN_FORTUNE = ["1", "`0` shows no fortune in a login shell."]
+DOTFILES_STANDARDS_CHECK = ["1", "`0` does not compare the shared standards in the background. The check runs only where `standards-sync` is installed."]
+DOTFILES_USE_FLAKE = ["0", "`1` runs direnv when you change folder, for projects with `use flake`."]
+
+[variables."Aliases and safety"]
+DOTFILES_ALIAS_PROFILE = ["standard", "At an apply, `minimal` installs only the main alias groups."]
+DOTFILES_ALIAS_ECOSYSTEMS = ["all", "At an apply, installs only the tool aliases you name: `python`, `node`, `rust`, `network`, `legacy`, separated by commas."]
+DOTFILES_ALIAS_BUCKETS = ["system,svn", "Groups that `dot shell alias status --tiers` shows as on. The `aliases.buckets` keys turn them on or off."]
+DOTFILES_ALIAS_POLICY = ["standard", "`strict` makes `dot shell alias check` stricter. CI always uses it."]
+DOTFILES_ALIAS_STRICT_MODE = ["(the `strict_mode` key)", "`1` asks before a dangerous alias runs."]
+DOTFILES_ALIAS_SHIMS = ["1", "`0` does not load an alias when you first use it."]
+DOTFILES_FORCE_ALIAS_SHIMS = ["0", "`1` makes the aliases work in a shell that has aliases turned off."]
+DOTFILES_ENABLE_DANGEROUS_ALIASES = ["0", "`1` adds the aliases that delete or overwrite."]
+DOTFILES_ENABLE_CD_ALIAS = ["0", "`1` replaces `cd` with the version that keeps a history."]
+DOTFILES_ENABLE_SHORT_SUDO = ["0", "`1` adds `s`, which starts a root shell (`sudo -i`)."]
+DOTFILES_ENABLE_SU_ALIAS = ["0", "`1` makes `su` run `sudo su`."]
+DOTFILES_ENABLE_SUDO_ALIAS = ["0", "`1` makes `sudo` start a root shell (`sudo -i`)."]
+DOTFILES_LEGACY_EDITOR_ALIASES = ["0", "`1` makes `vi` and `vim` start Neovim."]
+DOTFILES_SAFE_ALIASES = ["0", "`1` adds aliases that ask before they delete, such as `zap`."]
+DOTFILES_SECURITY_MODE = ["standard", "`strict` adds the aliases that change the firewall."]
+DOTFILES_FORCE_DESTRUCTIVE = ["0", "`1` lets a dangerous alias run in a script, where nobody can answer. Only with `DOTFILES_ALIAS_STRICT_MODE=1`."]
+DOTFILES_DESTRUCTIVE_LOG = ["~/.dotfiles_destruction.log", "File in which the confirmed ones are written down."]
+
+[variables."Security and system settings"]
+DOTFILES_DOH = ["0", "Must be `1` before `dot security dns apply` turns encrypted DNS on."]
+DOTFILES_FIREWALL = ["0", "Must be `1` before `dot security firewall apply` turns the firewall on."]
+DOTFILES_LOCK = ["0", "Must be `1` before `dot security lock apply` changes the lock screen."]
+DOTFILES_TELEMETRY = ["0", "Must be `1` before `dot security telemetry apply` turns the system's telemetry off."]
+DOTFILES_USB_SAFETY = ["0", "Must be `1` before `dot security usb apply` turns automatic mounting off."]
+DOTFILES_TUNING = ["0", "Must be `1` before `dot system settings apply` changes system settings."]
+DOTFILES_BACKUP_DIR = ["~/.backups", "Folder in which `dot doctor backup` writes."]
+DOTFILES_BACKUP_SRC = ["~", "Folder that `dot doctor backup` saves."]
+DOTFILES_DRIFT_SHOW_DIFF = ["0", "`1` makes `dot doctor drift show` print the differences too, as `--diff` does."]
+DOTFILES_POLICY_STRICT = ["0", "`1` makes `dot security policy show` fail when a tool it needs is missing."]
+DOTFILES_FLEET_HOSTS = ["~/.config/dotfiles/fleet.toml", "The list of machines for `dot fleet`."]
+DOTFILES_FLEET_ID = ["default", "Name of the fleet in an attestation."]
+DOTFILES_FLEET_STORE = ["unset", "Folder in which `dot attest` also puts this machine's attestation."]
+DOT_FLEET_CONNECT_TIMEOUT = ["10", "Seconds to wait for a machine to answer. The AI view of the fleet uses 5."]
+DOT_SYS_WASM = ["(the built module)", "WebAssembly module that checks an attestation."]
+
+[variables."Secrets"]
+DOTFILES_SECRETS_PROVIDER = ["auto", "Where secrets are kept: `macos-keychain`, `pass`, `plain-enc` or `none`. `auto` takes the first one that works here."]
+DOTFILES_SECRETS_AUTO_LOAD = ["0", "`1` loads the secrets named below into every new shell."]
+DOTFILES_SECRETS_BUCKET_NAMES = ["unset", "Names of the groups of secrets to load, separated by commas."]
+DOTFILES_SECRETS_STRICT_MODE = ["0", "`1` also looks in a commit for the values of your stored secrets."]
+DOT_SECRETS_HOME = ["~/.config/dotfiles/secrets", "Folder of the `plain-enc` store."]
+DOT_SECRETS_STORE_DIR = ["(`store` in that folder)", "Folder of the encrypted files."]
+DOT_SECRETS_INDEX_FILE = ["(`index.txt` in that folder)", "List of the names of your secrets. It holds no values."]
+DOT_SECRETS_AGE_KEY = ["(chezmoi's age key)", "The age key that opens the encrypted files."]
+DOT_SECRETS_SERVICE_PREFIX = ["dotfiles.secret", "Start of the names in the macOS keychain."]
+
+[variables."AI tools"]
+DOTFILES_AI = ["1", "`0` turns the AI helpers of the shells off, and does not install `dot-ai-tui`."]
+DOTFILES_AI_STATUS_TTL = ["300", "Seconds `dot ai list` remembers which tools are installed."]
+DOTFILES_AI_PROBE_JOBS = ["(one per processor)", "How many tools `dot ai list` looks at together."]
+DOTFILES_OLLAMA_MODEL = ["qwen3.5:4b", "Model that `dot ai run ollama` starts."]
+DOT_AI_RAW = ["unset", "Any value leaves out the banner of the `dot ai` commands."]
+DOT_AI_POLICY = ["~/.config/dotfiles/ai-policy.toml", "Policy file that says what agents may do."]
+DOT_AGENT_PROFILE = ["(the mode you set last)", "Mode of an agent. It wins over what `dot agent mode set` kept."]
+DOT_AGENT_SANDBOX = ["(on)", "`off` runs agents outside the sandbox. Any other value keeps it on."]
+DOT_AGENT_NO_TMUX = ["0", "`1` starts an agent in this terminal, not in tmux."]
+DOT_AGENT_FORCE_TTY = ["0", "`1` uses tmux even when the output is not a terminal."]
+DOT_AGENT_CONTINUUM_WAIT = ["1.3", "Seconds to wait for tmux-continuum to restore its sessions. `0` does not wait."]
+DOT_AGENT_CHECKPOINT_ID = ["(the time and a number)", "Name of the next agent checkpoint."]
+DOT_HOOK_OSC7501 = ["(`1` inside herdr)", "`1` tells the terminal what an agent is doing. `0` does not."]
+DOT_RUNTIME = ["(the first one found)", "Where `dot ai start` runs agents: `hc` (herdr-core) or `tmux`."]
+DOT_RT_READY = ["30", "Seconds `dot ai start` waits for an agent to be ready."]
+DOT_RT_POLL = ["1", "Seconds between two looks at an agent."]
+
+[variables."AI gateway"]
+DOT_AI_HOST = ["127.0.0.1", "Address the gateway listens on. An address that other machines can reach needs `DOT_AI_API_KEY`."]
+DOT_AI_PORT = ["3456", "Port the gateway listens on."]
+DOT_AI_API_KEY = ["(a new one, kept private)", "Key that every client must send."]
+DOT_AI_ALLOWED_HOSTS = ["unset", "More host names a client may use, separated by commas."]
+DOT_AI_DEFAULT_MODEL = ["sonnet", "Model for a request that names none."]
+DOT_AI_MODEL_MAP = ["unset", "More model names, as JSON: `{\"fast\": \"haiku\"}`."]
+DOT_AI_PRICING = ["unset", "Prices in dollars per million tokens, in and out, as JSON: `{\"sonnet\": [2, 10]}`."]
+DOT_AI_DAILY_BUDGET = ["0", "Dollars the gateway may spend in a day. `0` sets no limit."]
+DOT_AI_TIMEOUT = ["600", "Seconds one answer may take."]
+DOT_AI_REQUEST_TIMEOUT = ["30", "Seconds a connection may be silent."]
+DOT_AI_GATEWAY_SUBSCRIPTION = ["0", "`1` uses your Claude subscription, not an API key. Read about it in [AI.md](../../AI.md) first."]
+DOT_AI_GATEWAY_SUBSCRIPTION_ACK = ["0", "`1` says that you have read the warning about it. Without it, the gateway does not start on a subscription."]
+
+[variables."Themes and desktop"]
+DOTFILES_WALLPAPER_DIR = ["~/Pictures/Wallpapers", "Folder of the wallpapers that themes are made from."]
+DOTFILES_WALLPAPER_INTERVAL = ["300", "Seconds between two wallpapers when they rotate."]
+DOTFILES_THEME_SYSTEM = ["0", "`1` also makes themes from the wallpapers of the operating system."]
+DOTFILES_TERM_TINT = ["1", "`0` keeps terminal colours neutral, not tinted by the wallpaper."]
+DOTFILES_TERM_BG_DARK = ["#1c1c1e", "Terminal background of the dark themes."]
+DOTFILES_TERM_FG_DARK = ["#f5f5f7", "Terminal text of the dark themes."]
+DOTFILES_TERM_BG_LIGHT = ["#f2f2f7", "Terminal background of the light themes."]
+DOTFILES_TERM_FG_LIGHT = ["#1d1d1f", "Terminal text of the light themes."]
+DOT_TERMINALS_ALWAYS_DARK = ["(the desktop's setting)", "`1` keeps terminals dark when the desktop is light."]
+DOT_THEME_LOCATION = ["unset", "`latitude,longitude`, to find sunrise and sunset with `sunwait`."]
+DOT_THEME_SUNRISE = ["unset", "Time of sunrise, `HH:MM`, when the location is not known."]
+DOT_THEME_SUNSET = ["unset", "Time of sunset, `HH:MM`."]
+DOT_THEME_MONO_FONT = ["unset", "Linux: fixed-width font of the desktop, when the theme names none."]
+DOT_THEME_UI_FONT = ["unset", "Linux: font of menus and windows, when the theme names none."]
+DOT_THEME_DOC_FONT = ["unset", "Linux: font of documents, when the theme names none."]
+DOT_THEME_GNOME_SHELL = ["unset", "GNOME Shell theme, when the theme names none."]
+DOT_THEME_CURSOR_DARK = ["Bibata-Modern-Classic", "Linux: mouse pointer of the dark themes."]
+DOT_THEME_CURSOR_LIGHT = ["Bibata-Modern-Ice", "Linux: mouse pointer of the light themes."]
+DOT_THEME_SEQUENTIAL = ["0", "`1` reloads one program after the other when the theme changes. For finding a fault."]
+DOT_THEME_SKIP_WALLPAPER_AGENT = ["0", "macOS: `1` changes the theme faster. Other Spaces keep their old wallpaper until you log in again."]
+DOT_THEME_LOCK_TIMEOUT = ["(120)", "Seconds a theme change waits for another one."]
+DOT_THEME_TRANSACTION_RETENTION = ["20", "How many past theme changes are kept."]
+DOTFILES_CURSOR_THEME = ["Bibata-Modern-Ice", "Mouse pointer that `scripts/theme/install-cursors.sh` installs."]
+DOTFILES_CURSOR_SIZE = ["24", "Its size in pixels."]
+DOTFILES_ICON_THEME = ["Adwaita-Tray", "Icons that `scripts/theme/install-file-icons.sh` turns on."]
+DOTFILES_LOCK_ICON = ["~/.config/dotfiles/lock/icon.png", "Picture for `scripts/theme/install-lock-icon.sh`."]
+DOTFILES_BOOT_LOGO = ["~/.config/dotfiles/boot/logo.png", "Picture for `scripts/theme/install-boot-logo.sh`."]
+DOTFILES_GRUB_THEME_DIR = ["~/.config/dotfiles/grub/theme", "Folder of the GRUB theme for `scripts/theme/install-grub-theme.sh`."]
+DOTFILES_GRUB_THEME_NAME = ["dotfiles", "Name under which it is installed."]
+
+[variables."Speed limits"]
+DOTFILES_PERF_TARGET_MS = ["250", "Milliseconds a shell may take to start and still get full marks from `dot doctor perf show`."]
+DOTFILES_PERF_MAX_MS = ["1000", "Milliseconds from which it gets none."]
+DOTFILES_PERF_TARGET_ZSH_MS = ["(`DOTFILES_PERF_TARGET_MS`)", "The target for zsh."]
+DOTFILES_PERF_TARGET_BASH_MS = ["60", "The target for bash."]
+DOTFILES_PERF_TARGET_FISH_MS = ["200", "The target for fish."]
+DOTFILES_PERF_TARGET_NU_MS = ["500", "The target for Nushell."]
+DOTFILES_PERF_TARGET_PWSH_MS = ["600", "The target for PowerShell."]
+DOTFILES_PERF_REGRESSION_PCT = ["10", "How much slower than its baseline, in percent, a shell may become without a warning."]
+
+[variables."For work on dotfiles itself"]
+DOTFILES_ALLOW_UNSKIPPED_PUSH = ["0", "`1` pushes once without the audit before a push. It is written down."]
+DOTFILES_BYPASS_REASON = ["no reason given", "The reason that is written down with it."]
+DOTFILES_STARTUP_THRESHOLD = ["500", "Milliseconds a shell may take in `benches/benchmark_runner.sh`."]
+DOT_BENCH_RUNS = ["3", "How often `benches/dot_command_bench.sh` runs a command. `tools/ci/dot-cli-startup-bench.sh` uses 11."]
+DOT_BENCH_WARMUP = ["2", "Runs before the measured ones."]
+DOT_BENCH_BUDGET_MS = ["250", "Milliseconds a command may take. `0` sets no limit; `tools/ci/dot-cli-startup-bench.sh` uses 250."]
+DOT_BENCH_CMD = ["version", "The `dot` command that is measured."]
+DOT_BENCH_SLOWER = ["1", "How many times slower than a desktop the machine may be: `cargo bench` in `dot-ui` and `dot-ai-tui` multiplies its limits by it."]
+DOT_GO_COVERAGE = ["(none)", "Folder where commands that a Go test builds write which of their lines ran. `tools/ci/go-coverage.sh` sets it."]
+DOT_BENCH_BASELINE = ["(in `~/.cache/dotfiles`)", "File with the times to compare with."]
+DOT_HOOK_BENCH_RUNS = ["100", "How often `tools/ci/hook-bench.sh` runs the hook."]
+DOT_HOOK_BENCH_BUDGET_MS = ["30", "Milliseconds the hook may take."]
+DOT_CONTAINER = ["(docker, then podman)", "Program that `tools/release/build-release.sh` builds with."]
+DOTFILES_RELEASE_REPO = ["sebastienrousseau/dotfiles", "Repository whose releases are used. For a fork."]
+DOTFILES_RELEASE_POLL = ["20", "Seconds between two looks at a run in `tools/release/publish-release.sh`."]
+DOTFILES_RELEASE_TIMEOUT = ["3600", "Seconds after which it stops waiting for a run."]
+DOT_MUTATION_UNSANDBOXED = ["0", "`1` runs the mutation tests outside their sandbox."]
+
+[internal]
+"set by dot itself for the programs it starts" = [
+  "DOTFILES_LOGO_PRINTED", "DOTFILES_NVIM_UPGRADE", "DOTFILES_PROVISION_BESIDE", "DOTFILES_SOURCE_DIR",
+  "DOT_COMMAND", "DOT_DOMAIN", "DOT_GENERATION", "DOT_HOOK_INTERACTIVE", "DOT_LOCKED", "DOT_LOG_DOMAIN",
+  "DOT_MCP_DOT_BIN", "DOT_MCP_REPO_ROOT", "DOT_REPO_ROOT", "DOT_SDK", "DOT_STAGE_ROOT",
+  "DOT_THEME_OPERATION_ID", "DOT_TRACE_ID", "DOT_UPGRADE_GLOBALS", "DOT_UPGRADE_HOOKS",
+  "DOT_UPGRADE_SYSTEM", "DOT_VERBOSE",
+]
+"set by the shells at their start, for you to read" = ["DOTFILES_OS", "DOTFILES_THEME", "DOTFILES_VERSION"]
+"a variable inside one script or function" = [
+  "DOTFILES_ALLOWED_SIGNERS", "DOTFILES_APPLY_UMASK", "DOTFILES_DEFAULT_EXPECT_STATUS",
+  "DOTFILES_DEFAULT_METHOD", "DOTFILES_DEFAULT_TIMEOUT", "DOTFILES_HEADERS", "DOTFILES_HYDRATED",
+  "DOTFILES_INIT_DONE", "DOTFILES_LAST_UPDATED", "DOTFILES_LAYERS_LOADED",
+  "DOTFILES_LAYERS_LOAD_STATE", "DOTFILES_SOURCE", "DOT_AI_WATCH_LABEL", "DOT_AI_WATCH_UNIT",
+  "DOT_ARGV", "DOT_ARGV_RAW", "DOT_BIN", "DOT_GEN_KEPT", "DOT_GEN_SAFETY", "DOT_HELPER_LIB",
+  "DOT_HELPER_REPO", "DOT_MISE_SOURCE_SPEC", "DOT_MISE_SOURCE_TOOL", "DOT_SANDBOX",
+  "DOT_SYSTEM_LABEL", "DOT_SYSTEM_LOG", "DOT_SYSTEM_UNIT", "DOT_VERSION",
+]
+"a stand-in for the system, so that a test needs no real one" = [
+  "DOTFILES_INSTALLER_MANIFEST", "DOTFILES_POST_APPLY_TESTING", "DOTFILES_RELEASE_BASE_URL",
+  "DOTFILES_THEME_SYSTEM_ROOT", "DOT_AI_CLAUDE_BIN", "DOT_AI_LOG_FORCE_PYTHON",
+  "DOT_AI_POLICY_FLOOR", "DOT_AI_SERVE_BIN", "DOT_AI_TUI_BIN", "DOT_BASH",
+  "DOT_CHEZMOI_CONFIG_FILE", "DOT_CLI", "DOT_DOCTOR_ICLOUD", "DOT_DOCTOR_OS",
+  "DOT_DOCTOR_OS_RELEASE", "DOT_DOCTOR_PROC_ROOT", "DOT_DOCTOR_SYS_ROOT", "DOT_ETC", "DOT_FONTS",
+  "DOT_HC", "DOT_LAUNCHCTL", "DOT_LAUNCH_AGENTS", "DOT_MCP_HOME", "DOT_PACKAGING_DOC",
+  "DOT_POLICY_BIN", "DOT_PROC", "DOT_SOCKETFILTERFW", "DOT_SYSFS", "DOT_SYSTEMCTL",
+  "DOT_SYSTEMD_USER", "DOT_SYSTEM_DOT", "DOT_SYSTEM_OS", "DOT_LAUNCHD_INTERVAL",
+  "DOT_LAUNCHD_TRIES", "DOT_TEST_HOME", "DOT_THEME_LOCK_ROOT", "DOT_THEME_STATE_DIR", "DOT_TMUX",
+  "DOT_UI_SNAPSHOT",
+]
+"set by the coverage and policy runs of CI" = [
+  "DOTFILES_ALLOW_COVERAGE_WRITES", "DOTFILES_COV_TMPDIR", "DOTFILES_POLICY_DEPS_ONLY",
+]
+"no longer honoured: the push hook says so and stops" = ["DOTFILES_SKIP_PRE_PUSH_AUDIT"]
+"the name of an entry in a palette file, not of a variable" = ["DOT_PALETTE"]
+"an error code, not a variable" = ["DOT_E_ARTIFACT_MISMATCH", "DOT_E_PATH_ESCAPE"]
+
+[keys]
+dotfiles_version = "Version of these dotfiles. A release sets it; do not change it."
+previous_dotfiles_version = "The version before it. A release sets it; do not change it."
+profile = "Kind of machine: `laptop`, `desktop`, `server` or `minimal`. See [Profiles](../../reference/PROFILES.md)."
+machine = "Name of a hardware preset in `defaults/.chezmoidata/hardware.toml`, for the screen settings of Niri and Kanshi."
+theme = "The palette in use. `dot theme set` writes it."
+theme_family = "The wallpaper and palette family. `dot theme set` writes it."
+theme_mode = "`auto` follows the light or dark setting of the system. `dark` and `light` stay."
+terminal_font_family = "Font of every terminal and of VS Code. Install it with `dot theme font install`."
+terminal_font_size = "Its size in points."
+default_shell = "Shell that Ghostty and Zellij start: `zsh`, `fish` or `nu`."
+name = "Your name in Git commits. The installer asks for it."
+email = "Your email address in Git commits. The installer asks for it."
+signingkey = "Key that signs your Git commits."
+"features.alias_wrapper" = "In zsh, `alias` prints its list as a table."
+"features.maintainer" = "Only for the maintainer of dotfiles: installs their own rules for AI agents, the shared standards in `~/Code` and, on macOS, a nightly copy of their repositories."
+"features.dms" = "Linux desktop: installs the settings of Dank Material Shell and matugen."
+"features.zellij" = "Installs Zellij's settings, and Zellij on Linux."
+"features.rust_dev_tools" = "Also builds the Rust development tools. About 16 minutes."
+"features.static_sites" = "Also installs the tool that builds the static websites. About 8 minutes."
+"features.extra_runtimes" = "Also installs Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc."
+"features.go_dev_tools" = "Also builds the Go development tools. Up to 4 minutes."
+"features.infra_tools" = "Also installs podman, terraform, ansible and their scanners."
+"features.gui_apps" = "macOS: also installs the desktop apps of `Brewfile.cask`. Several GB."
+"features.ai_theme_sync" = "Gives the AI tools the colours of the theme."
+"features.linux_desktop" = "Installs the settings of a Linux desktop: Wayland, Mako and the systemd user services."
+"features.niri" = "Installs the settings and the session of the Niri window manager."
+"features.fuzzel" = "Linux: installs Fuzzel's settings."
+"features.foot" = "Linux: installs foot's settings."
+"features.kanshi" = "Linux: installs Kanshi's settings."
+"features.corral_gitea_mirror" = "Linux: copies your GitHub repositories to a Gitea server every night. For one machine."
+"features.ai_theme_providers" = "Which AI tools get those colours, one key for each tool."
+"ollama.server" = "macOS: keeps the Ollama server running."
+"ollama.flash_attention" = "Turns flash attention on, which needs less memory."
+"ollama.kv_cache_type" = "Size of the numbers in the model's cache."
+"ollama.max_loaded_models" = "Models kept in memory together."
+"ollama.num_parallel" = "Requests one model answers together."
+"ollama.context_length" = "Longest text, in tokens, that a model reads."
+"ollama.keep_alive" = "How long a model stays in memory after its last answer."
+"ollama.low_memory_gb" = "A Mac with this much memory, in GB, or less gets the two values below."
+"ollama.low_memory_context_length" = "The longest text on such a Mac."
+"ollama.low_memory_keep_alive" = "How long a model stays in memory on such a Mac."
+"tools.node_manager" = "Program that manages Node.js: `mise`, `fnm` or `nvm`."
+"tmux_plugins.tpm_commit" = "Exact version of the tmux plugin manager."
+"aliases.buckets.system" = "`false` leaves out the aliases for the system."
+"aliases.buckets.svn" = "`false` leaves out the aliases for Subversion."
+"aliases.policy.strict_mode" = "`true` asks before a dangerous alias runs."
+go_tools = "Exact versions of the Go tools."
+rust_tools = "Exact versions of the Rust tools."
+ai_tools = "Exact versions of the AI tools."
+
+[files]
+".Xresources" = "Colours of old X11 terminals."
+".bashrc" = "Start of an interactive bash."
+".cargo/config.toml" = "Settings of Cargo, Rust's build tool."
+".claude/CLAUDE.md" = "Instructions for Claude Code. Only with `features.maintainer`."
+".claude/skills/" = "Skills for Claude Code: `dotfiles-bootstrap` and `vibe`."
+".codex/AGENTS.md" = "Instructions for Codex. Only with `features.maintainer`."
+".codex/themes/" = "Theme for Codex."
+".config/ai/" = "Prompt patterns of `dot ai ask` and the identity that goes with them."
+".config/aider/" = "Settings of aider."
+".config/alacritty/" = "Settings of the Alacritty terminal."
+".config/ansible/" = "Settings of Ansible. It reads them only when `ANSIBLE_CONFIG` names `~/.config/ansible/ansible.cfg`."
+".config/atuin/" = "Settings of Atuin, the shell history."
+".config/bat/" = "Settings of bat, which shows files in colour."
+".config/brave-flags.conf" = "Linux: options of the Brave browser."
+".config/btop/" = "Settings and theme of btop, the system monitor."
+".config/bun/" = "Settings of Bun."
+".config/claude/" = "List of the MCP servers for Claude."
+".config/containers/" = "Settings of Podman."
+".config/curl/" = "Settings of curl."
+".config/dlv/" = "Settings of Delve, the Go debugger."
+".config/dms/" = "Linux desktop: settings of Dank Material Shell, with `features.dms`."
+".config/docker/" = "Settings of Docker."
+".config/dotfiles/" = "Data of `dot`: agent modes, MCP policy and registry, models, prompts, colours and versions."
+".config/draft/" = "Settings of `draft`, only when you gave it a site or a style."
+".config/duf/" = "Settings of duf, which shows free disk space."
+".config/duti/" = "macOS: which app opens which kind of file."
+".config/emoji/" = "List for the emoji picker."
+".config/environment.d/" = "Linux desktop: variables of the login session."
+".config/fastfetch/" = "Settings of fastfetch, which shows facts about the machine."
+".config/firefox/" = "Privacy and speed settings for Firefox. You link the file into your profile yourself."
+".config/fish/" = "Everything of the fish shell: start, functions and completions."
+".config/flatpak/" = "List of Flatpak apps."
+".config/fontconfig/" = "Linux: how fonts are drawn and replaced."
+".config/foot/" = "Linux: settings of the foot terminal, with `features.foot`."
+".config/fuzzel/" = "Linux: settings of the Fuzzel launcher, with `features.fuzzel`."
+".config/fzf/" = "Key bindings and options of fzf, the fuzzy finder."
+".config/gem/" = "Settings of RubyGems."
+".config/gh/" = "Settings of the GitHub CLI. It holds no token."
+".config/ghostty/" = "Settings of the Ghostty terminal."
+".config/git/" = "Settings, hooks and trusted signers of Git."
+".config/gnupg/" = "Settings of GnuPG."
+".config/go/" = "Settings of gopls and golangci-lint."
+".config/goose/" = "Settings of Goose, an AI agent."
+".config/gtk-3.0/" = "Colours and settings of GTK 3 apps."
+".config/gtk-4.0/" = "Colours and settings of GTK 4 apps."
+".config/herdr-core/" = "Agent templates for herdr-core."
+".config/htop/" = "Settings of htop, the process viewer."
+".config/inputrc" = "Turns the bell of such programs off."
+".config/ipython/" = "Settings of IPython."
+".config/just/" = "Recipes of `just` for common development tasks."
+".config/k9s/" = "Settings and theme of k9s, for Kubernetes."
+".config/kanshi/" = "Linux: screen layouts, with `features.kanshi`."
+".config/karabiner/" = "macOS: key changes of Karabiner-Elements."
+".config/kitty/" = "Settings of the kitty terminal."
+".config/lazydocker/" = "Settings of lazydocker."
+".config/lazygit/" = "Settings of lazygit."
+".config/mako/" = "Linux desktop: settings of Mako, which shows notifications."
+".config/mas/" = "macOS: list of App Store apps."
+".config/matugen/" = "Linux desktop: colour templates, with `features.dms`."
+".config/micro/" = "Settings of the micro editor."
+".config/mimeapps.list" = "Linux: which app opens which kind of file."
+".config/minikube/" = "Settings of minikube."
+".config/mise/" = "Tools that mise installs, and their versions."
+".config/mongosh/" = "Settings of the MongoDB shell."
+".config/mpv/" = "Settings and keys of the mpv player."
+".config/mycli/" = "Settings of mycli, a MySQL client."
+".config/nano/" = "Settings of nano."
+".config/ncdu/" = "Settings of ncdu, which shows what fills a disk."
+".config/niri/" = "Linux: settings of the Niri window manager, with `features.niri`."
+".config/nushell/" = "Everything of Nushell: start, aliases and functions."
+".config/nvim/" = "The Neovim configuration."
+".config/ollama/" = "A local coding model, and the scripts that switch it on and measure it."
+".config/paru/" = "Arch Linux: settings of paru."
+".config/pip/" = "Settings of pip."
+".config/powershell/" = "The PowerShell profile."
+".config/pueue/" = "Settings of Pueue, a queue for long commands."
+".config/pypoetry/" = "Settings of Poetry."
+".config/pyrightconfig.json" = "Settings of Pyright, the Python type checker."
+".config/raycast/" = "macOS: notes on the Raycast settings."
+".config/redis/" = "Settings of the Redis client."
+".config/ripgrep/" = "Settings of ripgrep."
+".config/shell/" = "What bash and zsh share: paths, safety, functions, aliases and the Homebrew lists."
+".config/sops/" = "Rules for SOPS, which encrypts files."
+".config/starship.toml" = "The prompt."
+".config/swaylock/" = "Linux: settings of the lock screen."
+".config/systemd/" = "Linux desktop: user services and timers."
+".config/task/" = "Tasks of Task for common development tasks."
+".config/tflint/" = "Settings of TFLint, for Terraform."
+".config/tmux/" = "Settings of tmux."
+".config/user-dirs.dirs" = "Linux: names of the folders in your home."
+".config/vscode/" = "Settings and extensions of VS Code."
+".config/waybar/" = "Linux: settings of the Waybar bar."
+".config/wezterm/" = "Settings of the WezTerm terminal."
+".config/wget/" = "Settings of wget."
+".config/xdg-desktop-portal/" = "Linux: which program shows file and screen dialogs in Niri."
+".config/yarn/" = "Settings of Yarn."
+".config/yazi/" = "Settings, keys and theme of Yazi, the file manager."
+".config/zathura/" = "Settings of the Zathura document viewer."
+".config/zellij/" = "Settings of Zellij, with `features.zellij`."
+".config/zsh/" = "Everything of zsh: start, options, plugins and prompt."
+".fdignore" = "(not installed) for work in the source tree."
+".gitconfig" = "Settings of Git: your name, signing, colours and short commands. Sign-ins you add for other servers stay."
+".inputrc" = "Keys of bash and other programs with a line editor."
+".local/bin/" = "The commands in [Scripts](../../reference/SCRIPTS.md)."
+".local/share/dot-ai-serve/" = "Parts of the AI gateway."
+".local/share/dot-ai-tui/" = "Source of the `dot-ai-tui` program."
+".local/share/dot-mcp/" = "Source of the `dot-mcp` server, and the MCP servers with fixed versions."
+".local/share/dot-policy/" = "Source of the `dot-policy` program, and the smallest set of rules for agents."
+".local/share/dot-ui/" = "Source of the `dot-ui` program."
+".local/share/icons/" = "Linux: icons."
+".local/share/wayland-sessions/" = "Linux: the Niri entry of the login screen."
+".netrc" = "Sign-ins for programs that need this file, from your keychain or 1Password. Empty until you set one up, and readable only by you."
+".noderc" = "Settings of the Node.js prompt."
+".npmrc" = "Settings of npm. The sign-in lines that `npm login` adds stay."
+".perplexity/AGENTS.md" = "Instructions for Perplexity. Only with `features.maintainer`."
+".profile" = "Start of a login shell."
+".psqlrc" = "Settings of the PostgreSQL client."
+".rustfmt.toml" = "How rustfmt formats Rust."
+".sqliterc" = "Settings of the SQLite client."
+".ssh/config" = "Settings of SSH. Your own hosts go in `~/.ssh/config.d/`, in files that end in `.conf`."
+".ssh/config.d/" = "(not installed) a note in the source tree."
+".vimrc" = "Settings of Vim."
+".warp/themes/" = "Theme for the Warp terminal."
+".zprofile" = "Start of a zsh login shell."
+".zshenv" = "The first file every zsh reads. It says where the others are."
+".zshrc" = "Loads `~/.config/zsh/.zshrc`."
+"Code/" = "Shared standards for projects in `~/Code`. Only with `features.maintainer`."
+"Library/LaunchAgents/com.sebastienrousseau.corralctl.plist" = "macOS: copies your repositories to `~/Code` every night. Only with `features.maintainer`."
+"Library/LaunchAgents/com.sebastienrousseau.dot-theme-auto.plist" = "macOS: changes the theme with the light or dark setting."
+"Library/LaunchAgents/com.sebastienrousseau.ollama.plist" = "macOS: keeps Ollama running, with `ollama.server`."

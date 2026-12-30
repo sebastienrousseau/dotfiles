@@ -9,7 +9,8 @@ set -euo pipefail
 _cleanup_files=()
 trap 'set +u; rm -f "${_cleanup_files[@]}" 2>/dev/null; set -u' EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -127,19 +128,25 @@ invoke_shell() {
   esac
 }
 
-_perf_now_ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
-
-time_one_run() {
-  local shell_name="$1" start end
-  start=$(_perf_now_ms)
-  invoke_shell "$shell_name" >/dev/null 2>&1 || true
-  end=$(_perf_now_ms)
-  echo $((end - start))
+# _perf_now_ms: the time in ms, in REPLY. bash 5 knows it; python3, for an
+# older bash, takes longer to start than some of the shells timed here.
+_perf_now_ms() {
+  if [[ -n "${EPOCHREALTIME:-}" ]]; then
+    REPLY="${EPOCHREALTIME/[.,]/}"
+    REPLY="${REPLY%???}"
+  else
+    REPLY="$(python3 -c 'import time; print(int(time.time() * 1000))')"
+  fi
 }
 
-# Existing single-shell helper retained for backward compatibility with
-# callers/tests that reference time_shell_startup; routes to time_one_run.
-time_shell_startup() { time_one_run zsh; }
+time_one_run() {
+  local start REPLY
+  _perf_now_ms
+  start="$REPLY"
+  invoke_shell "$1" >/dev/null 2>&1 || true
+  _perf_now_ms
+  echo $((REPLY - start))
+}
 
 # _perf_median <n...>: the middle value (lower middle for an even count).
 _perf_median() {
@@ -150,11 +157,11 @@ _perf_median() {
 # The median is what gates (target, score, baseline): one slow outlier on a
 # shared runner moves a short-run mean but not the median.
 measure_shell() {
-  local shell_name="$1" sum=0 min=999999 max=0 t
+  local shell_name="$1" sum=0 min=999999 max=0 t i
   local times=()
   # One warm-up run discarded — caches a $_SHELL_CACHE on first invocation.
   invoke_shell "$shell_name" >/dev/null 2>&1 || true
-  for _ in $(seq 1 "$RUNS"); do
+  for ((i = 0; i < RUNS; i++)); do
     t=$(time_one_run "$shell_name")
     times+=("$t")
     sum=$((sum + t))
@@ -164,7 +171,7 @@ measure_shell() {
   echo "$((sum / RUNS)) $min $max $(_perf_median "${times[@]}")"
 }
 
-calc_score() {
+startup_score() {
   local mean_ms="$1"
   if [[ "$mean_ms" -le "$TARGET_MS" ]]; then
     echo 100
@@ -331,19 +338,20 @@ _perf_json() {
 
 # Aligned table: name (6) | median (8) | min/max (16) | target (12) | status
 _perf_table() {
-  local i m t status_marker detail
+  local i m t row detail
   for i in "${!shell_names[@]}"; do
     m="${shell_medians[$i]}"
     t="${shell_targets[$i]}"
     if [[ "${shell_passes[$i]}" == "1" ]]; then
-      status_marker="✓"
+      row=ui_ok
       detail=""
     else
-      status_marker="✗"
-      detail=" — over by $((m - t))ms"
+      row=ui_fail
+      detail=", over by $((m - t))ms"
     fi
-    printf '  %s %-6s median %4dms  (min %3dms, max %3dms)  target %4dms%s\n' \
-      "$status_marker" "${shell_names[$i]}" "$m" "${shell_mins[$i]}" "${shell_maxs[$i]}" "$t" "$detail"
+    printf -v detail '%-6s median %4dms  (min %3dms, max %3dms)  target %4dms%s' \
+      "${shell_names[$i]}" "$m" "${shell_mins[$i]}" "${shell_maxs[$i]}" "$t" "$detail"
+    "$row" "$detail"
   done
 }
 
@@ -353,35 +361,34 @@ _perf_baseline_summary() {
   if [[ "${#baseline_warnings[@]}" -gt 0 ]]; then
     ui_section "Baseline regressions"
     for w in "${baseline_warnings[@]}"; do
-      printf '  ✗ %s\n' "$w"
+      ui_fail "$w"
     done
     printf '  (threshold: >%s%% over the recorded baseline at %s)\n' \
       "$BASELINE_REGRESSION_PCT" "$BASELINE_FILE"
   elif [[ -s "$BASELINE_FILE" ]] && ! $NO_BASELINE_CHECK; then
     ui_section "Baseline"
-    printf '  ✓ all measured shells within %s%% of baseline (%s)\n' \
-      "$BASELINE_REGRESSION_PCT" "$BASELINE_FILE"
+    ui_ok "all measured shells within $BASELINE_REGRESSION_PCT% of baseline ($BASELINE_FILE)"
   elif $WRITE_BASELINE; then
     ui_section "Baseline"
-    printf '  ✓ wrote baseline to %s\n' "$BASELINE_FILE"
+    ui_ok "wrote baseline to $BASELINE_FILE"
   fi
 }
 
-# _perf_component <label> <command...>: time one zsh variant and print it
-# when it took any time at all.
+# _perf_component <label> <command...>: time one zsh variant and print it, 0ms
+# too: a fast machine starts one in less than that.
 _perf_component() {
-  local label="$1" c_start c_end c_time
+  local label="$1" c_start c_end c_time REPLY
   shift
-  c_start=$(_perf_now_ms)
+  _perf_now_ms
+  c_start="$REPLY"
   "$@" >/dev/null 2>&1 || true
-  c_end=$(_perf_now_ms)
+  _perf_now_ms
+  c_end="$REPLY"
   c_time=$((c_end - c_start))
-  if [[ "$c_time" -gt 0 ]]; then
-    if [[ "$UI_ENABLED" = "1" ]]; then
-      ui_kv "$label" "${c_time}ms"
-    else
-      echo "  $label: ${c_time}ms"
-    fi
+  if [[ "$UI_ENABLED" = "1" ]]; then
+    ui_kv "$label" "${c_time}ms"
+  else
+    echo "  $label: ${c_time}ms"
   fi
 }
 
@@ -438,7 +445,7 @@ _perf_main() {
   _perf_discover
   _perf_measure
   _perf_primary_mean
-  score=$(calc_score "$median")
+  score=$(startup_score "$median")
   if $WRITE_BASELINE; then
     _perf_write_baseline
   fi

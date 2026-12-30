@@ -1,8 +1,3 @@
-manual|Open or download the dotfiles manual in HTML, PDF, EPUB, or text.|dot manual\ndot manual text --offline\ndot manual download pdf
-learn|Open the guided tour of the toolchain.|dot learn
 help|Show the overview or a focused command reference.|dot help\ndot help doctor\ndot help all
 --version|Show the installed dotfiles version.|dot --version\ndot version
 version|Show the installed dotfiles version.|dot --version\ndot version
-chaos|Simulate config corruption to validate self-healing paths.|dot chaos --dry-run\ndot chaos --restore
-docs|Open the repository README in your pager.|dot docs\ndot docs --section architecture
-keys|Inspect keybindings and verify git signing.|dot keys\ndot keys sign-check

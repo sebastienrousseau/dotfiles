@@ -46,7 +46,7 @@ if command -v zsh >/dev/null 2>&1; then
     words=(dot ai ""); CURRENT=3; PREFIX=""; _dot' _ "$ZSH" | LC_ALL=C sort | paste -sd " " -)"
   assert_equals "$WANT" "$got" "zsh offers the same"
 else
-  assert_true "true" "zsh not installed; skipped"
+  test_skip "zsh is not installed"
 fi
 
 test_start "completions_fish_ai_verbs"
@@ -54,7 +54,7 @@ if command -v fish >/dev/null 2>&1; then
   got="$(fish --no-config -c 'source $argv[1]; complete -C "dot ai "' "$FISH" | cut -f1 | grep -v '^-' | LC_ALL=C sort | paste -sd " " -)"
   assert_equals "$WANT" "$got" "fish offers the same"
 else
-  assert_true "true" "fish not installed; skipped"
+  test_skip "fish is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -56,6 +56,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot ai policy show` | The AI policy rules in force for an agent |
 | `dot ai policy check` | Validate the AI policy and name the active mode |
 | `dot ai pattern export` | Write patterns as herdr-core templates |
+| `dot ai status` | Each agent session's state and cost |
 | `dot ai send` | Give a background agent text and submit it |
 | `dot ai wait` | Wait until a background agent stops working |
 | `dot attest show` | The workstation attestation |
@@ -81,13 +82,13 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot config apply` | Write the dotfiles to this machine |
 | `dot config sync` | Apply the dotfiles; --pull pulls first |
 | `dot config update` | Pull and apply the dotfiles only |
-| `dot config edit` | Open a managed file in $EDITOR |
+| `dot config edit` | Open the source, or a managed file, in $EDITOR |
 | `dot config add` | Start managing an existing file |
 | `dot config save` | Commit source changes |
 | `dot config init` | First-time setup of the dotfiles |
 | `dot config check` | Lint the source and templates |
 | `dot config export` | Write a portable bundle |
-| `dot config uninstall` | Remove the setup, keeping the source |
+| `dot config uninstall` | Remove the setup, keeping applied files and your own work |
 | `dot config path show` | Print the source directory |
 | `dot config profile show` | Show the active profile |
 | `dot config profile set` | Switch profile |
@@ -165,7 +166,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot shell alias check` | Find shadowed or broken aliases |
 | `dot shell alias show` | Where one alias comes from |
 | `dot shell alias status` | Alias counts; --tiers for the ecosystem tiers |
-| `dot shell alias export` | Write the alias cheatsheet |
+| `dot shell alias export` | Print the alias cheatsheet |
 | `dot system status` | OS, disk, schedule and last run |
 | `dot system update` | Update everything, asking first |
 | `dot system clean` | Reclaim space, asking first |
@@ -214,6 +215,7 @@ An old name prints its new name. A deprecated one still runs until the release s
 
 | Old name | New name | Release |
 |----------|----------|---------|
+| `dot agent a2a-card` | `dot agent card show --a2a` | 0.2.582 |
 | `dot mode` | `dot agent mode` | 0.2.538 |
 | `dot agents` | `dot agent context` | 0.2.538 |
 | `dot ai-setup` | `dot ai install --interactive` | 0.2.538 |
@@ -231,6 +233,13 @@ An old name prints its new name. A deprecated one still runs until the release s
 | `dot aider` | `dot ai run aider` | 0.2.538 |
 | `dot autohand` | `dot ai run autohand` | 0.2.538 |
 | `dot qwen` | `dot ai run qwen` | 0.2.538 |
+| `dot ai chat` | `dot ai start` | 0.2.582 |
+| `dot ai serve` | `dot ai gateway serve` | 0.2.582 |
+| `dot ai watch` | `dot ai status --watch` | 0.2.582 |
+| `dot ai dashboard` | `dot ai` | 0.2.582 |
+| `dot ai dash` | `dot ai` | 0.2.582 |
+| `dot ai proxy` | `dot ai gateway serve` | 0.2.582 |
+| `dot ai local` | `dot ai gateway serve` | 0.2.582 |
 | `dot attestation` | `dot attest` | 0.2.538 |
 | `dot completion` | `dot cli completion` | 0.2.538 |
 | `dot registry` | `dot cli list --available` | 0.2.538 |

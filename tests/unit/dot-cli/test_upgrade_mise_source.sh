@@ -3,13 +3,14 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
 # The Dotfiles phase of `dot system update` when mise installed the source
-# (plugins/system/libexec/system/mise-source.sh): it moves mise's pin, points chezmoi's sourceDir
+# (lib/dot/mise-source.sh): it moves mise's pin, points chezmoi's sourceDir
 # at the new install and applies, with no git. Stub mise and chezmoi record
 # their calls; the chezmoi config is a real file in a sandbox HOME.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/upgrade-mise.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -22,6 +23,7 @@ printf 'sourceDir = "%s"\n\n[data]\nemail = "me@example.invalid"\n' "$INSTALLS/0
 cat >"$WORK/bin/mise" <<'STUB'
 #!/usr/bin/env bash
 echo "mise $*" >>"$CALLS"
+[[ "$1" == use && -n "${USE_RC:-}" ]] && exit "$USE_RC"
 [[ "$1" == where && -n "${WHERE_RC:-}" ]] && exit "$WHERE_RC"
 [[ "$1" == where ]] && printf '%s\n' "$INSTALLS/$WHERE_VERSION"
 [[ "$1" == latest ]] && printf '%s\n' "${LATEST-$WHERE_VERSION}"
@@ -46,9 +48,8 @@ STUB
 chmod +x "$WORK/bin/mise" "$WORK/bin/chezmoi"
 cp "$WORK/bin/mise" "$WORK/mise.stub" # restored after the no-mise case
 
-# The two phase functions, from system.sh as it ships.
-awk '$1 == "_upgrade_dotfiles_mise()" || $1 == "_upgrade_dotfiles()" { on = 1 }
-  on { print } on && /^}$/ { on = 0 }' "$REPO_ROOT/plugins/system/libexec/system.sh" >"$WORK/phase.sh"
+# The phase's function, from system.sh as it ships.
+trace_functions "$REPO_ROOT/plugins/system/libexec/system.sh" "$WORK/phase.sh" _upgrade_dotfiles
 
 # phase [VAR=value...]: run _upgrade_dotfiles from system.sh; prints its
 # status. Calls land in $WORK/calls, output in $WORK/out.
@@ -57,7 +58,7 @@ phase() {
   local rc=0
   env HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" PATH="$WORK/bin:$PATH" \
     CALLS="$WORK/calls" INSTALLS="$INSTALLS" SOURCE="$INSTALLS/0.2.567" WHERE_VERSION=0.2.568 "$@" \
-    bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"; source "$2"; _upgrade_dotfiles' \
+    bash -c 'source "$1/lib/dot/mise-source.sh"; source "$2"; _upgrade_dotfiles' \
     _ "$REPO_ROOT" "$WORK/phase.sh" >"$WORK/out" 2>&1 || rc=$?
   printf '%s\n' "$rc"
 }
@@ -86,6 +87,7 @@ for bad in UNATTESTED=1 INSTALL_RC=1 LATEST=0.2.569; do
 done
 assert_equals "1" "$(phase LATEST=)" "nor when mise cannot name one"
 assert_contains "could not name the newest release" "$(cat "$WORK/out")" "which it says"
+assert_not_contains "attestation" "$(cat "$WORK/out")" "and nothing about a release it did not look at"
 assert_equals "0" "$(phase UNATTESTED=1 DOTFILES_INSECURE=1)" "DOTFILES_INSECURE=1 goes on"
 assert_contains "WARNING: DOTFILES_INSECURE=1" "$(cat "$WORK/out")" "with a warning"
 
@@ -97,7 +99,8 @@ assert_equals "$INSTALLS/0.2.567" "$(config_source)" "sourceDir is left alone"
 assert_contains "without a chezmoi source" "$(cat "$WORK/out")" "and says why"
 
 test_start "a_failed_mise_use_stops_the_phase"
-assert_equals "1" "$(phase MISE_RC=1)" "the phase fails"
+assert_equals "1" "$(phase USE_RC=1)" "the phase fails"
+assert_contains "mise use" "$(cat "$WORK/calls")" "at the pin"
 assert_not_contains "chezmoi apply" "$(cat "$WORK/calls")" "nothing is applied"
 
 test_start "a_mise_source_without_mise_fails_with_the_reason"
@@ -113,7 +116,7 @@ assert_contains "mise is not on PATH" "$(cat "$WORK/out")" "and says why"
 assert_equals "" "$(cat "$WORK/calls")" "nothing runs"
 
 test_start "a_checkout_source_is_not_a_mise_source"
-assert_equals "0|1" "$(bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"
+assert_equals "0|1" "$(bash -c 'source "$1/lib/dot/mise-source.sh"
   dot_source_is_mise "$2/installs/github-sebastienrousseau-dotfiles/0.2.568/defaults"; a=$?
   dot_source_is_mise "$HOME/.dotfiles/defaults"; echo "$a|$?"' _ "$REPO_ROOT" "$WORK/mise")" \
   "a mise install is detected and a checkout is not"
@@ -125,7 +128,7 @@ lib() {
   shift
   out="$(env HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" PATH="$WORK/bin:$PATH" \
     CALLS="$WORK/calls" INSTALLS="$INSTALLS" WHERE_VERSION=0.2.568 "$@" \
-    bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"; '"$snippet" _ "$REPO_ROOT" 2>&1)" || rc=$?
+    bash -c 'source "$1/lib/dot/mise-source.sh"; '"$snippet" _ "$REPO_ROOT" 2>&1)" || rc=$?
   printf '%s\nrc=%s\n' "$out" "$rc"
 }
 cp "$WORK/mise.stub" "$WORK/bin/mise"     # never the real mise from here on

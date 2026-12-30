@@ -136,15 +136,44 @@ attach_or_switch() {
   exec "$tmux_bin" attach-session -t "$target"
 }
 
+# A crash can end the agent and leave its session, and tmux-resurrect brings
+# sessions back without theirs. Idle: every pane is a shell that waits at its
+# prompt, with no job stopped by Ctrl-Z.
+session_is_idle() {
+  local tmux_bin="$1" panes procs pid cmd
+  panes="$("$tmux_bin" list-panes -s -t "=$SESSION_NAME:" -F '#{pane_pid} #{pane_current_command}' 2>/dev/null)" || return 1
+  procs="$(ps -A -o pid= -o ppid= -o tpgid= -o stat= 2>/dev/null)" || return 1
+  [[ -n "$panes" ]] || return 1
+  while read -r pid cmd; do
+    [[ "${cmd#-}" =~ ^(sh|bash|dash|fish|ksh|zsh)$ ]] || return 1
+    awk -v shell="$pid" '
+      $1 == shell && $3 == shell { waits = 1 }
+      $2 == shell && $4 ~ /^T/ { stopped = 1 }
+      END { exit !(waits && !stopped) }' <<<"$procs" || return 1
+  done <<<"$panes"
+}
+
+# start_in_idle_session TMUX WORD...: C-u drops what is typed at the prompt.
+# An agent outside the sandbox takes the mark off, so --via does not join it.
+start_in_idle_session() {
+  local tmux_bin="$1"
+  shift
+  [[ ${#VIA[@]} -gt 0 ]] || "$tmux_bin" set-option -u -t "=$SESSION_NAME:" @dot_sandbox
+  "$tmux_bin" send-keys -t "=$SESSION_NAME:" C-u "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd "$@")" C-m
+}
+
 ensure_repo_session() {
   local tmux_bin="$1" bin="$2" server_up=1
   shift 2
   "$tmux_bin" list-sessions >/dev/null 2>&1 || server_up=0
   if ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null; then
     # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+    # A tmux server whose own cwd was deleted ignores -c, so cd explicitly too.
     "$tmux_bin" new-session -d -s "$SESSION_NAME" -c "${SESSION_DIR//[#]/##}"
     [[ ${#VIA[@]} -eq 0 ]] || "$tmux_bin" set-option -t "=$SESSION_NAME:" @dot_sandbox on
-    "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
+    "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
+  elif session_is_idle "$tmux_bin"; then
+    start_in_idle_session "$tmux_bin" ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@"
   fi
   [[ "$server_up" -eq 1 ]] || wait_for_continuum_restore "$tmux_bin"
 }

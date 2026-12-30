@@ -62,12 +62,14 @@ jobs:
           # Every tracked file: a search tool skips folders that start with a
           # dot, and so missed the 149 alias and function files under
           # defaults/.chezmoitemplates.
-          files=()
+          # In a variable first: a list that breaks off then stops the step.
           if [[ "${{ inputs.include_tests }}" == "true" ]]; then
-            while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*.sh')
+            listed="$(git ls-files '*.sh')"
           else
-            while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*.sh' ':!tests/**')
+            listed="$(git ls-files '*.sh' ':!tests/**')"
           fi
+          files=()
+          while IFS= read -r f; do [[ -z "$f" ]] || files+=("$f"); done <<<"$listed"
 
           if [[ "${#files[@]}" -eq 0 ]]; then
             echo "No shell files found."

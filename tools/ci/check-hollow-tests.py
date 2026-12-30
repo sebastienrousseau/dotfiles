@@ -20,6 +20,10 @@ like the wrappers of a Python test.
 
 A call of an assertion that neither the test nor tests/framework defines fails
 too: bash prints "command not found", counts nothing and goes on.
+
+So does a test with assertions that never says how they went: the runner reads
+the RESULTS line, and a file without one that exits 0 counts as nothing at all,
+also when an assertion in it failed.
 """
 
 from __future__ import annotations
@@ -44,6 +48,11 @@ EMPTY_CHECKS = {
 }
 DEFINED_RE = re.compile(r"^[ \t]*(assert_\w+)[ \t]*\(\)", re.MULTILINE)
 OWN_VERDICT_RE = re.compile(r"TESTS_(?:PASSED|FAILED)(?:\+\+|\+?=)|\bfm_expect_\w+")
+# How a test reports: a RESULTS line, a framework's last call, or an exit
+# status taken from the count of failures.
+SUMMARY_RE = re.compile(
+    r"RESULTS:|\b(?:print|test)_summary\b|_(?:finish|results)\b|\[\[ \"?\$\{?TESTS_FAILED\b"
+)
 
 
 def is_empty(name: str, arguments: str) -> bool:
@@ -61,6 +70,12 @@ def is_hollow(text: str) -> bool:
         return False
     found = ASSERT_RE.findall(text)
     return bool(found) and all(is_empty(name, rest) for name, rest in found)
+
+
+def is_silent(text: str) -> bool:
+    """Whether a test has assertions and does not report how they went."""
+    text = COMMENT_RE.sub("", text)
+    return bool(ASSERT_RE.search(text)) and not SUMMARY_RE.search(text)
 
 
 def unknown_assertions(text: str, known: set[str]) -> list[str]:
@@ -96,10 +111,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     texts = {path: path.read_text(encoding="utf-8", errors="replace") for path in tests}
     hollow = [path for path in tests if is_hollow(texts[path])]
+    silent = [path for path in tests if is_silent(texts[path])]
     known = framework_assertions()
     unknown = [(path, name) for path in tests for name in unknown_assertions(texts[path], known)]
     for path in hollow:
         print(f"{path}: asserts only that files exist or that true is true", flush=True)
+    for path in silent:
+        print(f"{path}: never prints its result; end it with print_summary", flush=True)
     for path, name in unknown:
         print(f"{path}: calls {name}, which nothing defines", flush=True)
     print(f"hollow tests: {len(hollow)} of {len(tests)} checked", file=sys.stderr)
@@ -109,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
             "test if another proves the same.",
             file=sys.stderr,
         )
-    return 1 if hollow or unknown else 0
+    return 1 if hollow or silent or unknown else 0
 
 
 if __name__ == "__main__":

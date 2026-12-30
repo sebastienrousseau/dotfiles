@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func TestRoundTrip(t *testing.T) {
+func TestAMessageSurvivesWriteAndRead(t *testing.T) {
 	var b bytes.Buffer
 	m := Message{JSONRPC: "2.0", ID: 1, Method: "dot.initialize", Params: Value(Initialize{
 		Protocol: 1, Profile: HelloProfile, RequiredAssurance: AssuranceAudit,
@@ -24,7 +24,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
-func TestReject(t *testing.T) {
+func TestReadRejectsAMalformedFrame(t *testing.T) {
 	for _, s := range []string{"noise\n", "Content-Length: 65537\r\n\r\n", "Content-Length: -1\r\n\r\n", "Content-Length: 1\n\n{", "Content-Length: 1\r\nOther: x\r\n\r\n{", "Content-Length: 4\r\n\r\n{}"} {
 		if _, err := Read(bufio.NewReaderSize(strings.NewReader(s), 128)); err == nil {
 			t.Fatal(s)

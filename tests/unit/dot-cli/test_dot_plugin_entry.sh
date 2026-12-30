@@ -104,15 +104,21 @@ done
 dot theme toggle --help
 assert_equals "0" "$RC" "dot theme toggle --help: toggle is a declared entry word"
 assert_equals "" "$(grep '^ran ' "$WORK/out")" "dot theme toggle --help runs nothing"
+# They were in no help at all, though the README names some of them.
+dot help theme
+assert_contains "Also: dot theme toggle, mode, rotate," "$(cat "$WORK/out")" "the domain's help lists the words its entry runs"
+assert_contains "'dot theme help' says what each does." "$(cat "$WORK/out")" "and where they are explained"
+dot help tool
+assert_output_not_contains "Also:" "cat '$WORK/out'"
 dot theme bogusverb --help
 assert_equals "127" "$RC" "dot theme bogusverb --help: an undeclared word is not a command"
 assert_equals "" "$(grep '^ran ' "$WORK/out")" "dot theme bogusverb --help runs nothing"
 
-test_start "help_names_the_entry_that_runs_a_command"
+test_start "help_keeps_the_entry_to_itself"
 dot help theme wallpaper set
-assert_contains "dot-theme wallpaper set, the plugin's entry" "$(cat "$WORK/out")" "help says the entry runs it"
+assert_equals "" "$(grep -E "dot-theme|entry" "$WORK/out")" "how a command is run is not the user's matter"
 dot theme set --help
-assert_contains "dot-theme set, the plugin's entry" "$(cat "$WORK/out")" "so does --help"
+assert_equals "" "$(grep -E "dot-theme|entry" "$WORK/out")" "nor with --help"
 assert_equals "0" "$(grep -c '@theme' "$WORK/out")" "the route's @ never shows"
 
 # A source tree whose theme plugin has lost its entry: bin/dot finds its

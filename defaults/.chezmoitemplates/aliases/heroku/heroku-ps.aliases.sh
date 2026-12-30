@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku PS aliases
-[[ -n "${_HEROKU_PS_LOADED:-}" ]] && return 0
-_HEROKU_PS_LOADED=1
 
 # hkpsad: Disable web dyno autoscaling.
 alias hkpsad='heroku ps:autoscale:disable'

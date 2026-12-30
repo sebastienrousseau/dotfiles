@@ -40,6 +40,8 @@ sections:
       - 04-templates.md
       - 05-feature-flags.md
       - 06-cli-tour.md
+      - 07-installed-files.md
+      - 08-options.md
 
   - group: "Cookbook"
     prefix: "04-cookbook"

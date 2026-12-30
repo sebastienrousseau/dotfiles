@@ -80,7 +80,7 @@ launch_provider() {
     # roster: case
     claude | codex | copilot | goose | crush | amp | continue | kimi | perplexity | agy | ollama | opencode | aider | autohand | qwen)
       title="ai-$provider"
-      launch_command="exec dot ai chat $provider"
+      launch_command="exec dot ai start $provider"
       ;;
     *)
       printf 'tmux-ai: unsupported provider: %s\n' "$provider" >&2

@@ -1,0 +1,3 @@
+# Commands that change something and whose own theorem is still to be written.
+# This list only shrinks, and no release is made while it has a line.
+# tools/ci/check-proof-coverage.py refuses any other such command.

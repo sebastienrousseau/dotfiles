@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "shell"
 domain = "shell"
-version = "0.2.580"
+version = "0.2.581"
 summary = "aliases, history, startup caches"
 default = "status"
 
@@ -54,6 +54,7 @@ object = "alias"
 verb = "list"
 effect = "read"
 summary = "Aliases and where each is defined; a term searches them"
+usage = "[<text>]"
 
 [[commands]]
 object = "alias"
@@ -66,6 +67,7 @@ object = "alias"
 verb = "show"
 effect = "read"
 summary = "Where one alias comes from"
+usage = "<alias>"
 
 [[commands]]
 object = "alias"
@@ -81,7 +83,7 @@ summary = "Show which ecosystem tiers are enabled"
 object = "alias"
 verb = "export"
 effect = "read"
-summary = "Write the alias cheatsheet"
+summary = "Print the alias cheatsheet"
 
 [[commands.flags]]
 long = "output"

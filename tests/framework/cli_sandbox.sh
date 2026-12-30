@@ -16,9 +16,9 @@
 
 : "${REPO_ROOT:?source cli_sandbox.sh with REPO_ROOT set}"
 
-# cd: macOS's TMPDIR ends in a slash, and a program that asks where it is
-# answers with one slash.
-WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-sandbox.XXXXXX")" && pwd)"
+# cd: macOS's TMPDIR ends in a slash and lies below a link, and a program that
+# asks where it is answers with one slash and the real folder.
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-sandbox.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
 SANDBOX_HOME="$WORK/home" STUBS="$WORK/stubs"
 SANDBOX_ENV=()

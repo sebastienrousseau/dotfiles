@@ -69,7 +69,8 @@ and `version` itself, and `dot cli` ships as the host's own plugin,
   (to `dot config path`, shipped as a shell function by dot-shell).
 - Deprecated names, which work for one family release (about one week at
   the weekly cadence), print the new spelling once per shell session, and
-  then exit 127 with a hint.
+  then exit 127 with a hint. A manifest lists them as `[[aliases]]`: an old
+  top-level name, or an old word of its own domain (`ai dashboard`).
 
 ### Flags and exit codes
 

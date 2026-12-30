@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "attest"
 domain = "attest"
-version = "0.2.580"
+version = "0.2.581"
 summary = "attestation and verification"
 default = "show"
 
@@ -56,6 +56,7 @@ summary = "Name of this host in the fleet store"
 verb = "export"
 effect = "read"
 summary = "Write attestation evidence"
+usage = "[<file>] [options]"
 
 [[commands.flags]]
 long = "json"
@@ -78,6 +79,7 @@ summary = "Name of this host in the fleet store"
 verb = "verify"
 effect = "read"
 summary = "Verify evidence"
+usage = "[<file>] [options]"
 
 [[commands.flags]]
 long = "json"

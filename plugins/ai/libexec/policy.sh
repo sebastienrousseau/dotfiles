@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
@@ -23,7 +24,7 @@ case "${1:-show}" in
 esac
 shift || true
 [[ -x "$bin" ]] || {
-  ui_err "dot-policy" "not built: install Go with mise, then chezmoi apply" >&2
+  ui_err "dot-policy" "not built: install Go with mise, then dot apply" >&2
   exit 1
 }
 exec "$bin" "$cmd" "$@"

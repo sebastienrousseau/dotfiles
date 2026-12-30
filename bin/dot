@@ -3,8 +3,29 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
+unset CDPATH # with it, cd may go elsewhere, and prints where
 
-# Dotfiles CLI Entry Point - v0.2.580
+# Dotfiles CLI Entry Point - v0.2.581
+
+VERSION="0.2.581"
+
+# Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
+if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
+  printf 'dot %s\n' "$VERSION"
+  exit 0
+fi
+
+# _dot_plain_jq: on Windows jq ends each line in CR LF, and a value read from it
+# keeps the CR ("1" is no number then). With --binary it does not. Exported, so
+# that it holds in every script dot runs; a jq that another program starts, as
+# in find -exec, is not this one.
+_dot_plain_jq() {
+  case "${OSTYPE:-}" in msys* | cygwin*) ;; *) return 0 ;; esac
+  command -v jq >/dev/null 2>&1 || return 0
+  jq() { command jq --binary "$@"; }
+  export -f jq
+}
+_dot_plain_jq
 
 # _dot_hook_fast ARGS...: `dot cli hook run` runs on every prompt, tool call
 # and stop of every agent, and `dot cli hook check` (the policy) on every
@@ -32,14 +53,6 @@ _dot_hook_fast() {
 }
 _dot_hook_fast "$@"
 
-VERSION="0.2.580"
-
-# Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
-if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
-  printf 'dot %s\n' "$VERSION"
-  exit 0
-fi
-
 # chezmoi renders DOTFILES_AI into run_onchange_25-build-dot-ai-tui, and
 # install.sh applies with 1, the shipped profiles' value. A shell opened
 # before the install has none, so default it here or every chezmoi call
@@ -54,6 +67,25 @@ _dot_mise_path() {
   [[ ":$PATH:" == *":$shims:"* || ! -d "$shims" ]] || export PATH="$PATH:$shims"
 }
 _dot_mise_path
+_dot_plain_jq # one of mise's, which the first look did not see
+
+# LC_ALL can name a locale that this machine does not have, as after ssh from
+# another one. bash falls back to C, and warns again each time a function puts
+# LC_ALL back. In a UTF-8 locale é is one character; if not, use one that is
+# always there. On a Mac é is one character then too, and only the folder of
+# the locale tells.
+_dot_locale() {
+  local one="é"
+  [[ "${LC_ALL:-}" == *[Uu][Tt][Ff]* ]] || return 0
+  if [[ "$OSTYPE" == darwin* ]]; then
+    [[ -d "/usr/share/locale/$LC_ALL" ]] || LC_ALL=en_US.UTF-8
+    return 0
+  fi
+  ((${#one} != 1)) || return 0
+  { LC_ALL=C.UTF-8; } 2>/dev/null
+  ((${#one} == 1)) || LC_ALL=C
+}
+_dot_locale
 
 COMMAND="${1:-}"
 shift "$(($# > 0))"
@@ -79,11 +111,8 @@ _dot_follow_links() {
 }
 
 # _dot_checkout_above <dir>: dir becomes the checkout that holds <dir>, when
-# there is one. Post-v0.2.580: the canonical dispatcher lives at
-# <repo>/bin/dot, so <dir>/.. is the repo root. Pre-v0.2.580 (and
-# chezmoi-deployed wrapper invocations that still exec the canonical) the
-# dispatcher was at <repo>/dot_local/bin/executable_dot, so <dir>/../.. was
-# the repo. Probe both to cover the transition.
+# there is one: <dir>/.. for <repo>/bin/dot, and <dir>/../.. for an old
+# release, whose dispatcher was <repo>/dot_local/bin/executable_dot.
 _dot_checkout_above() {
   local candidate repo_candidate
   for candidate in "$1/.." "$1/../.."; do
@@ -114,14 +143,32 @@ _resolve_source_dir() {
   _dot_follow_links
   if script_path="$(cd "$(dirname "$script_path")" && pwd 2>/dev/null)"; then
     _dot_checkout_above "$script_path"
+    # Its folder may itself be a link.
+    [ -n "$dir" ] || _dot_checkout_above "$(cd "$script_path" && pwd -P)"
   fi
   [ -n "$dir" ] || _dot_installed_source
   echo "$dir"
 }
 
+# _dot_set_source: set _DOT_SRC. Started by its full path with no link, as dot
+# nearly always is, that is the folder above bin/: nothing has to be asked, so
+# no process.
+_dot_set_source() {
+  local start="${BASH_SOURCE[0]}" plain=""
+  case "/$start" in
+    //*//* | */./* | */../*) ;;
+    //*/bin/dot) plain="${start%/bin/dot}" ;;
+  esac
+  if [[ -n "$plain" && ! -L "$start" && -f "$plain/lib/dot/ui.sh" ]]; then
+    _DOT_SRC="$plain"
+  else
+    _DOT_SRC="$(_resolve_source_dir)"
+  fi
+}
+
 # Source shared UI library for consistent colors, checkmarks, and formatting.
 # Falls back to minimal inline definitions if the source directory is unavailable.
-_DOT_SRC="$(_resolve_source_dir)"
+_dot_set_source
 if [ -n "$_DOT_SRC" ] && [ -f "$_DOT_SRC/lib/dot/ui.sh" ]; then
   # shellcheck source=../../lib/dot/ui.sh
   # shellcheck disable=SC1091
@@ -153,30 +200,26 @@ else
   GREEN=""
   YELLOW=""
   BLUE=""
-  CYAN=""
   GRAY=""
-  MAGENTA=""
   ui_init() {
     if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]]; then
       UI_COLOR=1
       BOLD=$'\033[1m'
       NORMAL=$'\033[0m'
-      RED=$'\033[38;5;196m'
-      GREEN=$'\033[38;5;42m'
-      YELLOW=$'\033[38;5;214m'
-      BLUE=$'\033[38;5;63m'
-      CYAN=$'\033[38;5;81m'
-      GRAY=$'\033[38;5;244m'
-      MAGENTA=$'\033[38;5;211m'
+      RED=$'\033[31m'
+      GREEN=$'\033[32m'
+      YELLOW=$'\033[33m'
+      BLUE=$'\033[34m'
+      GRAY=$'\033[90m'
     fi
   }
   ui_header() {
     ui_init
-    printf "\n  %s%s%s\n\n" "${BOLD}${BLUE}" "$1" "$NORMAL"
+    printf "\n  %s%s%s\n\n" "$BOLD" "$1" "$NORMAL"
   }
   ui_section() {
     ui_init
-    printf "  %s%s%s\n" "${BOLD}${CYAN}" "$1" "$NORMAL"
+    printf "  %s%s%s\n" "$BOLD" "$1" "$NORMAL"
   }
   ui_cmd() {
     ui_init
@@ -240,25 +283,6 @@ _dot_data() {
   done <"${_DOT_SRC:-.}/lib/dot/data/$1"
 }
 
-_dot_help_specs() { _dot_data help-specs.txt; }
-
-_dot_help_details() { _dot_data help-details.txt; }
-
-_dot_help_summary() {
-  local command_name="${1:-}"
-  local summary
-  summary="$(awk -F'|' -v command_name="$command_name" '$1 == command_name { print $2; exit }' < <(_dot_help_details))"
-  if [[ -z "$summary" ]]; then
-    summary="$(awk -F'|' -v command_name="$command_name" '$2 == command_name { print $3; exit }' < <(_dot_help_specs))"
-  fi
-  printf '%s\n' "$summary"
-}
-
-_dot_help_examples() {
-  local command_name="${1:-}"
-  awk -F'|' -v command_name="$command_name" '$1 == command_name { print $3; exit }' < <(_dot_help_details)
-}
-
 _dot_command_routes() { _dot_data routes.txt; }
 
 _dot_command_route() {
@@ -288,6 +312,44 @@ _dot_usage() {
   exit 64
 }
 
+# _dot_help_about WORD: what the tables of the built-ins say about WORD, in
+# _ABOUT and _EXAMPLES; both empty when they do not know it.
+_dot_help_about() {
+  local name summary rest data="$_DOT_SRC/lib/dot/data"
+  _ABOUT="" _EXAMPLES=""
+  [[ -d "$data" ]] || return 0 # no source tree: nothing is known
+  while IFS='|' read -r name summary rest; do
+    [[ "$name" != "$1" ]] || { _ABOUT="$summary" _EXAMPLES="${rest%%|*}" && break; }
+  done <"$data/help-details.txt"
+  [[ -z "$_ABOUT" ]] || return 0
+  while IFS='|' read -r _ name rest; do
+    [[ "$name" != "$1" ]] || { _ABOUT="${rest%%|*}" && return 0; }
+  done <"$data/help-specs.txt"
+}
+
+# _dot_help_word WORD: `dot help WORD` for a word that is no spelling in the
+# command table: a built-in's summary, or a search for WORD.
+_dot_help_word() {
+  local word="$1" example
+  [[ "$word" != version && "$word" != -V ]] || word="--version"
+  _dot_help_about "$word"
+  if [[ -z "$_ABOUT" ]]; then
+    # Not a command name: search for it (N8, `dot help <term>`).
+    ! _dot_help_search "$1" || exit 0
+    _dot_usage "no help topic or command matches '$1'" "dot help [<domain>|all|<term>]"
+  fi
+  ui_dot_banner "Reference"
+  ui_header "dot $1"
+  echo ""
+  ui_info "Summary" "$_ABOUT"
+  [[ -n "$_EXAMPLES" ]] || return 0
+  echo ""
+  ui_section "Examples"
+  while IFS= read -r example; do
+    [[ -z "$example" ]] || ui_cmd "$example" ""
+  done < <(printf '%b\n' "$_EXAMPLES")
+}
+
 # Help comes from lib/dot/help.sh; without it (first install) only the usage.
 show_help_overview() {
   if declare -F _dot_help_overview >/dev/null; then
@@ -302,40 +364,6 @@ show_help_all() {
     _dot_help_all
   else
     show_help_overview
-  fi
-}
-
-show_help_command() {
-  local command_name="${1:-}"
-  local normalized summary examples
-
-  normalized="$command_name"
-  if [[ "$command_name" == "version" || "$command_name" == "-V" ]]; then
-    normalized="--version"
-  fi
-
-  summary="$(_dot_help_summary "$normalized")"
-  examples="$(_dot_help_examples "$normalized")"
-
-  if [[ -z "$summary" ]]; then
-    # Not a command name: search for it (N8, `dot help <term>`).
-    if _dot_help_search "$command_name"; then
-      exit 0
-    fi
-    _dot_usage "no help topic or command matches '$command_name'" "dot help [<domain>|all|<term>]"
-  fi
-
-  ui_dot_banner "Reference"
-  ui_header "dot $command_name"
-  echo ""
-  ui_info "Summary" "$summary"
-  if [[ -n "$examples" ]]; then
-    echo ""
-    ui_section "Examples"
-    while IFS= read -r example; do
-      [[ -n "$example" ]] || continue
-      ui_cmd "$example" ""
-    done < <(printf '%b\n' "$examples")
   fi
 }
 
@@ -355,7 +383,7 @@ show_help() {
       cat "$_DOT_SRC/lib/dot/data/commands.json"
       ;;
     *)
-      show_help_command "$topic"
+      _dot_help_word "$topic"
       ;;
   esac
 }
@@ -383,6 +411,11 @@ _dispatch() {
 }
 
 _dot_names "$COMMAND" "$@"
+# A dumb terminal shows colours as noise, whichever tool sends them.
+[[ "${TERM:-}" != dumb ]] || export NO_COLOR=1
+# What the user asked for, by its full name, for the banner: a route may have
+# another name inside.
+export DOT_COMMAND="${_CMD_SPELLED:-$COMMAND}"
 set -- "${_ARGV[@]}"
 COMMAND="$1"
 shift

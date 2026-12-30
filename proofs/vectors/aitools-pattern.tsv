@@ -1,0 +1,14 @@
+fix	fix.md
+a b	a b.md
+	refused
+../x	refused
+/tmp/x	refused
+x/y	refused
+.hidden	refused
+..	refused
+.	refused
+-n	-n.md
+é	é.md
+x.md	x.md.md
+x/	refused
+a..b	a..b.md

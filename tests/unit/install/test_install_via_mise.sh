@@ -15,6 +15,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 # Through cd: macOS ends TMPDIR in a slash, and install.sh prints a clean path.
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-install-mise.XXXXXX")" && pwd)"
@@ -33,12 +34,12 @@ new_case() {
   M="$C/home/.local/share/mise/installs/github-sebastienrousseau-dotfiles/0.2.568"
   mkdir -p "$C/bin" "$M/defaults"
   printf 'defaults\n' >"$M/.chezmoiroot"
-  cp "$REPO_ROOT/install.sh" "$M/install.sh"
+  trace_copy "$REPO_ROOT/install.sh" "$M/install.sh"
   : >"$C/log"
   stub "$C/bin" curl 'exit 1'
   stub "$C/bin" chezmoi '
 case "$1" in
-  managed) printf "%s\n" "$HOME/.zshrc" ;;
+  status) printf " M %s\n" "$HOME/.zshrc" ;;
   apply) printf "framework\n" >"$HOME/.zshrc" ;;
 esac
 exit 0'

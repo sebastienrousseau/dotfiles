@@ -7,7 +7,8 @@
   Distinct from:
     - CLAUDE.md           — same intent, but for Claude Code.
     - defaults/dot_claude/CLAUDE.md: PERSONAL cross-project Claude Code
-                             preferences, deployed to ~/.claude/CLAUDE.md by chezmoi.
+                             preferences of the maintainer, deployed to
+                             ~/.claude/CLAUDE.md with features.maintainer only.
 
   Keep CLAUDE.md and OPENCODE.md in sync on repo-level conventions (layout,
   naming, CI, testing). If they drift, CLAUDE.md is the source of truth.

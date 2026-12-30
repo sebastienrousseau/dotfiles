@@ -37,7 +37,7 @@ structure Tables where
   version : Nat × Nat × Nat
 
 /-- What `bin/dot` reads. The version decides only when a deprecated name
-stops working, and the table has none (`no_name_waits_for_a_version`). -/
+stops working: at 0.0.0 each one still runs (`deprecated_names_still_run`). -/
 def real : Tables :=
   { domains := Table.domains, objects := Table.objects, commands := Table.commands, runs := Table.runs,
     legacy := Table.legacy, aliases := Table.aliases, nolocks := Table.nolocks, entries := Table.entries,
@@ -76,11 +76,13 @@ def joined (ws : List String) : String := ws.foldl join ""
 
 def lower (c : Char) : Bool := 'a' ≤ c && c ≤ 'z'
 
-/-- `^[a-z][a-z -]*$`, what `_dot_record` looks up at all. -/
+def digit (c : Char) : Bool := '0' ≤ c && c ≤ '9'
+
+/-- `^[a-z][a-z0-9 -]*$`, what `_dot_record` looks up at all. -/
 def keyOk (key : String) : Bool :=
   match key.toList with
   | [] => false
-  | c :: cs => lower c && cs.all fun d => lower d || d = ' ' || d = '-'
+  | c :: cs => lower c && cs.all fun d => lower d || digit d || d = ' ' || d = '-'
 
 def sameGo : List Char → List Char → Bool
   | [], [] => true
@@ -183,6 +185,28 @@ def optionKnown (t : Tables) (key w : String) : Option Bool :=
     | some r => some (r.c ≠ "" && !w.toList.contains '=')
     | none => if (record t.runs (key ++ " " ++ String.ofList name)).isSome then some false else none
 
+/-- `_dot_common_option`: the options every command takes. They become
+variables, and the command does not see them. -/
+def common (w : String) : Bool := ["-q", "--quiet", "--plain", "--no-color", "--no-motion"].contains w
+
+/-- `_dot_take_common`, word by word. `skip`: the next word is a value.
+`pass`: the first plain word ends the command's own words. -/
+def keptGo (t : Tables) (key : String) (pass : Bool) : Bool → List String → List String
+  | _, [] => []
+  | true, w :: ws => w :: keptGo t key pass false ws
+  | false, w :: ws =>
+    if w = "--" then w :: ws
+    else if starts w "-" && w ≠ "-" then
+      match optionKnown t key w with
+      | none => if common w then keptGo t key pass false ws else w :: keptGo t key pass false ws
+      | some takes => w :: keptGo t key pass takes ws
+    else if pass then w :: ws
+    else w :: keptGo t key pass false ws
+
+/-- `_dot_take_common`: `args` without the options every command takes. -/
+def kept (t : Tables) (key : String) (args : List String) : List String :=
+  keptGo t key (((record t.passes key).map (·.a)).getD "" = "words") false args
+
 /-- `_dot_check_options` meets an option it must refuse. `skip`: the next
 word is a value. `pass`: the first plain word ends the command's own words. -/
 def meetsUnknown (t : Tables) (key : String) (pass : Bool) : Bool → List String → Bool
@@ -207,6 +231,12 @@ def refuses (t : Tables) (key : String) (args : List String) : Bool :=
 def ownCommand (t : Tables) (d : String) : String :=
   let verb := (((record t.defaults d).orElse fun _ => record t.domains d).map (·.a)).getD ""
   if (record t.commands (d ++ " " ++ verb)).isSome then d ++ " " ++ verb else d
+
+/-- `_dot_check_words`, first half: the words without the common options. -/
+def tidy (t : Tables) (ws : List String) (b : Built) : List String :=
+  let n := max 1 b.used
+  let key := if b.spelled.1 ≠ "" then b.spelled.1 else ownCommand t (word ws 0)
+  ws.take n ++ kept t key (ws.drop n)
 
 /-- `_dot_check_words`, for what `_dot_resolve` chose. -/
 def badOption (t : Tables) (ws : List String) (b : Built) : Bool :=
@@ -305,10 +335,11 @@ def version (text : String) : Nat × Nat × Nat :=
   (ns.getD 0 0, ns.getD 1 0, ns.getD 2 0)
 
 /-- `dot help TERM...` for a spelling: shown, or 127 for an unknown verb;
-`none` when it is a search term. -/
+`none` when it is a search term. Its own `--help` is the overview. -/
 def helpTerm (t : Tables) (ws : List String) : Option Outcome :=
   let first := word ws 0
-  if (record t.domains first).isSome || (shortcut t first).isSome then
+  if first = "--help" || first = "-h" then some .shown
+  else if (record t.domains first).isSome || (shortcut t first).isSome then
     if !verbKnown t ws then some (.refused 127)
     else if helpSpelling t ws then some .shown else none
   else none
@@ -359,14 +390,15 @@ def domain (t : Tables) (user : String → Bool) (again : List String → Outcom
   else if helpFlag ws && helpSpelling t (spelledWords ws) then .shown
   else
     let b := resolve t ws
+    let tidied := tidy t ws b
     if b.run ≠ "" then
-      if badOption t ws b then .refused 64
-      else finish t user again true (words b.run ++ ws.drop b.used) (lockOf t d b)
+      if badOption t tidied b then .refused 64
+      else finish t user again true (words b.run ++ tidied.drop b.used) (lockOf t d b)
     else if stops t true ws then .refused 127
-    else if badOption t ws b then .refused 64
+    else if badOption t tidied b then .refused 64
     else
       let bare := ((record t.domains d).map (·.b)).getD ""
-      finish t user again true (if starts bare "@" then bare :: ws.tail else ws) none
+      finish t user again true (if starts bare "@" then bare :: tidied.tail else tidied) none
 
 /-- `_dot_spelled` for `dot help TERM...`. -/
 def help (t : Tables) (user : String → Bool) (again : List String → Outcome) (ws : List String) :
@@ -376,15 +408,25 @@ def help (t : Tables) (user : String → Bool) (again : List String → Outcome)
   else if stops t false ws then .refused 127
   else (helpTerm t ws.tail).getD (finish t user again false ws none)
 
+/-- `_dot_old_used` for a word of a domain (`dot ai dashboard`): an old one
+stops when it is removed, or from its release on. -/
+def oldWordStops (t : Tables) (ws : List String) : Bool :=
+  !noVerb (word ws 1) &&
+    match record t.aliases (word ws 0 ++ " " ++ word ws 1) with
+    | some r => r.a = "removed" || versionGe t.version (version r.c)
+    | none => false
+
 /-- One start of `bin/dot`, after `-v` is taken off. -/
 def start (t : Tables) (user : String → Bool) (again : List String → Outcome) (ws : List String) :
     Outcome :=
   let first := word ws 0
-  let plain := if first = "help" && 1 < ws.length then help t user again ws
-    else finish t user again false ws none
+  let own := if first = "help" || first = "version" then first :: kept t first ws.tail else ws
+  let plain := if first = "help" && 1 < own.length then help t user again own
+    else finish t user again false own none
   if first = "" then .shown
   else if starts first "@" then .refused 127
-  else if (record t.domains first).isSome then domain t user again ws
+  else if (record t.domains first).isSome then
+    if oldWordStops t ws then .refused 127 else domain t user again ws
   else match record t.aliases first with
     | some r =>
       if r.a = "shortcut" then domain t user again (words r.b ++ ws.tail)

@@ -116,7 +116,7 @@ assert_contains "rev: working" "$OUT" "and its state"
 
 test_start "usage_and_refusals"
 ai hc start --bg
-assert_equals "1" "$RC" "no agent"
+assert_equals "64" "$RC" "no agent"
 ai hc start --bg no-such-agent
 assert_equals "1" "$RC" "an agent outside the roster fails"
 assert_contains "not an agent dot ai knows" "$OUT" "and says so"
@@ -129,17 +129,17 @@ FAIL_HC=1 ai hc start --bg --name busy claude
 assert_equals "1" "$RC" "a start hc refuses fails"
 assert_contains "could not start" "$OUT" "and says so"
 ai hc start --bg --name 'Bad Name' claude
-assert_contains "1-32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
+assert_contains "1 to 32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
 ai hc send rev
-assert_equals "1" "$RC" "send needs text"
+assert_equals "64" "$RC" "send needs text"
 ai hc wait --timeout soon
-assert_equals "1" "$RC" "a timeout is seconds"
+assert_equals "64" "$RC" "a timeout is seconds"
 ai hc wait --timeout soon5
-assert_equals "1" "$RC" "all of it"
+assert_equals "64" "$RC" "all of it"
 ai hc wait a b
-assert_equals "1" "$RC" "one name at most"
+assert_equals "64" "$RC" "one name at most"
 ai hc start --bg --name
-assert_equals "1" "$RC" "--name needs a value"
+assert_equals "64" "$RC" "--name needs a value"
 assert_contains "Usage" "$OUT" "and gets the usage"
 ai hc start --bg --frob claude
 assert_equals "64" "$RC" "an unknown option"
@@ -180,6 +180,38 @@ assert_equals "yes" "$(counts ge "$T" "$T")" "the agent may report in its start 
 assert_equals "no" "$(counts gt "$T" "$T")" "not in a send's second: that is the last turn"
 assert_equals "yes" "$(counts gt "$T" 2026-11-08T10:00:01Z)" "after it"
 assert_equals "no" "$(counts ge "$T" 2026-11-08T09:59:59Z)" "never before the start"
+
+# The runtime by itself, with a tmux and a herdr-core that write down their words.
+printf '#!/bin/sh\necho "tmux $*" >>"%s/calls"\nexit "${TMUX_RC:-0}"\n' "$WORK" >"$WORK/fake-tmux"
+chmod +x "${WORK:?}/fake-tmux"
+runtime() {
+  : >"$WORK/calls"
+  RC=0
+  OUT="$(env -u DOT_RUNTIME -u TMUX HOME="$WORK/home" WORK="$WORK" DOT_HC="$WORK/bin/herdr-core" DOT_TMUX="$WORK/fake-tmux" "${@:2}" \
+    bash -c 'source "$1/lib/dot/agent-runtime.sh"; eval "$2"' _ "$REPO_ROOT" "$1" 2>&1)" || RC=$?
+}
+
+test_start "the_runtime_that_is_here_is_used"
+runtime dot_rt_backend
+assert_equals "0|hc" "$RC|$OUT" "herdr-core first"
+runtime dot_rt_backend DOT_HC=/nonexistent
+assert_equals "0|tmux" "$RC|$OUT" "then tmux"
+runtime dot_rt_backend DOT_HC=/nonexistent DOT_TMUX=/nonexistent
+assert_equals "1|" "$RC|$OUT" "or none"
+
+test_start "opening_a_session_goes_through_its_runtime"
+runtime 'dot_rt_open hc rev'
+assert_equals "hc attach rev" "$(calls)" "herdr-core"
+runtime 'dot_rt_open tmux rev'
+assert_equals "tmux attach-session -t =rev:" "$(calls)" "tmux, from outside it"
+runtime 'dot_rt_open tmux rev' TMUX=/tmp/socket,1,0
+assert_equals "tmux switch-client -t =rev:" "$(calls)" "tmux, from inside it: no session in a session"
+
+test_start "without_a_session_the_list_and_the_wait_say_so"
+runtime 'dot_rt_list tmux' TMUX_RC=1
+assert_equals "0|No sessions." "$RC|$OUT" "the list"
+runtime '_dot_rt_session_state gone; echo "$RT_STATE"' TMUX_RC=1
+assert_equals "exit" "$OUT" "a session that is gone has ended"
 
 # ── tmux, for real ───────────────────────────────────────────────────────
 if command -v tmux >/dev/null 2>&1; then
@@ -235,7 +267,7 @@ if command -v tmux >/dev/null 2>&1; then
   assert_equals "not ready" "$(ready mute 1)" "an agent that never reports is not ready after the timeout"
   "$WORK/tmux" kill-session -t =mute:
 else
-  echo "  - tmux not installed: the tmux runtime cases are skipped"
+  test_skip "tmux is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

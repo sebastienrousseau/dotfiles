@@ -36,7 +36,11 @@ _link_real_tools() {
 }
 _base="$DOTFILES_COV_TMPDIR/base"
 mkdir -p "$_base"
-_link_real_tools "$_base" bash dirname uname tput cat grep sed awk head tr mkdir date
+_link_real_tools "$_base" bash dirname uname tput cat grep sed awk head tail tr mkdir date
+# What programs ask: systemd-resolved, over TLS or not.
+export DOT_ETC="$DOTFILES_COV_TMPDIR/settings"
+mkdir -p "$DOT_ETC"
+echo 'nameserver 127.0.0.53' >"$DOT_ETC/resolv.conf"
 
 # sudo records what it is asked to run, and what goes to tee. systemctl says
 # whether resolved is active, and fails to restart it when told so.
@@ -55,7 +59,11 @@ case "$1" in
   systemctl) exec "$@" ;;
 esac
 SHIM
-chmod +x "$_sysd/systemctl" "$_sysd/sudo"
+cat >"$_sysd/resolvectl" <<'SHIM'
+#!/usr/bin/env bash
+printf 'Global\n  Protocols: %sDNSOverTLS\n  resolv.conf mode: stub\n  DNS Servers: 1.1.1.1\n' "${DNS_TLS:-+}"
+SHIM
+chmod +x "${_sysd:?}/systemctl" "${_sysd:?}/sudo" "${_sysd:?}/resolvectl"
 export DNS_LOG="$DOTFILES_COV_TMPDIR/dns.log"
 CONF=/etc/systemd/resolved.conf.d/99-dotfiles-dns.conf
 
@@ -95,6 +103,11 @@ DNSOverTLS=yes
 Domains=~.
 sudo systemctl restart systemd-resolved" "$(cat "$DNS_LOG")" "a file resolved reads at each start, then a restart"
 assert_contains "sudo rm $CONF" "$_out" "and the way back is named"
+
+test_start "a_setting_that_does_not_hold_is_said"
+_out="$(DNS_TLS=- DOTFILES_DOH=1 _run linux "$_sysd:$_base")"
+assert_equals 1 $? "still in plain DNS exits 1"
+assert_contains "asks in plain DNS" "$_out" "and says so"
 
 test_start "a_resolved_that_does_not_start_is_put_back"
 : >"$DNS_LOG"

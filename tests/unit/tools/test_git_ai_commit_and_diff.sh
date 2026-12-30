@@ -68,6 +68,10 @@ assert_equals "0 fix: edited by hand;feat: from the provider;" "$RC $(commits)" 
 assert_equals "-rw-------" "$(cat "$HOME/mode")" "from a file only its owner can read"
 assert_equals "" "$(ls "$WORK/tmp")" "which is gone afterwards"
 change three
+before="$(commits)"
+EDITOR="cp /dev/null" ai git-ai-commit y --provider claude --edit
+assert_equals "1 $before" "$RC $(commits)" "an emptied message is a failure and commits nothing"
+assert_contains "the message is empty" "$OUT" "which it says"
 rm -f "$HOME/mode"
 EDITOR=editor ai git-ai-commit n --provider claude
 assert_file_not_exists "$HOME/mode" "without --edit no editor opens"

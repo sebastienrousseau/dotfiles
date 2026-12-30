@@ -73,9 +73,9 @@ assert_contains "No sessions" "$OUT" "none: says how to make one"
 
 test_start "refusals"
 session hc open
-assert_equals "1" "$RC" "open needs a name"
+assert_equals "64" "$RC" "open needs a name"
 session hc new 'Not Valid'
-assert_contains "1-32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
+assert_contains "1 to 32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
 session hc frob
 assert_equals "127" "$RC" "an unknown verb (N10)"
 OUT="$(env HOME="$WORK/home" PATH="$WORK/bin:$PATH" DOT_RUNTIME=hc bash "$REPO_ROOT/plugins/session/dot-session" frob 2>&1)" &&
@@ -101,8 +101,10 @@ if command -v tmux >/dev/null 2>&1; then
   assert_equals "1" "$RC" "a taken name fails"
   session tmux stop api
   assert_equals "web" "$("$WORK/tmux" list-sessions -F '#{session_name}')" "stop ends it"
+  session tmux stop zz
+  assert_equals "1 No session is named zz: dot session list shows them." "$RC $OUT" "an unknown name is said in our words, not tmux's"
 else
-  echo "  - tmux not installed: the tmux cases are skipped"
+  test_skip "tmux is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

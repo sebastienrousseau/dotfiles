@@ -40,7 +40,6 @@ HEAL_LOG="$STATE_DIR/heal.log"
 
 # Logging — delegates to shared ui.sh primitives
 ui_init
-log() { printf '%b\n' "$*"; }
 log_info() { ui_info "$@"; }
 log_success() { ui_ok "$@"; }
 log_warn() { ui_warn "$@"; }
@@ -162,20 +161,21 @@ _heal_run() {
 }
 
 _confirm_heal() {
-  if [[ "$DRY_RUN" != "1" ]] && [[ "$FORCE" != "1" ]] && [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]]; then
-    log_warn "This will auto-repair your dotfiles environment."
-    read -rp "  Continue? [y/N] " response
-    if [[ ! "$response" =~ ^[Yy]$ ]]; then
-      log_info "Aborted."
-      exit 0
-    fi
-    echo ""
+  local rc=0
+  [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]] || FORCE=1
+  [[ "$DRY_RUN" != "1" && "$FORCE" != "1" ]] || return 0
+  log_warn "This will auto-repair your dotfiles environment."
+  ui_confirm "Continue?" n || rc=$?
+  if ((rc)); then
+    ui_not_agreed "$rc" --force || exit 1
+    exit 0
   fi
+  echo ""
 }
 
 main() {
   echo ""
-  printf '  \033[1mDotfiles Heal\033[0m\n'
+  ui_header "Dotfiles Heal"
   echo ""
 
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -209,28 +209,28 @@ main() {
   _heal_summary
 }
 
+# _heal_outcome: the line that sums the repairs up.
+_heal_outcome() {
+  if [[ $ISSUES_FOUND -eq 0 ]]; then
+    # A repair that failed without an issue is reported below.
+    [[ "${REPAIRS_FAILED:-0}" -gt 0 ]] || ui_ok "Healthy. No issues found."
+  elif [[ "$DRY_RUN" == "1" ]]; then
+    printf '  Found %d issue(s). Run without --dry-run to apply fixes.\n' "$ISSUES_FOUND"
+  elif [[ $FIXES_APPLIED -gt 0 ]]; then
+    ui_ok "Done! Applied $FIXES_APPLIED fix(es) for $ISSUES_FOUND issue(s)."
+    persist_log "HEAL_COMPLETE: $FIXES_APPLIED fixes applied"
+    dot_log info "heal_complete" "fixes=$FIXES_APPLIED" "issues=$ISSUES_FOUND"
+  else
+    printf '  Found %d issue(s) but no fixes could be applied.\n' "$ISSUES_FOUND"
+    printf "  Run 'dot doctor' for the details.\n"
+  fi
+}
+
 # _heal_summary: the closing summary; non-zero when a repair failed, so
 # `dot doctor fix` reports it to its caller.
 _heal_summary() {
   echo ""
-  if [[ "$DRY_RUN" == "1" ]]; then
-    if [[ $ISSUES_FOUND -eq 0 ]]; then
-      printf '  \033[1;38;5;42mHealthy.\033[0m No issues found.\n'
-    else
-      printf '  Found %d issue(s). Run without --dry-run to apply fixes.\n' "$ISSUES_FOUND"
-    fi
-  else
-    if [[ $ISSUES_FOUND -eq 0 ]]; then
-      printf '  \033[1;38;5;42mHealthy.\033[0m No issues found.\n'
-    elif [[ $FIXES_APPLIED -gt 0 ]]; then
-      printf '  \033[1;38;5;42mDone!\033[0m Applied %d fix(es) for %d issue(s).\n' "$FIXES_APPLIED" "$ISSUES_FOUND"
-      persist_log "HEAL_COMPLETE: $FIXES_APPLIED fixes applied"
-      dot_log info "heal_complete" "fixes=$FIXES_APPLIED" "issues=$ISSUES_FOUND"
-    else
-      printf '  Found %d issue(s) but no fixes could be applied.\n' "$ISSUES_FOUND"
-      printf '  Run \033[38;5;211mdot doctor\033[0m for diagnostics.\n'
-    fi
-  fi
+  _heal_outcome
   echo ""
   if [[ "${REPAIRS_FAILED:-0}" -gt 0 ]]; then
     ui_err "Heal" "$REPAIRS_FAILED repair(s) failed"

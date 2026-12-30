@@ -25,7 +25,7 @@ esac
 # Helper for rich feedback if TTY is present
 log_info() {
   if [ -t 1 ] && command -v gum >/dev/null 2>&1; then
-    gum style --foreground 39 "󰀶 Opening: $1"
+    gum style --bold "󰀶 Opening: $1"
   else
     echo "open: $1"
   fi
@@ -35,17 +35,8 @@ log_info "$target"
 
 case "$(uname -s)" in
   Darwin)
-    # Use /usr/bin/open explicitly to avoid recursion via PATH lookup.
-    # Respect DOT_OPENER when set unless /usr/bin/open is an in-process mock function.
-    if [ -n "${DOT_OPENER:-}" ]; then
-      if type /usr/bin/open 2>/dev/null | grep -q 'function'; then
-        /usr/bin/open "$target"
-      else
-        $DOT_OPENER "$target"
-      fi
-    else
-      /usr/bin/open "$target"
-    fi
+    # By its full path: this file is an open of its own. DOT_OPENER may hold options.
+    ${DOT_OPENER:-/usr/bin/open} "$target"
     ;;
   Linux)
     if grep -qi microsoft /proc/version 2>/dev/null; then

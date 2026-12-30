@@ -13,6 +13,9 @@
 # The job list, what each checks (its name), its egress policy and the
 # secrets it reads come from the workflow file, not from here.
 
+[workflows."anneal.yml"]
+local = "bash tools/ci/anneal.sh"
+
 [workflows."branch-drift-guard.yml"]
 local = "none: compares open branches with main on GitHub"
 
@@ -31,7 +34,7 @@ jobs.security-dependency-audit = "python3 tools/ci/check-osv-lockfiles.py && pyt
 jobs.security-infrastructure = "checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/"
 jobs.test-matrix = "make test"
 jobs.test-unit = "make test-unit"
-jobs.lint-tests = "python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py"
+jobs.lint-tests = "python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py && python3 tools/ci/check-names.py"
 jobs.lint-complexity = "python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python"
 jobs.lint-complexity-go = "python3 tools/ci/complexity_polyglot.py --lang go"
 jobs.test-mutation = "python3 tools/ci/mutation-test.py --base origin/main --min-score 90"
@@ -63,7 +66,6 @@ jobs.test-macos = "make test"
 jobs.test-windows = "pwsh scripts/qa/powershell-contract.ps1"
 jobs.test-docker = "docker build . (needs Docker)"
 jobs.quality-performance = "bash benches/test_perf_budgets.sh"
-jobs.quality-idempotency = "chezmoi apply twice; the second apply changes nothing"
 jobs.quality-nix = "nix flake check"
 jobs.benchmark = "make bench"
 jobs.quality-gate = "none: aggregates the jobs above"
@@ -83,7 +85,7 @@ local = "python3 tools/ci/check-cli-contract.py (with jsonschema installed)"
 jobs.api-breakage = "python3 tools/ci/check-breakage.py (needs go and the release tags)"
 
 [workflows."coverage.yml"]
-local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh"
+local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info"
 
 [workflows."cross-platform-test.yml"]
 local = "bash -n over every .sh, then bash scripts/diagnostics/health.sh"
@@ -133,7 +135,7 @@ local = "make fuzz FUZZTIME=60s"
 jobs.replay = "make fuzz"
 
 [workflows."go-tests.yml"]
-local = "cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./..."
+local = "bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> cov.out, then in that folder go vet ./... && govulncheck ./..."
 
 [workflows."install-fuzz.yml"]
 local = "bash fuzz/install/fuzz_install.sh"
@@ -142,6 +144,7 @@ jobs.report-failure = "none: opens an issue when the scheduled run fails"
 [workflows."install-routes.yml"]
 local = "bash tests/unit/release/test_install_routes.sh (the render and version-check helpers)"
 jobs.release = "bash tools/release/build-release.sh --version <version>"
+jobs.upgrade = "bash tools/ci/drill-upgrade.sh --list (the drill itself installs into $HOME: run it only on a disposable machine)"
 jobs.nix = "nix flake check && nix build .#dot && ./result/bin/dot --version"
 jobs.arch = "bash tools/ci/build-aur-package.sh dot-<version>.tar.gz (as root in an Arch container)"
 jobs.package = "bash tools/ci/package-smoke.sh <package> <version> (as root in a container of the system)"
@@ -157,8 +160,9 @@ local = "mise install"
 
 [workflows."mutation-nightly.yml"]
 local = "python3 tools/ci/mutation-test.py --full --min-score 90 $(grep -vE '^\\s*(#|$)' tools/ci/mutation-core.txt)"
-jobs.plugins = "none: lists the plugins for the job below"
+jobs.plugins = "none: lists the plugins and areas for the jobs below"
 jobs.mutation-plugin = "python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 40 $(git ls-files 'plugins/<name>/*.sh')"
+jobs.mutation-area = "python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 120 $(python3 tools/ci/mutation-schedule.py <area>)"
 
 [workflows."nightly.yml"]
 local = "make test && make bench"
@@ -191,8 +195,10 @@ family = "python3 tools/release/check-family.py"
 
 [workflows."release-build.yml"]
 local = "bash tools/release/build-release.sh --version <version>"
-jobs.helpers = "bash tools/release/build-go-helpers.sh --version <version>"
+jobs.helpers-build = "bash tools/release/build-go-helpers.sh --version <version> --targets <list>"
+jobs.helpers = "bash tools/release/build-go-helpers.sh --version <version> --checksums"
 jobs.reproduce = "bash tools/ci/compare-release-builds.sh <first> <second> (after two builds)"
+jobs.reproduce-helpers = "bash tools/ci/compare-release-builds.sh <first> <second> (after two builds)"
 jobs.helpers-run = "bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>"
 
 [workflows."release-distribute-aur.yml"]
@@ -215,6 +221,7 @@ local = "none: signs and publishes what release-build.yml builds (dry_run publis
 
 [workflows."reliability-gate.yml"]
 local = "bash scripts/qa/reliability-audit.sh --with-integration"
+jobs.second-half = "bash scripts/qa/reliability-audit.sh --half 2"
 jobs.examples-contract = "make examples"
 jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict"
 jobs.wsl-contract = "bash scripts/qa/wsl-contract.sh"
@@ -241,6 +248,12 @@ local = "make lint-shell"
 
 [workflows."reusable-test-suite.yml"]
 local = "RUN_INTEGRATION=1 ./tests/framework/test_runner.sh --jobs auto"
+
+[workflows."rust-helpers.yml"]
+local = "cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo test --locked"
+jobs.coverage = "cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo llvm-cov --fail-under-lines 99.5"
+jobs.bench = "cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo bench"
+jobs.fuzz = "cd defaults/dot_local/share/dot-ai-tui && cargo +nightly fuzz run <target> -- -max_total_time=60"
 
 [workflows."rust.yml"]
 local = "cd lib/wasm-tools && cargo test"

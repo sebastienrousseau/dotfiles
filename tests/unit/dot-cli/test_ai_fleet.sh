@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is needed"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -43,6 +43,7 @@ remote_home() { # TARGET RECORDS COSTS
   cat >"$home/bin/dot" <<'EOF'
 #!/bin/bash
 case "$*" in
+  --version) echo "dot 0.2.581" ;;
   "ai status --json") cat "$HOME/records" ;;
   "ai check") echo "AI doctor on $(basename "$HOME")"; exit "$(cat "$HOME/check-rc" 2>/dev/null || echo 3)" ;;
 esac
@@ -123,7 +124,7 @@ for line in open(sys.argv[2]):
     v.validate(json.loads(line))' "$REPO_ROOT/schemas/cli/ai-fleet-status.v1.schema.json" "$WORK/fleet.jsonl" || RC=$?
   assert_equals "0" "$RC" "every line validates"
 else
-  echo "  jsonschema not installed: schema check skipped"
+  test_skip "jsonschema is not installed"
 fi
 
 test_start "status_fleet_needs_jq"
@@ -161,7 +162,7 @@ test_start "check_on_a_host"
 ai check --on alpha
 assert_equals "3" "$RC" "its exit status"
 assert_contains "AI doctor on u@alpha.test" "$OUT" "its output"
-assert_equals "dot ai check" "$(cat "$WORK/remote/last-cmd")" "the command it ran"
+assert_equals "dot ai check" "$(sed 's/.* || exit 127; //' "$WORK/remote/last-cmd")" "the command it ran"
 
 printf '0\n' >"$WORK/remote/u@beta.test/check-rc"
 ai check --on beta
@@ -176,5 +177,5 @@ ai check --on bad
 assert_equals "1" "$RC" "a target ssh would read as an option: exit 1"
 assert_contains "invalid ssh target" "$OUT" "refused before connecting"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

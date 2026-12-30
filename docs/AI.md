@@ -2,16 +2,16 @@
 render_with_liquid: false
 ---
 
-# AI Integrations (Opt-in)
+# AI Integrations
 
-The `dot ai` commands work without any setup. `DOTFILES_AI=1` turns on two extras:
+The `dot ai` commands work without any setup. Two extras are on by default: zsh loads the AI shell helpers (context suggestions and error analysis), and `dot apply` builds the cockpit (`dot-ai-tui`). Neither installs an AI tool or runs a background service. To turn both off, for one session or for good:
 
 ```bash
-export DOTFILES_AI=1
-exec zsh
+DOTFILES_AI=0 zsh                             # this session
+echo 'export DOTFILES_AI=0' >> ~/.zshrc.local  # every zsh from now on
 ```
 
-In zsh it sources the opt-in AI shell helpers (context suggestions and error analysis), and during `chezmoi apply` it lets the cockpit binary (`dot-ai-tui`) be built. zsh and bash leave it off by default; the Fish, Nushell and PowerShell configs export `DOTFILES_AI=1`. It does **not** install any AI tools or run any background service.
+A cockpit that is already installed stays, and is kept up to date.
 
 ## Why `dot ai`?
 
@@ -52,13 +52,13 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 
 | Command | What it does |
 |---------|--------------|
-| `dot ai` | Open the **cockpit** — a Bubble Tea TUI for the roster, gateway, and cost |
+| `dot ai` | Open the [**cockpit**](#the-cockpit-dot-ai): your threads with every agent on one screen |
 | `dot ai "<prompt>"` | One-shot prompt on Claude |
 | `dot ai <tool> "<prompt>"` | One-shot prompt on a named tool (e.g. `dot ai codex "add tests"`) |
-| `dot ai start [tool]` | Open an interactive session (picker if no tool) (`dot ai chat`) |
+| `dot ai start [tool]` | Open an interactive session (picker if no tool) |
 | `dot ai list` | Install status of the roster, with an install picker (`dot ai tools`) |
 | `dot ai install [all\|native\|<tool>] [--yes]` | Install all missing tools, those with an installer of their own, or one, with what they need (asks first) |
-| `dot ai gateway serve [stop\|status]` | Start the local Claude gateway (API key by default) **and** route the other tools through it (`dot ai serve`) |
+| `dot ai gateway serve [stop\|status]` | Start the local Claude gateway (API key by default) **and** route the other tools through it |
 | `dot ai gateway show [--json]` | The running gateway's requests, tokens, tool calls and cost |
 | `dot ai gateway export [--output FILE] [--since DATE] [--json]` | The gateway's usage log as [OpenTelemetry spans](#opentelemetry-export), to a file or standard output |
 | `dot ai inventory show [--json]` | Each installed agent's version, pin, sign-in and hooks, the policy's digest, and the drift among them |
@@ -67,29 +67,78 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai policy check` | Validate the policy and name the active mode |
 | `dot ai login [tool]` | Authenticate a tool |
 | `dot ai check [--on <host>]` | Health-check the roster and the gateway (`dot ai doctor`); `--on` runs it on a host in `fleet.toml` |
-| `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the cockpit header and the tmux status bar show the same count (`3 agents · 1 blocked`) |
-| `dot ai watch` | Follow agents' states live; a desktop notification when one is blocked |
+| `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the tmux status bar shows the count (`3 agents · 1 blocked`) |
+| `dot ai status --watch` | Follow agents' states live; a desktop notification when one is blocked |
 | `dot ai start --bg <tool> [task]` | Start an agent in a terminal of its own (herdr-core, else tmux), optionally with a task |
 | `dot ai send <name> <text>` / `dot ai wait [<name>]` | Give a background agent more work; wait until it stops working |
-| `dot ai watch service on\|off\|status` | Keep `dot ai watch` running from login (launchd agent or systemd user service), opt-in |
+| `dot ai status --watch service on\|off\|status` | Keep that running from login (launchd agent or systemd user service), opt-in |
 | `--no-sandbox` / `--no-network` | With `run` and `start`: without the [OS sandbox](#sandbox), which is on by default, or in it with no network |
 | `--style <name>` | Steer any prompt with a pattern (see [Steering styles](#steering-styles)) |
 
 ## The cockpit (`dot ai`)
 
-Running `dot ai` on a terminal opens a glamorous, chat-centric TUI (built with [Bubble Tea](https://github.com/charmbracelet/bubbletea), Charm/Crush-style):
-
-- **Header** — the `◆ dot ai` wordmark plus gateway status (`● :3456` / `○ off`) and today's cost as colour chips.
-- **Left** — the roster grouped by role, with `●`/`○` install markers and a `▌` selection accent.
-- **Right** — a **chat panel**: pick a tool, type a prompt in the input box, press `Enter`, and the response streams back in the transcript — all without leaving the TUI.
+`dot ai` on a terminal opens one screen for every agent: your threads at the left, the conversation in the middle, the project at the right, and one box below to write in. It is a Rust program on [petitcarnets](https://github.com/sebastienrousseau/petitcarnets). The first frame does not wait for an agent, git or the network.
 
 ```text
-Tab focus   ↑↓ move   ⏎ send   s serve   i install   c refresh   q quit
+ dot ai           + New │ HA harbor / Sync offline edits        │ Branch  feat/sync
+ / Search               │                                       │ Agent   claude
+                        │        Notes typed offline are lost.  │
+ HA harbor     Approval │                                       │ Changes    +71 −2
+ Sync offline edits     │ Worked for 2m 14s ›                   │ Commit
+ feat/sync       claude │ Offline edits now survive a reload.   │ Push
+                        │                                       │
+ DO dotfiles         2h │ ╭───────────────────────────────────╮ │
+ Speed up zsh           │ │ Ask anything. @ files, $ skills   │ │
+ perf/zsh         codex │ │ Claude Code · Opus · Supervised   │ │
+                        │ ╰───────────────────────────────────╯ │
 ```
 
-Two modes per tool: **Enter on the roster** opens the tool's *full native session* (where its own `/exit`, `/model`, `/clear`, … work); **Tab / `/`** drops into the quick in-cockpit streaming chat. In the chat input, typing `/` opens a **tool-aware command palette** — the cockpit commands (`/help /clear /style /tool /serve /cost /exit`, which run in-chat) plus the selected provider's common REPL commands (`/compact /model /resume /agents` for claude; `/add /diff /commit` for aider; `/approvals /status` for codex; …), tagged `→ <tool> session`. Navigate with `↑↓`, `Tab` to complete, `Enter` to run. Prompts run through `dot ai <tool>`, so the cockpit and the command line behave identically.
+Write a message and press Enter. While the agent works you can write on: the message goes to it at once where the agent can take it, and else waits for its turn. Several threads can work at the same time; the list says which one works, is done, or needs you.
 
-The cockpit also offers a **model picker** (`/model <name>` or the `m` key cycles `default → opus → sonnet → haiku`; the active model shows in the header and is applied to the Claude engine via `ANTHROPIC_MODEL`), **session persistence** (each completed turn is saved to `$XDG_STATE_HOME/dot-ai-tui/session.json`; `/resume` restores your last conversation, `/save` snapshots the current one), and **desktop notifications** when a reply takes longer than ~8s (macOS `osascript` / Linux `notify-send`). In non-interactive contexts (CI, pipes) `dot ai` falls back to a plain text roster listing. The cockpit binary (`dot-ai-tui`) is built on `chezmoi apply` via the mise-managed Go toolchain; `DOT_AI_SNAPSHOT=1 dot-ai-tui` prints a single frame for previews.
+### Any agent
+
+The agent, the model and the access stand in the box; click on one, or use its key. A thread goes on when you change its agent: the new one is told what was said so far. Each agent starts through `dot ai start`, so the [sandbox](#sandbox) and the [policy](#enforced-policy) hold here as on the command line.
+
+| Agent | How the cockpit speaks to it | Approvals |
+| --- | --- | --- |
+| `claude`, `codex` | their own protocols | yes |
+| `goose`, `kimi`, `agy`, `opencode`, `copilot`, `qwen` | the [Agent Client Protocol](https://agentclientprotocol.com) | yes, where the agent asks |
+| any other in the [roster](#the-roster) | as `dot ai run`: a message and its answer, as text | no |
+
+### Approvals
+
+A new thread starts supervised: the agent asks before it runs a command or changes a file. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
+
+`Shift+Tab` changes the access: supervised, auto-accept edits, auto, full access. A new thread takes the access used last, except full access, which you choose each time.
+
+### Changes
+
+After each turn the thread lists the files that changed, whichever agent changed them, from what git sees before and after. `Ctrl+D` opens the diff. Commit, push and pull request open git's and `gh`'s own questions, and need no agent. A new thread in a worktree gets a branch and a folder of its own beside the project.
+
+### Keys
+
+`Ctrl+K`, or `/` in an empty box, lists every command.
+
+| Key | What it does |
+| --- | --- |
+| `Enter`; `Shift+Enter` or `Ctrl+J` | Send; a new line |
+| `@`, `$`, `/` | A file, a skill, a command |
+| `Tab` | The threads: type to search, Enter opens |
+| `Alt+↑`, `Alt+↓` | The thread above or below |
+| `Ctrl+N` | A new thread |
+| `Ctrl+G`, `Ctrl+P`, `Shift+Tab` | The agent, the model, the access |
+| `Ctrl+D` | The diff of the last changes |
+| `Ctrl+O` | Show or fold what the agent did |
+| `PgUp`, `PgDn`, the wheel | Move in the conversation |
+| `Ctrl+B`, `Ctrl+T` | Show or hide the threads, the panel |
+| `Esc` | Close what is open; stop the agent |
+| `Ctrl+C` | Empty the box, then quit; twice while an agent works |
+
+### Any window
+
+The screen fits a half, a third or a quarter of a display. Below 80 columns the threads take the window with `Tab`, and the title says when another thread waits for you. In a low window the blank lines go first. The smallest window is 24 columns by 10 rows. The colours are those of your theme, dark or light; `NO_COLOR` leaves only bold.
+
+Threads are kept on this machine alone, in `$XDG_STATE_HOME/dot-ai/threads`, readable by you only. Delete one from the menu, or all by deleting the folder. Without a terminal, as in a pipe or in CI, `dot ai` prints the roster instead.
 
 ## Steering styles
 
@@ -143,7 +192,7 @@ Pointing other tools' agent loops at a subscription sign-in is your call, and th
 
 **Config:** `ANTHROPIC_API_KEY` (the upstream key, the default mode), `DOT_AI_GATEWAY_SUBSCRIPTION=1` (opt-in subscription mode) and `DOT_AI_GATEWAY_SUBSCRIPTION_ACK=1` (that opt-in without a terminal), `DOT_AI_HOST` (default `127.0.0.1`), `DOT_AI_PORT` (default `3456`), `DOT_AI_DEFAULT_MODEL` (default `sonnet`), `DOT_AI_API_KEY` (the gateway's client secret; defaults to a generated token), `DOT_AI_ALLOWED_HOSTS` (extra accepted `Host` values), `DOT_AI_DAILY_BUDGET` (USD, `0` = off), `DOT_AI_MODEL_MAP` / `DOT_AI_PRICING` (JSON overrides).
 
-**Security:** the server binds to loopback by default. If you set `DOT_AI_HOST` to a LAN address, both the launcher *and* the server itself refuse to start unless `DOT_AI_API_KEY` is set — an unprotected network proxy spends your Anthropic key (or subscription) for anyone who reaches it. Every request needs the gateway's client key: without `DOT_AI_API_KEY` the server and `dot ai proxy local on` share a random 0600 token at `$XDG_STATE_HOME/dot/ai/serve/gateway.token` (`dot-ai-serve --token-path` prints its location). Requests whose `Host` header is not the server's own address are refused (DNS-rebinding guard), and the `claude` engine runs with all tools disabled in an empty temporary directory. It saves no session: a client's prompts are not written to `~/.claude/projects`, and no auto-memory directory is made there.
+**Security:** the server binds to loopback by default. If you set `DOT_AI_HOST` to a LAN address, both the launcher *and* the server itself refuse to start unless `DOT_AI_API_KEY` is set — an unprotected network proxy spends your Anthropic key (or subscription) for anyone who reaches it. Every request needs the gateway's client key: without `DOT_AI_API_KEY` the server and `dot-ai-proxy local on` share a random 0600 token at `$XDG_STATE_HOME/dot/ai/serve/gateway.token` (`dot-ai-serve --token-path` prints its location). Requests whose `Host` header is not the server's own address are refused (DNS-rebinding guard), and the `claude` engine runs with all tools disabled in an empty temporary directory. It saves no session: a client's prompts are not written to `~/.claude/projects`, and no auto-memory directory is made there.
 
 **Images and tool calls.** Both endpoints take images, base64 or by URL (the API fetches a URL itself), in PNG, JPEG, GIF or WebP. A request's tools reach the model, and its calls come back in each protocol's own form: `tool_use` blocks with `stop_reason: "tool_use"`, or `tool_calls` with `finish_reason: "tool_calls"`, whole or streamed. The client runs them and sends the results in its next request, as it would to the API. Inside the gateway nothing runs them: the engine lists them through a stub MCP server and is allowed none, and the gateway stops it at the end of the model's turn. Only client-defined tools are supported; a server tool such as `web_search` is a `400`. Earlier turns, tool calls and results included, reach the engine as a transcript, and session resumption is out of scope.
 
@@ -190,7 +239,9 @@ These tools are not installed for you. Install what you want with `dot ai instal
 - **Runtime (local)**:
   - `ollama` — run local **and** cloud-hosted open models (`ollama signin` for cloud)
 
-**Your standards.** Four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
+**Your instructions.** `dot` installs none for any agent: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md` are yours to write. Releases before 0.2.581 put the maintainer's own there; [Upgrading to 0.2.581](operations/MIGRATION.md#upgrading-to-02581) says how to remove them.
+
+On the maintainer's computers (`features.maintainer`) four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
 
 `dot ai list` shows install status grouped by role and offers an interactive install picker. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOTFILES_AI_STATUS_TTL`).
 
@@ -227,12 +278,15 @@ The top-level provider shortcuts were removed in 0.2.538: each now exits 127 and
 | `dot ai-query` | `dot ai ask` |
 | `dot patterns` | `dot ai pattern` |
 
-These verbs inside `dot ai` still work but print a one-line hint with the new name. The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
+These forms still work and name the new command. The words after `dot ai` say so once per terminal, and stop working in 0.2.582. <!-- version-sync:keep --> The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
 
 | Deprecated | Use instead |
 |------------|-------------|
 | `dot ai dashboard` / `dot ai dash` | `dot ai` (the cockpit) |
-| `dot ai proxy …` / `dot ai local on\|off` | `dot ai gateway serve` |
+| `dot ai proxy …` / `dot ai local on\|off` | `dot ai gateway serve` (`stop` ends it); `dot-ai-proxy` has the single steps |
+| `dot ai watch` | `dot ai status --watch` |
+| `dot ai chat [tool]` | `dot ai start [tool]` |
+| `dot ai serve …` | `dot ai gateway serve …` |
 | `--pattern <name>` | `--style <name>` |
 
 ## Agentic terminal workflows
@@ -245,7 +299,7 @@ If your terminal has built-in AI agents, keep your shell lean and fast:
 
 ## Enforced policy
 
-`~/.config/dotfiles/ai-policy.toml` says what each agent may do in each mode, and the agents' own pre-tool hooks enforce it ([ADR-025](adr/ADR-025-enforced-ai-policy.md)). Without the file only two protections apply: the credentials dot manages stay unreadable, and the system guard below.
+`~/.config/dotfiles/ai-policy.toml` says what each agent may do in each mode, and the agents' own pre-tool hooks enforce it ([ADR-025](adr/ADR-025-enforced-ai-policy.md)). With certainly no such file only the built-in floor applies: the credentials dot manages stay unreadable, an agent cannot loosen its own limits, and the system guard below.
 
 ```toml
 schema = "ai-policy.v1"
@@ -278,13 +332,24 @@ The active mode is the one `dot agent mode set` chose. `dot cli hook install` wi
 
 **System guard.** Whatever the policy says, a shell command may not delete, move or change the permissions of a system directory (`/usr`, `/etc`, `/bin` and the like, or `/`, `/home` or your home directory as a whole). An unset variable counts as empty, because that is how such accidents happen: with `WORK` unset, `chmod +x "$WORK/bin/"*` changes `/bin`. Write `"${WORK:?}/bin/"*` and the shell stops instead, so the guard lets it through. System work through a package manager (`sudo pacman -Syu`) is unaffected; to change a system directory by hand, run the command yourself.
 
-**Budgets.** With a `[budget]`, each prompt is checked before the agent works on it, against what `dot ai cost show` reports: today's spend across every session (`daily_usd`) and the session's own (`session_usd`), at API list prices; 0 or a missing key is no cap. From 80% of a cap the prompt goes ahead with a warning; at 100% it is blocked, with the reason, such as `dot ai policy: the daily budget of $20.00 is spent ($20.41 today)`, and nothing is sent to the model. Raise the cap, or wait for tomorrow. Budgets need the cockpit binary (`dot-ai-tui`), which reads the spend; a budget whose spend cannot be read blocks every prompt, as a policy that cannot be checked does. Codex and Gemini CLI read the same verdicts in their own forms; Claude Code's was tried with the real CLI (2.1.319), theirs were not. The gateway keeps its own daily cap (`DOT_AI_DAILY_BUDGET`).
+**Budgets.** With a `[budget]`, each prompt is checked before the agent works on it, against what `dot ai cost show` reports: today's spend across every session (`daily_usd`) and the session's own (`session_usd`), at API list prices; 0 or a missing key is no cap. From 80% of a cap the prompt goes ahead with a warning; at 100% it is blocked, with the reason, such as `dot ai policy: the daily budget of $20.00 is spent ($20.41 today)`, and nothing is sent to the model. Raise the cap, or wait for tomorrow. Budgets need the cockpit binary (`dot-ai-tui`), which reads the spend; a budget whose spend cannot be read blocks every prompt, as a policy that cannot be checked does. Codex and Gemini CLI read the same verdicts in their own forms; Claude Code's was tried with the real CLI (2.1.319), theirs were not. Tokens of a model with no known price cost nothing here, so a budget does not see them: the prompt then goes ahead with a warning that says how many. The gateway keeps its own daily cap (`DOT_AI_DAILY_BUDGET`).
 
 `dot agent budget show` prints the caps, today's spend and each of today's sessions, judged as the check judges them; `--json` prints `agent/budget.v1` ([schema](../schemas/cli/agent-budget.v1.schema.json)). It exits 1 when a cap is set and the spend cannot be read, which is when prompts are blocked.
 
 **Presets and the status line.** Two signed registry modules ([REGISTRY.md](operations/REGISTRY.md)) build on this. `dot cli install ai-policy-pack --yes` puts three ready policies in `~/.config/dotfiles/ai-policy.d/`: `standard` (apply mode works freely inside the project; secrets, force pushes, `sudo` and piped installers are denied in every mode), `strict` (apply writes only inside the project, runs no network commands or MCP tools, and fetches only from GitHub) and `regulated` (audit mode by default; apply runs only allow-listed build and test commands, reaches no network and uses no MCP tools). Each defines every agent mode and a budget; none is enforced until you copy it to `~/.config/dotfiles/ai-policy.toml`. `dot cli install claude-statusline --yes` puts `dot-claude-statusline` in `~/.local/bin`: a Claude Code status line showing the model, the folder, the active mode and the session's cost against `session_usd`, yellow from 80% and red at 100%, where the next prompt is blocked.
 
-It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: commands are split at `;`, `&&`, `|` and `$(`, but a script the agent writes and runs is not looked into, and neither is a target passed through `xargs`. The limits the agent cannot argue with are those of the [sandbox](#sandbox).
+**What a call is judged by.** Every shell command it carries (`command` or `cmd`), whatever the tool is called; each path by each of its names; and where a search starts. Some rules that are easy to miss:
+
+- A path is judged as written, as a tool reads it (`~/` filled in, blanks around it dropped) and where its links lead, and a denied path is denied in any letter case. With `paths_allow`, every one of these must be allowed, so a link inside the project to a place outside it is refused.
+- A search (Grep, Glob, Gemini CLI's `read_many_files`) that starts above a denied path is refused: with `~/.ssh/**` denied, `~` cannot be searched, and `~/Code` can. Two kinds of pattern do not count here, so that a project can be searched: those that begin with `**`, such as `**/.env`, and those that begin with `{cwd}`, for a search inside the session's folder. Such a search can show lines of those files; to keep a file from every search, name it from `~` or `/`.
+- In `commands_deny`, options may stand at each blank: `git push --force*` covers `git -C /x push --force` too. In `commands_allow` they may not.
+- `NAME=value*` in `commands_deny` covers a setting made for a command, as in `NAME=value cmd` and `env NAME=value cmd`.
+
+**What an agent may not switch off.** Without a policy file, the built-in floor also denies an agent the freest mode (`dot agent mode set apply`), `--no-sandbox` in every command that takes it, `DOT_AGENT_SANDBOX=off`, and the file that keeps the mode. Typing them yourself is not affected. A policy of your own replaces the floor: copy these lines of `~/.local/share/dot-policy/floor.toml` into its `commands_deny`.
+
+It fails closed: a file with an error or an unknown key, a file that cannot be reached (a link that leads nowhere, a folder that cannot be searched), a mode it has no rules for, a mode file that cannot be read, a call with a field that is no text, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. Without a policy file, a missing `dot-policy` allows, and one that is there and fails denies.
+
+This is a guardrail, not a sandbox. A denied command is found after `;`, `&&`, `|` and the like, inside `$( )`, `<( )`, a subshell, an `if` or a loop, and behind `sudo`, `env`, `xargs`, `watch`, `mise exec` or `bash -c`; with backslashes, quotes, `//` or `/./` in its words; and after redirections and quoted values. What a match on text can never catch is not chased: a name in a variable or a pattern (`c=~/.ss*; cat $c/id`), an encoded word (`$'\x72m'`), `cd` to a folder and then a bare name, a command run by another program or on another host, a script the agent writes and runs, a target that `xargs` reads from its input, and a file under a second hard link. The limits the agent cannot argue with are those of the [sandbox](#sandbox).
 
 ## Sandbox
 
@@ -302,27 +367,28 @@ The choice is kept with the mode, and `DOT_AGENT_SANDBOX=on` or `off` overrides 
 
 What it does:
 
-- **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks and configuration. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
-- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. Variables that look like secrets are dropped, except the agent's own keys.
+- **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks, its configuration and the files that say where it is. On Linux only what exists can be locked, so `dot` makes what is missing: an empty settings file or folder in the agent's state, and `.git/commondir` and `.git/config.worktree`. Agents and git work with them as before. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
+- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. So are the key of `dot`'s own gateway, and the log of what agents were started with. Variables that look like secrets are dropped, except the agent's own keys.
 - **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
 - **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
 
 What it does not do:
 
 - The network is open otherwise, to any host and to services on this machine (`127.0.0.1`, and on Linux abstract sockets). The agent can send away what it can read.
-- What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project, is readable. `dot agent policy show` prints the list in force.
+- What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project or a backup you made yourself, is readable. Name your own places in `DOT_SANDBOX_HIDE`, with a colon between two: `export DOT_SANDBOX_HIDE="$HOME/Archive:$HOME/keys"`. `dot agent policy show` prints the list in force.
 - The agent reads its own sign-in, and could leak it. On macOS, Claude Code may use the keychain, where its sign-in is, and the files of other keychains are readable (their contents are encrypted).
 - On macOS other programs' temporary files are readable.
 
 What stays yours to watch:
 
-- What it leaves behind, you run later, outside: read changes to scripts, `Makefile`s and `package.json` first. Its own state counts too: `~/.claude.json` can name MCP servers to start.
-- On Linux the list is taken at the start: a store created, or a socket opened, while the agent runs is not hidden, and a settings file that did not exist can be created.
+- What it leaves behind, you run later, outside: read changes to scripts, `Makefile`s and `package.json` first. Look for a new repository inside the project too: git runs `git status` in one that is recorded as a submodule, with the settings that lie there. Its own state counts too: `~/.claude.json` can name MCP servers to start.
+- On Linux the list is taken at the start: a store created, or a socket opened, while the agent runs is not hidden.
 - A tmux session of the repository that is open already may hold an agent outside the sandbox. `dot ai start` joins it only when `dot` started it in the sandbox, and otherwise runs in the terminal you are in.
 
 Before you start one:
 
 - Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
+- On macOS a program in the sandbox checks certificates against `/etc/ssl/cert.pem`, not your keychain. If your company adds a certificate of its own there, name a file that holds it in `SSL_CERT_FILE`.
 - On macOS an agent that starts a `sandbox-exec` of its own must have that turned off, because they do not nest: `dot` does it for Codex.
 
 ### Ubuntu
@@ -339,7 +405,7 @@ sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
 
 CI runs the same probes on Linux and macOS: a stand-in agent that tries each of these things, first without the sandbox, where every one must work, then in it. A runner without a working sandbox fails the test and does not skip it.
 
-There is no list of allowed hosts, and none is planned: the network is open or cut. A proxy that agents are merely asked to use can be ignored, and one they cannot avoid needs the network cut and a bridge through it on each system, with a host list to maintain for every agent. `hosts_allow` in the [policy](#enforced-policy) limits an agent's own fetch tool, not the commands it runs. If you need such a list, Anthropic's [sandbox-runtime](https://github.com/anthropics/sandbox-runtime) has one.
+A list of allowed hosts does not exist, and none is planned: the network is open or cut. A proxy that agents are merely asked to use can be ignored, and one they cannot avoid needs the network cut and a bridge through it on each system, with a host list to maintain for every agent. `hosts_allow` in the [policy](#enforced-policy) limits an agent's own fetch tool, not the commands it runs. If you need such a list, Anthropic's [sandbox-runtime](https://github.com/anthropics/sandbox-runtime) has one.
 
 ## Skills
 
@@ -422,7 +488,6 @@ The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resourc
 | `dot ai install kimi` | `code.kimi.com` |
 | `dot ai install perplexity` | `releases.perplexity.ai` |
 | `dot ai install codex`, when mise is missing | `github.com` |
-| `dot ai` (the cockpit) | `127.0.0.1:3456` |
 | `dot ai check` | `127.0.0.1:3456` |
 | `dot ai gateway serve` | `127.0.0.1:3456` |
 | `dot ai gateway show` | `127.0.0.1:3456` |
@@ -442,5 +507,5 @@ The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resourc
 
 - No AI tools are installed for you.
 - No background services run by default; the gateway runs only while you keep `dot ai gateway serve` up.
-- You control AI helpers with `DOTFILES_AI=1`.
+- `DOTFILES_AI=0` turns the AI shell helpers off.
 - The gateway runs on your Anthropic API key, read from the environment or `dot secret` and never written to disk by `dot ai`; your Claude subscription is used only on the explicit `DOT_AI_GATEWAY_SUBSCRIPTION=1` opt-in.

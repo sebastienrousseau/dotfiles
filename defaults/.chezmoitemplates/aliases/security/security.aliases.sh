@@ -4,9 +4,6 @@
 # Security Aliases - Main loader
 # Loads all security tool submodules based on available commands
 
-[[ -n "${_SECURITY_ALIASES_LOADED:-}" ]] && return 0
-_SECURITY_ALIASES_LOADED=1
-
 # `strict` enables high-impact aliases (firewall mutation, etc.).
 _DOTFILES_SECURITY_MODE="${DOTFILES_SECURITY_MODE:-standard}"
 

@@ -30,13 +30,29 @@ check_cmd() {
     *) return 1 ;;
   esac
 }
-get_cmd_path() { printf '%s/bin/%s' "$WORK" "$1"; }
+command_path() { printf '%s/bin/%s' "$WORK" "$1"; }
 
 source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
 
 test_start "doctor_toolchain_resource_guard_is_idempotent"
 source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
 assert_equals 0 $? "re-sourcing returns 0"
+
+test_start "tools_mise_did_not_install_are_a_finding"
+# pins ANSWER STATUS: what the check says when mise answers so.
+pins() {
+  : >"$EVENTS"
+  (
+    _toolchain_installing() { return 1; }
+    _toolchain_provisioned() { return 0; }
+    eval "dot_mise_missing() { printf '%s' '$1'; return $2; }"
+    FAKE_PRESENT=mise _doctor_mise_pins
+  )
+  cat "$EVENTS"
+}
+assert_equals "FAIL:mise tools:not installed: bat, fd. Install them: cd ~ && mise install" "$(pins "bat, fd" 0)" "they are named"
+assert_equals "" "$(pins "" 0)" "none is no finding"
+assert_equals "" "$(pins "bat" 1)" "and neither is a mise that gave no answer"
 
 test_start "doctor_toolchain_missing_warns_before_provision_and_fails_after"
 : >"$EVENTS"
@@ -76,8 +92,23 @@ printf 'run_onchange_50-install-fonts.sh 4\n' >>"$STATE/status"
 assert_contains "in the background: zsh; failed so far: install-fonts (exit 4) (log:" "$(setup_says)" "a step that failed is named before the rest ends"
 printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
 
+# files_say STATUS: what the doctor says when chezmoi verify ends with STATUS.
+files_say() (
+  : >"$EVENTS"
+  _TOOLCHAIN_INSTALLING=""
+  chezmoi() { [[ "$*" == "verify --exclude=always" ]] && return "$status"; }
+  status="$1"
+  _doctor_chezmoi_state
+  cat "$EVENTS"
+)
+test_start "files_that_wait_for_a_tool_are_no_fault_yet"
+assert_equals "WARN:chezmoi state:differs while tools are being installed in the background; once that has ended, run: dot sync" \
+  "$(files_say 1)" "while the setup runs"
+assert_equals "OK:chezmoi state:synchronized" "$(files_say 0)" "and files that are right are well"
+
 test_start "doctor_setup_fails_when_it_was_cut_short"
 echo "$$ long ago" >"$STATE/run"
+assert_equals "FAIL:chezmoi state:drifted (run dot doctor drift show)" "$(files_say 1)" "files that differ are a fault again"
 out="$(setup_says)"
 assert_contains "FAIL:setup:stopped before it installed: install-fonts, zsh" "$out" "a reboot in the middle"
 assert_contains "FAIL:starship:missing" "$out" "a missing tool is missing again"
@@ -85,8 +116,11 @@ assert_contains "FAIL:starship:missing" "$out" "a missing tool is missing again"
 test_start "doctor_setup_names_what_failed"
 printf 'run_onchange_50-install-fonts.sh 4\nrun_once_install_zsh.sh.tmpl skipped\n' >>"$STATE/status"
 echo 1 >"$STATE/result"
-assert_contains "FAIL:setup:not installed: install-fonts (exit 4) (log: $STATE/log); retry with: bash ~/.dotfiles/install.sh --provision" \
-  "$(setup_says)" "with how to retry"
+mkdir -p "$WORK/tree/defaults" && echo defaults >"$WORK/tree/.chezmoiroot"
+chezmoi() { printf '%s\n' "$WORK/tree/defaults"; }
+assert_contains "FAIL:setup:not installed: install-fonts (exit 4) (log: $STATE/log); retry with: bash $(cd "$WORK/tree" && pwd -P)/install.sh --provision" \
+  "$(setup_says)" "with how to retry, in the dotfiles that are applied"
+unset -f chezmoi
 
 test_start "doctor_setup_is_well_when_all_is_installed"
 printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
@@ -153,13 +187,13 @@ EOF
 chmod +x "$WORK/bin/pueued"
 rm -f "$WORK/pueue-up"
 PATH="$WORK/bin:$PATH" FAKE_PUEUE_RUNNING="$WORK/pueue-up" _doctor_infrastructure
-assert_contains "WARN:pueue daemon:not running (pueued -d)" "$(cat "$EVENTS")" "says that the daemon is stopped"
+assert_contains "OK:pueue daemon:not running; silent-run starts it" "$(cat "$EVENTS")" "says that the daemon is stopped"
 assert_false "[[ -e '$WORK/pueue-up' ]]" "and does not start it"
 
 # Case 3: pueue not running and no pueued available
 : >"$EVENTS"
 rm -f "$WORK/bin/pueued" "$WORK/pueue-up"
 PATH="$WORK/empty" FAKE_PUEUE_RUNNING="$WORK/pueue-up" _doctor_infrastructure
-assert_contains "WARN:pueue daemon:not running (pueued -d)" "$(cat "$EVENTS")" "warns when pueue stopped and pueued missing"
+assert_contains "OK:pueue daemon:not running; silent-run starts it" "$(cat "$EVENTS")" "nor is it a fault without pueued"
 
 test_summary

@@ -28,6 +28,7 @@ BOT_IDENTITY='github-actions[bot] <41898282+github-actions[bot]@users.noreply.gi
 changes_json() {
   local dir="$1" status path
   git add -A
+  git diff --cached --no-renames --name-status -z HEAD >"$dir/changed" || return 1
   : >"$dir/changes.jsonl"
   while IFS= read -r -d '' status && IFS= read -r -d '' path; do
     if [[ "$status" == D ]]; then
@@ -37,7 +38,7 @@ changes_json() {
       jq -nc --arg p "$path" --rawfile c "$dir/contents" \
         '{addition: {path: $p, contents: $c}}'
     fi >>"$dir/changes.jsonl"
-  done < <(git diff --cached --no-renames --name-status -z HEAD)
+  done <"$dir/changed"
   jq -sc '{additions: map(.addition // empty), deletions: map(.deletion // empty)}' \
     "$dir/changes.jsonl"
 }

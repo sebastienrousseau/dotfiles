@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Domains & Drains & Dyno aliases
-[[ -n "${_HEROKU_DOMAINS_LOADED:-}" ]] && return 0
-_HEROKU_DOMAINS_LOADED=1
 
 # Domains aliases
 # hkdo: List domains for an app.

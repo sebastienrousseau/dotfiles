@@ -19,8 +19,8 @@ scrub_fixture() {
 }
 
 test_start "snapshot_scrub_doctor_is_host_independent"
-doctor_a=$'== Core Shells ==\n  ✓    zsh                                 /opt/homebrew/bin/zsh (custom)\n  ✓    fish                                /opt/homebrew/bin/fish\n== Platform ==\n  alice@mac-a\n  OS: macOS 26.4\n  Uptime: 1:23\n== State ==\n  ✗    chezmoi                             drifted'
-doctor_b=$'== Core Shells ==\n  ✗    zsh                                 /usr/bin/zsh (system)\n== Platform ==\n  bob@mac-b\n  OS: Ubuntu 26.04\n== State ==\n  ✓    chezmoi                             clean'
+doctor_a=$'== Core Shells ==\n  ✓ zsh                                 /opt/homebrew/bin/zsh (custom)\n  ✓ fish                                /opt/homebrew/bin/fish\n== Platform ==\n  alice@mac-a\n  OS: macOS 26.4\n  Uptime: 1:23\n== State ==\n  ✗ chezmoi                             drifted'
+doctor_b=$'== Core Shells ==\n  ✗ zsh                                 /usr/bin/zsh (system)\n== Platform ==\n  bob@mac-b\n  OS: Ubuntu 26.04\n== State ==\n  ✓ chezmoi                             clean'
 assert_equals "$(scrub_fixture doctor "$doctor_a")" "$(scrub_fixture doctor "$doctor_b")" \
   "doctor snapshots normalize paths, host facts, and state"
 
@@ -31,8 +31,8 @@ assert_equals "$(scrub_fixture health "$health_a")" "$(scrub_fixture health "$he
   "health snapshots normalize optional keys, versions, counts, and state"
 
 test_start "snapshot_scrub_version_is_checkout_independent"
-version_a=$'  ✓    Version                             .dotfiles 0.2.513\n  ✓    Source                              /Users/alice/.dotfiles'
-version_b=$'  ✓    Version                             .dotfiles 0.2.999\n  ✓    Source                              /home/bob/src/dotfiles'
+version_a=$'  ✓ Version                             .dotfiles 0.2.513\n  ✓ Source                              /Users/alice/.dotfiles'
+version_b=$'  ✓ Version                             .dotfiles 0.2.999\n  ✓ Source                              /home/bob/src/dotfiles'
 assert_equals "$(scrub_fixture version "$version_a")" "$(scrub_fixture version "$version_b")" \
   "version snapshots normalize release and checkout path"
 

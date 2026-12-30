@@ -36,19 +36,27 @@ _mcp_seen() {
   return 1
 }
 
+# _mcp_source_ok <file>: whether <file> parses; one that does not is a fault,
+# since the servers in it cannot be checked.
+_mcp_source_ok() {
+  _mcp_json_ok "$1" && return 0
+  log_fail "MCP config" "not valid JSON, so its servers were not checked: $1"
+  return 1
+}
+
 # _mcp_add_project_file <dir> <path>: a project .mcp.json, once.
 _mcp_add_project_file() {
   [[ -f "$2" ]] || return 0
   _mcp_seen "$2" && return 0
   MCP_SEEN_FILES+=("$2")
-  _mcp_json_ok "$2" || return 0
+  _mcp_source_ok "$2" || return 0
   _mcp_add_source "$1" "$2" '.mcpServers // {}' "$2"
 }
 
 # _mcp_collect_sources <dir>: fill MCP_SOURCE_LABELS / MCP_SOURCE_FILES.
 _mcp_collect_sources() {
   local key
-  if _mcp_json_ok "$CLAUDE_USER_CONFIG"; then
+  if [[ -f "$CLAUDE_USER_CONFIG" ]] && _mcp_source_ok "$CLAUDE_USER_CONFIG"; then
     _mcp_add_source "$1" "user scope ($CLAUDE_USER_CONFIG)" '.mcpServers // {}' "$CLAUDE_USER_CONFIG"
     while IFS= read -r key; do
       [[ -n "$key" ]] || continue

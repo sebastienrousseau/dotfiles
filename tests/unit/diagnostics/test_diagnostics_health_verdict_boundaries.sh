@@ -87,7 +87,7 @@ _home() {
   local name="$1" keys="$2" home="$TMP/home-$1" i
   mkdir -p "$home/.local/share/chezmoi" "$home/.local/share/zinit" \
     "$home/.local/share/nvim/lazy" "$home/.config/shell" "$home/.config/nvim" \
-    "$home/.config/git" "$home/.config/chezmoi" "$home/.dotfiles/.git" "$home/.ssh"
+    "$home/.config/git" "$home/.config/chezmoi" "$home/.dotfiles/.git" "$home/.ssh" "$home/.gnupg"
   touch "$home/.config/chezmoi/key.txt"
   local -a names=(id_ed25519 id_rsa id_ed25519_sk)
   for ((i = 0; i < keys; i++)); do
@@ -129,6 +129,15 @@ _json_field() {
 EXCELLENT="Excellent! Your dotfiles are in great shape."
 GOOD="Good! Minor improvements possible."
 FIX_TIP="Run 'dot doctor status --fix' to auto-repair common issues."
+
+# mise installs Node when a project asks for it: that there is none yet is no
+# reason to ask for a second manager.
+test_start "mise_is_the_node_manager"
+_run_health "$(_bin mise-only fnm node)" "$(_home mise-only 1)"
+assert_equals "OK" "$(awk '/Node version manager/ { print $NF }' <<<"$OUT")" "without Node too"
+assert_not_contains "fnm" "$OUT" "and fnm is not asked for"
+_run_health "$(_bin no-manager fnm mise)" "$(_home no-manager 1)"
+assert_contains "Node version manager" "$OUT" "with neither, the row says what is missing"
 
 # ── H2: score exactly 90 is the bottom of the "Excellent" band ─────────
 test_start "score_90_is_excellent"

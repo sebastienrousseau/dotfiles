@@ -607,6 +607,22 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# CONTRACT 7: a link that cannot be made leaves the folder and is an error.
+# LOG BRANCH: ERR: the link could not be made
+# ---------------------------------------------------------------------------
+test_start "a_link_that_cannot_be_made_leaves_the_folder"
+_new_sandbox >/dev/null
+mkdir -p "$ICLOUD/Music" "$ICLOUD/Movies" "$HOME/Music" "$HOME/no-ln"
+printf '#!/bin/sh\nexit 1\n' >"$HOME/no-ln/ln"
+chmod +x "${HOME:?}/no-ln/ln"
+out="$(_run_script_with_env PATH="$HOME/no-ln:$PATH")"
+assert_equals "0" "$?" "an apply goes on"
+assert_equals "yes no" "$([[ -d "$HOME/Music" && ! -L "$HOME/Music" ]] && echo yes || echo no) $([[ -e "$HOME/Movies" ]] && echo yes || echo no)" "the empty folder is there, and no other"
+assert_contains "ERR  'Music': the link could not be made" "$out" "an empty folder"
+assert_contains "ERR  'Movies': the link could not be made" "$out" "a folder that was not there"
+assert_not_contains "created symlink" "$out" "no link is claimed"
+
+# ---------------------------------------------------------------------------
 # INVARIANT: every candidate handled by the script is also in
 # .chezmoiignore.tmpl. This is the belt-and-braces guarantee.
 # ---------------------------------------------------------------------------

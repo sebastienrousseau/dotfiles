@@ -102,6 +102,17 @@ _rc=$?
 assert_not_equals 0 "$_rc" "an existing destination is refused"
 assert_contains "Destination exists" "$_out" "the collision is reported"
 
+test_start "new_leaves_out_what_python_left_in_the_template"
+mkdir -p "$WORK/tree"
+cp -R "$REPO_ROOT/templates" "$REPO_ROOT/defaults" "$REPO_ROOT/lib" "$REPO_ROOT/plugins" "$REPO_ROOT/.chezmoiroot" "$WORK/tree/"
+mkdir -p "$WORK/tree/templates/projects/python/src/__PROJECT_NAME__/__pycache__"
+printf '\377\376' >"$WORK/tree/templates/projects/python/src/__PROJECT_NAME__/__pycache__/x.pyc"
+_out="$(cd "$WORK" && "$BASH_BIN" "$WORK/tree/plugins/tool/libexec/tool.sh" new python fresh 2>&1)"
+_rc=$?
+assert_equals 0 "$_rc" "the project is made: $_out"
+assert_equals "" "$(find "$WORK/fresh" -name '__pycache__')" "without the compiled files"
+assert_file_exists "$WORK/fresh/src/fresh/__init__.py" "and with the rest"
+
 # ── packages ─────────────────────────────────────────────────────────
 test_start "packages_reports_language_package_managers"
 _pm="$DOTFILES_COV_TMPDIR/pm"
@@ -152,5 +163,24 @@ _out="$(_tools totally-unknown)"
 _rc=$?
 assert_equals 1 "$_rc" "an unknown subcommand exits 1"
 assert_contains "Unknown config command" "$_out" "the error names the problem"
+_out="$(_tool totally-unknown)"
+_rc=$?
+assert_equals 1 "$_rc" "one of tool.sh exits 1 too"
+assert_contains "Unknown tool command: totally-unknown" "$_out" "and is named"
+
+# ── dot tool list --json ─────────────────────────────────────────────────
+test_start "tool_list_json_is_what_mise_lists"
+_mise="$DOTFILES_COV_TMPDIR/mise"
+mkdir -p "$_mise"
+printf '#!%s\necho '"'"'{"go":[{"version":"1.25.0","installed":true,"active":true}]}'"'"'\n' "$BASH_BIN" >"$_mise/mise"
+chmod +x "$_mise/mise"
+if command -v jq >/dev/null 2>&1; then
+  assert_equals '{"schema":"tool/list.v1","tools":[{"name":"go","version":"1.25.0","requested":null,"source":null,"installed":true,"active":true}]}' \
+    "$(PATH="$_mise:$PATH" _tool list-json)" "one entry for each version"
+fi
+_out="$(PATH="$_mise:$_nonix" _tool list-json)"
+_rc=$?
+assert_equals 1 "$_rc" "without jq it fails"
+assert_contains "jq is required" "$_out" "and says what is missing"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

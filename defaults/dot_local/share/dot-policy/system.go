@@ -18,28 +18,13 @@ import (
 // shell instead, so it passes.
 //
 // Like commandSegments it is a guardrail, not a shell parser: a heredoc's
-// lines are read as commands, and a command that hides its target (xargs,
-// a script file) is not caught.
+// lines are read as commands, and a command that hides its target (one that
+// xargs reads from its input, a script file) is not caught.
 
 // mutators are the commands that delete, move or change permissions.
 var mutators = map[string]bool{
 	"rm": true, "rmdir": true, "unlink": true, "shred": true, "truncate": true, "mv": true,
 	"chmod": true, "chown": true, "chgrp": true, "chattr": true, "setfacl": true,
-}
-
-// wrappers run the command that follows them, after options of their own.
-var wrappers = map[string]bool{
-	"sudo": true, "doas": true, "env": true, "command": true, "exec": true, "builtin": true,
-	"nice": true, "ionice": true, "nohup": true, "time": true, "timeout": true,
-}
-
-// findRuns are find's actions that run the command after them.
-var findRuns = map[string]bool{"-exec": true, "-execdir": true, "-ok": true, "-okdir": true}
-
-// keywords may stand before a command in the same segment.
-var keywords = map[string]bool{
-	"if": true, "then": true, "elif": true, "else": true, "while": true, "until": true,
-	"do": true, "{": true, "(": true, "!": true,
 }
 
 // systemTrees are protected with everything in them.
@@ -59,7 +44,6 @@ var systemRoots = []string{
 }
 
 var (
-	redirectRe = regexp.MustCompile(`[0-9]*&?>>?[|&]?\s*\S+`)
 	guardedRe  = regexp.MustCompile(`\$\{[A-Za-z_][A-Za-z0-9_]*:\?`)
 	defaultRe  = regexp.MustCompile(`\$\{[A-Za-z_][A-Za-z0-9_]*:?[-=]([^}]*)\}`)
 	variableRe = regexp.MustCompile(`\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]`)
@@ -68,47 +52,59 @@ var (
 
 // decideSystem returns why cmd is denied, or "".
 func decideSystem(cmd string, env Env) string {
-	cmd = strings.ReplaceAll(cmd, "\\\n", " ")
-	cmd = redirectRe.ReplaceAllString(cmd, " ")
-	for _, seg := range commandSegments(cmd) {
-		name, targets := mutation(strings.Fields(seg))
-		for _, t := range targets {
-			dir := systemTarget(t, env)
-			if dir == "" {
-				continue
+	for _, reading := range readings(cmd) {
+		for _, seg := range commandSegments(reading) {
+			for _, m := range mutations(strings.Fields(seg)) {
+				if why := m.denied(env); why != "" {
+					return why
+				}
 			}
-			why := fmt.Sprintf("%s %s would change the system directory %s", name, t, dir)
-			if strings.Contains(t, "$") {
-				why += " when the variable is empty; write ${VAR:?} so the shell stops instead"
-			}
-			return why
 		}
 	}
 	return ""
 }
 
-// mutation is the mutating command the words run and what it acts on; no
-// targets when they run none.
-func mutation(words []string) (name string, targets []string) {
-	for len(words) > 0 && keywords[words[0]] {
-		words = words[1:]
-	}
-	if len(words) == 0 {
-		return "", nil
-	}
-	first := commandName(words[0])
-	if first == "find" {
-		return findMutation(words[1:])
-	}
-	if i := mutatorAt(words); i == 0 || (i > 0 && wrappers[first]) {
-		return commandName(words[i]), operands(words[i+1:])
-	}
-	return "", nil
+// change is a mutating command and what it acts on.
+type change struct {
+	name    string
+	targets []string
 }
 
-// commandName is the command a word names: /bin/rm and (rm are rm.
-func commandName(word string) string {
-	return filepath.Base(strings.TrimLeft(unquote(word), `(\`))
+func (c change) denied(env Env) string {
+	for _, t := range c.targets {
+		dir := systemTarget(t, env)
+		if dir == "" {
+			continue
+		}
+		why := fmt.Sprintf("%s %s would change the system directory %s", c.name, t, dir)
+		if strings.Contains(t, "$") {
+			why += " when the variable is empty; write ${VAR:?} so the shell stops instead"
+		}
+		return why
+	}
+	return ""
+}
+
+// mutations are the mutating commands the words run. After a wrapper every
+// word is looked at, for options whose values commandStarts does not know.
+func mutations(words []string) []change {
+	var out []change
+	starts := commandStarts(words)
+	for _, i := range starts {
+		name := commandName(words[i])
+		if name == "find" {
+			name, targets := findMutation(words[i+1:])
+			out = append(out, change{name, targets})
+		} else if mutators[name] {
+			out = append(out, change{name, operands(words[i+1:])})
+		}
+	}
+	if len(starts) > 0 && wrappers[commandName(words[starts[0]])] {
+		if i := mutatorAt(words); i >= 0 {
+			out = append(out, change{commandName(words[i]), operands(words[i+1:])})
+		}
+	}
+	return out
 }
 
 // mutatorAt is the index of the first mutating command in words, or -1.
@@ -150,10 +146,6 @@ func findMutation(words []string) (name string, targets []string) {
 		return "find " + commandName(words[start+i]), words[:start]
 	}
 	return "", nil
-}
-
-func unquote(s string) string {
-	return strings.NewReplacer(`"`, "", `'`, "").Replace(s)
 }
 
 // systemTarget is the protected directory the operand names, or "".

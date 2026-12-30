@@ -17,6 +17,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 
 HEAL="$REPO_ROOT/scripts/ops/heal.sh"
 WORK="$(mktemp -d -t heal-cov.XXXXXX)"
@@ -35,7 +36,7 @@ done
 
 test_start "heal_declined_fix_reports_no_fixes_applied"
 RC=0
-OUT="$(printf 'y\nn\n' | env -u DOTFILES_NONINTERACTIVE HOME="$H" \
+OUT="$(at_terminal 'y n' env HOME="$H" \
   XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" \
   XDG_STATE_HOME="$H/.local/state" XDG_CACHE_HOME="$H/.cache" \
   XDG_RUNTIME_DIR="$WORK/run" PATH="$WORK/deps:$PATH" NO_COLOR=1 \

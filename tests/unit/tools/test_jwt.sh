@@ -43,8 +43,8 @@ SHOWN='0 === Header ===
 === Signature ==='
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "  jq not installed: skipped"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "jq is not installed"
+  print_summary
   exit 0
 fi
 
@@ -137,5 +137,5 @@ assert_equals '0 === Header ===
 === Signature ===
 (1 characters, verification requires secret key)' "$GOT" "without either it is printed as it is"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

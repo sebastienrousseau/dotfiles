@@ -29,7 +29,13 @@
 _DOT_GENERATIONS_LOADED=1
 
 # shellcheck source=lock.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lock.sh"
+source "${BASH_SOURCE[0]%/*}/lock.sh"
+# shellcheck source=source-tree.sh
+source "${BASH_SOURCE[0]%/*}/source-tree.sh"
+# shellcheck source=externals.sh
+source "${BASH_SOURCE[0]%/*}/externals.sh"
+# shellcheck source=generations-status.sh
+source "${BASH_SOURCE[0]%/*}/generations-status.sh"
 
 _DOT_GEN_MANIFEST=.backup_manifest
 _DOT_GEN_META=.backup_meta
@@ -122,10 +128,11 @@ _dot_gen_copy() {
 # _dot_gen_put DIR REL: save $HOME/REL as it is now in DIR.
 _dot_gen_put() {
   local src="$HOME/$2" type mode=- sum=-
-  if [[ "$2" == *$'\n'* ]]; then
-    _dot_gen_err "cannot save a name with a line break: $src"
+  case "$2" in *$'\n'* | $'\t'* | *$'\t')
+    _dot_gen_err "cannot save a name with a line break, or with a tab at its start or end: $src"
     return 1
-  fi
+    ;;
+  esac
   type="$(_dot_gen_type "$src")"
   case "$type" in
     special) return 0 ;; # a socket or a pipe: nothing to put back
@@ -167,10 +174,11 @@ _dot_gen_under_link() {
 
 # _dot_gen_fill DIR: save each path on stdin, lines of one|tree<TAB>REL.
 _dot_gen_fill() {
-  local kind rel links=$'\n'
+  local line kind rel links=$'\n'
   : >"$1/$_DOT_GEN_MANIFEST" || return 1 # mutation: ignore equivalent: _dot_gen_seal fails on a missing manifest too
-  while IFS=$'\t' read -r kind rel; do
-    [[ -n "$rel" ]] || continue
+  while IFS= read -r line; do
+    kind="${line%%$'\t'*}" rel="${line#*$'\t'}"
+    [[ -n "$line" && -n "$rel" ]] || continue
     ! _dot_gen_under_link "$links" "$rel" || continue
     [[ ! -L "$HOME/$rel" ]] || links+="$rel"$'\n'
     if [[ "$kind" == tree ]]; then
@@ -201,9 +209,23 @@ _dot_gen_count() {
   awk -F'\t' -v types=" $* " 'index(types, " " $1 " ") { n++ } END { print n + 0 }' "$dir/$_DOT_GEN_MANIFEST"
 }
 
+# _dot_gen_source: what the apply reads, as a line of .backup_meta: the release
+# of a mise install, else the commit of the checkout. In chezmoi's own hook the
+# source is $CHEZMOI_SOURCE_DIR.
+_dot_gen_source() {
+  local source="${CHEZMOI_SOURCE_DIR:-}"
+  [[ -d "$source" ]] || source="$(dot_applied_tree "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)")" || source=""
+  if dot_source_is_mise "$source/"; then
+    source="${source##*/github-sebastienrousseau-dotfiles/}"
+    printf 'release=%s\n' "${source%%/*}"
+  else
+    printf 'git_commit=%s\n' "$(git -C "${source:-/}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  fi
+}
+
 # _dot_gen_seal DIR REASON STAMP: write .backup_meta.
 _dot_gen_seal() {
-  local seq=0 name n sum source="${DOTFILES_DIR:-$HOME/.dotfiles}"
+  local seq=0 name n sum
   while IFS= read -r name; do
     n="$(dot_gen_meta "$name" seq)"
     [[ ! "$n" =~ ^[0-9]+$ ]] || ((n <= seq)) || seq="$n"
@@ -211,7 +233,7 @@ _dot_gen_seal() {
   sum="$(_dot_gen_sum "$1/$_DOT_GEN_MANIFEST")" || return 1
   {
     printf 'timestamp=%s\nreason=%s\nseq=%s\n' "$3" "$2" "$((seq + 1))"
-    printf 'git_commit=%s\n' "$(git -C "$source" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    _dot_gen_source
     printf 'files_backed_up=%s\n' "$(_dot_gen_count "$1" file link)"
     printf 'files_new=%s\n' "$(_dot_gen_count "$1" absent)"
     printf 'manifest_sha256=%s\n' "$sum"
@@ -252,63 +274,6 @@ dot_gen_record() (
   _dot_gen_err "could not save a generation in $root"
   exit 1
 )
-
-# _dot_gen_dir_goes REL: REL is a directory now and will not be one after
-# the apply, so all it holds goes with it.
-_dot_gen_dir_goes() {
-  [[ -d "$HOME/$1" && ! -L "$HOME/$1" ]] || return 1
-  ! "${_DOT_GEN_CHEZMOI[@]}" managed --include=dirs 2>/dev/null | grep -Fx -- "$1" >/dev/null
-}
-
-# _dot_gen_from_status: `chezmoi status` on stdin, as dot_gen_record's input.
-# The second column is what an apply does: A creates, D deletes, M modifies.
-_dot_gen_from_status() {
-  local line rel kind
-  while IFS= read -r line; do
-    rel="${line:3}"
-    case "${line:1:1}" in
-      A) kind=one ;;
-      D) kind=tree ;;
-      M) if _dot_gen_dir_goes "$rel"; then kind=tree; else kind=one; fi ;;
-      *) continue ;;
-    esac
-    printf '%s\t%s\n' "$kind" "$rel"
-  done
-}
-
-# _dot_gen_status ARG...: `chezmoi status ARG...`. A failure is chezmoi's own
-# message and 1, unless the apply goes on after errors too (--keep-going):
-# what the status cannot work out, that apply cannot change.
-_dot_gen_status() {
-  local out
-  if ! out="$("${_DOT_GEN_CHEZMOI[@]}" status --exclude=scripts "$@" 2>/dev/null)"; then
-    if [[ " $* " != *" --keep-going "* && " $* " != *" -k "* ]]; then
-      "${_DOT_GEN_CHEZMOI[@]}" status --exclude=scripts "$@" >/dev/null || true
-      return 1
-    fi
-  fi
-  [[ -z "$out" ]] || printf '%s\n' "$out"
-}
-
-# dot_gen_record_apply REASON ARG...: save what `chezmoi apply ARG...` would
-# change. Prints the generation's name, or nothing when there is nothing to
-# change. Returns 1, and the apply must not run, when it cannot be saved or
-# an interrupted rollback has not been finished.
-dot_gen_record_apply() {
-  local reason="$1" status lines
-  shift
-  if [[ -n "$(dot_gen_pending)" ]]; then
-    _dot_gen_err "a rollback to $(dot_gen_pending) was interrupted; finish it first: dot doctor rollback"
-    return 1
-  fi
-  status="$(_dot_gen_status "$@")" || {
-    _dot_gen_err "chezmoi cannot tell what the apply changes, so nothing was saved"
-    return 1
-  }
-  lines="$(_dot_gen_from_status <<<"$status")"
-  [[ -n "$lines" ]] || return 0
-  dot_gen_record "$reason" <<<"$lines"
-}
 
 # --- Choosing and pruning ---------------------------------------------------
 
@@ -371,16 +336,20 @@ dot_gen_pending() { _dot_gen_journal 1; }
 _dot_gen_pending_safety() { _dot_gen_journal 2; }
 
 # _dot_gen_old_manifest DIR: a manifest line for each file and symlink in a
-# backup that has none.
+# backup that has none. Fails unless it has them all: an empty name after the
+# last one says that find got to the end, since its status cannot be seen here.
 _dot_gen_old_manifest() {
-  local path rel mode
+  local path rel mode sum
   while IFS= read -r -d '' path; do
+    [[ -n "$path" ]] || return 0
     rel="${path#"$1"/}"
     [[ "$rel" != "$_DOT_GEN_META" && "$rel" != .undone ]] || continue
     mode=-
-    [[ -L "$path" ]] || mode="$(_dot_gen_mode "$path")"
-    printf '%s\t%s\t%s\t%s\n' "$(_dot_gen_type "$path")" "$mode" "$(_dot_gen_sum "$path")" "$rel"
-  done < <(find "$1" \( -type f -o -type l \) -print0)
+    [[ -L "$path" ]] || mode="$(_dot_gen_mode "$path")" || return 1
+    sum="$(_dot_gen_sum "$path")" || return 1
+    printf '%s\t%s\t%s\t%s\n' "$(_dot_gen_type "$path")" "$mode" "$sum" "$rel"
+  done < <(find "$1" \( -type f -o -type l \) -print0 && printf '\0' 2>/dev/null)
+  return 1
 }
 
 # dot_gen_manifest NAME: its manifest, checked against .backup_meta.
@@ -389,7 +358,9 @@ dot_gen_manifest() {
   dir="$(dot_gen_root)/$1"
   want="$(dot_gen_meta "$1" manifest_sha256)"
   if [[ -z "$want" && ! -f "$dir/$_DOT_GEN_MANIFEST" ]]; then
-    _dot_gen_old_manifest "$dir"
+    _dot_gen_old_manifest "$dir" && return
+    _dot_gen_err "$1 cannot be read in full, so nothing is restored from it"
+    return 1
   elif [[ "$(_dot_gen_sum "$dir/$_DOT_GEN_MANIFEST" 2>/dev/null)" == "$want" ]]; then
     cat "$dir/$_DOT_GEN_MANIFEST"
   else

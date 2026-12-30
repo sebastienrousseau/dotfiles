@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# round	function	what stands there	a fault that the proof must notice
+1	rank	if settled { 1 } else { 0 }	if settled { 2 } else { 0 }
+1	has_room	columns >= LEAST_COLUMNS && rows >= LEAST_ROWS	columns >= LEAST_COLUMNS || rows >= LEAST_ROWS
+1	panel	room > ROOMY + PANEL	room >= ROOMY + PANEL
+1	head	if rows < TALL { 1 } else { 3 }	if rows <= TALL { 1 } else { 3 }
+1	foot	rows >= KEYS || has_notice	rows >= KEYS
+1	joined	if was == ours { theirs } else { ours }	theirs
+1	later	ours > theirs	ours < theirs

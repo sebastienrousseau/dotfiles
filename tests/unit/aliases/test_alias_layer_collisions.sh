@@ -19,7 +19,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 echo "Testing alias layer collisions..."
 
 if ! command -v zsh >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: zsh and chezmoi are both required"
+  echo "SKIP: zsh or chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -54,7 +54,9 @@ _av() {
   if [ -n "${ZSH_VERSION:-}" ]; then
     printf '%s=%s\n' "$1" "${aliases[$1]:-none}"
   else
-    printf '%s=%s\n' "$1" "${BASH_ALIASES[$1]:-none}"
+    _v="$(alias "$1" 2>/dev/null)" # not BASH_ALIASES, which bash 3.2 has not
+    _v="${_v#*=}" _v="${_v#\'}" _v="${_v%\'}"
+    printf '%s=%s\n' "$1" "${_v:-none}"
   fi
 }
 for _a in $(echo "$ASK"); do _av "$_a"; done

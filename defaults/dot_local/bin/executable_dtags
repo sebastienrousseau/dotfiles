@@ -30,5 +30,5 @@ tags="$(curl --silent \
 
 # Buffer first, then choose the sorter — the direct `sort -V || sort -t.`
 # chain consumes stdin on the first attempt so the fallback got nothing.
-printf '%s\n' "${tags}" | sort -V 2>/dev/null \
-  || printf '%s\n' "${tags}" | sort -t. -k1,1n -k2,2n -k3,3n
+sort -V <<<"${tags}" 2>/dev/null \
+  || sort -t. -k1,1n -k2,2n -k3,3n <<<"${tags}"

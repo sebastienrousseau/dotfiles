@@ -34,6 +34,7 @@ Stdlib only — runs on any python3.
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -42,6 +43,7 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 
 # The gateway's modules live in ~/.local/share/dot-ai-serve, which is
 # ../share/dot-ai-serve from this script both deployed and in the repo.
@@ -474,7 +476,10 @@ class Handler(BaseHTTPRequestHandler):
     timeout = REQUEST_TIMEOUT
 
     def log_message(self, fmt, *args):  # quieter default logging
-        log(fmt % args)
+        """One line a request: no query, which can hold a key, and nothing
+        that acts on the terminal the log is read in."""
+        line = re.sub(r"\?[^\s\"']*", "", fmt % args)
+        log("".join(c if c.isprintable() else f"\\x{ord(c):02x}" for c in line))
 
     def _authed(self):
         if not API_KEY:  # main() always sets one; fail closed regardless
@@ -492,8 +497,15 @@ class Handler(BaseHTTPRequestHandler):
     def _host_allowed(self):
         """Refuse requests whose Host header names anything but this server.
         A DNS-rebinding page reaches 127.0.0.1 under its own hostname."""
-        host = (self.headers.get("host") or "").strip().lower()
-        return host in allowed_hosts()
+        hosts = self.headers.get_all("host") or []
+        return len(hosts) == 1 and hosts[0].strip().lower() in allowed_hosts()
+
+    def send_error(self, *args, **kwargs):
+        # A request line that cannot be read names no version. Older Pythons
+        # take that for HTTP/0.9, whose answers have no status line.
+        if self.request_version == "HTTP/0.9":
+            self.request_version = self.protocol_version
+        super().send_error(*args, **kwargs)
 
     def parse_request(self):
         if not super().parse_request():
@@ -617,7 +629,7 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(413, "request too large")
         try:
             return json.loads(self.rfile.read(length) or b"{}")
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             raise Refused(400, "invalid JSON body") from None
 
     def _protocol(self):
@@ -663,8 +675,12 @@ class Refused(Exception):
 def _shape(body):
     try:
         shaped = shape_request(body, DEFAULT_MODEL)
+        resolve_model(shaped.model)
     except ValueError as exc:
         raise Refused(400, str(exc)) from None
+    except (AttributeError, KeyError, TypeError, RecursionError):
+        # A list where an object belongs, a number for a text, and the like.
+        raise Refused(400, "the body does not have the shape of a request") from None
     if not shaped.prompt and not shaped.system:
         raise Refused(400, "no message content")
     return shaped
@@ -672,14 +688,18 @@ def _shape(body):
 
 def policy_refusal(run_model, tokens):
     """Why the AI policy refuses this request, or None (plan P1.2, ADR-025).
-    With no policy file nothing is checked; with one, dot-policy decides by
+    With certainly no policy file nothing is checked (a link that leads
+    nowhere or a closed folder is not that); with one, dot-policy decides by
     its [gateway] table, and a dot-policy that is missing or fails refuses
     every request (fail closed). Its argv carries the resolved model (one of
     our own literals), a number and a path: nothing the request wrote."""
     path = os.environ.get("DOT_AI_POLICY") or os.path.join(
         os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "dotfiles", "ai-policy.toml"
     )
-    if not os.path.exists(path):
+    at = path = os.path.abspath(path)
+    while not os.path.lexists(at):
+        at = os.path.dirname(at)
+    if at != path and os.path.isdir(at) and os.access(at, os.X_OK):
         return None
     cmd = [
         os.environ.get("DOT_POLICY_BIN") or os.path.expanduser("~/.local/bin/dot-policy"),
@@ -729,6 +749,14 @@ def _start_auth():
     log(f"upstream auth: {AUTH_MODE}")
 
 
+class _Server(ThreadingHTTPServer):
+    """HTTPServer asks DNS for this machine's name, which a Mac may take 30 seconds over."""
+
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main():
     global API_KEY
     if sys.argv[1:] == ["--token-path"]:
@@ -752,7 +780,7 @@ def main():
     if not API_KEY:
         API_KEY = load_or_create_token()
         log(f"auth: token from {TOKEN_FILE}")
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    server = _Server((HOST, PORT), Handler)
     extra = f", budget: ${DAILY_BUDGET:.2f}/day" if DAILY_BUDGET > 0 else ""
     log(f"listening on http://{HOST}:{PORT}  (engine: {CLAUDE_BIN}, auth: {AUTH_MODE}, model: {DEFAULT_MODEL}{extra})")
     try:

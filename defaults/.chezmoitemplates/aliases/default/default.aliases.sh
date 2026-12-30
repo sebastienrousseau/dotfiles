@@ -46,7 +46,12 @@ _default_general_aliases() {
   alias wk='date +%V'
 
   if [[ -n "${ZSH_VERSION:-}" ]]; then
-    alias history='fc -il 1' # Show history with ISO 8601 timestamps (zsh)
+    # zsh's own history, with the date and time of each entry; all of it when
+    # nothing is asked for.
+    dot_history() {
+      if (($# == 0)); then fc -il 1; else fc -il "$@"; fi
+    }
+    alias history='dot_history'
   fi
 }
 
@@ -60,15 +65,6 @@ _default_system_aliases() {
 
   # Shortcut for the `exit` command.
   alias quit='exit'
-
-  # Shutdown the system (portable form).
-  alias halt='sudo shutdown -h now'
-
-  # Poweroff the system (portable syntax).
-  alias poweroff='sudo shutdown -h now'
-
-  # Reboot the system (portable syntax).
-  alias reboot='sudo shutdown -r now'
 }
 
 ## Network aliases
@@ -79,9 +75,6 @@ _default_network_aliases() {
   elif [[ "${OSTYPE:-}" == darwin* ]]; then
     alias ipinfo='ipconfig getpacket en0'
   fi
-
-  # Limit Ping to 5 ECHO_REQUEST packets.
-  alias ping='ping -c 5'
 }
 
 # Clear ASL logs (macOS) - requires confirmation
@@ -91,7 +84,10 @@ clear_asl_logs() {
     return 1
   fi
   echo "[WARNING] This will delete all ASL logs in /private/var/log/asl/"
-  read -r -p "Continue? [y/N] " confirm
+  # Not `read -p`: in zsh that reads from a coprocess.
+  local confirm=""
+  printf 'Continue? [y/N] ' >&2
+  read -r confirm
   [[ "$confirm" == [yY]* ]] || {
     echo "Aborted."
     return 1

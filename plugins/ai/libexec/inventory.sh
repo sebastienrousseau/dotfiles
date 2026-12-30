@@ -13,7 +13,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=ai/ai-install.sh
@@ -33,7 +34,7 @@ inv_mise_version() {
   local path
   path="$(command -v "$1" || true)"
   if [[ "$path" == */mise/shims/* ]]; then
-    path="$(cd "$HOME" && mise which "$1" 2>/dev/null)" || return 1
+    path="$(cd "$HOME" && MISE_OFFLINE=1 mise which "$1" 2>/dev/null)" || return 1
   fi
   [[ "$path" =~ /mise/installs/[^/]+/v?([0-9]+(\.[0-9]+)+)(~[^/]*)?/ ]] && printf '%s\n' "${BASH_REMATCH[1]}"
 }
@@ -105,26 +106,40 @@ inv_hooks() {
   fi
 }
 
-# inv_rows DIR: one "name<TAB>version<TAB>pin<TAB>auth<TAB>hooks" line per
-# installed agent, in roster order; the versions are probed at once. With
-# INV_PINNED_ONLY=1, for `dot doctor`, only the agents that have a pin.
-inv_rows() {
-  local dir="$1" i name bin unwired
-  _ai_pins_load # once here, not once per agent inside inv_pin's $(...)
+# inv_probe DIR: start asking every installed agent its version, into DIR/N for
+# number N of the roster, with its pin in DIR/pin-N. With INV_PINNED_ONLY=1
+# only the agents that have a pin.
+inv_probe() {
+  local dir="$1" i bin
   for i in "${!AI_ROSTER_NAMES[@]}"; do
     bin="${AI_ROSTER_BINS[$i]}"
     has_command "$bin" || continue
-    [[ "${INV_PINNED_ONLY:-0}" != 1 || -n "$(inv_pin "$bin")" ]] || continue
+    inv_pin "$bin" >"$dir/pin-$i"
+    [[ "${INV_PINNED_ONLY:-0}" != 1 || -s "$dir/pin-$i" ]] || continue
     inv_version "$bin" >"$dir/$i" &
   done
   wait
+}
+
+# inv_rows DIR: one "name<TAB>version<TAB>pin<TAB>auth<TAB>hooks" line per
+# installed agent, in roster order; the versions are probed at once. With
+# INV_PINNED_ONLY=1, for `dot doctor`, only the agents that have a pin, and no
+# look at how they sign in or at their hooks: it reads the versions.
+inv_rows() {
+  local dir="$1" i name unwired="" auth=unknown hooks=unknown
+  _ai_pins_load # once here, not once per agent inside inv_pin's $(...)
+  inv_probe "$dir"
   # Exit 3 names each agent whose configuration it could not read, on stderr.
-  unwired="$(bash "$SCRIPT_DIR/../../cli/libexec/hook-install.sh" unwired 2>"$dir/left")" || true
+  [[ "${INV_PINNED_ONLY:-0}" == 1 ]] ||
+    unwired="$(bash "$SCRIPT_DIR/../../cli/libexec/hook-install.sh" unwired 2>"$dir/left")" || true
   for i in "${!AI_ROSTER_NAMES[@]}"; do
     [[ -f "$dir/$i" ]] || continue
     name="${AI_ROSTER_NAMES[$i]}"
-    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$(cat "$dir/$i")" "$(inv_pin "${AI_ROSTER_BINS[$i]}")" \
-      "$(inv_auth "$name")" "$(inv_hooks "$name" "$unwired" "$(cat "$dir/left")")"
+    if [[ "${INV_PINNED_ONLY:-0}" != 1 ]]; then
+      auth="$(inv_auth "$name")"
+      hooks="$(inv_hooks "$name" "$unwired" "$(cat "$dir/left")")"
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$(cat "$dir/$i")" "$(cat "$dir/pin-$i")" "$auth" "$hooks"
   done
 }
 
@@ -157,6 +172,7 @@ read -r -d '' INV_TABLE <<'EOF' || true
 def col($n): (. // "-") + (" " * $n) | .[:$n];
 "\("AGENT" | col(14)) \("VERSION" | col(12)) \("PIN" | col(12)) \("AUTH" | col(8)) HOOKS",
 (.agents[] | "\(.name | col(14)) \(.version | col(12)) \(.pin | col(12)) \(.auth | col(8)) \(.hooks)"),
+(if .agents == [] then "none installed: dot ai install <agent>" else empty end),
 "",
 "\("policy" | col(14)) \(if .policy.sha256 then "sha256:\(.policy.sha256[:12]) \(.policy.path)" else "none" end)",
 (.drift[] | "\("drift" | col(14)) \(.message)")

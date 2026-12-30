@@ -1,0 +1,16 @@
+yes	yes	yes	yes	0
+yes	yes	yes	no	1
+yes	yes	no	yes	1
+yes	yes	no	no	1
+yes	no	yes	yes	1
+yes	no	yes	no	1
+yes	no	no	yes	1
+yes	no	no	no	1
+no	yes	yes	yes	1
+no	yes	yes	no	1
+no	yes	no	yes	1
+no	yes	no	no	1
+no	no	yes	yes	1
+no	no	yes	no	1
+no	no	no	yes	1
+no	no	no	no	1

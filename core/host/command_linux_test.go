@@ -38,6 +38,14 @@ func TestPinnedRunnerAndPluginSurvivePathReplacement(t *testing.T) {
 	}
 }
 
+func TestARunnerIsNeverTakenFromTheCurrentFolder(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	must(t, writeRunnerFixture("dot-sandbox"))
+	_, _, err := containedCommand(context.Background(), "dot-sandbox", nil, dir)
+	wantError(t, err, "DOT_E_SANDBOX_UNAVAILABLE: the folder of dot-core is unknown")
+}
+
 func writeRunnerFixture(path string) error {
 	return os.WriteFile(path, []byte("#!/bin/sh\nexec \"$1\"\n"), 0700)
 }

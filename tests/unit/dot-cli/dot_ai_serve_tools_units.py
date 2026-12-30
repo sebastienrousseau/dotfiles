@@ -62,7 +62,7 @@ class Endpoints(unittest.TestCase):
         engine.chmod(0o755)
         self.srv = load({"DOT_AI_CLAUDE_BIN": str(engine), "XDG_STATE_HOME": str(self.tmp / "state")})
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -203,7 +203,7 @@ class Policy(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, env)
         self.env.start()
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -228,6 +228,23 @@ class Policy(unittest.TestCase):
 
     def test_no_policy_file_runs_nothing(self):
         self.assertEqual(200, self.post()[0], "no dot-policy needed either")
+
+    def test_only_a_policy_that_is_certainly_absent_is_none(self):
+        closed = self.tmp / "closed"
+        closed.mkdir()
+        (self.tmp / "file").write_text("")
+        (self.tmp / "link").symlink_to(self.tmp / "gone")
+        unreachable = [self.tmp / "link", self.tmp / "link" / "a" / "p", self.tmp / "file" / "p"]
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o700)
+        if os.getuid() != 0:  # root reads any folder
+            unreachable.append(closed / "p")
+        for path in unreachable:
+            with self.subTest(path=path), mock.patch.dict(os.environ, {"DOT_AI_POLICY": str(path)}):
+                self.assertEqual(403, self.post()[0])
+        for path in (self.tmp / "no" / "folder" / "p", "no-such-policy"):
+            with self.subTest(path=path), mock.patch.dict(os.environ, {"DOT_AI_POLICY": str(path)}):
+                self.assertEqual(200, self.post()[0])
 
     def test_an_allowed_request_reaches_the_engine(self):
         self.policy.write_text("")

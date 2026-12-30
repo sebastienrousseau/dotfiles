@@ -9,8 +9,11 @@
 # ai-roster.sh, lock.sh, agent-runtime.sh (the ai and session plugins
 # share it), agent-sandbox.sh (the ai and agent plugins share it),
 # fleet-hosts.sh (the fleet and ai plugins share it), generations.sh (the
-# config and doctor plugins share it) and source-verify.sh (dot system update
-# shares it with scripts/ops/chezmoi-update.sh).
+# config and doctor plugins share it), source-tree.sh (which tree is applied),
+# launchd.sh (the ai and system plugins share it), install-go-helper.sh (the
+# mcp plugin shares it with the apply), parts.sh (what a check's parts add
+# up to; the ai and config plugins share it), and source-verify.sh and mise-source.sh
+# (dot system update shares them with scripts/ops/chezmoi-update.sh).
 # tools/ci/check-plugin-imports.py fails a plugin that sources
 # anything else outside its own directory.
 #
@@ -23,7 +26,14 @@
 [[ "${_DOT_SDK_LOADED:-0}" == "1" ]] && return 0
 _DOT_SDK_LOADED=1
 
-_DOT_SDK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# _dot_is_plain_path PATH: whether PATH is absolute and has no `.`, `..` or
+# empty part, so that cd and pwd would only say it again, in a process.
+_dot_is_plain_path() {
+  [[ "$1" == /* && "$1/" != *//* && "$1/" != */./* && "$1/" != */../* ]]
+}
+
+_DOT_SDK_DIR="${BASH_SOURCE[0]%/*}"
+_dot_is_plain_path "$_DOT_SDK_DIR" || _DOT_SDK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The SDK that loaded is the one a plugin started from here gets.
 export DOT_SDK="$_DOT_SDK_DIR"
 # shellcheck source=ui.sh
@@ -38,19 +48,12 @@ _DOT_SOURCE_DIR_CACHE=""
 # The three helpers below set resolve_source_dir's `dir` (bash's dynamic
 # scope): a $( ) for each would add a process to every command.
 
-# _dot_sdk_checkout: dir becomes the checkout this file is in. Post-Phase 1:
-# lib lives at lib/dot/, so repo root is two levels up. Pre-Phase 1 it was
-# scripts/dot/lib/ (three levels up). Probe both for safety while older
-# deployments may still have the legacy layout.
+# _dot_sdk_checkout: dir becomes the checkout this file is in, two levels up,
+# when it is in one.
 _dot_sdk_checkout() {
-  local candidate repo_candidate
-  for candidate in "$_DOT_SDK_DIR/../.." "$_DOT_SDK_DIR/../../.."; do
-    repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
-    if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
-      dir="$repo_candidate"
-      break
-    fi
-  done
+  if [[ "$_DOT_SDK_DIR" == /*/lib/dot && -f "$_DOT_SDK_DIR/ui.sh" ]]; then
+    dir="${_DOT_SDK_DIR%/lib/dot}"
+  fi
 }
 
 # _dot_sdk_installed: dir becomes the source folder of an installed host.
@@ -64,8 +67,19 @@ _dot_sdk_installed() {
   fi
 }
 
+# _dot_has_link PATH: whether PATH, or a folder above it, is a symlink.
+_dot_has_link() {
+  local path="$1"
+  while [[ -n "$path" ]]; do
+    [[ ! -L "$path" ]] || return 0
+    path="${path%/*}"
+  done
+  return 1
+}
+
 # _dot_sdk_real_path: resolve dir's symlinks for consistent path handling.
 _dot_sdk_real_path() {
+  ! _dot_is_plain_path "$dir" || _dot_has_link "$dir" || return 0
   if command -v realpath >/dev/null 2>&1; then
     dir="$(realpath "$dir")"
   elif command -v readlink >/dev/null 2>&1; then
@@ -78,10 +92,15 @@ _dot_sdk_real_path() {
 ## ~/.dotfiles, ~/.local/share/chezmoi. Caches the result for the process.
 ## Prints the absolute path (or empty string if not found). Exit: always 0.
 resolve_source_dir() {
-  if [[ -n "${_DOT_SOURCE_DIR_CACHE:-}" ]] && [[ -d "$_DOT_SOURCE_DIR_CACHE" ]]; then
-    printf "%s\n" "$_DOT_SOURCE_DIR_CACHE"
-    return
-  fi
+  local REPLY
+  _dot_find_source
+  printf "%s\n" "$REPLY"
+}
+
+# _dot_find_source: resolve_source_dir in REPLY, without a process.
+_dot_find_source() {
+  REPLY="${_DOT_SOURCE_DIR_CACHE:-}"
+  [[ -z "$REPLY" || ! -d "$REPLY" ]] || return 0
 
   local dir=""
   _dot_sdk_checkout
@@ -90,7 +109,7 @@ resolve_source_dir() {
     _dot_sdk_real_path
     _DOT_SOURCE_DIR_CACHE="$dir"
   fi
-  printf "%s\n" "$dir"
+  REPLY="$dir"
 }
 
 ## run_script — Resolve source dir, find a script, exec it (never returns).
@@ -100,8 +119,9 @@ run_script() {
   local script_rel="$1"
   local label="$2"
   shift 2
-  local src_dir cm_src_dir
-  src_dir="$(resolve_source_dir)"
+  local src_dir cm_src_dir REPLY
+  _dot_find_source
+  src_dir="$REPLY"
   if [ -z "$src_dir" ]; then
     echo "Dotfiles source not found. [dot.cli.E0008]" >&2
     exit 1
@@ -111,7 +131,8 @@ run_script() {
   # in `.chezmoiroot` (typically `defaults/`). Try the chezmoi-source
   # path first, fall back to the repo root for scripts/ + lib/ + bin/
   # which stay at the root regardless.
-  cm_src_dir="$(resolve_chezmoi_source_dir)"
+  _dot_find_chezmoi_source
+  cm_src_dir="$REPLY"
   if [ -n "$cm_src_dir" ] && [ -f "$cm_src_dir/$script_rel" ]; then
     exec bash "$cm_src_dir/$script_rel" "$@"
   elif [ -f "$src_dir/$script_rel" ]; then
@@ -140,15 +161,20 @@ require_source_dir() {
 ## etc.). For scripts/, lib/, tools/ at the repo root, use
 ## resolve_source_dir instead.
 resolve_chezmoi_source_dir() {
-  local dir
-  dir="$(resolve_source_dir)"
-  [[ -z "$dir" ]] && return 0
-  if [[ -f "$dir/.chezmoiroot" ]]; then
-    local sub
-    sub="$(head -1 "$dir/.chezmoiroot" | tr -d '[:space:]')"
-    [[ -n "$sub" && -d "$dir/$sub" ]] && dir="$dir/$sub"
-  fi
-  printf "%s\n" "$dir"
+  local REPLY
+  _dot_find_chezmoi_source
+  [[ -z "$REPLY" ]] || printf "%s\n" "$REPLY"
+}
+
+# _dot_find_chezmoi_source: resolve_chezmoi_source_dir in REPLY, without a
+# process.
+_dot_find_chezmoi_source() {
+  local sub=""
+  _dot_find_source
+  [[ -n "$REPLY" && -f "$REPLY/.chezmoiroot" ]] || return 0
+  IFS= read -r sub <"$REPLY/.chezmoiroot" || true
+  sub="${sub//[[:space:]]/}"
+  [[ -z "$sub" || ! -d "$REPLY/$sub" ]] || REPLY="$REPLY/$sub"
 }
 
 ## has_command <name> — Return 0 if <name> is on PATH, 1 otherwise.
@@ -297,11 +323,14 @@ ui_logo_once() {
 
 ## dotfiles_version — print the version in package.json, else $DOTFILES_VERSION, else unknown.
 dotfiles_version() {
-  local src_dir version=""
-  src_dir="$(resolve_source_dir)"
+  local version="" line REPLY
+  local key='^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([0-9][0-9.]*)"'
+  _dot_find_source
 
-  if [[ -n "$src_dir" ]] && [[ -f "$src_dir/package.json" ]]; then
-    version="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' "$src_dir/package.json" | head -1)"
+  if [[ -n "$REPLY" && -f "$REPLY/package.json" ]]; then
+    while [[ -z "$version" ]] && IFS= read -r line; do
+      [[ ! "$line" =~ $key ]] || version="${BASH_REMATCH[1]}"
+    done <"$REPLY/package.json"
   fi
 
   if [[ -z "$version" ]] && [[ -n "${DOTFILES_VERSION:-}" ]]; then
@@ -330,10 +359,10 @@ dot_command_summary() {
   printf '%s\n' "${summary:-Run a dotfiles command.}"
 }
 
-## dot_ui_command_banner <section> [command] [args...] — print the logo and what the command does; nothing with --json.
+## dot_ui_command_banner <section> [command] [args...] — print the logo and what the command does; nothing with --json. bin/dot says which command it is (DOT_COMMAND); [command] is for a script run without it.
 dot_ui_command_banner() {
   local section="${1:-Dot}"
-  local cmd="${2:-}"
+  local cmd="${DOT_COMMAND:-${2:-}}"
   shift 2 || true
   local version summary
 

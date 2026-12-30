@@ -12,7 +12,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ITERATIONS="${1:-100}"
 
 # Portable millisecond timing function
-get_time_ms() {
+now_ms() {
   if command -v perl >/dev/null 2>&1; then
     perl -MTime::HiRes=time -e 'printf "%.0f\n", time * 1000'
   else
@@ -28,20 +28,14 @@ stress_test_function() {
   local test_cmd="$2"
   local start end elapsed
 
-  # Validate test_cmd is not empty
-  if [[ -z "$test_cmd" ]]; then
-    echo "  ERROR: empty test command for $func_name"
-    return 1
-  fi
-
   echo "Stress testing $func_name ($ITERATIONS iterations)..."
 
-  start=$(get_time_ms)
+  start=$(now_ms)
   for ((i = 1; i <= ITERATIONS; i++)); do
     # shellcheck disable=SC2086
     eval "$test_cmd" >/dev/null 2>&1 || true
   done
-  end=$(get_time_ms)
+  end=$(now_ms)
 
   elapsed=$((end - start))
   local per_call=$((elapsed / ITERATIONS))
@@ -55,13 +49,13 @@ main() {
 
   # Test genpass under load
   source "$REPO_ROOT/defaults/.chezmoitemplates/functions/security/genpass.sh" 2>/dev/null || true
-  if type genpass &>/dev/null; then
+  if declare -F genpass >/dev/null; then
     stress_test_function "genpass" "genpass 16"
   fi
 
   # Test extract help (no actual extraction)
   source "$REPO_ROOT/defaults/.chezmoitemplates/functions/files/extract.sh" 2>/dev/null || true
-  if type extract &>/dev/null; then
+  if declare -F extract >/dev/null; then
     stress_test_function "extract --help" "extract --help"
   fi
 }

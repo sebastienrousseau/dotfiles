@@ -13,6 +13,7 @@ the dispatcher resolves ADR-020 spellings without parsing TOML:
   leg|<legacy route>|<spelling>||   (the first spelling a route runs)
   grp|<group id>|<title>|<domains, space-separated>|  (help order)
   flag|<spelling>|<long>|<short>|<value>|<summary>
+  usage|<spelling>|<the words after it>   (last: they may hold a pipe)
   arg|<spelling>|<words, space-separated>|<files or ai-patterns>|
   pass|<spelling>|<options or words>||  (another program's: every option, or
                                          all that follows the first word)
@@ -45,10 +46,11 @@ Route fragments (P2.1): each plugin's records are also written to
 plugins/<domain>/commands.txt, its dom, obj, cmd, run (from its own
 aliases), flag, arg, pass, opt, alias and hook records, and the family's grp records to
 lib/dot/data/groups.txt. lib/dot/table-merge.awk merges the fragments
-back into the table: grp, then every dom/obj/cmd in domain order, the run
-records (the first of each invocation), the leg records derived from
-them, flag, arg, pass and opt, then alias, then hook, then nolock, then ent. `merge()` is the same merge in Python; a
-fragment set must merge to exactly the table above. The fragment format
+back into the table: grp, then every dom/obj/cmd in domain order, alias (so
+`dot help` can stop there, halfway), the run records (the first of each
+invocation), the leg records derived from them, flag, arg, usage, pass and
+opt, then hook, then nolock, then ent. `merge()` is the same merge in Python;
+a fragment set must merge to exactly the table above. The fragment format
 is the contract a plugin's loader reads (ADR-020).
 
     tools/ci/cli_command_table.py            # rewrite the table and catalog
@@ -108,6 +110,8 @@ def plugin_completion_records(domain: str, manifest: dict) -> list[str]:
         args = command.get("args", {})
         if args:
             rows.append(f"arg|{key}|{' '.join(args.get('values', []))}|{args.get('complete', '')}|")
+        if "usage" in command:
+            rows.append(f"usage|{key}|{command['usage']}")
         if "passes" in command:
             rows.append(f"pass|{key}|{command['passes']}||")
     if "options" in manifest.get("entry", {}):
@@ -217,7 +221,7 @@ def group_records(family: dict) -> list[str]:
 def catalog_command(domain: str, manifest: dict, command: dict) -> dict:
     entry = {"spelling": spelling(domain, command), "effect": command["effect"],
              "summary": command["summary"], "built": bool(route(domain, manifest, command))}
-    for key in ("flags", "args", "passes", "output", "lock"):
+    for key in ("usage", "flags", "args", "passes", "output", "lock"):
         if key in command:
             entry[key] = command[key]
     return entry
@@ -241,11 +245,11 @@ def build(manifests: dict, family: dict | None = None) -> str:
     rows = group_records(family) if family else []
     for domain, manifest in sorted(manifests.items()):
         rows += domain_records(domain, manifest)
+    for _, manifest in sorted(manifests.items()):
+        rows += alias_records(manifest)
     rows += run_records(manifests)
     rows += legacy_records(rows)
     rows += completion_records(manifests)
-    for _, manifest in sorted(manifests.items()):
-        rows += alias_records(manifest)
     for domain, manifest in sorted(manifests.items()):
         rows += hook_records(domain, manifest)
     for domain, manifest in sorted(manifests.items()):
@@ -295,11 +299,12 @@ def merge(fragments: list[str]) -> list[str]:
                     runs.add(key)
                     buckets["run"].append(row)
             else:
-                bucket = {"dom": "body", "obj": "body", "cmd": "body", "flag": "comp", "arg": "comp",
+                bucket = {"dom": "body", "obj": "body", "cmd": "body", "flag": "comp", "arg": "comp", "usage": "comp",
                           "pass": "comp", "opt": "comp"}.get(kind, kind)
                 buckets[bucket].append(row)
-    body = buckets["body"] + buckets["run"]
-    return buckets["grp"] + body + legacy_records(body) + buckets["comp"] + buckets["alias"] + buckets["hook"] + buckets["nolock"] + buckets["ent"]
+    legacy = legacy_records(buckets["body"] + buckets["run"])
+    order = ("grp", "body", "alias", "run", "leg", "comp", "hook", "nolock", "ent")
+    return [row for bucket in order for row in buckets.get(bucket, legacy)]
 
 
 def main(argv: list[str] | None = None) -> int:

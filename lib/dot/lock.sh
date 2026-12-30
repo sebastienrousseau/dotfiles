@@ -21,10 +21,15 @@
 _DOT_LOCK_LOADED=1
 
 # _dot_lock_alive PID: true while PID runs (kill -0 cannot signal another
-# user's process; ps still sees it).
+# user's process; /proc and ps still see it, and /proc costs no process).
 _dot_lock_alive() {
   [[ "$1" =~ ^[0-9]+$ ]] || return 1
-  kill -0 "$1" 2>/dev/null || ps -p "$1" >/dev/null 2>&1
+  ! kill -0 "$1" 2>/dev/null || return 0
+  if [[ -d "/proc/$$" ]]; then
+    [[ -d "/proc/$1" ]]
+  else
+    ps -p "$1" >/dev/null 2>&1
+  fi
 }
 
 # _dot_lock_holder LINK: whom it names, or nothing.

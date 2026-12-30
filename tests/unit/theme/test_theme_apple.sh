@@ -87,8 +87,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   assert_file_contains "$WORK/tmux-20.conf" '#[fg=#ffffff,bg=#007eae,bold] %H:%M "'
   assert_equals "0" "$(grep -c '#007eae/' "$WORK/tmux-20.conf")" "cyan is never handed to a session"
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: chezmoi unavailable)"
+  test_skip "chezmoi is not installed"
 fi
 
 test_start "apple_session_table_is_committed_and_current"
@@ -132,5 +131,5 @@ assert_exit_code 0 "python3 '$REPO_ROOT/scripts/theme/audit-palettes.py' '$WORK/
 assert_file_contains "$WORK/gen.toml" "on_secondary_container = "
 assert_file_contains "$WORK/gen.toml" "status_text = "
 
-printf 'RESULTS:%s:%s:%s\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

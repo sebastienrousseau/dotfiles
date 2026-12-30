@@ -5,11 +5,11 @@
 
 Implementation Plan · Workstation Distro and Agent Governance
 
-Scored after a full audit on 2026-12-29: 6.2 for engineering, 7.3 for the repository. Four audits found 137 faults, and v0.2.581 fixes all of them before anything new.
+Scored after a full audit on 2026-12-29: 6.2 for engineering, 7.3 for the repository. Four audits found 137 faults. v0.2.581 fixes all of them, rewrites the terminal programs in Rust, and gives `dot ai` a new screen.
 
-This plan, version 8, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. Section 5 states the rule, what the audit found, and what "100%" means from now on.
+This plan, version 9.1, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
 
-**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 8
+**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.2
 
 **6.2** engineering average and **7.3** Repository Standard average, scored 2026-12-29 after the audit (7.4 and 7.9 before it, on the same day)
 
@@ -45,7 +45,7 @@ Average
 
 Solid: score on `main`. Scored by Claude on 2026-12-29 at the owner's request to be stricter; the owner has not checked the new scores yet. *Hatched*: the gap to 10, listed per category in section 5.
 
-[1. Status](#1-status) · [2. Decisions](#2-decisions) · [3. Snapshot](#3-snapshot) · [4. Commercial Lens](#4-commercial-lens) · [5. Scored Audit](#5-scored-audit) · [6. Findings](#6-findings) · [7. The Plan](#7-the-plan) · [8. Risks and Trade-offs](#8-risks-and-trade-offs) · [9. Not to Build](#9-not-to-build) · [10. Definition of Done](#10-definition-of-done) · [11. Method and Evidence](#11-method-and-evidence) · [12. Family Members](#12-family-members) · [13. Sources](#13-sources) · [14. Plan History](#14-plan-history)
+[1. Status](#1-status) · [2. Decisions](#2-decisions) · [3. Snapshot](#3-snapshot) · [4. Commercial Lens](#4-commercial-lens) · [5. Scored Audit](#5-scored-audit) · [6. Findings](#6-findings) · [7. The Plan](#7-the-plan) · [8. Risks and Trade-offs](#8-risks-and-trade-offs) · [9. Not to Build](#9-not-to-build) · [10. Definition of Done](#10-definition-of-done) · [11. Method and Evidence](#11-method-and-evidence) · [12. Family Members](#12-family-members) · [13. Sources](#13-sources) · [14. Plan History](#14-plan-history) · [15. Night Plan](#15-night-plan-2026-12-29-to-2026-12-30)
 
 ## 1. Status
 
@@ -53,6 +53,24 @@ Solid: score on `main`. Scored by Claude on 2026-12-29 at the owner's request to
 
 v0.2.580 (#1579) shipped on 2026-12-29: agents run in a sandbox unless told otherwise, `SHA256SUMS` lists every file, the first setup is part of Merge Gate, and each fault the nights had found has a test. The same day four audits went through what the release does on upgraded machines, in terminals, in its documents and in its tests. A Mac with the new release showed one more fault at once: Claude Code could run no command in the sandbox, and Codex could not connect. The fix for that is written and was tried on that Mac with both agents.
 
+
+### The Release Branch on 2026-12-30
+
+These numbers are from `feat/v0.2.581`, not from a release, so no score has moved. The table after this one is v0.2.580.
+
+| Measure | v0.2.580 | v0.2.581, Branch | How It Was Measured |
+| --- | --- | --- | --- |
+| Faults known from the audit | 137 open | 137 fixed; all but one tried again as they were found (`install.sh` run twice on one machine) | The table of task N7 (section 15) |
+| Shell lines run by a test | 98.31% of 26,337 | 28,780 of 28,782 in one run of all 1,121 test files; the last two have had tests since. No line is left out of the count | The coverage lane, run locally, 2026-12-30 |
+| Python and Rust lines | About 84%, none | 12,389 of 12,389; all lines of both Rust programs | The same day, locally |
+| Go lines | 82.0% | All but nine entries of `core/`, listed with their reason: they run on another system only | The same day, locally |
+| Features with a proof | 999, by 101 theorems | 1,010, by 307 theorems. Every command that changes something has one of its own | `proofs/FEATURES.tsv`, `proofs/OPEN.txt` |
+| Contracts proved by Anneal | None | 42 of 42; 52 of 52 planted faults noticed. A report, not a condition for a merge | `tools/ci/anneal.sh` |
+| Commands with a speed limit | None | Every command, on both systems | `dot-cli-bench` |
+| Shell files on a nightly schedule of planted faults | 30% of the places for a fault | All of them | `tools/ci/mutation-schedule.py --check` |
+| Terminal programs | Go | Rust, on petitcarnets | `defaults/dot_local/share/dot-ai-tui`, `dot-ui` |
+
+### The Facts of v0.2.580
 
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
@@ -80,7 +98,7 @@ v0.2.580 (#1579) shipped on 2026-12-29: agents run in a sandbox unless told othe
 | --- | --- | --- |
 | P1.24, P1.25 Distribution submissions and the Repology badge | Next | Decided on 2026-12-29: the package is prepared for two distributions; the owner submits it |
 | P2.1 Shared `.github` repository | Partial | Public since 2026-12-29, with the community files, the issue forms and the pull request template. Shared workflows and the Renovate preset are open |
-| P1.32 No fault unnoticed in core | Partial | Each fault found up to v0.2.580 has a test. 70% of the places where one can be planted are in files that no schedule tries; v0.2.581 adds them. Then seven nights of `mutation-nightly.yml` |
+| P1.32 No fault unnoticed in core | Partial | Each fault found up to v0.2.580 has a test. 70% of the places where one can be planted were in files that no schedule tried; v0.2.581 has them all on one. Then seven nights of `mutation-nightly.yml` |
 | P2.7 Docs site per domain | Partial | The owner: it needs the organisation's repository (P2.1). |
 | P2.17 Sandbox for agents | Partial | On by default since v0.2.580. On a Mac, Claude Code runs no command in it and Codex does not connect: `--no-sandbox` until v0.2.581 |
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
@@ -90,7 +108,9 @@ v0.2.580 (#1579) shipped on 2026-12-29: agents run in a sandbox unless told othe
 
 v0.2.580 is out for the whole family: `dotfiles`, `dot-top`, `dotfiles.github.io` and dotfiles.io are at one version (`check-family.py`, 2026-12-29).
 
-**Next:** v0.2.581 fixes the 137 faults, gives each decision its proof, and counts every line; nothing new goes in before that. Then the cockpit moves into `dot-top` (P2.9).
+**Next:** v0.2.581, which fixes 136 of the 137 faults, gives each decision but three its proof, and counts every line. It also holds P1.49 to P1.52: the new `dot ai`, `dot-ui` in Rust, a speed budget for each command, and the names the standards ask for. Nothing else goes in.
+
+**What v0.2.581 cannot reach by itself.** A score of 9 needs its check to have passed on a public release (section 5). Four lines need time or other people after the tag: Verification needs seven mutation nights and 50 runs without a flake; Product and C5 need two distributions to accept the package, which the owner submits, and two releases without a fault; C7 needs signing in our own reusable workflow; C8 needs the `.github` repository (P2.1).
 
 ### Status on 2026-12-18
 
@@ -222,6 +242,10 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | D30 | SSH key exchange removes the weak families from each OpenSSH's defaults instead of naming algorithms | 2026-11-29 | v0.2.557 |
 | D31 | Commits and PRs carry no branding; `Assisted-by: <agent>:<model>` only in the owner's own repositories; `Signed-off-by` names only the owner | 2026-12-02 | v0.2.561; "Verify PR description signature" dropped from required checks |
 | D32 | `~/Drop` and `~/Safe` are iCloud link candidates again (was D5, option A) | 2026-12-02 | Completes P1.6 (WP-I1); fixes F9 |
+| D33 | The terminal programs `dot-ui` and `dot-ai-tui` are Rust, on the owner's library petitcarnets; `dot-mcp`, `dot-policy` and `core` stay Go (ADR-026, replaces that part of D14) | 2026-12-29 | P1.49, P1.50. Rust is more likely to be on a machine than Go, and the release carries built programs for both |
+| D34 | `dot ai` is a list of threads, a conversation and one box, for every provider alike; it follows T3 Code's layout and behaviour, never its name or logo | 2026-12-29 | P1.49; `dot ai` stays its own program, so P2.9 no longer removes it |
+| D35 | A new thread starts supervised: the agent asks before it runs a command or changes a file. Full access is chosen each time | 2026-12-29 | P1.49 |
+| D36 | Every release follows the latest release of the owner's standards | 2026-12-29 | P1.52; v0.0.31 for v0.2.581 |
 
 ## 3. Snapshot
 
@@ -310,6 +334,8 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 Scored by Claude on 2026-12-29, more strictly than before because the owner found the scores too generous. The rule: **10** when every bar is met and shipped. **9** when what is missing is outside the project's and the owner's reach, and no open fault is known. **8** with one gap that work or a decision can close. **7** with more than one, or when a fault reached users in the last two releases. **6** or less while a fault of high severity is open: one that loses work, breaks a command for good, or gives someone else's rules to a user.
 
+**Read this first.** The audit below is of v0.2.580, the release the scores stand for. Each blocker that names a finding of audits A to D is fixed on the branch of v0.2.581 (section 1). It stays here until that release has passed its checks.
+
 ### What the Audit Found
 
 Four audits of v0.2.580 on 2026-12-29, each finding reproduced unless it says otherwise. All of them are in the scope of v0.2.581.
@@ -341,7 +367,7 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 | Line | Today | What Closes the Gap, and the Check That Proves It | Release | Reaches 9 |
 | --- | --- | --- | --- | --- |
-| Architecture and Features | 6 | One way to find the installed version, for every shell, job and command, on each kind of install; the drill on an upgraded machine in CI. For 10, the cockpit leaves the distro (P2.9) | v0.2.581; the cockpit in `dot-top`, 36 to 50 days of work by this plan's estimate | Yes, in v0.2.581 for the faults; the move is the way to 10 |
+| Architecture and Features | 6 | One way to find the installed version, for every shell, job and command, on each kind of install; the drill on an upgraded machine in CI. For 10, one library for every terminal program (P1.49, P1.50; D34 replaced the cockpit's move) | v0.2.581; the cockpit in `dot-top`, 36 to 50 days of work by this plan's estimate | Yes, in v0.2.581 for the faults; the move is the way to 10 |
 | Performance and Resources | 6 | No command waits for a network it does not need; a time limit for every command that reads (`dot-cli-bench`); `dot top`'s own budget in its CI (P2.8) | v0.2.581; P2.8 in the family release | Yes |
 | Security and Supply Chain | 6 | The sandbox works with the real agents on a Mac; an uninstall keeps local work; the owner's rules go to the owner's computers only; signing in the reusable build workflow for SLSA Build Level 3 (`verify-release.sh`) | v0.2.581; Level 3 once installed copies accept the new signer | Yes |
 | Verification and Reliability | 7 | The five definitions above, each held by a check; then seven nights without an unnoticed fault (`mutation-nightly.yml`) and 50 runs per system without a flake (`flake-detector.yml`) | v0.2.581, then ten nights | Yes, about two weeks after v0.2.581 |
@@ -358,7 +384,7 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 | Category | Current | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | 6/10 | On an install by mise, updates, scheduled jobs and older sessions point to a version that goes away (audit A); the cockpit is still in the distro | One resolver for the installed version; the upgraded-machine drill; then P2.9 |
+| Architecture and Features | 6/10 | On an install by mise, updates, scheduled jobs and older sessions point to a version that goes away (audit A); its two terminal programs need Go where no release archive fits | One resolver for the installed version; the upgraded-machine drill; P1.49 and P1.50 |
 | Performance and Resources | 6/10 | `dot doctor` waits for a network; 3 commands have a time limit; nothing measures the budget `dot top` states | Offline by default for local facts; a limit per command; P2.8 |
 | Security and Supply Chain | 6/10 | The sandbox stops the agents' own work on a Mac; an uninstall deletes unpushed commits; the owner's rules are installed for everybody | v0.2.581; then SLSA Level 3 |
 | Verification and Reliability | 7/10 | Skips count as passes, a benchmark of failures passed, 170 of 182 commands have no proof about what they do | The definitions of 100%, each held by a check |
@@ -371,13 +397,13 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 **Blockers.**
 
 - An install by mise keeps each version in its own folder, and jobs, open sessions and two commands still point to the old one (audit A: A3, A4, A6, A8, A10).
-- About 4.4k lines of cockpit remain in the distro until `dot top` can replace them (F51, P2.9).
+- The cockpit stays in the distro by D34 (F51); it is rewritten in Rust, not moved (P1.49).
 
 **Out of scope by choice.** `dot doctor rollback` puts files back, not packages: the package managers own those, and the manual says so. Who needs whole-system rollback uses the Nix route.
 
 **Plan blind spots.** A third-party module is checked, not contained: it runs with the user's rights.
 
-**The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate, and a third-party plugin ships without touching core (P2.2): met. (2) The contract suite gives identical exit codes on macOS, glibc, musl, WSL and PowerShell 7 (P1.28): met, 231 cases. (3) One registry generates help, completions, man pages and reference tables: met. (4) Transactional generations with crash-injection tests (P2.20): met. (5) The cockpit has left the distro (P2.9): not met. **Gate:** Core and delivery contracts, Cross-Platform Portability (required).
+**The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate, and a third-party plugin ships without touching core (P2.2): met. (2) The contract suite gives identical exit codes on macOS, glibc, musl, WSL and PowerShell 7 (P1.28): met, 231 cases. (3) One registry generates help, completions, man pages and reference tables: met. (4) Transactional generations with crash-injection tests (P2.20): met. (5) One library for every terminal program of this repository (P1.49, P1.50): not met. This bar replaced "the cockpit has left the distro" on 2026-12-29, when D34 kept it. **Gate:** Core and delivery contracts, Cross-Platform Portability (required).
 
 ### Performance and Resources 6 → 10
 
@@ -653,6 +679,10 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.46 Speed SLOs measured with zsh-bench (WP-SP1) | Kept | Done | zsh-bench's own measures, on both systems | **Done (v0.2.577):** first prompt 39.1 ms on macOS and 17.9 ms on Ubuntu; `tools/ci/perf-ab-shells.sh` compares every shell (zsh, bash, fish, PowerShell) with `main` on each pull request |
 | P1.47 Benchmark history with confidence intervals (WP-SP2) | Kept | Done | Gate on instruction count and peak RSS; 30 runs, median and 95% CI history | **Done (v0.2.577):** 30 runs, median and 95% interval, history per system; instructions and peak memory within 5% of `main` on Linux. A benchmark that hides a failure cannot be merged |
 | P1.48 Fresh machine to working shell in 5 minutes (WP-UX1) | Kept | Done | Profile Drill A1; slow steps behind flags; use P1.16's binaries; budget from 20 to 5 min | Drill A1 passes at 5 min on Ubuntu and macOS. Work done twice is gone, stages that do not need each other overlap, and the drill fails above 300 s. Eight runs in a row on `feat/v0.2.577` (2026-12-28): Ubuntu 153 to 212 s, macOS 179 to 258 s, and 179 to 214 s in the four after the last change; 658 and 796 s before. A package mirror as slow as the one of the v0.2.576 drill (794 s for apt alone) can still fail it |
+| P1.49 `dot ai`: threads for every agent (WP-UI1) | Added | Partial | Rust on petitcarnets; Claude Code and Codex in their own protocols, others over the Agent Client Protocol, the rest as text; each through `dot ai start`, so sandbox and policy hold | A person starts, answers, stops and resumes a turn with each protocol through the real `dot ai start`; every approval answer is in sight in a quarter of a screen; first frame within 50 ms |
+| P1.50 `dot-ui` in Rust (WP-UI2) | Added | Partial | The same pickers, tables and prompts on petitcarnets; release archives for each platform; no Go needed for a terminal program | The tests of the Go program pass against the Rust one, and an apply without Go or Rust installs both from the release |
+| P1.51 A speed budget for each command (WP-S1) | Added | Partial | Fewer processes at the start of `dot`, a budget of two to three times the median for each command that reads | `dot-cli-bench` fails a planted slow command, by name |
+| P1.52 Names as the standards ask (WP-ST1) | Added | Partial | `check_names.py` of standards v0.0.31 in CI; 364 names to change | The check passes with no list of exceptions |
 
 ### P2: Differentiators Backed by Research (M7 to M10, from 0.2.575 and when unblocked)
 
@@ -666,7 +696,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P2.6 Migration framework for the split (WP-X2) | Kept | Dropped | None: chezmoi's `run_before`, `run_after` and `run_onchange` hooks already order, record and retry the scripts in `install/migrate/` | **Dropped (2026-12-28):** `lib/dot/migrations.sh` had no caller and added nothing to them, so it was removed. The gaps that were real are closed: `dot doctor rollback state-layout` undoes the state move, and a mise tool that could not be unregistered is retried at the next apply |
 | P2.7 Remaining cross-cutting gaps (WP-X3) | Kept | Partial | Windows parity table, family Nix flake, aggregated docs, scripted day, error ids, `llms.txt`, PATH shadow check | Each item's check in CI. **Done (v0.2.577):** parity table from what CI runs (`gen_windows_parity.py`), error ids on standard error (`test_error_ids.sh`, `check-breakage.py`), `llms.txt` (`check-llms-txt.py`), nightly scripted day (`drill-day.sh`), PATH shadow check, home-manager module (`checks.home-module`), `cli/catalog.v1`, `lib/dot/lock.sh`, `log.v1`. **Open:** `dot-top` in the flake; `doc.dotfiles.io/<domain>/`, which needs an organisation-level repository from the owner. Of the 28 commands that were announced and not built, 25 are built, 2 are withdrawn (`dot top`), and `dot secret provider set` is open |
 | P2.8 dot-top foundation (WP-T1) | Kept | Partial | Collectors with differential tests; process collector; layout, themes; distro pins it | A signed release installs with mise and stays within 1% of a core and 20 MiB. **Partial:** v0.2.567 is a scheduler, a store and a graph (735 lines of Go); no processes yet |
-| P2.9 Processes, agents, control, and the cutover (WP-T2) | Kept | Open | Process table, signals, agents box, prompt-cache health; `dot ai` opens `dot top --view agents`; `dot-ai-tui` leaves the distro | About 4.4k lines and one workflow removed from the monorepo. Work in the `dot-top` repository |
+| P2.9 Processes, agents and control (WP-T2) | Modified: `dot ai` stays (D34) | Open | Process table, signals, agents box, prompt-cache health in `dot top` | A process is never signalled by a reused id. Work in the `dot-top` repository |
 | P2.10 Hardware depth and history (WP-T3) | Kept | Open | GPU, power, sensors, PSI; recorder with keyframes; reports | 24 h soak within 30 MB per day. Work in the `dot-top` repository |
 | P2.11 Extraction wave 1 (WP-P3.1) | Kept | Blocked | Extract dot-fleet, dot-attest, dot-security, dot-ui, dot-mcp | Each works identically bundled and released on 3 OSes. Deferred post-M6 (D4) |
 | P2.12 Extraction wave 2 (WP-P3.2) | Kept | Blocked | Extract dot-secret, dot-agent, dot-ai, dot-tool | Contracts consumed from released artefacts. Deferred post-M6 (D4) |
@@ -1283,6 +1313,58 @@ dot cli verify <plugin>
 - **Rollback:** raise the budget; turn flags on.
 - **Effort:** M · **Depends on:** P1.16 · **Owner:** Sebastien Rousseau
 
+#### P1.49. dot ai: Threads for Every Agent (WP-UI1)
+
+- **Problem:** the owner calls the cockpit cluttered and unusable. It has seven views, and only a streamed text answer: no approvals, no changes, no thread to come back to.
+- **Change:** a new program with the list of threads at the left, the conversation in the middle, the project at the right and one box below. A window of any size gets a layout of its own.
+- **Files:** `defaults/dot_local/share/dot-ai-tui/src/`, `plugins/ai/libexec/ai/ai-commands.sh`, `docs/AI.md`.
+- **Interface:** `dot ai`; `dot ai cost`, `dot ai watch` and `dot ai status` keep their output, byte for byte.
+- **Test first:** in a window of 53 columns the Decline answer was cut off.
+- **Done when:** as in the table; the tests go through 49 window sizes, and stand-in agents speak each protocol through the real `dot ai start`.
+- **Gate:** the crate's tests, clippy (pedantic) and mutation in CI.
+- **Breaking:** the views of the old cockpit are gone; what they showed has a command each.
+- **Rollback:** the Go program of the previous tag.
+- **Effort:** L · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.50. dot-ui in Rust (WP-UI2)
+
+- **Problem:** the pickers need a Go toolchain where no release archive fits, and fewer machines have one than have Rust.
+- **Change:** `dot-ui` on petitcarnets; both Rust programs built for Linux (static), macOS and tested there; Go stays for `dot-mcp` and `dot-policy`.
+- **Files:** `defaults/dot_local/share/dot-ui/`, `scripts/build/`, `.github/workflows/`, `supply-chain/`.
+- **Interface:** the same words, exit codes and output.
+- **Test first:** the cases of the Go tests, run against the Rust program.
+- **Done when:** as in the table.
+- **Gate:** Rust CI, Install Routes.
+- **Breaking:** none.
+- **Rollback:** the Go program of the previous tag.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.51. A Speed Budget for Each Command (WP-S1)
+
+- **Problem:** one budget covered all commands, so a slow one hid behind it. The sandbox plan alone started about 1,400 processes.
+- **Change:** fewer processes; one budget for each command that reads.
+- **Files:** `bin/dot`, `lib/dot/`, `tools/ci/`, `.github/workflows/dot-cli-bench.yml`.
+- **Interface:** none.
+- **Test first:** a planted `sleep` in one command passes today.
+- **Done when:** the bench fails it, by name.
+- **Gate:** CLI speed.
+- **Breaking:** none.
+- **Rollback:** revert.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.52. Names as the Standards Ask (WP-ST1)
+
+- **Problem:** `check_names.py` of standards v0.0.31 finds 364 names that do not say what they mean, most of them tests.
+- **Change:** rename them; run the check on every pull request.
+- **Files:** `tools/ci/`, `tests/`, `core/`, `defaults/dot_local/`.
+- **Interface:** none.
+- **Test first:** the check fails today.
+- **Done when:** it passes with no list of exceptions.
+- **Gate:** Compliance Guard.
+- **Breaking:** none.
+- **Rollback:** revert.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
 #### P2.1. Org .github Repository and the Nightly Family Check (WP-G8.3)
 
 - **Problem:** F45.
@@ -1394,20 +1476,20 @@ dot cli new <name> --lang bash|go|rust
 - **Done when:** a signed release at the family version installs with `mise use github:sebastienrousseau/dot-top`; at most 1% of a core and 20 MiB with motion on.
 - **Gate:** dot-top CI (lint, race, fuzz replay, bench).
 - **Breaking:** none.
-- **Rollback:** unpin; `dot-ai-tui` stays until P2.9.
+- **Rollback:** unpin.
 - **Effort:** L (12 to 15 days) · **Depends on:** D3 (made) · **Owner:** Sebastien Rousseau
 
-#### P2.9. Processes, Agents, Control, and the Cutover (WP-T2)
+#### P2.9. Processes, Agents and Control (WP-T2)
 
-- **Problem:** F51: `dot-ai-tui` still ships in the distro.
-- **Change:** process table with sort, filter, tree and detail; identity-checked signals, renice, suspend; agents box with attribution by cwd and start time; hook events through `dot cli hook`; token split and cache hit rate; prompt-cache health per session with annotated misses; outcome proxies labelled as proxies; then bare `dot ai` opens `dot top --view agents` and `dot-ai-tui`, its workflow, build hook and tests leave the distro.
-- **Files:** dot-top `internal/agents/*`, `internal/control/*`; dotfiles `defaults/dot_local/share/dot-ai-tui/` (removed), `.github/workflows/cockpit-test.yml` (removed).
-- **Interface:** `dot ai` with no verb opens `dot top --view agents`.
+- **Problem:** `dot top` shows the machine, but not which agent uses it. F51, the cockpit in the distro, is settled by D34: it stays, in Rust.
+- **Change:** process table with sort, filter, tree and detail; identity-checked signals, renice, suspend; agents box with attribution by cwd and start time; hook events through `dot cli hook`; token split and cache hit rate; prompt-cache health per session with annotated misses; outcome proxies labelled as proxies.
+- **Files:** dot-top `internal/agents/*`, `internal/control/*`.
+- **Interface:** `dot top --view agents`.
 - **Test first:** a PID-reuse fixture is refused; fixture transcripts with a planted model switch, compaction and TTL gap each produce the right annotated miss.
-- **Done when:** about 4.4k lines and one workflow are removed from the monorepo; mutation at least 80% on `internal/control`.
+- **Done when:** mutation at least 80% on `internal/control`.
 - **Gate:** dot-top CI; dotfiles Reliability Gate.
-- **Breaking:** the cockpit binary name changes; one-release alias (D23).
-- **Rollback:** restore `dot-ai-tui` from the previous tag.
+- **Breaking:** none.
+- **Rollback:** revert the dot-top release.
 - **Effort:** L (12 to 15 days) · **Depends on:** P2.8 · **Owner:** Sebastien Rousseau
 
 #### P2.10. Hardware Depth and History (WP-T3)
@@ -1598,7 +1680,7 @@ dot ai audit export --since <date>
 | 0.2.570 to 0.2.571 | P1 (M5) | P1.18 to P1.27 | No | Security and Supply Chain; Product, DX and Observability | 2027-01 to 2027-02 (Inferred) |
 | 0.2.572 to 0.2.574 | P1 (M6) | P1.8, P1.9, P1.28 to P1.48 | Possibly (floors, flags) | Verification and Reliability; Performance and Resources; Product, DX and Observability | 2027-02 (Inferred) |
 | Parallel | P2 (M7) | P2.1 to P2.7 | No | Architecture and Features | 2027-01 to 2027-02 (Inferred) |
-| Parallel | P2 (M8) | P2.8 to P2.10 | Yes at P2.9 (cockpit name, one-release alias) | Performance and Resources; Product, DX and Observability | P2.8 2026-12, P2.9 2027-01 (Inferred) |
+| Parallel | P2 (M8) | P2.8 to P2.10 | No | Performance and Resources; Product, DX and Observability | P2.8 2026-12, P2.9 2027-01 (Inferred) |
 | Per family release | P2 (M9) | P2.11 to P2.13 | Yes (paths, with migrations) | Architecture and Features | After M6, subject to D4 |
 | Demand-driven | P2 (M10) | P2.14 to P2.22 | Per item | Security and Supply Chain | Each with a user story |
 
@@ -1628,7 +1710,7 @@ Plan 4.5's map (M4 at 0.2.567 to 0.2.568, M5 at 0.2.569 to 0.2.570, M6 at 0.2.57
 ## 9. Not to Build
 
 - Cut a terminal multiplexer: herdr-core or tmux draws terminals; `dot ai` never does (herdr plan rule).
-- Cut a Rust or C++ rewrite of the host or dot-top: D14 fixes Go; the dot-top gate is met in Go.
+- Cut a Rust or C++ rewrite of the host or dot-top: D14 keeps Go there; the dot-top gate is met in Go. D33 moves only the terminal programs.
 - Cut the AI-F8 warm engine pool: measured at 0.1 to 0.35 s off a 1.4 s request, within noise (F67).
 - Cut plan 3's R2.1 merge of two ARCHITECTURE documents: they were pointer stubs already (F68).
 - Cut organisational AI governance (committees, bias testing, full impact assessments, multi-user engagement metrics): rejected 2026-10-18 for a single-user tool.
@@ -1726,6 +1808,135 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 5.2 | 2026-12-10 | F89 and P0.8 added: `dot ai` refuses an unknown verb; first task on `feat/v0.2.568` |
 | 5.3 | 2026-12-28 | Item states checked against the code: 8 Done items without a caller are Partial, 4 finished items are Done; v0.2.576 scope recorded; scores not re-measured |
 | 5.4 to 5.6 | 2026-12-15 to 2026-12-18 | D1, D2 and D4 decided; engineering scored 8.6, the Repository Standard 8.5 |
+| 9.2 | 2026-12-30 | The numbers of the release branch in section 1; tasks N12 to N14 and what the night did in section 15. Scores not changed |
+| 9.1 | 2026-12-29 | Section 15: the work of the night to 2026-12-30, who does it, what proves it and what each line can reach; proposed to the owner |
+| 9 | 2026-12-29 | D33 to D36 and P1.49 to P1.52: the terminal programs in Rust, `dot ai` as threads for every provider, a speed budget for each command, the names of standards v0.0.31; P2.9 keeps `dot ai`; what v0.2.581 cannot reach by itself. Scores not changed: they move when a release has passed |
 | 8 | 2026-12-29 | v0.2.580 recorded; four audits (137 findings) and what they cost: 6.2 and 7.3; "What 100% Means" defines tested, benchmarked, documented and proved; v0.2.581 is for the findings alone |
 | 7 | 2026-12-29 | Both cards scored again by a stricter rule, 7.4 and 7.9; the "Fix Forward" table; the owner's decisions of 2026-12-29 (sandbox by default, `.github` repository, Doc Drift required, family release, the cockpit's move after v0.2.580, packages prepared for two distributions); status of v0.2.578 and v0.2.579 |
 | 6 | 2026-12-28 | Every Done row checked against what runs; 21 rows restated, 6 more Done; both cards scored again, 9.0 and 9.0 on the release branch of v0.2.577; stale blockers removed |
+
+## 15. Night Plan, 2026-12-29 to 2026-12-30
+
+**Status:** Approved by the owner on 2026-12-29, with a push of the branch as a draft pull request once the local checks pass, and without work in other repositories. **Window:** 19:30 to 08:00 on 2026-12-30. **Branch:** `feat/v0.2.581`. Every commit is signed and signed off. Nothing is merged or released.
+
+**What you find at 08:00:** all the work of v0.2.581 in this branch, each part with the command that proves it, and a report that names whatever is not finished. **What you will not find:** a 9 in every line. A score here moves only when its check has passed on a public release, and seven lines need something this branch cannot give in one night. The next table says which.
+
+### What Each Line Can Reach
+
+| Line | Today | Tonight | Check at 08:00 | With v0.2.581 | What Is Missing for 9 |
+| --- | --- | --- | --- | --- | --- |
+| Architecture and Features | 6 | N1 to N5, N7 | The drill on an upgraded machine; no Go terminal program left | 9 | Nothing |
+| Performance and Resources | 6 | N4, N8 | `dot_command_bench.sh`: each reading command inside its limit | 8 | `dot top` checks its own budget in its CI (P2.8), in the `dot-top` repository |
+| Security and Supply Chain | 6 | N3, N6, N9 | Sandbox tests; uninstall tests; review N6 without an open high finding | 8 | SLSA Level 3: v0.2.581 learns to accept the new signer, the release after it can use it |
+| Verification and Reliability | 7 | N3, N7, N8, N12 to N14 | `proofs/OPEN.txt` empty; coverage and mutation limits hold | 8 | Seven nights and 50 runs per system without a fault |
+| Product, DX and Observability | 6 | N1, N2, N7 | The 46 findings of audit B, each tried again | 7 | Two distributions accept the package, and two releases without a fault |
+| C1 Identity and README | 7 | N7, N10 | `check-readme-template.py --enforce`, `check-doc-facts.py` | 9 | Nothing |
+| C2 Documentation | 6 | N1, N7, N10 | The 40 findings of audit C, each tried again | 9 | Nothing |
+| C3 Build and Install UX | 6 | N2, N7 | Install and update on each kind of install | 9 | Nothing |
+| C4 Releases and Pre-built Binaries | 9 | N2 | Release rehearsal with the Rust programs | 9 | Nothing; it must not fall |
+| C5 Packaging and Distribution | 8 | N9 | Packages built and linted | 8 | A distribution accepts the package; the owner submits it |
+| C6 Quality Gates in CI | 7 | N3, N4, N8 | No gate passes without measuring | 9 | Nothing |
+| C7 Supply Chain and Security | 7 | N9 | The verifier accepts both signers, and refuses a third | 8 | As Security |
+| C8 Community and Governance | 8 | None in this branch | None | 8 | Shared workflows in the `.github` repository (P2.1) |
+
+The column "With v0.2.581" is a forecast. It holds only if the check passes on Linux and on macOS, and on the release itself.
+
+### Where the Work Stands at 19:25
+
+| Stream | Agent | Committed | Open |
+| --- | --- | --- | --- |
+| New `dot ai` screen | Lead | The screen, all sizes, 125 tests; tonight three more that drive it through the real `dot ai start` with stand-ins for Claude Code, Codex and an ACP agent | Data commands behind it, then the switch from Go |
+| `dot-ui` and builds | `ui` | The port is finished: 4 commits, not reviewed. By its report a table takes 0.5 ms instead of 21 | Review; never run on macOS or ARM; six test files fail in its copy, each to be explained or fixed |
+| Cost, watch, roster | `core` | None yet; about 33 files changed | Everything |
+| Lean proofs | `proofs` | 4 commits, not reviewed | 7 of 29 commands without their theorem |
+| Speed and names | `audit` | 6 commits, not reviewed | Limits per command, 364 names, the Rust survey |
+| Branch | Lead | 205 commits, all with a good signature, none pushed | Full suite, 43 gates, mutation and coverage have not run on the newest commit |
+
+The four helpers were started this evening with the owner's earlier approval. They work in copies of their own; nothing of theirs is in the branch before the lead has reviewed it.
+
+### The Agents
+
+| Agent | Until About 23:00 | After That |
+| --- | --- | --- |
+| Lead (this session) | N1; reviews each helper's commits | N5 merge, N10 release files, N11 report. The only one who writes to the branch |
+| `ui` | N2: the rest of it, then N7 | N7: look at every screen in each size and theme |
+| `core` | N1, data commands | N8: tests for faults nobody notices |
+| `proofs` | N3 | N8: coverage and skipped tests |
+| `audit` | N4 | N7: try the 137 findings again |
+| Two reviewers, new | Not started | N6: read the whole change without knowing what the authors think of it |
+
+At most four helpers run at once. The machine has 24 threads but 15 GB of memory, so heavy runs (full suite, mutation, Lean) wait for one another in a queue.
+
+### The Tasks
+
+| ID | Task | Agent | Target | Done When |
+| --- | --- | --- | --- | --- |
+| N0 | Start: backup branch, note the first commit, tell the helpers the rules of the night | Lead | 19:30 or approval | `git log` shows the backup at the same commit |
+| N1 | `dot ai` in Rust, complete: `cost`, `watch`, event log, prices, roster; text output without a terminal; user guide | Lead, `core` | 23:00 | The Rust and Go programs give the same answer on the same input for every data command; tests and clippy pass |
+| N2 | `dot-ui` in Rust (written, to be reviewed); both programs built for the six targets, in the release, the packages and CI; ADR-026 | `ui` | 23:00 | Same output as the Go program in the golden tests; staged install tree matches its list; a build without Rust says what to do |
+| N3 | The last theorems, and the faults the proofs uncover | `proofs` | 23:00 | `proofs/OPEN.txt` has no command; `lake build` passes without `sorry` and with the standard axioms only; the real code is replayed against each theorem |
+| N4 | A limit for every reading command; the 364 names; which shell code Rust should replace, and which not | `audit` | 23:00 | Each case ends with its expected status within two to three times its median; name check reports 0; survey gives a verdict and a measurement for each candidate |
+| N5 | Bring the four streams in, one at a time: proofs, audit, core, ui. Then the switch, in one commit, and the Go programs go | Lead | 01:00 | After each stream: its own tests, then the gates it touches. No `bubbletea` left in the tree |
+| N6 | Two independent reviews of the whole change: correctness, and security | Reviewers | 03:00 | Every finding is fixed with a test that failed first, or stands in the report with its severity |
+| N7 | The 137 findings, each tried again as it was found; every screen looked at in all sizes, dark, light and without colour | `audit`, `ui` | 04:00 | A table with 137 rows: fixed and seen, or open and why |
+| N8 | Faults planted in what changed; lines without a test; tests that skip | `core`, `proofs` | 04:30 | At least 90% noticed on the change; coverage at 98% of all shell lines, or the list of what is not covered with reasons |
+| N12 | 100% of the lines tested, as the owner asked during the evening: every line that ships, in shell, Go, Python and Rust | `rustq`, `proofs` | 04:30 | The Rust programs' limit in CI goes from 98% to 100%. In every language each line is run by a test, or is in one list with the reason why none can |
+| N13 | Every feature has its proof: Lean for the decision of every command, with the real code replayed; Anneal for the decisions in the Rust programs | `proofs`, Lead | 04:30 | `check-proof-coverage.py` counts no feature without a theorem or a contract. `cargo anneal verify` passes for the chosen functions; as Anneal is alpha software and models functions on numbers and flags, the report lists what it cannot reach |
+| N14 | Every feature has its benchmark: each command, and in the Rust programs the first frame, a key, a streamed line, a table, the cost report | `audit`, `rustq` | 04:30 | A check fails for a command or a program's feature without a timed case and a limit |
+| N9 | The verifier accepts the coming Level 3 signer; the package files for two distributions, ready to submit | `proofs` | 04:30 | Tests with a right, an old and a wrong signer; `lintian` and `rpmlint` clean where installed |
+| N10 | Version 0.2.581, changelog, every generated file | Lead | 05:30 | `version-sync.sh --verify`; a second generation changes nothing |
+| N11 | The whole proof on the last commit: full suite, 43 gates, Lean, benchmarks, signatures. Then the report and this plan | Lead | 07:30 | The numbers in the report come from that commit |
+
+### The Night by the Clock
+
+| Time | What Happens | Decision at the End |
+| --- | --- | --- |
+| 19:30 to 23:00 | N1 to N4 side by side; reviews as commits arrive | A stream that is not finished hands over what passes and names the rest |
+| 23:00 to 01:00 | N5 | Is the Rust `dot ai` at least equal to the Go one? If not by 03:00, the switch commit is left out, the Go program stays, and the report says so |
+| 01:00 to 04:30 | N6 to N9 side by side | No open finding of high severity, or it is the first line of the report |
+| 04:30 to 05:30 | N10 | No new feature after this point |
+| 05:30 to 07:30 | N11; only faults found by the proof are fixed, and the proof runs again | Last commit at 07:30 |
+| 07:30 to 08:00 | The report; nothing changes any more | Your review |
+
+Times are targets. If time runs out, work is left out in this order: the low-severity names of N4, the screens of N7 beyond the six main sizes, N9. Never left out: the high findings, N6, N11.
+
+### Rules of the Night
+
+- Nothing is merged, tagged, released or sent to anyone. The branch is pushed once the local checks pass, as a draft pull request, which the owner allowed.
+- No history is rewritten, no branch deleted, no force push.
+- No `chezmoi apply`, no `install.sh`, nothing against your real home, `~/.dotfiles` or `~/.ssh`. Tests use a home that is thrown away.
+- No prompt goes to a real AI agent from a test, and no tool is installed on this machine, except Anneal in a folder of its own, which the owner allowed. Something else that needs a download waits for you. (This evening a helper's command made `rustup` fetch Rust 1.89 against this rule; it reported that and removed it.)
+- A failing check is never silenced: no new exception, no lower limit, no skipped test. If it cannot be fixed, it stands in the report.
+- A fault is reproduced first; its test fails before the fix and passes after it.
+- When a hook or the permission check refuses a step, the step is left out and reported, not tried another way.
+- Your own edit in `fuzz/oss-fuzz/project.yaml` stays as it is, uncommitted.
+
+### What Can Go Wrong
+
+| Risk | What Happens Then |
+| --- | --- |
+| The usage limit or the machine stops the night | Each task commits in small finished parts, so the branch is always whole; the next session goes on from this table |
+| Two streams changed the same lines | They come in one at a time, with tests after each; `proofs` and `core` are the likely pair |
+| Something passes on Linux and fails on macOS | It can be seen only in CI. The draft pull request shows it, and the fix is a new commit |
+| The Rust programs lack something the Go ones had | The comparison of N1 and N2 shows it; the switch is one commit, so one revert takes it back |
+| The change is too large to review in one morning | The report has a reading order: ten places where a decision was made, then the rest by area |
+
+### What the Night Did
+
+| Task | Result on 2026-12-30 |
+| --- | --- |
+| N1, N2, N5 | Done. `dot ai` and `dot-ui` are Rust programs on petitcarnets; no Go terminal program is left. Not kept from the Go cockpit: stopping a process from the list, and colours in code |
+| N3, N13 | 1,010 features have a proof, and `proofs/OPEN.txt` is empty. The last three, `config profile set`, `secret edit` and `secret init`, came on 2026-12-30 in the morning: their model found two faults in the first, and the second, which had never worked, does now |
+| N4, N14 | Every command has a timed case with a limit on both systems |
+| N6 | Two reviews. One finding of the security review is left out, as a hook refused the step: `age-init.sh` writes the settings file in place |
+| N7 | All 137 findings fixed; one fix, `install.sh` run twice on one machine, was not tried again. For B24 the owner chose on 2026-12-30: a word close to an agent's name is refused with "did you mean", and other text stays a prompt. The screens were looked at in six window sizes, dark, light and without colour |
+| N8, N12 | Every shell, Python and Rust line is run by a test; nine entries of the Go core run on other systems only. Of the 60 faults that the gate plants, 59 are noticed |
+| Macs | The first whole run on a Mac named 25 test files, and its bash 3.2 a few more. Most were faults of the tests. Ten were in `dot`, among them a gateway that waited for DNS, a report that ended when Homebrew failed, and a list of agents that stopped half-way |
+| N9 | The verifier accepts the coming signer. The Debian and Fedora files are written; the owner submits them |
+| N10, N11 | See the report of the morning: it names the commit, the checks and their results |
+
+### Your Review at 08:00
+
+- **The report:** first what is open, then each line of the first table with its evidence, then the reading order.
+- **Try it:** one script that builds this branch in a home that is thrown away and opens the new `dot ai` there.
+- **Decide by form:** the pull request, the merge once CI is green, the release, and the package submissions.

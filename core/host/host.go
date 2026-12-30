@@ -64,13 +64,9 @@ func openBinary(path string) (*os.File, []byte, error) {
 		return nil, nil, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: executable changed")
 	}
 	b, err := io.ReadAll(io.LimitReader(f, (16<<20)+1))
-	if err != nil {
+	if err != nil || len(b) > 16<<20 {
 		f.Close()
-		return nil, nil, err
-	}
-	if len(b) > 16<<20 {
-		f.Close()
-		return nil, nil, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: binary limit")
+		return nil, nil, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: binary over 16 MiB or not readable to its end")
 	}
 	return f, b, nil
 }

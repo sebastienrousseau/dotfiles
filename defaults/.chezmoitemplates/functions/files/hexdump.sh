@@ -29,44 +29,60 @@
 #
 ################################################################################
 
+_hexdump_help() {
+  echo "hexdump: Hex Dump Viewer"
+  echo
+  echo "Usage:"
+  echo "  hexdump [file] [lines]"
+  echo "  hexdump --all"
+  echo "  hexdump --help"
+  echo
+  echo "Arguments:"
+  echo "  file        The file to display in hex dump format."
+  echo "  lines       The number of lines to display (optional, default: all lines)."
+  echo "  --all       Displays the entire file in hex dump format."
+  echo "  --help      Displays this help menu and exits."
+  echo
+  echo "Examples:"
+  echo "  hexdump example.txt"
+  echo "      # Displays the entire file 'example.txt' in hex dump format."
+  echo
+  echo "  hexdump example.txt 20"
+  echo "      # Displays the first 20 lines of the file 'example.txt' in hex dump format."
+  echo
+  echo "  hexdump --help"
+  echo "      # Displays the help menu."
+  echo
+}
+
+# _hexdump_piped N: 0 when N, the number of arguments, is 0 and text comes in.
+_hexdump_piped() { (($1 == 0)) && [[ ! -t 0 ]]; }
+
 hexdump() {
-  # Display help menu
-  if [[ "$1" == "--help" ]]; then
-    echo "hexdump: Hex Dump Viewer"
-    echo
-    echo "Usage:"
-    echo "  hexdump [file] [lines]"
-    echo "  hexdump --all"
-    echo "  hexdump --help"
-    echo
-    echo "Arguments:"
-    echo "  file        The file to display in hex dump format."
-    echo "  lines       The number of lines to display (optional, default: all lines)."
-    echo "  --all       Displays the entire file in hex dump format."
-    echo "  --help      Displays this help menu and exits."
-    echo
-    echo "Examples:"
-    echo "  hexdump example.txt"
-    echo "      # Displays the entire file 'example.txt' in hex dump format."
-    echo
-    echo "  hexdump example.txt 20"
-    echo "      # Displays the first 20 lines of the file 'example.txt' in hex dump format."
-    echo
-    echo "  hexdump --help"
-    echo "      # Displays the help menu."
-    echo
-    return 0
+  if _hexdump_piped "$#"; then
+    command hexdump
+    return
   fi
+
+  # Options: the real hexdump.
+  case "${1:-}" in
+    --help)
+      _hexdump_help
+      return 0
+      ;;
+    --all)
+      echo "[ERROR] '--all' requires a file argument. Use 'hexdump file.txt' instead." >&2
+      return 1
+      ;;
+    -?*)
+      command hexdump "$@"
+      return
+      ;;
+  esac
 
   # Check if no arguments are provided
   if [[ -z "$1" ]]; then
     echo "[ERROR] No file provided. Use 'hexdump --help' for usage information." >&2
-    return 1
-  fi
-
-  # Handle --all option
-  if [[ "$1" == "--all" ]]; then
-    echo "[ERROR] '--all' requires a file argument. Use 'hexdump file.txt' instead." >&2
     return 1
   fi
 

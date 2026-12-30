@@ -25,7 +25,7 @@ chmod +x "$STUBS/sudo" "$STUBS/uname" "$WORK/ufw/ufw"
 # anywhere.
 NO_UFW="$WORK/host"
 mkdir -p "$NO_UFW"
-for tool in bash sh cat grep dirname; do
+for tool in bash sh cat grep dirname awk sed tail tr; do
   ln -s "$(type -P "$tool")" "$NO_UFW/$tool"
 done
 
@@ -38,9 +38,24 @@ firewall() {
   : >"$WORK/sudo.calls"
   RC=0
   OUT="$(env -u _DOT_PLATFORM_ID PATH="$STUBS:$FW_PATH" FAKE_OS="$os" _DOT_IS_WSL=1 \
+    DOT_ETC="$WORK/settings" DOT_SOCKETFILTERFW="$WORK/socketfilterfw" \
     DOTFILES_FIREWALL="$enabled" NO_COLOR=1 bash "$FIREWALL" "$@" 2>&1 </dev/null)" || RC=$?
   CALLS="$(cat "$WORK/sudo.calls")"
 }
+
+# reads STATE: what is read back: on, off, or nothing.
+reads() {
+  mkdir -p "$WORK/settings/ufw" "$WORK/settings/default"
+  rm -f "${WORK:?}/settings/ufw/ufw.conf" "${STUBS:?}/systemctl" "${WORK:?}/socketfilterfw"
+  [[ "$1" != nothing ]] || return 0
+  printf 'ENABLED=%s\n' "$([[ "$1" == on ]] && echo yes || echo no)" >"$WORK/settings/ufw/ufw.conf"
+  printf 'DEFAULT_INPUT_POLICY="DROP"\n' >"$WORK/settings/default/ufw"
+  printf '#!/bin/sh\nprintf "LoadState=loaded\\nActiveState=%s\\nUnitFileState=enabled\\n"\n' \
+    "$([[ "$1" == on ]] && echo active || echo inactive)" >"$STUBS/systemctl"
+  printf '#!/bin/sh\necho "Firewall is %s"\n' "$([[ "$1" == on ]] && echo enabled || echo disabled)" >"$WORK/socketfilterfw"
+  chmod +x "${STUBS:?}/systemctl" "${WORK:?}/socketfilterfw"
+}
+reads on
 
 UFW_CALLS="ufw default deny incoming
 ufw default allow outgoing
@@ -76,6 +91,24 @@ assert_equals "$bin --setglobalstate on
 $bin --setallowsigned on
 $bin --setallowsignedapp on
 $bin --setstealthmode on" "$CALLS" "on, signed applications allowed, stealth mode"
+
+test_start "what_did_not_take_is_said"
+for os in Linux Darwin; do
+  reads off
+  firewall "$os" 1
+  assert_equals "1" "$RC" "$os: off after all exits 1"
+  assert_contains "Not set" "$OUT" "$os: and says so"
+  reads nothing
+  firewall "$os" 1
+  assert_equals "0" "$RC" "$os: a setting that cannot be read is no failure"
+  assert_contains "Not confirmed" "$OUT" "$os: but it is not called set"
+done
+reads on
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >>"%s"\nexit 1\n' "$WORK/sudo.calls" >"$STUBS/sudo"
+firewall Linux 1
+assert_equals "1|ufw default deny incoming" "$RC|$CALLS" "nothing is switched on after a step that failed"
+assert_contains "stopped at 'sudo ufw default deny incoming'" "$OUT" "and the step is named"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >>"%s"\n' "$WORK/sudo.calls" >"$STUBS/sudo"
 
 test_start "dry_run_prints_and_runs_nothing"
 for flag in --dry-run -n; do

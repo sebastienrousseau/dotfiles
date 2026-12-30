@@ -164,7 +164,7 @@ test_start "aliases_cmd_deep_branches_execute"
   cmd_aliases why oldll
   cmd_aliases why missing
   cmd_aliases stats
-  cmd_aliases cheatsheet
+  cmd_aliases cheatsheet --output "$aliases_tmp/repo/docs/ALIASES_CHEATSHEET.md"
   cmd_aliases tiers
   DOTFILES_ALIAS_ECOSYSTEMS="all" DOTFILES_ALIAS_BUCKETS="system,svn" cmd_aliases tiers
   cmd_aliases unknown

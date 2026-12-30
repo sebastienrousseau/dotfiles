@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # GPG Key Management
-[[ -n "${_GPG_KEYS_LOADED:-}" ]] && return 0
-_GPG_KEYS_LOADED=1
 
 alias gpgk='gpg --list-keys'
 alias gpgka='gpg --list-keys --with-colons'

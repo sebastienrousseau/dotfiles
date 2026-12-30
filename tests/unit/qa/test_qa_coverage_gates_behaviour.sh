@@ -48,11 +48,12 @@ out_has "Threshold: 100%" "threshold reported"
 out_has "PASS: public dot commands" "verdict"
 
 test_start "docs_coverage_counts_every_checked_surface"
-# commands from bin/dot + 9 AI providers + 40 utilities + the function groups.
+# Commands, AI providers and function groups, and what gen_settings.py counts.
 total="$(sed -n 's/^Docs coverage: [0-9]*\/\([0-9]*\) .*/\1/p' "$OUTF")"
 assert_true "[[ ${total:-0} -gt 100 ]]" "more than a hundred checks run"
 covered="$(sed -n 's/^Docs coverage: \([0-9]*\)\/.*/\1/p' "$OUTF")"
 assert_equals "$total" "$covered" "every documented surface is present"
+for kind in commands variables options keys files scripts; do out_has "  $kind " "$kind are counted"; done
 
 test_start "docs_coverage_fails_an_unreachable_threshold"
 gate env MIN_DOCS_COVERAGE=101 bash "$DOCS"

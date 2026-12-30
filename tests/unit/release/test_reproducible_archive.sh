@@ -45,10 +45,17 @@ for side in a b; do
   (cd "$WORK/$side" && tar -czf dot.tar.gz dot && rm -r dot)
 done
 echo extra >"$WORK/b/extra.deb"
+echo a >"$WORK/a/notes.txt"
+echo b >"$WORK/b/notes.txt"
+echo "no package" | tee "$WORK/a/both.deb" >"$WORK/b/both.deb"
+echo more >>"$WORK/b/both.deb"
 compare "$WORK/a" "$WORK/b"
 assert_equals "1|only in one build: extra.deb
+differs: both.deb
 differs: dot.tar.gz
-    Files a/dot/bin/stamp and b/dot/bin/stamp differ" "$RC|$OUT" "the extra file, the archive and its member"
+    Files a/dot/bin/stamp and b/dot/bin/stamp differ
+differs: notes.txt" "$RC|$OUT" "the extra file, the archive and its member, and files with nothing inside"
+rm "$WORK"/[ab]/notes.txt "$WORK"/[ab]/both.deb
 
 test_start "a_difference_in_the_wrapping_alone_is_one"
 rm "$WORK/b/extra.deb"
@@ -62,7 +69,7 @@ assert_equals "1|differs: dot.tar.gz
     same members: the order, dates, modes or compression differ" "$RC|$OUT" "a date is enough"
 
 if ! tar --version 2>/dev/null | grep -q GNU || ! command -v zip >/dev/null 2>&1; then
-  echo "SKIP: packing needs GNU tar and zip, as on the release runner"
+  echo "SKIP: GNU tar or zip is not installed"
   echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
   exit "$((TESTS_FAILED > 0))"
 fi

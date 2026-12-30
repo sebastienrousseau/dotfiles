@@ -315,7 +315,7 @@ test_start "json_runs_differ_only_by_status"
 assert_equals "$(_jq '.total')" "$(_jq '.passed + .warnings + .failures')" \
   "the third run's counts still reconcile after two more probes flipped to fail"
 
-# ── R4: doctor reads. A stopped pueue daemon is reported and stays stopped. ──
+# ── R4: doctor reads. A stopped pueue daemon stays stopped. ──
 # shellcheck disable=SC2086
 _fixture r4 $FULL_TOOLS
 _shim pueue <<EOF
@@ -328,7 +328,7 @@ echo started >"$S_HOME/pueued.pid"
 EOF
 _run_json
 test_start "json_daemon_is_reported_and_not_started"
-assert_equals "warn" "$(_jq '.results[] | select(.check == "pueue daemon") | .status')" "a stopped daemon is a warning"
+assert_equals "pass" "$(_jq '.results[] | select(.check == "pueue daemon") | .status')" "a stopped daemon is no fault: silent-run starts it"
 assert_false "[[ -e '$S_HOME/pueued.pid' ]]" "and doctor starts nothing"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

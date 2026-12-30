@@ -37,16 +37,24 @@ export HOME="$sandbox" \
 
 printf '=== Multi-harness agent context ===\n\n'
 
-# The commands this group provides. Each is shown with the one-line summary
-# the CLI itself carries, so this example cannot drift from the registry.
-group_commands=(agents)
+# The commands of this group, each with the line `dot help` has for it. One
+# that is not there ends the example, so it cannot show an old spelling.
+group_commands=(
+  "agent context show"
+  "agent context check"
+  "agent context apply"
+)
 for cmd in "${group_commands[@]}"; do
-  summary="$( (bash "$dot" help "$cmd" 2>/dev/null || true) |
-    sed -n 's/.*Summary *//p' | sed -n '1,1p' || true)"
-  printf '  dot %-22s %s\n' "$cmd" "${summary:-(see dot help all)}"
+  # shellcheck disable=SC2086 # the words of one command
+  summary="$(bash "$dot" help $cmd | sed -n "s/^dot $cmd · //p")"
+  [[ -n "$summary" ]] || {
+    printf 'dot help has no command "%s"\n' "$cmd" >&2
+    exit 1
+  }
+  printf '  dot %-22s %s\n' "$cmd" "$summary"
 done
 
 printf '\n--- live output ---\n\n'
-bash "$dot" agents --help | sed -n '1,8p' || true
+bash "$dot" agent context show | sed -n '1,8p'
 
 printf '\nMulti-harness agent context example complete.\n'

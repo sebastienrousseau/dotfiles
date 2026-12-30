@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Infrastructure aliases (Features, Git, Keys, Labs)
-[[ -n "${_HEROKU_INFRA_LOADED:-}" ]] && return 0
-_HEROKU_INFRA_LOADED=1
 
 # Features aliases
 # hkfeat: List available app features.

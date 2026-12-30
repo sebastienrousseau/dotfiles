@@ -3,10 +3,6 @@
 # Loads all Heroku submodules when heroku CLI is available
 
 if command -v heroku &>/dev/null; then
-  # Source guard for main loader
-  [[ -n "${_HEROKU_ALIASES_LOADED:-}" ]] && return 0
-  _HEROKU_ALIASES_LOADED=1
-
   # Get the directory containing this script
   _HEROKU_ALIASES_DIR="${BASH_SOURCE[0]%/*}"
 

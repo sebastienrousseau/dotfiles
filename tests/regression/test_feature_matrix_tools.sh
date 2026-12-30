@@ -200,10 +200,10 @@ test_fm_profile_show() {
   # on the sandbox copy through the CLI and require exactly it back.
   local repo
   repo="$(fm_repo_copy)"
-  fm_run_bin "$repo/bin/dot" config profile set fm-show-profile
+  fm_run_bin "$repo/bin/dot" config profile set desktop
   test_start "fm_profile_show_reports_the_active_profile"
   fm_run_bin "$repo/bin/dot" config profile show
-  fm_expect_out_matches "Profile +fm-show-profile$"
+  fm_expect_out_matches "Profile +desktop$"
 }
 
 test_fm_profile_set() {
@@ -212,20 +212,20 @@ test_fm_profile_set() {
   local repo
   repo="$(fm_repo_copy)"
   test_start "fm_profile_set"
-  fm_run_bin "$repo/bin/dot" config profile set fm-test-profile
+  fm_run_bin "$repo/bin/dot" config profile set server
   fm_expect_rc 0
   test_start "fm_profile_set_persists_to_the_host_config"
-  if grep -q 'profile = "fm-test-profile"' "$XDG_CONFIG_HOME/chezmoi/chezmoi.toml" 2>/dev/null &&
-    ! grep -q 'fm-test-profile' "$repo/defaults/.chezmoidata.toml"; then
+  if grep -q 'profile = "server"' "$XDG_CONFIG_HOME/chezmoi/chezmoi.toml" 2>/dev/null &&
+    ! grep -q '^profile = "server"' "$repo/defaults/.chezmoidata.toml"; then
     fm_pass "written to chezmoi.toml, not the source"
   else
     fm_fail "profile not persisted to chezmoi.toml"
   fi
   test_start "fm_profile_set_is_visible_to_show"
   fm_run_bin "$repo/bin/dot" config profile show
-  fm_expect_out "fm-test-profile"
+  fm_expect_out_matches "Profile +server$"
   test_start "fm_profile_set_did_not_touch_the_checkout"
-  if [[ "$(<"$REPO_ROOT/defaults/.chezmoidata.toml")" == *fm-test-profile* ]]; then
+  if [[ "$(<"$REPO_ROOT/defaults/.chezmoidata.toml")" == *'profile = "server"'* ]]; then
     fm_fail "the real checkout was modified"
   else
     fm_pass "checkout untouched"
@@ -239,7 +239,7 @@ test_fm_profile_set_usage() {
   fm_run_bin "$repo/bin/dot" config profile set
   fm_expect_rc 64 # a usage error (ADR-020 N10)
   test_start "fm_profile_set_usage_message"
-  assert_contains "usage: dot config profile set <name>" "$FM_ERR" "the usage line, on stderr"
+  assert_contains "usage: dot config profile set <laptop|desktop|server|minimal>" "$FM_ERR" "the usage line, on stderr"
 }
 
 test_fm_profile_unknown() {
@@ -260,7 +260,7 @@ test_fm_config_chezmoidata_profile() {
   local key
   key="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'next(iter(d["features"]), "")')"
   if [[ -z "$key" ]]; then
-    fm_pass "skipped — no [features] key in .chezmoidata.toml"
+    test_skip "no [features] key in .chezmoidata.toml"
   elif [[ "$FM_OUT" == *"$key"* ]]; then
     fm_pass "surfaced feature flag '$key'"
   else
@@ -270,7 +270,7 @@ test_fm_config_chezmoidata_profile() {
 
 # ── tools ──────────────────────────────────────────────────────────────────
 
-test_fm_tools() {
+test_fm_tools_shows_the_overview() {
   test_start "fm_tools"
   fm_run tool list --nix
   fm_expect_rc 0
@@ -297,10 +297,10 @@ test_fm_smoke_tools_install() { fm_smoke tools; }
 
 # ── new ────────────────────────────────────────────────────────────────────
 
-test_fm_new() {
+test_fm_new_makes_a_project() {
   if ! command -v python3 >/dev/null 2>&1; then
     test_start "fm_new"
-    fm_pass "skipped — python3 not installed (template renderer)"
+    test_skip "python3 is not installed"
     return 0
   fi
   local prev="$PWD"
@@ -338,7 +338,7 @@ test_fm_new_usage() {
 
 # ── packages ───────────────────────────────────────────────────────────────
 
-test_fm_packages() {
+test_fm_packages_reports_the_managers() {
   # The inventory is whatever the host has installed, so a stubbed manager
   # is what proves the report is built by querying what is on PATH.
   fm_stub gem 'printf "9.9.9-fixture\n"'
@@ -405,10 +405,10 @@ test_fm_log_rotate() {
 # Driven against the sandbox repo copy: linting the real tree takes minutes,
 # and --fix must never rewrite the checkout.
 
-test_fm_lint() {
+test_fm_lint_checks_the_shell_files() {
   if ! command -v shellcheck >/dev/null 2>&1 && ! command -v shfmt >/dev/null 2>&1; then
     test_start "fm_lint"
-    fm_pass "skipped — neither shellcheck nor shfmt installed"
+    test_skip "shellcheck or shfmt is not installed"
     return 0
   fi
   local repo
@@ -426,7 +426,7 @@ test_fm_lint() {
 test_fm_lint_check() {
   if ! command -v shfmt >/dev/null 2>&1; then
     test_start "fm_lint_check"
-    fm_pass "skipped — shfmt not installed"
+    test_skip "shfmt is not installed"
     return 0
   fi
   local repo
@@ -447,7 +447,7 @@ test_fm_lint_check() {
 test_fm_lint_fix() {
   if ! command -v shfmt >/dev/null 2>&1; then
     test_start "fm_lint_fix"
-    fm_pass "skipped — shfmt not installed"
+    test_skip "shfmt is not installed"
     return 0
   fi
   local repo
@@ -498,15 +498,15 @@ test_fm_profile_set
 test_fm_profile_set_usage
 test_fm_profile_unknown
 test_fm_config_chezmoidata_profile
-test_fm_tools
+test_fm_tools_shows_the_overview
 test_fm_tools_docs
 test_fm_smoke_tools_install
-test_fm_new
+test_fm_new_makes_a_project
 test_fm_new_usage
-test_fm_packages
+test_fm_packages_reports_the_managers
 test_fm_smoke_setup
 test_fm_log_rotate
-test_fm_lint
+test_fm_lint_checks_the_shell_files
 test_fm_lint_check
 test_fm_lint_fix
 

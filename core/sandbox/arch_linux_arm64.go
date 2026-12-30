@@ -7,7 +7,7 @@ package sandbox
 
 import "golang.org/x/sys/unix"
 
-func nativeAuditArch() (uint32, error) { return unix.AUDIT_ARCH_AARCH64, nil }
+const nativeAuditArch = unix.AUDIT_ARCH_AARCH64
 
 func architectureDeniedSyscalls() []uint32 { return nil }
 

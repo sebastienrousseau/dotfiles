@@ -14,7 +14,7 @@ models = ["haiku", "claude-sonnet-*"]
 max_input_tokens = 1000
 `
 
-func TestDecideRequest(t *testing.T) {
+func TestARequestOverItsLimitsIsRefused(t *testing.T) {
 	g := GatewayRules{Models: []string{"haiku", "claude-sonnet-*"}, MaxInputTokens: 1000}
 	cases := []struct {
 		name, model string
@@ -37,7 +37,7 @@ func TestDecideRequest(t *testing.T) {
 	}
 }
 
-func TestGatewayValidation(t *testing.T) {
+func TestAnInvalidGatewayTableSaysWhy(t *testing.T) {
 	if _, err := ParsePolicy(gatewayPolicy); err != nil {
 		t.Fatalf("valid: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestGatewayValidation(t *testing.T) {
 	}
 }
 
-func TestRunGateway(t *testing.T) {
+func TestTheGatewayCommandHasItsExitCodes(t *testing.T) {
 	for _, tc := range []struct {
 		name, policy  string
 		model, tokens string
@@ -90,7 +90,7 @@ func TestRunGatewayUsage(t *testing.T) {
 	}
 }
 
-func TestShowGateway(t *testing.T) {
+func TestShowPrintsTheGatewayLimits(t *testing.T) {
 	f := newFixture(t, gatewayPolicy)
 	_, out, _ := f.run("", "show")
 	if !strings.HasSuffix(out, "gateway.models  haiku, claude-sonnet-*\ngateway.max_input_tokens 1000\n") {

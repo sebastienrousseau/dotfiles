@@ -149,4 +149,12 @@ EXPECTED
   assert_equals "killall Finder,killall Dock" "$(grep killall "$CALLS" | paste -sd, -)" "after its last setting"
 done
 
+sed 's/^exit 0$/[[ "$*" != *autohide-delay* ]]/' "$TBIN/defaults" >"$TBIN/refusing"
+chmod +x "$TBIN/refusing"
+mv "$TBIN/refusing" "$TBIN/defaults"
+_run_tuning DOTFILES_TUNING=1 DOTFILES_PROFILE=laptop
+_t_expect "a_setting_macos_refuses_is_named_and_the_rest_are_written" 1 "1 not set: com.apple.dock autohide-delay"
+test_start "the_settings_after_a_refused_one_are_written"
+assert_contains "autohide-time-modifier" "$(cat "$CALLS")" "the next one too"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

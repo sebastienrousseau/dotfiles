@@ -18,9 +18,9 @@ fi
 # Zsh
 export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 
-# Dotfiles cockpit opt-in — enables the run_onchange_25-build-dot-ai-tui
-# hook so ~/.local/bin/dot-ai-tui is (re)built by chezmoi apply.
-export DOTFILES_AI=1
+# AI shell helpers and the cockpit (run_onchange_25-build-dot-ai-tui builds
+# ~/.local/bin/dot-ai-tui on apply): on, unless the user set another value.
+export DOTFILES_AI="${DOTFILES_AI:-1}"
 
 # Tools
 export CURL_HOME="${XDG_CONFIG_HOME}/curl"

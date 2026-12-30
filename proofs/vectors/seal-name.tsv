@@ -1,0 +1,6 @@
+keys/id_ed25519	encrypted_id_ed25519.age
+keys/id_rsa	encrypted_id_rsa.age
+keys/work.pem	encrypted_work.pem.age
+other/id_rsa	encrypted_id_rsa.age
+keys/my key	encrypted_my key.age
+keys/-n	encrypted_-n.age

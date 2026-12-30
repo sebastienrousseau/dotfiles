@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # view-source: Function to view the source of a website.
+# Name asked for by its users.
 view-source() {
   if ! command -v curl &>/dev/null; then
     echo "[ERROR] curl is required but not installed." >&2

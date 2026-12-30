@@ -70,7 +70,7 @@ fleet '[hosts.alpha-1.test_x]
 ssh = "user@alpha.test"
 ' --cmd true
 assert_equals "0" "$FL_RC" "a name made only of [a-zA-Z0-9._-] is accepted"
-assert_contains "-- user@alpha.test true" "$(cat "$WORK/ssh.log" 2>/dev/null)" \
+assert_contains "-- user@alpha.test export PATH=" "$(cat "$WORK/ssh.log" 2>/dev/null)" \
   "the accepted host is applied over ssh"
 
 echo ""

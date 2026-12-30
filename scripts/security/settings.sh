@@ -25,7 +25,8 @@
 [[ "${_DOT_SECURITY_SETTINGS_LOADED:-0}" == "1" ]] && return 0
 _DOT_SECURITY_SETTINGS_LOADED=1
 
-_SEC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SEC_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SEC_DIR" == /* ]] || _SEC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/platform.sh
 source "$_SEC_DIR/../../lib/dot/platform.sh"
 # shellcheck source=../../lib/dot/probe.sh
@@ -166,6 +167,12 @@ _sec_telemetry_macos() {
   fi
 }
 
+# _sec_participates: popularity-contest was told to send its report, by its
+# timer or by cron.
+_sec_participates() {
+  [[ "$(_sec_conf "${DOT_ETC:-/etc}/popularity-contest.conf" PARTICIPATE)" == yes ]]
+}
+
 _sec_telemetry_linux() {
   local unit state on="" here=0
   for unit in whoopsie.service apport.service popularity-contest.timer; do
@@ -178,7 +185,7 @@ _sec_telemetry_linux() {
     [[ "$state" == absent ]] || here=1
     case "$state" in active | enabled) on="$on ${unit%.*}" ;; esac
   done
-  if [[ "$(_sec_conf "${DOT_ETC:-/etc}/popularity-contest.conf" PARTICIPATE)" == yes ]]; then
+  if _sec_participates; then
     _sec_value popularity-contest-participate yes
     on="$on popularity-contest"
   fi

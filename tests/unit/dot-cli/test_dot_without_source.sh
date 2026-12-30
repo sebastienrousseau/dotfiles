@@ -6,16 +6,15 @@
 # it can still do with none or with part of one, and how it names the file
 # a broken tree lacks.
 #
-# Each case is a directory whose bin is a link to the checkout's: `cd ..`
-# from there is the case directory, so its other files alone decide what
-# the real dispatcher finds. It is started by a relative path, which
-# coverage traces resolve against the repository.
+# Each case is a directory with a copy of the checkout's bin: its other files
+# alone decide what the real dispatcher finds.
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t dot-no-source.XXXXXX)"
 WORK="$(cd "$WORK" && pwd -P)"
@@ -25,7 +24,7 @@ trap 'rm -rf "$WORK"' EXIT
 new_tree() {
   C="$WORK/$1"
   mkdir -p "$C/home"
-  ln -s "$REPO_ROOT/bin" "$C/bin"
+  trace_copy "$REPO_ROOT/bin" "$C/bin"
 }
 
 # data_only DIR: a source tree that has the tables and lacks the libraries,
@@ -160,26 +159,11 @@ run_dot CHEZMOI_SOURCE_DIR="$C/src" -- docs
 assert_equals "1" "$RC" "a command whose file is missing fails"
 assert_contains "meta.sh not found ($C/src/scripts/dot/commands/meta.sh)" "$ERR" "and is named with its path"
 
-# run_dot_tty ARGS...: dot on a terminal; OUT holds what it shows.
-run_dot_tty() {
-  printf 'cd %q || exit 1\nexport HOME=%q CHEZMOI_SOURCE_DIR=%q\nunset NO_COLOR\n%q bin/dot %s\n' \
-    "$C" "$C/home" "$C/src" "$BASH" "$*" >"$WORK/inner.sh"
-  if script --version >/dev/null 2>&1; then
-    SHELL="$BASH" script -qec "$BASH '$WORK/inner.sh'" "$WORK/tty" >/dev/null 2>&1 </dev/null
-  else
-    script -q "$WORK/tty" "$BASH" "$WORK/inner.sh" >/dev/null 2>&1 </dev/null
-  fi
-  OUT="$(cat "$WORK/tty")"
-}
-
 test_start "colours_on_a_terminal_without_the_ui_library"
-if command -v script >/dev/null 2>&1; then
-  run_dot_tty version
-  assert_contains $'\033[38;5;42m✓\033[0m Version' "$OUT" "the check mark is green"
-  assert_contains $'\033[1m\033[38;5;63mDotfiles Version\033[0m' "$OUT" "the heading is bold and blue"
-else
-  echo "  SKIP: script(1) is not installed"
-fi
+OUT="$(cd "$C" && REPO_ROOT="$REPO_ROOT" env -u NO_COLOR HOME="$C/home" CHEZMOI_SOURCE_DIR="$C/src" \
+  "$BASH" -c 'cd "$1" && . "$2"; at_terminal "" "$BASH" bin/dot version' _ "$C" "$REPO_ROOT/tests/framework/terminal.sh")"
+assert_contains $'\033[32m✓\033[0m Version' "$OUT" "the check mark is green"
+assert_contains $'\033[1mDotfiles Version\033[0m' "$OUT" "the heading is bold, in the terminal's own colour"
 
 # ── a tree without a command's file ─────────────────────────────────────
 
@@ -209,5 +193,5 @@ run_dot -- @doctor
 assert_equals "127||dot: 'dot @doctor' is not a command; run 'dot help' [dot.cli.E0001]" "$RC|$OUT|$ERR" "nor without the source tree"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

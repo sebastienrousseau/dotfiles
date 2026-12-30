@@ -1,0 +1,136 @@
+	no	usage
+codex	no			-	yes	codex	
+codex|fix|it	no			-	yes	codex	fix|it
+codex|--bg	no			-	yes	codex	--bg
+codex|use|--sandbox	no	usage
+codex|--no-network	no	usage
+codex||--no-sandbox	no			-	yes	codex	|--no-sandbox
+|codex	no	usage
+--bg	yes	usage
+--bg|codex	yes			-	yes	codex	
+--bg|codex|fix|it	yes			-	yes	codex	fix|it
+--bg|codex|--bg	yes			-	yes	codex	--bg
+--bg|codex|use|--sandbox	yes	usage
+--bg|codex|--no-network	yes	usage
+--bg|codex||--no-sandbox	yes			-	yes	codex	|--no-sandbox
+--bg||codex	yes	usage
+--sandbox	no	usage
+--sandbox|codex	no			on	yes	codex	
+--sandbox|codex|fix|it	no			on	yes	codex	fix|it
+--sandbox|codex|--bg	no			on	yes	codex	--bg
+--sandbox|codex|use|--sandbox	no	usage
+--sandbox|codex|--no-network	no	usage
+--sandbox|codex||--no-sandbox	no			on	yes	codex	|--no-sandbox
+--sandbox||codex	no	usage
+--no-sandbox	no	usage
+--no-sandbox|codex	no			off	yes	codex	
+--no-sandbox|codex|fix|it	no			off	yes	codex	fix|it
+--no-sandbox|codex|--bg	no			off	yes	codex	--bg
+--no-sandbox|codex|use|--sandbox	no	usage
+--no-sandbox|codex|--no-network	no	usage
+--no-sandbox|codex||--no-sandbox	no			off	yes	codex	|--no-sandbox
+--no-sandbox||codex	no	usage
+--no-network	no	usage
+--no-network|codex	no			-	no	codex	
+--no-network|codex|fix|it	no			-	no	codex	fix|it
+--no-network|codex|--bg	no			-	no	codex	--bg
+--no-network|codex|use|--sandbox	no	usage
+--no-network|codex|--no-network	no	usage
+--no-network|codex||--no-sandbox	no			-	no	codex	|--no-sandbox
+--no-network||codex	no	usage
+--name|n	no	usage
+--name|n|codex	no	n		-	yes	codex	
+--name|n|codex|fix|it	no	n		-	yes	codex	fix|it
+--name|n|codex|--bg	no	n		-	yes	codex	--bg
+--name|n|codex|use|--sandbox	no	usage
+--name|n|codex|--no-network	no	usage
+--name|n|codex||--no-sandbox	no	n		-	yes	codex	|--no-sandbox
+--name|n||codex	no	usage
+--name	no	usage
+--name|codex	no	usage
+--name|codex|fix|it	no	codex		-	yes	fix	it
+--name|codex|--bg	yes	usage
+--name|codex|use|--sandbox	no	usage
+--name|codex|--no-network	no	usage
+--name|codex||--no-sandbox	no	usage
+--name||codex	no			-	yes	codex	
+--name|--bg	no	usage
+--name|--bg|codex	no	usage
+--name|--bg|codex|fix|it	no	usage
+--name|--bg|codex|--bg	no	usage
+--name|--bg|codex|use|--sandbox	no	usage
+--name|--bg|codex|--no-network	no	usage
+--name|--bg|codex||--no-sandbox	no	usage
+--name|--bg||codex	no	usage
+--cwd|d	no	usage
+--cwd|d|codex	no		d	-	yes	codex	
+--cwd|d|codex|fix|it	no		d	-	yes	codex	fix|it
+--cwd|d|codex|--bg	no		d	-	yes	codex	--bg
+--cwd|d|codex|use|--sandbox	no	usage
+--cwd|d|codex|--no-network	no	usage
+--cwd|d|codex||--no-sandbox	no		d	-	yes	codex	|--no-sandbox
+--cwd|d||codex	no	usage
+--cwd|--sandbox	no	usage
+--cwd|--sandbox|codex	no	usage
+--cwd|--sandbox|codex|fix|it	no	usage
+--cwd|--sandbox|codex|--bg	no	usage
+--cwd|--sandbox|codex|use|--sandbox	no	usage
+--cwd|--sandbox|codex|--no-network	no	usage
+--cwd|--sandbox|codex||--no-sandbox	no	usage
+--cwd|--sandbox||codex	no	usage
+--name|--no-network	no	usage
+--name|--no-network|codex	no	usage
+--name|--no-network|codex|fix|it	no	usage
+--name|--no-network|codex|--bg	no	usage
+--name|--no-network|codex|use|--sandbox	no	usage
+--name|--no-network|codex|--no-network	no	usage
+--name|--no-network|codex||--no-sandbox	no	usage
+--name|--no-network||codex	no	usage
+--name||--bg	yes	usage
+--name||--bg|codex	yes			-	yes	codex	
+--name||--bg|codex|fix|it	yes			-	yes	codex	fix|it
+--name||--bg|codex|--bg	yes			-	yes	codex	--bg
+--name||--bg|codex|use|--sandbox	yes	usage
+--name||--bg|codex|--no-network	yes	usage
+--name||--bg|codex||--no-sandbox	yes			-	yes	codex	|--no-sandbox
+--name||--bg||codex	yes	usage
+-x	no	usage
+-x|codex	no	usage
+-x|codex|fix|it	no	usage
+-x|codex|--bg	no	usage
+-x|codex|use|--sandbox	no	usage
+-x|codex|--no-network	no	usage
+-x|codex||--no-sandbox	no	usage
+-x||codex	no	usage
+--sandbox|--bg	yes	usage
+--sandbox|--bg|codex	yes			on	yes	codex	
+--sandbox|--bg|codex|fix|it	yes			on	yes	codex	fix|it
+--sandbox|--bg|codex|--bg	yes			on	yes	codex	--bg
+--sandbox|--bg|codex|use|--sandbox	yes	usage
+--sandbox|--bg|codex|--no-network	yes	usage
+--sandbox|--bg|codex||--no-sandbox	yes			on	yes	codex	|--no-sandbox
+--sandbox|--bg||codex	yes	usage
+--no-sandbox|--sandbox	no	usage
+--no-sandbox|--sandbox|codex	no			on	yes	codex	
+--no-sandbox|--sandbox|codex|fix|it	no			on	yes	codex	fix|it
+--no-sandbox|--sandbox|codex|--bg	no			on	yes	codex	--bg
+--no-sandbox|--sandbox|codex|use|--sandbox	no	usage
+--no-sandbox|--sandbox|codex|--no-network	no	usage
+--no-sandbox|--sandbox|codex||--no-sandbox	no			on	yes	codex	|--no-sandbox
+--no-sandbox|--sandbox||codex	no	usage
+--sandbox|--no-sandbox	no	usage
+--sandbox|--no-sandbox|codex	no			off	yes	codex	
+--sandbox|--no-sandbox|codex|fix|it	no			off	yes	codex	fix|it
+--sandbox|--no-sandbox|codex|--bg	no			off	yes	codex	--bg
+--sandbox|--no-sandbox|codex|use|--sandbox	no	usage
+--sandbox|--no-sandbox|codex|--no-network	no	usage
+--sandbox|--no-sandbox|codex||--no-sandbox	no			off	yes	codex	|--no-sandbox
+--sandbox|--no-sandbox||codex	no	usage
+--bg|--name|n|--cwd|d|--sandbox|--no-network	yes	usage
+--bg|--name|n|--cwd|d|--sandbox|--no-network|codex	yes	n	d	on	no	codex	
+--bg|--name|n|--cwd|d|--sandbox|--no-network|codex|fix|it	yes	n	d	on	no	codex	fix|it
+--bg|--name|n|--cwd|d|--sandbox|--no-network|codex|--bg	yes	n	d	on	no	codex	--bg
+--bg|--name|n|--cwd|d|--sandbox|--no-network|codex|use|--sandbox	yes	usage
+--bg|--name|n|--cwd|d|--sandbox|--no-network|codex|--no-network	yes	usage
+--bg|--name|n|--cwd|d|--sandbox|--no-network|codex||--no-sandbox	yes	n	d	on	no	codex	|--no-sandbox
+--bg|--name|n|--cwd|d|--sandbox|--no-network||codex	yes	usage

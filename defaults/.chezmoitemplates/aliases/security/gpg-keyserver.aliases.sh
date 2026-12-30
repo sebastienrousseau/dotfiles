@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # GPG Key Server Operations
-[[ -n "${_GPG_KEYSERVER_LOADED:-}" ]] && return 0
-_GPG_KEYSERVER_LOADED=1
 
 alias gpgsearch='gpg --search-keys'
 alias gpgserver='gpg --keyserver hkps://keys.openpgp.org'

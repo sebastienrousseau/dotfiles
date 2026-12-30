@@ -57,10 +57,9 @@ assert_contains "[WARNING] warned" "$LAST_OUT" "the fallback log_warning should 
 assert_contains "[ERROR] failed" "$LAST_OUT" "the fallback log_error should be defined"
 
 # ── 2. Input validation ────────────────────────────────────────────────────
-test_start "last_rejects_a_non_numeric_range"
-last_run 'last abc'
-assert_equals "1" "$LAST_RC" "a non-numeric minute count should return 1"
-assert_contains "Invalid input" "$LAST_OUT" "the failure should say why"
+test_start "last_passes_a_user_on_to_the_login_history"
+last_run 'command() { echo "real: $*"; }; last abc'
+assert_equals "real: last abc" "$LAST_OUT" "last(1) lists logins, by user name"
 
 test_start "last_rejects_a_range_beyond_seven_days"
 last_run 'last 10081'

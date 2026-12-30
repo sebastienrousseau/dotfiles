@@ -154,7 +154,7 @@ chmod 0500 "$H/.claude"
 run install --agent claude
 chmod 0700 "$H/.claude"
 if [[ "$(id -u)" == 0 ]]; then
-  echo "  (skipped: root can write a read-only directory)"
+  test_skip "running as root, or no PID 1 to see"
 else
   assert_equals "3|{}" "$RC|$(cat "$S")" "exit 3, file untouched"
   assert_contains "could not write $S; left as it was" "$OUT" "and says why"
@@ -275,9 +275,9 @@ chmod +x "$H/.local/bin/dot"
 run install --agent claude
 assert_equals "$(printf "$CLAUDE" "$B")" "$(cmds "$S" SessionStart)" "the dot on PATH, not a launcher that fails"
 
-# helper MODE...: hook-install.sh MODE itself, as dot doctor and the apply
+# run_hook_install MODE...: hook-install.sh MODE itself, as dot doctor and the apply
 # step call it; sets RC and OUT.
-helper() {
+run_hook_install() {
   RC=0
   OUT="$(env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$H" PATH="$B:$JQ_DIR:/usr/bin:/bin" \
     bash "$REPO_ROOT/plugins/cli/libexec/hook-install.sh" "$@" 2>&1)" || RC=$?
@@ -305,33 +305,33 @@ OLD=.local/share/mise/installs/github-sebastienrousseau-dotfiles/0.2.570/bin/dot
 
 test_start "broken_lists_the_agents_whose_dot_is_gone"
 fresh claude codex gemini
-helper broken
+run_hook_install broken
 assert_equals "0|" "$RC|$OUT" "agents that were never hooked are not broken"
 wired_to "$H/$OLD"
-helper broken
+run_hook_install broken
 assert_equals "0|claude gemini codex" "$RC|$(tr '\n' ' ' <<<"$OUT" | sed 's/ $//')" "all three call a dot that is gone"
 mkdir -p "$H/${OLD%/*}" && cp "$H/.local/bin/dot" "$H/$OLD"
-helper broken
+run_hook_install broken
 assert_equals "0|" "$RC|$OUT" "none while that version is still installed"
 
 test_start "repair_points_old_hooks_at_the_launcher"
 # mise prunes a version after the update, so its path is replaced while it
 # still works.
-helper repair
+run_hook_install repair
 assert_equals "0" "$RC" "repairs"
 assert_equals "0" "$(cat "$H/.claude/settings.json" "$H/.gemini/settings.json" "$H/.codex/hooks.json" "$H/.codex/config.toml" | grep -c 0.2.570)" "no agent keeps the versioned path"
 assert_equals "$(printf "$CLAUDE" "$H/.local/bin")" "$(cmds "$H/.claude/settings.json" SessionStart)" "claude calls the launcher"
 assert_contains "trust the changed hooks" "$OUT" "Codex has to be told to trust the changed hook"
-helper unwired
+run_hook_install unwired
 assert_equals "0|" "$RC|$OUT" "nothing is left to install"
-helper repair
+run_hook_install repair
 assert_equals "0|" "$RC|$OUT" "a second repair has nothing to do or say"
 
 test_start "repair_adds_no_hook_nobody_asked_for"
 fresh claude codex gemini
 launcher
 printf '{"model":"x"}\n' >"$H/.claude/settings.json"
-helper repair
+run_hook_install repair
 assert_equals "0|" "$RC|$OUT" "agents without our hooks are left alone"
 assert_equals '{"model":"x"}' "$(cat "$H/.claude/settings.json")" "their settings are not rewritten"
 assert_false "[[ -e '$H/.gemini/settings.json' || -e '$H/.codex/config.toml' || -e '$H/.codex/hooks.json' ]]" "and none are created"
@@ -342,7 +342,7 @@ launcher
 mkdir -p "$H/src/bin" && cp "$H/.local/bin/dot" "$H/src/bin/dot"
 run install --agent claude
 point "$H/.claude/settings.json" "$H/src/bin/dot"
-helper repair
+run_hook_install repair
 assert_equals "0|" "$RC|$OUT" "a checkout's dot that works is kept"
 assert_equals "$(printf "$CLAUDE" "$H/src/bin")" "$(cmds "$H/.claude/settings.json" SessionStart)" "as it was"
 
@@ -350,7 +350,7 @@ test_start "repair_keeps_the_events_someone_took_out"
 fresh claude
 launcher
 jq -n --arg c "'$H/$OLD' cli hook check --agent claude" '{hooks: {PreToolUse: [{hooks: [{type: "command", command: $c}, {type: "command", command: "other"}]}]}}' >"$H/.claude/settings.json"
-helper repair
+run_hook_install repair
 assert_equals "PreToolUse" "$(jq -r '.hooks | keys | join(" ")' "$H/.claude/settings.json")" "only the path changes"
 assert_equals "'$H/.local/bin/dot' cli hook check --agent claude|other" "$(cmds "$H/.claude/settings.json" PreToolUse | paste -sd'|' -)" "and other hooks stay"
 
@@ -361,6 +361,25 @@ assert_equals "1" "$RC" "an unknown agent"
 assert_contains "--agent takes claude, gemini or codex" "$OUT" "is named"
 run install --bogus
 assert_equals "64" "$RC" "an unknown option too"
+run install claude
+assert_equals "1" "$RC" "an agent named without --agent"
+assert_contains "unknown option claude" "$OUT" "is named as well"
+
+test_start "a_file_that_cannot_be_written_is_reported"
+fresh claude
+rm -rf "${H:?}/.claude"
+echo "not a folder" >"$H/.claude"
+run install --agent claude
+assert_equals "3" "$RC" "no folder for it: exit 3"
+assert_contains "could not write $H/.claude/settings.json" "$OUT" "and the file is named"
+fresh claude
+printf '#!/bin/sh\nexit 1\n' >"$B/mv"
+chmod +x "$B/mv"
+run install --agent claude
+rm -f "${B:?}/mv"
+assert_equals "3" "$RC" "it cannot be put in place: exit 3"
+assert_contains "could not write $H/.claude/settings.json" "$OUT" "and the file is named"
+assert_equals "" "$(ls -A "$H/.claude")" "and nothing is left beside it"
 run install --agent xclaude
 assert_equals "1" "$RC" "an agent that only ends like one"
 
@@ -373,5 +392,5 @@ run_with_timeout 20 env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$H" PATH="$B:$JQ_
 assert_not_equals "124" "$RC" "following links stops instead of hanging"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

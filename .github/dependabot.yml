@@ -136,16 +136,14 @@ updates:
       - "dependencies"
       - "security"
 
-  # The Go modules and the Rust crate had no Dependabot coverage, so a
+  # The Go modules and the Rust crates had no Dependabot coverage, so a
   # vulnerable dependency there raised no alert and no update PR.
   - package-ecosystem: "gomod"
     directories:
       - "/core"
       - "/fuzz"
-      - "/defaults/dot_local/share/dot-ai-tui"
       - "/defaults/dot_local/share/dot-mcp"
       - "/defaults/dot_local/share/dot-policy"
-      - "/defaults/dot_local/share/dot-ui"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -171,7 +169,10 @@ updates:
           - "patch"
 
   - package-ecosystem: "cargo"
-    directory: "/lib/wasm-tools"
+    directories:
+      - "/defaults/dot_local/share/dot-ai-tui"
+      - "/defaults/dot_local/share/dot-ui"
+      - "/lib/wasm-tools"
     schedule:
       interval: "weekly"
       day: "monday"

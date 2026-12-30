@@ -79,12 +79,7 @@ it_render() {
     execute-template <"$1" >"$2" 2>"$2.err"
 }
 
-# it_skip <reason>: count a case that cannot run on this host as passed.
-it_skip() {
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $1)"
-}
-
+# test_skip <reason>: count a case that cannot run on this host as passed.
 # it_toml <file> <python expr over `d`>: evaluate against the parsed TOML.
 it_toml() {
   "$IT_PY" - "$1" "$2" <<'PY'
@@ -154,9 +149,9 @@ it_sandbox zsh
 IT_ZSH_OUT=""
 IT_ZSH_SKIP=""
 if ! command -v zsh >/dev/null 2>&1; then
-  IT_ZSH_SKIP="zsh not installed"
+  IT_ZSH_SKIP="zsh is not installed"
 elif ! it_render "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" "$IT_WORK/zshrc"; then
-  IT_ZSH_SKIP="chezmoi not installed"
+  IT_ZSH_SKIP="chezmoi is not installed"
 else
   it_h="$IT_S/home"
   mkdir -p "$it_h/.config/zsh/rc.d.local" "$it_h/.config/shell" "$it_h/.config/dotfiles/modules.d/fixture"
@@ -172,12 +167,12 @@ else
 fi
 
 test_start "integration_functions_aggregator_exists"
-if [[ -n "$IT_ZSH_SKIP" ]]; then it_skip "$IT_ZSH_SKIP"; else
+if [[ -n "$IT_ZSH_SKIP" ]]; then test_skip "$IT_ZSH_SKIP"; else
   assert_contains "functions-layer ran: a b" "$IT_ZSH_OUT" "zsh loads the functions layer on first use"
 fi
 
 test_start "integration_paths_in_init"
-if [[ -n "$IT_ZSH_SKIP" ]]; then it_skip "$IT_ZSH_SKIP"; else
+if [[ -n "$IT_ZSH_SKIP" ]]; then test_skip "$IT_ZSH_SKIP"; else
   assert_contains "paths=loaded" "$IT_ZSH_OUT" "zsh sources the paths layer at startup"
 fi
 
@@ -188,7 +183,7 @@ fi
 MISE_TOML="$REPO_ROOT/defaults/dot_config/mise/conf.d/00-dotfiles.toml"
 
 test_start "integration_mise_config_syntax"
-if [[ -z "$IT_PY" ]]; then it_skip "python3 not installed"; else
+if [[ -z "$IT_PY" ]]; then test_skip "python3 is not installed"; else
   it_rc=0
   it_toml "$MISE_TOML" 'len(d["tools"])' >/dev/null 2>&1 || it_rc=$?
   assert_equals "0" "$it_rc" "mise config parses as TOML with a [tools] table"
@@ -201,7 +196,7 @@ if [[ -n "$IT_PY" ]]; then
 fi
 for it_tool in delta lazygit fd; do
   test_start "integration_mise_has_modern_cli_tools_$it_tool"
-  if [[ -z "$IT_PY" ]]; then it_skip "python3 not installed"; else
+  if [[ -z "$IT_PY" ]]; then test_skip "python3 is not installed"; else
     assert_contains " $it_tool " "$IT_MISE_TOOLS" "mise [tools] installs $it_tool"
   fi
 done
@@ -213,7 +208,7 @@ done
 it_sandbox provision
 IT_PROV_SKIP=""
 if ! it_render "$REPO_ROOT/install/provision/run_onchange_15-ai-cli-tools.sh.tmpl" "$IT_WORK/provision.sh"; then
-  IT_PROV_SKIP="chezmoi not installed"
+  IT_PROV_SKIP="chezmoi is not installed"
 elif ! it_sha="$(command -v sha256sum || command -v shasum)"; then
   IT_PROV_SKIP="no SHA-256 tool"
 else
@@ -236,15 +231,15 @@ IT_CURL_SPY="$(cat "$IT_S/curl.spy" 2>/dev/null)"
 # Claude Code is installed via Anthropic's native installer, not mise/npm:
 # npm 11 drops the platform-native optionalDependency on global installs.
 test_start "integration_mise_has_ai_tools_claude"
-if [[ -n "$IT_PROV_SKIP" ]]; then it_skip "$IT_PROV_SKIP"; else
+if [[ -n "$IT_PROV_SKIP" ]]; then test_skip "$IT_PROV_SKIP"; else
   assert_contains "https://claude.ai/install.sh" "$IT_CURL_SPY" "provisioning installs Claude Code via the native installer"
 fi
 test_start "integration_mise_never_installs_claude"
-if [[ -n "$IT_PROV_SKIP" ]]; then it_skip "$IT_PROV_SKIP"; else
+if [[ -n "$IT_PROV_SKIP" ]]; then test_skip "$IT_PROV_SKIP"; else
   assert_false '[[ "$(cat "$IT_S/mise.spy" 2>/dev/null)" == *claude* ]]' "and never through mise"
 fi
 test_start "integration_mise_has_ai_tools_antigravity"
-if [[ -n "$IT_PROV_SKIP" ]]; then it_skip "$IT_PROV_SKIP"; else
+if [[ -n "$IT_PROV_SKIP" ]]; then test_skip "$IT_PROV_SKIP"; else
   assert_contains "https://antigravity.google/cli/install.sh" "$IT_CURL_SPY" "provisioning installs Antigravity (agy) via its native installer"
 fi
 
@@ -346,7 +341,7 @@ assert_file_exists "$IT_WORK/completions/dot.fish" "fish completion is generated
 # Run _dot at the command position with compsys stubbed: _describe prints
 # the candidates it was given.
 test_start "integration_completions_include_ai"
-if ! command -v zsh >/dev/null 2>&1; then it_skip "zsh not installed"; else
+if ! command -v zsh >/dev/null 2>&1; then test_skip "zsh is not installed"; else
   it_out="$(zsh -f -c 'source "$1"; _describe() { print -rl -- "${(@P)4}"; }
     words=(dot ai run ""); CURRENT=4; PREFIX=""; compadd() { shift; print -rl -- "$@"; }; _dot' \
     _ "$IT_WORK/completions/_dot" 2>&1)"
@@ -369,9 +364,9 @@ assert_file_exists "$REPO_ROOT/defaults/dot_config/dotfiles/mcp-registry.json" "
 # Render the atuin config and apply its history_filter to cloud-CLI auth
 # commands (which must be dropped) and to a benign command (which must not).
 test_start "integration_atuin_filters_cloud_clis"
-if [[ -z "$IT_PY" ]]; then it_skip "python3 not installed"; elif ! it_render \
+if [[ -z "$IT_PY" ]]; then test_skip "python3 is not installed"; elif ! it_render \
   "$REPO_ROOT/defaults/dot_config/atuin/config.toml.tmpl" "$IT_WORK/atuin.toml"; then
-  it_skip "chezmoi not installed"
+  test_skip "chezmoi is not installed"
 else
   it_out="$(
     "$IT_PY" - "$IT_WORK/atuin.toml" <<'PY'
@@ -394,12 +389,12 @@ assert_file_exists "$REPO_ROOT/config/gitleaks.toml" "gitleaks config must exist
 # ═══════════════════════════════════════════════════════════════
 
 test_start "integration_rc_d_local_sourced"
-if [[ -n "$IT_ZSH_SKIP" ]]; then it_skip "$IT_ZSH_SKIP"; else
+if [[ -n "$IT_ZSH_SKIP" ]]; then test_skip "$IT_ZSH_SKIP"; else
   assert_contains "rclocal=loaded" "$IT_ZSH_OUT" "zsh sources ZDOTDIR/rc.d.local/*.zsh"
 fi
 
 test_start "integration_modules_d_sourced"
-if [[ -n "$IT_ZSH_SKIP" ]]; then it_skip "$IT_ZSH_SKIP"; else
+if [[ -n "$IT_ZSH_SKIP" ]]; then test_skip "$IT_ZSH_SKIP"; else
   assert_contains "module=loaded" "$IT_ZSH_OUT" "zsh sources dotfiles/modules.d/*/*.sh"
 fi
 
@@ -407,7 +402,7 @@ fi
 # setup() prints the spec imports it was given.
 it_sandbox nvim
 IT_NVIM_SKIP=""
-command -v nvim >/dev/null 2>&1 || IT_NVIM_SKIP="nvim not installed"
+command -v nvim >/dev/null 2>&1 || IT_NVIM_SKIP="nvim is not installed"
 it_nv_cfg="$IT_S/home/.config/nvim"
 it_nv_lazy="$IT_S/home/.local/share/nvim/lazy/lazy.nvim/lua/lazy"
 mkdir -p "$it_nv_cfg/lua/config" "$it_nv_lazy"
@@ -427,12 +422,12 @@ LUA
 it_nvim() { it_env env PATH="$(dirname "$(command -v nvim)"):/usr/bin:/bin" nvim --headless +qa 2>&1; }
 
 test_start "integration_nvim_no_user_plugins"
-if [[ -n "$IT_NVIM_SKIP" ]]; then it_skip "$IT_NVIM_SKIP"; else
+if [[ -n "$IT_NVIM_SKIP" ]]; then test_skip "$IT_NVIM_SKIP"; else
   assert_equals "SPEC=plugins" "$(it_nvim)" "without lua/plugins.local only the managed specs load"
 fi
 
 test_start "integration_nvim_user_plugins"
-if [[ -n "$IT_NVIM_SKIP" ]]; then it_skip "$IT_NVIM_SKIP"; else
+if [[ -n "$IT_NVIM_SKIP" ]]; then test_skip "$IT_NVIM_SKIP"; else
   mkdir -p "$it_nv_cfg/lua/plugins.local"
   assert_contains "SPEC=plugins,plugins.local" "$(it_nvim)" "lazy.lua imports the user's lua/plugins.local"
 fi
@@ -452,21 +447,21 @@ done
 # ═══════════════════════════════════════════════════════════════
 
 test_start "integration_chezmoidata_version_used_in_templates"
-if [[ -z "$IT_PY" ]]; then it_skip "python3 not installed"; elif [[ -n "$IT_ZSH_SKIP" ]]; then it_skip "$IT_ZSH_SKIP"; else
+if [[ -z "$IT_PY" ]]; then test_skip "python3 is not installed"; elif [[ -n "$IT_ZSH_SKIP" ]]; then test_skip "$IT_ZSH_SKIP"; else
   it_ver="$(it_toml "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')"
   IFS= read -r it_line <"$IT_WORK/zshrc"
   assert_contains "(v$it_ver)" "$it_line" "the rendered zshrc carries dotfiles_version $it_ver"
 fi
 
 test_start "integration_chezmoidata_email_used_in_gitconfig"
-if ! it_render "$REPO_ROOT/defaults/modify_dot_gitconfig" "$IT_WORK/gitconfig"; then it_skip "chezmoi not installed"; else
+if ! it_render "$REPO_ROOT/defaults/modify_dot_gitconfig" "$IT_WORK/gitconfig"; then test_skip "chezmoi is not installed"; else
   assert_equals "fixture@example.invalid" "$(git config --file "$IT_WORK/gitconfig" user.email)" \
     "the rendered gitconfig takes user.email from chezmoi data"
 fi
 
 # DOTFILES_FEATURES in a live zsh must list exactly the enabled features.
 test_start "integration_chezmoidata_features_used_in_zshrc"
-if [[ -z "$IT_PY" ]]; then it_skip "python3 not installed"; elif [[ -n "$IT_ZSH_SKIP" ]]; then it_skip "$IT_ZSH_SKIP"; else
+if [[ -z "$IT_PY" ]]; then test_skip "python3 is not installed"; elif [[ -n "$IT_ZSH_SKIP" ]]; then test_skip "$IT_ZSH_SKIP"; else
   it_feat="$(it_toml "$REPO_ROOT/defaults/.chezmoidata.toml" '",".join(sorted(k for k, v in d["features"].items() if v))')"
   assert_contains "features=[$it_feat]" "$IT_ZSH_OUT" "zsh exports the enabled .features"
 fi
@@ -497,7 +492,7 @@ it_stub clear 'exit 0'
 it_stub dot "echo \"dot \$*\" >>\"$IT_S/dot.spy\""
 test_start "integration_tour_script_syntax"
 it_pty_py="$(command -v python3 2>/dev/null || true)"
-if [[ -z "$it_pty_py" ]]; then it_skip "python3 not installed"; else
+if [[ -z "$it_pty_py" ]]; then test_skip "python3 is not installed"; else
   it_env "$it_pty_py" -c '
 import os, sys
 pid, fd = os.forkpty()
@@ -619,4 +614,4 @@ it_line="$(printf '%s\n' "$it_out" | grep 'sgpt')"
 assert_contains "output mismatch" "$it_line" "the smoke test's tool lookup is mise-aware"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

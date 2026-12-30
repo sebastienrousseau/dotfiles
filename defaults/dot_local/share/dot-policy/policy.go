@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 
@@ -64,12 +65,29 @@ var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 // ErrNoPolicy says the policy file does not exist: nothing is enforced.
 var ErrNoPolicy = errors.New("no policy file")
 
-// LoadPolicy reads and validates the file at path. A missing file is
-// ErrNoPolicy; anything else that is wrong with it is an error, which the
-// caller turns into a denial (fail closed).
+// absent says whether there is certainly no file at path. A link that leads
+// nowhere, on the path or at its end, is there: something was meant to be.
+// A folder that cannot be searched hides what it holds. hook-check.sh and
+// dot-ai-serve ask the same.
+func absent(path string) bool {
+	for p := path; ; p = filepath.Dir(p) {
+		_, err := os.Lstat(p)
+		if err == nil && p != path {
+			_, err = os.Stat(p)
+			return err == nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return false
+		}
+	}
+}
+
+// LoadPolicy reads and validates the file at path. ErrNoPolicy says that
+// there is certainly none; anything else that is wrong with it is an error,
+// which the caller turns into a denial (fail closed).
 func LoadPolicy(path string) (*Policy, error) {
 	data, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
+	if err != nil && absent(path) {
 		return nil, ErrNoPolicy
 	}
 	if err != nil {

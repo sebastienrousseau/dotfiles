@@ -16,16 +16,18 @@
 #   - POSIX Shell: https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sh.html
 #   - XDG Base Directory: https://specifications.freedesktop.org/basedir-spec/latest/
 
-# Prevent double-sourcing
-if [ -n "$PROFILE_SOURCED" ]; then
+# Prevent double-sourcing in one shell. The mark is this shell's own: exported,
+# it kept a login shell in another one (tmux starts them) from ~/.bashrc.
+if [ "${PROFILE_SOURCED:-}" = "$$" ]; then
   return 0 2>/dev/null || exit 0
 fi
-export PROFILE_SOURCED=1
+unset PROFILE_SOURCED
+PROFILE_SOURCED=$$
 
-# --- Dotfiles cockpit opt-in ---
-# Enables the run_onchange_25-build-dot-ai-tui hook so
-# ~/.local/bin/dot-ai-tui is (re)built by chezmoi apply.
-export DOTFILES_AI=1
+# --- AI shell helpers and cockpit ---
+# run_onchange_25-build-dot-ai-tui builds ~/.local/bin/dot-ai-tui on apply.
+# On, unless the user set another value.
+export DOTFILES_AI="${DOTFILES_AI:-1}"
 
 # --- XDG Base Directory Specification ---
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -54,7 +56,18 @@ fi
 
 # --- Locale Configuration ---
 export LANG="${LANG:-en_US.UTF-8}"
-export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+# LC_ALL only in a locale that this machine has: with another one, bash and
+# perl warn at every start. A system that cannot say (musl) takes any.
+if ! command -v locale >/dev/null 2>&1; then
+  export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+elif [ -z "${LC_ALL:-}" ]; then
+  for _dot_locale in en_US.UTF-8 "$LANG" C.UTF-8; do
+    [ "$(LC_ALL="$_dot_locale" locale charmap 2>/dev/null)" = UTF-8 ] || continue
+    export LC_ALL="$_dot_locale"
+    break
+  done
+  unset _dot_locale
+fi
 
 # --- PATH Configuration ---
 # Ensure ~/bin is in PATH (dotfiles tools)

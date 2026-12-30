@@ -5,7 +5,7 @@ package main
 
 import "testing"
 
-func TestGlob(t *testing.T) {
+func TestAGlobMatchesOnlyItsPattern(t *testing.T) {
 	cases := []struct {
 		pat, s string
 		slash  bool
@@ -36,12 +36,11 @@ func TestGlob(t *testing.T) {
 	}
 }
 
-func TestMatchAnyExpands(t *testing.T) {
-	up := func(s string) string { return s + "x" }
-	if !matchAny([]string{"a"}, "ax", true, up) {
-		t.Error("the pattern was not expanded")
+func TestAnEmptyTextIsMatchedToo(t *testing.T) {
+	if !matchAny([]string{"a", "*"}, "", true) {
+		t.Error("* covers an empty text")
 	}
-	if matchAny(nil, "a", true, nil) {
+	if matchAny(nil, "a", true) {
 		t.Error("no patterns matched")
 	}
 }

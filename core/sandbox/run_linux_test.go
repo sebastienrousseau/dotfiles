@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux && (amd64 || arm64)
 
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 // Copyright (c) 2015-2026 Sebastien Rousseau
@@ -27,7 +27,7 @@ func wantContent(t *testing.T, path, want string) {
 	}
 }
 
-func TestLinuxContainment(t *testing.T) {
+func TestLinuxSandboxWritesOnlyToItsStage(t *testing.T) {
 	parent := t.TempDir()
 	stage := filepath.Join(parent, "stage")
 	outside := filepath.Join(parent, "outside")

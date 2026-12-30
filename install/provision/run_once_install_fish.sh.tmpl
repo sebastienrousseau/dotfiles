@@ -2,7 +2,7 @@
 
 # run_once_install_fish.sh.tmpl
 # Opt-in default shell change. Set DOTFILES_SET_FISH=1 to enable.
-{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "darwin") -}}
+{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "darwin") }}
 
 set -euo pipefail
 

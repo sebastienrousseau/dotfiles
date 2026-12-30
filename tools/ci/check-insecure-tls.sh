@@ -45,16 +45,23 @@ AWK_BODY='
   }
 '
 
-matches=$(
-  grep -rln \
-    --include='*.sh' --include='*.bash' --include='*.zsh' --include='*.tmpl' \
-    --exclude-dir='.git' \
-    --exclude-dir='tests' \
-    --exclude='check-insecure-tls.sh' \
-    -E '\b(curl|wget)\b' \
-    "$ROOT" 2>/dev/null |
-    xargs -I{} awk "$AWK_BODY" {} 2>/dev/null
-) || true # no curl/wget anywhere makes grep exit 1: that is a clean tree
+# incomplete <tool>: files were left unread, and that is never a pass.
+incomplete() {
+  echo "ERROR: $1 failed, so the TLS check is not complete." >&2
+  exit 2
+}
+
+# No curl or wget anywhere makes grep exit 1: that is a clean tree.
+files="$(grep -rl \
+  --include='*.sh' --include='*.bash' --include='*.zsh' --include='*.tmpl' \
+  --exclude-dir='.git' \
+  --exclude-dir='tests' \
+  --exclude='check-insecure-tls.sh' \
+  -E '\b(curl|wget)\b' \
+  "$ROOT")" || [[ $? -eq 1 ]] || incomplete grep
+matches="$(while IFS= read -r file; do
+  [[ -z "$file" ]] || awk "$AWK_BODY" "$file" || exit 2
+done <<<"$files")" || incomplete awk
 
 if [[ -n "$matches" ]]; then
   echo "ERROR: Insecure TLS patterns found." >&2

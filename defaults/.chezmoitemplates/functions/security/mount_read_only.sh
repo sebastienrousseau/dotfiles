@@ -20,5 +20,6 @@ mount_read_only() {
   shadow_file="$(umask 077 && mktemp)" || return 1
   trap 'rm -f "$shadow_file"' RETURN
 
-  hdiutil attach "$disk_image" -shadow "$shadow_file" -noverify
+  # hdiutil checks the image against its own checksum first.
+  hdiutil attach "$disk_image" -shadow "$shadow_file"
 }

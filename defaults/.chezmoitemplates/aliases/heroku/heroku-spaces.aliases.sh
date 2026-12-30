@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Spaces aliases
-[[ -n "${_HEROKU_SPACES_LOADED:-}" ]] && return 0
-_HEROKU_SPACES_LOADED=1
 
 # hksp: List available spaces.
 alias hksp='heroku spaces'

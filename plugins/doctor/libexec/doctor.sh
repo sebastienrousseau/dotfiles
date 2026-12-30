@@ -6,7 +6,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
@@ -69,12 +70,20 @@ cmd_restore() {
   run_script "plugins/doctor/libexec/restore.sh" "Restore script" "$@"
 }
 
+# Both run from the source tree: before the first apply the helpers are not in
+# ~/.local/bin yet.
 cmd_load_bench() {
-  command dot-load-benchmark "$@"
+  run_script "dot_local/bin/executable_dot-load-benchmark" "Load benchmark" "$@"
 }
 
 cmd_load_bench_pty() {
-  command dot-load-benchmark-pty "$@"
+  local src_dir
+  src_dir="$(require_source_dir)"
+  if ! command -v python3 >/dev/null 2>&1; then
+    ui_err "doctor perf" "--pty needs python3: install it, or use dot doctor perf --ready" >&2
+    exit 1
+  fi
+  exec python3 "$src_dir/bin/dot-load-benchmark-pty" "$@"
 }
 
 cmd_metrics() {

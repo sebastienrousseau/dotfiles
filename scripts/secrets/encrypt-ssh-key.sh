@@ -1,39 +1,31 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# Usage: dot secret key new [KEY [FILE]]
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=seal.sh
+source "$SCRIPT_DIR/seal.sh"
+
 KEY_PATH="${1:-$HOME/.ssh/id_ed25519}"
-OUT_FILE="${2:-$HOME/.config/chezmoi/encrypted_id_ed25519.age}"
-KEYRING_DIR="$HOME/.config/chezmoi"
-AGE_KEY="$KEYRING_DIR/key.txt"
+OUT_FILE="${2:-$(seal_key_file "$KEY_PATH")}"
 
 if [ ! -f "$KEY_PATH" ]; then
   echo "SSH key not found: $KEY_PATH"
   exit 1
 fi
 
-if [ ! -f "$AGE_KEY" ]; then
-  echo "Age identity not found: $AGE_KEY"
-  echo "Run: dot secret init"
-  exit 1
-fi
+seal_need_age
 
-if ! command -v age >/dev/null; then
-  echo "age not found. Install it first."
-  exit 1
-fi
-
-recipient="$(age-keygen -y "$AGE_KEY")"
-mkdir -p "$(dirname "$OUT_FILE")"
-
-if [ -f "$OUT_FILE" ]; then
+rc=0
+seal_new "$OUT_FILE" <"$KEY_PATH" || rc=$?
+if [ "$rc" = 2 ]; then
   echo "Encrypted file already exists: $OUT_FILE"
+  echo "If it holds another key, name another file: dot secret key new $KEY_PATH FILE"
   exit 0
 fi
-
-age -R <(printf "%s" "$recipient") -o "$OUT_FILE" "$KEY_PATH"
-chmod 600 "$OUT_FILE"
+[ "$rc" = 0 ] || exit 1
 
 cat <<MSG
 Encrypted SSH key written to:

@@ -59,13 +59,13 @@ python3 - "$REPO_ROOT/scripts/diagnostics/security-score.sh" "$WORK" <<'PY'
 import pathlib, subprocess, sys
 
 src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-start = src.index("get_grade()")
+start = src.index("grade_of()")
 end = src.index("\n}\n", start) + 3
-fn_file = pathlib.Path(sys.argv[2]) / "get_grade.sh"
+fn_file = pathlib.Path(sys.argv[2]) / "grade_of.sh"
 fn_file.write_text(src[start:end], encoding="utf-8")
 
 order = ["F", "D", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"]
-script = f"source '{fn_file}'\nfor s in $(seq 0 100); do get_grade \"$s\"; done\n"
+script = f"source '{fn_file}'\nfor s in $(seq 0 100); do grade_of \"$s\"; done\n"
 out = subprocess.check_output(["bash", "-c", script], text=True).strip().splitlines()
 assert len(out) == 101, len(out)
 ranks = [order.index(g) for g in out]
@@ -80,7 +80,7 @@ expected_boundaries = {
 for score, grade in expected_boundaries.items():
     assert out[score] == grade, f"score {score}: expected {grade}, got {out[score]}"
 PY
-assert_equals 0 $? "security-score get_grade is strictly non-decreasing on 0..100"
+assert_equals 0 $? "security-score grade_of is strictly non-decreasing on 0..100"
 
 test_start "metamorphic_theme_dms_idempotency_and_dark_light_symmetry"
 _sed_i() { sed -i.bak "$@" && rm -f "${!#}.bak"; }

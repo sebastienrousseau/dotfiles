@@ -72,7 +72,7 @@ OUT="$(PATH="$STUBS:$HOST" bash "$TOUR" 2>&1)" || RC=$?
 assert_equals "1:Error: This interactive tour requires a TTY." "$RC:$OUT" "says why"
 
 if [[ -z "$PY3" ]]; then
-  echo "  (skip) the slides: python3 not available for a pseudo-terminal"
+  test_skip "no python3 for a pseudo-terminal"
   print_summary
   exit
 fi

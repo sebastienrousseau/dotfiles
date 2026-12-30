@@ -17,13 +17,11 @@ _UI_TABLE_WIDTHS=()
 # _ui_table_titles <title>...: the header line in the current widths, bold
 # when colour is available.
 _ui_table_titles() {
-  local out="  " i=0 col
+  local out="  " i=0 col cell
   for col in "$@"; do
-    if [[ "$UI_COLOR" = "1" ]]; then
-      out+="$(printf '%s%-*s%s' "$BOLD" "${_UI_TABLE_WIDTHS[$i]}" "$col" "$NORMAL")"
-    else
-      out+="$(printf '%-*s' "${_UI_TABLE_WIDTHS[$i]}" "$col")"
-    fi
+    printf -v cell '%-*s' "${_UI_TABLE_WIDTHS[$i]}" "$col"
+    [[ "$UI_COLOR" != "1" ]] || cell="$BOLD$cell$NORMAL"
+    out+="$cell"
     ((i++)) || true
   done
   printf '%s\n' "$out"
@@ -44,10 +42,12 @@ ui_table_header() {
 
 # ui_table_row <cell...> — print one row at the widths ui_table_header set.
 ui_table_row() {
-  local out="  " i=0 col w
+  # printf -v, not $(printf): the aliases took thousands of processes.
+  local out="  " i=0 col w cell
   for col in "$@"; do
     w="${_UI_TABLE_WIDTHS[$i]:-16}"
-    out+="$(printf '%-*s' "$w" "$col")"
+    printf -v cell '%-*s' "$w" "$col"
+    out+="$cell"
     ((i++)) || true
   done
   printf '%s\n' "$out"
@@ -55,7 +55,7 @@ ui_table_row() {
 
 # ui_table_sep — print a line as wide as the columns.
 ui_table_sep() {
-  local total=2 w i
+  local total=2 w
   # Same bash 3.2 empty-array hazard as ui_table_end: _UI_TABLE_WIDTHS
   # is empty until ui_table_header populates it, so a separator drawn
   # before any header would abort under `set -u`.
@@ -63,8 +63,7 @@ ui_table_sep() {
     ((total += w)) || true
   done
   printf '  '
-  for ((i = 0; i < total - 2; i++)); do printf '─'; done
-  printf '\n'
+  ui_rule $((total - 2))
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -118,6 +117,7 @@ _ui_table_try_dot_ui() {
 _ui_table_try_gum() {
   command -v gum >/dev/null 2>&1 || return 1
   [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" && -z "${NO_COLOR:-}" ]] || return 1
+  [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] || return 1
   local border_fg="${DOTFILES_TABLE_BORDER_FG:-240}"
   local header_fg="${DOTFILES_TABLE_HEADER_FG:-212}"
   _ui_table_emit_tsv | gum table --print \
@@ -128,9 +128,51 @@ _ui_table_try_gum() {
     --padding="0 1" 2>/dev/null
 }
 
+# _ui_table_width: the terminal's width in REPLY; false when the output is not
+# one. It is kept whole for a file, a pipe and a screen reader.
+_ui_table_width() {
+  [[ -t 1 && "${DOTFILES_ACCESSIBILITY:-0}" != 1 ]] || return 1
+  { REPLY="$(stty size 2>/dev/null <&3)"; } 3>&1 || REPLY=""
+  REPLY="${REPLY##* }"
+  [[ "$REPLY" =~ ^[1-9][0-9]*$ ]]
+}
+
+# _ui_table_narrow MAX: take from the widest column until the table fits in
+# MAX with its borders and an indent of two; a column keeps 8 characters. False when it fits.
+_ui_table_narrow() {
+  local i wide total=2 cut=1
+  for i in "${_UI_TABLE_WIDTHS[@]}"; do ((total += i + 1)); done
+  while ((total >= $1)); do
+    wide=0
+    for i in "${!_UI_TABLE_WIDTHS[@]}"; do
+      ((_UI_TABLE_WIDTHS[i] <= _UI_TABLE_WIDTHS[wide])) || wide="$i"
+    done
+    ((_UI_TABLE_WIDTHS[wide] > 10)) || break
+    ((_UI_TABLE_WIDTHS[wide]--, total--, cut = 0)) || true
+  done
+  return "$cut"
+}
+
+# _ui_table_shorten: end the cells that are too long for the terminal in "…".
+_ui_table_shorten() {
+  local REPLY r i IFS=$'\x1f'
+  local -a _UI_TABLE_WIDTHS=() cells=()
+  _ui_table_width || return 0
+  _ui_table_fit
+  _ui_table_narrow "$REPLY" || return 0
+  for r in "${!_UI_TABLE_ROWS[@]}"; do
+    _ui_table_split "${_UI_TABLE_ROWS[r]}"
+    for i in "${!cells[@]}"; do
+      ((${#cells[i]} <= _UI_TABLE_WIDTHS[i] - 2)) || cells[i]="${cells[i]:0:_UI_TABLE_WIDTHS[i]-3}…"
+    done
+    _UI_TABLE_ROWS[r]="${cells[*]}"
+  done
+}
+
 # ui_table_end — draw the table with dot-ui, gum or plain text, whichever is there.
 ui_table_end() {
   [[ "${#_UI_TABLE_HEADERS[@]}" -gt 0 ]] || return 0
+  _ui_table_shorten
   _ui_table_try_dot_ui || _ui_table_try_gum || _ui_table_printf_fallback
   _UI_TABLE_HEADERS=()
   _UI_TABLE_ROWS=()

@@ -74,9 +74,9 @@ if command -v mandoc >/dev/null 2>&1; then
   for f in "$MAN"/dot*.1; do mandoc -T lint -W warning "$f" >>"$WORK/lint" 2>&1 || true; done
   assert_equals "" "$(cat "$WORK/lint")" "no mandoc warnings"
 else
-  assert_true "true" "mandoc not installed; skipped"
+  test_skip "mandoc is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

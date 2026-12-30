@@ -12,5 +12,6 @@ cmd|ui table show|@ui table show|read|Draw tab-separated lines as a table
 flag|ui select|header||text|The line above the list
 flag|ui select|prompt||text|What stands before the search
 flag|ui run|label||text|What the line says
+usage|ui run|[--label <text>] <command> [args...]
 pass|ui run|words||
 nolock|ui run||

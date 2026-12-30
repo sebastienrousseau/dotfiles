@@ -12,8 +12,8 @@
 // ai-policy.v1) decide it; a denial is printed in the form that agent
 // reads, with the reason, and anything else prints nothing (Gemini CLI:
 // {}). It fails closed: a policy file that does not parse or validate, an
-// unknown mode or an unreadable call is a denial. With no policy file,
-// nothing is enforced.
+// unknown mode, a mode file that cannot be read or an unreadable call is a
+// denial. With certainly no policy file, nothing is enforced.
 //
 // Subcommands:
 //
@@ -26,6 +26,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -113,36 +114,37 @@ func configHome(getenv func(string) string) string {
 
 // activeMode is --mode, else $DOT_AGENT_PROFILE (dot agent mode run sets
 // it), else the last DOT_AGENT_PROFILE= in the agent-mode state file (dot
-// agent mode set writes it), else the policy's default_mode.
-func activeMode(o opts, p *Policy, getenv func(string) string) string {
+// agent mode set writes it), else the policy's default_mode. A state file
+// that is there and cannot be read is an error: the default could allow
+// more than the mode it holds.
+func activeMode(o opts, p *Policy, getenv func(string) string) (string, error) {
 	if o.mode != "" {
-		return o.mode
+		return o.mode, nil
 	}
 	if m := getenv("DOT_AGENT_PROFILE"); m != "" {
-		return m
+		return m, nil
 	}
 	state := getenv("AGENT_STATE_FILE")
 	if state == "" {
-		state = filepath.Join(configHome(getenv), "dotfiles", "agent-mode.env")
+		// Where dot agent mode set writes it, whatever $XDG_CONFIG_HOME says.
+		state = filepath.Join(getenv("HOME"), ".config", "dotfiles", "agent-mode.env")
 	}
-	if m := lastProfile(state); m != "" {
-		return m
-	}
-	return p.DefaultMode
+	return lastProfile(state, p.DefaultMode)
 }
 
-func lastProfile(file string) string {
+// lastProfile is the mode the state file names last, else mode.
+func lastProfile(file, mode string) (string, error) {
 	data, err := os.ReadFile(file)
-	if err != nil {
-		return ""
+	if err != nil && !absent(file) {
+		return "", fmt.Errorf("cannot read %s, which says the agent mode (%w)", file, err)
 	}
-	mode := ""
+	last := ""
 	for _, line := range strings.Split(string(data), "\n") {
 		if v, ok := strings.CutPrefix(line, "DOT_AGENT_PROFILE="); ok {
-			mode = strings.TrimSpace(v)
+			last = strings.TrimSpace(v)
 		}
 	}
-	return mode
+	return cmp.Or(last, mode), nil
 }
 
 func runCheck(args []string, in io.Reader, out, errw io.Writer, getenv func(string) string) int {
@@ -187,8 +189,7 @@ func decideCall(o opts, c Call, readErr error, getenv func(string) string) strin
 	if err != nil {
 		return fmt.Sprintf("dot ai policy: %s is invalid (%v); every tool call is denied until it is fixed (dot ai policy check)", path, err)
 	}
-	mode := activeMode(o, p, getenv)
-	rules, err := p.RulesFor(o.agent, mode)
+	mode, rules, err := rulesInForce(o, p, getenv)
 	if err != nil {
 		return fmt.Sprintf("dot ai policy: %v in %s", err, path)
 	}
@@ -199,6 +200,16 @@ func decideCall(o opts, c Call, readErr error, getenv func(string) string) strin
 		return fmt.Sprintf("dot ai policy (mode %s): %s", mode, why)
 	}
 	return ""
+}
+
+// rulesInForce is the active mode and its rules for the agent.
+func rulesInForce(o opts, p *Policy, getenv func(string) string) (string, Rules, error) {
+	mode, err := activeMode(o, p, getenv)
+	if err != nil {
+		return "", Rules{}, err
+	}
+	rules, err := p.RulesFor(o.agent, mode)
+	return mode, rules, err
 }
 
 // writeDecision prints a denial as the agent's hook protocol reads it:
@@ -234,11 +245,15 @@ func runValidate(args []string, out, errw io.Writer, getenv func(string) string)
 		fmt.Fprintf(out, "%s: none, so nothing is enforced\n", path)
 		return 0
 	}
+	mode := ""
+	if err == nil {
+		mode, err = activeMode(o, p, getenv)
+	}
 	if err != nil {
 		fmt.Fprintf(errw, "%s: %v\n", path, err)
 		return 1
 	}
 	fmt.Fprintf(out, "%s: valid; modes %s (default %s), active %s\n",
-		path, strings.Join(p.Modes(), ", "), p.DefaultMode, activeMode(o, p, getenv))
+		path, strings.Join(p.Modes(), ", "), p.DefaultMode, mode)
 	return 0
 }

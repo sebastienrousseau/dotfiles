@@ -44,14 +44,12 @@ if DOTFILES_NONINTERACTIVE=1 DOTFILES_SILENT=1 bash "$SOURCE_DIR/install.sh"; th
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: install.sh executed successfully"
   install_ok=1
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}⊘${NC} $CURRENT_TEST: install.sh skipped (chezmoi unavailable in CI)"
+  test_skip "install.sh did not finish here"
 fi
 
 test_start "e2e_dot_cli_functional"
 if [[ "$install_ok" -eq 0 ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (install did not complete)"
+  test_skip "install.sh did not finish here"
 elif command -v dot >/dev/null 2>&1; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: dot CLI is in PATH"
@@ -62,8 +60,7 @@ fi
 
 test_start "e2e_dot_doctor_passes"
 if [[ "$install_ok" -eq 0 ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (install did not complete)"
+  test_skip "install.sh did not finish here"
 elif dot doctor >/dev/null 2>&1; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: dot doctor passes after installation"

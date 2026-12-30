@@ -13,6 +13,8 @@ import (
 
 // ExampleServer_Serve shows the shape of a handshake on the wire: one JSON
 // object per line on stdout, nothing else.
+//
+// Name asked for by go doc.
 func ExampleServer_Serve() {
 	in := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}` + "\n")
 	srv := NewServer(in, os.Stdout, io.Discard)
@@ -25,6 +27,8 @@ func ExampleServer_Serve() {
 
 // ExampleServer_Serve_toolsCall shows a tool call being answered with both a
 // text block and structured content, with the tool's exit code attached.
+//
+// Name asked for by go doc.
 func ExampleServer_Serve_toolsCall() {
 	frames := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`,
@@ -58,6 +62,8 @@ func ExampleServer_Serve_toolsCall() {
 
 // ExampleServer_WriteToolManifest shows the manifest side-channel used to
 // check the published server card against the running registry.
+//
+// Name asked for by go doc.
 func ExampleServer_WriteToolManifest() {
 	srv := NewServer(strings.NewReader(""), io.Discard, io.Discard)
 	var buf strings.Builder

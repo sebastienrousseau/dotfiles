@@ -13,6 +13,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$SCRIPT_DIR/../lib/dot/ui.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/dot/log.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../lib/dot/source-tree.sh"
 export DOT_COMMAND="bundle"
 
 usage() {
@@ -59,29 +61,41 @@ BUNDLE_FILE="$OUTPUT_DIR/dotfiles_offline_bundle_$TIMESTAMP.tar.zst"
 dot_log info "bundle_start"
 ui_header "Creating Offline Bundle (Zero-Network Mode)"
 
-# Ensure target directory exists
-mkdir -p "$OUTPUT_DIR"
-
 ui_info "Gathering artifacts..."
 # We use zstd for much faster compression of binary artifacts compared to gzip/xz
 if ! command -v tar >/dev/null || ! command -v zstd >/dev/null; then
   ui_err "tar and zstd are required for bundling."
   exit 1
 fi
+mkdir -p "$OUTPUT_DIR"
 
-# Define paths to bundle: the checkout is the one the shells export as
-# DOTFILES_DIR, wherever it lives.
-declare -a paths_to_bundle=(
-  "${DOTFILES_DIR:-$HOME/.dotfiles}"
-  "$HOME/.config/chezmoi"
-  "$HOME/.local/share/mise"
-)
+# _bundle_tree: print the tree chezmoi applies from, as the user spells its
+# path, since the archive keeps the names (chezmoi's answer has links resolved).
+_bundle_tree() {
+  local tree dir mise="$HOME/.local/share/mise"
+  tree="$(dot_applied_tree "$(cd "$SCRIPT_DIR/.." && pwd)")" || tree="${DOTFILES_DIR:-$HOME/.dotfiles}"
+  if [[ -d "$mise" ]]; then
+    dir="$(cd "$mise" && pwd -P)"
+    [[ "$tree/" != "$dir/"* ]] || tree="$mise${tree#"$dir"}"
+  fi
+  for dir in "${DOTFILES_DIR:-}" "$HOME/.dotfiles"; do
+    if [[ -n "$dir" && "$dir" -ef "$tree" ]]; then tree="$dir" && break; fi
+  done
+  printf '%s\n' "$tree"
+}
 
-# Optional: Add nix store if present and requested
-if [[ -d "/nix/store" ]] && [[ "${DOTFILES_BUNDLE_NIX:-0}" == "1" ]]; then
+TREE="$(_bundle_tree)"
+declare -a paths_to_bundle=("$HOME/.config/chezmoi" "$HOME/.local/share/mise")
+# A release that mise installed is in mise's folder already.
+[[ "$TREE/" == "$HOME/.local/share/mise/"* ]] || paths_to_bundle=("$TREE" "${paths_to_bundle[@]}")
+
+# _bundle_nix: add the Nix store, when it is there and asked for.
+_bundle_nix() {
+  [[ -d "/nix/store" && "${DOTFILES_BUNDLE_NIX:-0}" == "1" ]] || return 0
   ui_warn "Including Nix store. This will be very large."
   paths_to_bundle+=("/nix/store" "/nix/var/nix" "$HOME/.nix-profile")
-fi
+}
+_bundle_nix
 
 # _existing_paths: fill valid_paths with the paths_to_bundle that exist.
 _existing_paths() {
@@ -98,14 +112,19 @@ _existing_paths() {
 # _age_keys: fill keys with the age identities in chezmoi's config. They
 # stay out of the bundle: whoever holds the archive could decrypt every
 # secret in it. A file with an AGE-SECRET-KEY line is one, whatever its
-# name; the user carries it to the offline host separately.
+# name; the user carries it to the offline host separately. Ends the script
+# when the files cannot all be listed, since a key not seen would go in: the
+# list is whole when it ends in "//", which is no file.
 _age_keys() {
   local f
   keys=()
   [[ -d "$HOME/.config/chezmoi" ]] || return 0
   while IFS= read -r -d '' f; do
+    [[ "$f" != "//" ]] || return 0
     if grep -q '^AGE-SECRET-KEY-' "$f" 2>/dev/null; then keys+=("$f"); fi
-  done < <(find "$HOME/.config/chezmoi" ! -type d -print0)
+  done < <(find "$HOME/.config/chezmoi" ! -type d -print0 && printf '//\0')
+  ui_err "Cannot look for your age keys in every file of chezmoi's settings, so no bundle is made."
+  exit 1
 }
 
 # _bundle_tar: archive valid_paths to BUNDLE_FILE without the keys. Paths
@@ -130,7 +149,7 @@ _bundle_report() {
   done
   ui_info "To restore on an offline machine:"
   ui_bullet "tar --zstd -xf $BUNDLE_FILE -P"
-  ui_bullet "cd ${DOTFILES_DIR:-$HOME/.dotfiles} && ./install.sh --force"
+  ui_bullet "cd $TREE && ./install.sh --force"
 }
 
 declare -a valid_paths=() keys=()

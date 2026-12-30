@@ -37,48 +37,43 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/platform.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/platform.sh"
+# shellcheck source=confirm.sh
+source "$SCRIPT_DIR/confirm.sh"
 
-DRY_RUN=0
-for arg in "$@"; do
-  case "$arg" in --dry-run | -n) DRY_RUN=1 ;; esac
-done
-_run_cmd() {
-  if [[ "$DRY_RUN" -eq 1 ]]; then ui_info "[dry-run]" "$*"; else "$@"; fi
+# load_rules: ufw's setting is on; its unit has to run for the rules to be
+# there, now and after a restart.
+load_rules() {
+  case "$(_sec_unit ufw.service)" in
+    off | enabled) security_need sudo systemctl enable --now ufw.service ;;
+  esac
 }
 
-ui_init
-ui_header "Firewall"
-
-if [[ "$DRY_RUN" -eq 1 ]]; then
-  ui_info "Mode" "dry-run (no changes will be made)"
-elif [ "${DOTFILES_FIREWALL:-}" != "1" ]; then
-  ui_warn "Firewall" "disabled by default"
-  ui_info "Re-run" "DOTFILES_FIREWALL=1"
-  exit 1
-fi
+security_begin "Firewall" "Firewall" DOTFILES_FIREWALL "${DOTFILES_FIREWALL:-}" "$@"
 
 case "$(dot_platform_id)" in
   macos)
     ui_info "Enabling" "macOS firewall"
-    _run_cmd sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
-    _run_cmd sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned on
-    _run_cmd sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp on
-    _run_cmd sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
+    security_need sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
+    security_need sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned on
+    security_need sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp on
+    security_need sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
     ;;
   linux | wsl)
     if command -v ufw >/dev/null; then
       ui_info "Enabling" "UFW"
-      _run_cmd sudo ufw default deny incoming
-      _run_cmd sudo ufw default allow outgoing
-      _run_cmd sudo ufw allow OpenSSH
-      _run_cmd sudo ufw --force enable
+      security_need sudo ufw default deny incoming
+      security_need sudo ufw default allow outgoing
+      security_need sudo ufw allow OpenSSH
+      security_need sudo ufw --force enable
+      load_rules
     else
       ui_err "ufw" "not installed; re-run after install"
       exit 1
@@ -89,3 +84,4 @@ case "$(dot_platform_id)" in
     exit 1
     ;;
 esac
+security_confirm firewall

@@ -65,76 +65,12 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 # is a sibling of tests/, so it is addressed from the repository root rather
 # than relative to SCRIPT_DIR.
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/benches/timing.sh"
 
 # Overridable so the breakage-detection path can be exercised against a
 # deliberately corrupted CLI without touching the real one.
 DOT_CLI="${DOT_CLI:-$REPO_ROOT/bin/dot}"
 ICLOUD_TMPL="$REPO_ROOT/defaults/run_before_macos-icloud-symlinks.sh.tmpl"
-
-# ---------------------------------------------------------------------------
-# _time_once <command...> — run once; print "<exit status> <ms>".
-#
-# Timing comes from the `time` keyword with TIMEFORMAT, not from
-# `date +%s%N`. %N is a GNU extension: BSD date, which is what macOS 14 and
-# earlier ship, copies the literal "N" through. Every arithmetic below then
-# died on "value too great for base", _measure returned nothing, and an empty
-# median compares as 0 against any budget — so on those machines this gate
-# reported every budget met, including for a CLI that could not parse. It was
-# the silently-passing gate this file exists to argue against, and it went
-# unnoticed because the runner that exposed it, macos-14, is the only one in
-# the matrix old enough to have a date without %N.
-#
-# The `time` keyword is a shell builtin, present and millisecond-accurate in
-# bash 3.2, and needs no external clock at all. LC_ALL is pinned because
-# TIMEFORMAT renders the decimal separator per locale. Prints
-# "CLOCK_UNUSABLE <raw>" and returns 1 when the reading does not parse.
-# ---------------------------------------------------------------------------
-_time_once() {
-  local elapsed secs ms rc_file rc
-  local TIMEFORMAT='%3R'
-  rc_file="$(mktemp)"
-  # F2: capture the exit status instead of discarding it. A command that
-  # crashes instantly is FAST, and the old `|| true` let it sail through
-  # its budget — a broken `dot` reported excellent performance. The status
-  # is written to a file because `time` needs the command inside its own
-  # group, whose exit status the substitution below does not carry out.
-  elapsed="$(
-    LC_ALL=C
-    { time {
-      "$@" >/dev/null 2>&1
-      printf '%s' "$?" >"$rc_file"
-    }; } 2>&1
-  )"
-  rc="$(cat "$rc_file")"
-  rm -f "$rc_file"
-  # "1.234" -> 1234. Split on the decimal point rather than using floating
-  # point, which the shell has none of.
-  secs="${elapsed%%.*}"
-  ms="${elapsed##*.}"
-  # bash 5.3 rounds a fraction of .9995 to .9999 up to "1000" without carrying
-  # into the seconds, and prints that first digit as ':', one past '9': 2.9997s
-  # reads "2.:00". It is the next whole second.
-  if [[ "$ms" == ":00" && "$secs" =~ ^[0-9]+$ ]]; then
-    secs=$((10#$secs + 1))
-    ms=000
-  fi
-  if [[ ! "$secs" =~ ^[0-9]+$ ]] || [[ ! "$ms" =~ ^[0-9]{3}$ ]]; then
-    printf 'CLOCK_UNUSABLE %s' "$elapsed"
-    return 1
-  fi
-  printf '%s %s' "$rc" "$((10#$secs * 1000 + 10#$ms))"
-}
-
-# _median <n...> — read the sorted list line by line rather than
-# word-splitting a command substitution: mapfile is bash 4, and macOS ships
-# bash 3.2.
-_median() {
-  local sorted=() _t
-  while IFS= read -r _t; do
-    sorted+=("$_t")
-  done < <(printf '%s\n' "$@" | sort -n)
-  printf '%s' "${sorted[$(($# / 2))]}"
-}
 
 # ---------------------------------------------------------------------------
 # Runner calibration (docs/operations/PERFORMANCE_BUDGETS.md has the detail).
@@ -171,30 +107,11 @@ _median() {
 #     bash benches/test_perf_budgets.sh | grep -o 'per_spawn=[0-9]*'; done
 # PERF_CALIBRATION_REF_US overrides it for one run.
 # ---------------------------------------------------------------------------
-CALIBRATION_SPAWNS=30
 CALIBRATION_REF_US="${PERF_CALIBRATION_REF_US:-5800}"
-CALIBRATION_CAP_PCT=400
 if [[ ! "$CALIBRATION_REF_US" =~ ^[1-9][0-9]*$ ]]; then
   printf 'PERF_CALIBRATION_REF_US must be a positive integer (got %s)\n' "$CALIBRATION_REF_US" >&2
   exit 2
 fi
-
-# The workload is a file rather than a function so that it runs in a `bash`
-# resolved from PATH, exactly like the gated commands; it is written after
-# _sandbox, into the sandbox HOME.
-_write_calibration_workload() {
-  CALIBRATION_WORKLOAD="$HOME/perf-calibration-workload.sh"
-  cat >"$CALIBRATION_WORKLOAD" <<'WORKLOAD'
-i=0
-while [ "$i" -lt "$1" ]; do
-  bash --noprofile --norc -c 'x=$(printf ok)' || exit 1
-  i=$((i + 1))
-done
-WORKLOAD
-}
-
-# _pct_text 250 -> "2.50x"
-_pct_text() { printf '%d.%02dx' "$(($1 / 100))" "$(($1 % 100))"; }
 
 # ---------------------------------------------------------------------------
 # _measure <runs> <command...> — print
@@ -289,10 +206,9 @@ _gate_fail() {
 _budget_verdict() {
   local label="$1" base_ms="$2" median="$3" per_spawn_us pct budget_ms runner
   per_spawn_us=$(($4 * 1000 / CALIBRATION_SPAWNS))
-  pct=$((per_spawn_us * 100 / CALIBRATION_REF_US))
-  [[ "$pct" -lt 100 ]] && pct=100 # mutation: ignore equivalent: -le only adds pct=100, which it sets to 100
+  pct="$(_runner_pct "$4" "$CALIBRATION_REF_US")"
   runner="runner=$(_pct_text "$pct") per_spawn=${per_spawn_us}us reference=${CALIBRATION_REF_US}us"
-  if [[ "$pct" -gt "$CALIBRATION_CAP_PCT" ]]; then
+  if _too_slow_to_judge "$pct"; then
     _gate_fail "$label" "median=${median}ms; $runner exceeds the $(_pct_text "$CALIBRATION_CAP_PCT") cap — this runner is too slow to gate on"
     return 0
   fi
@@ -395,7 +311,7 @@ _gate_bench_quick() {
 # TIER 1: INSTANT (≤500ms)
 # =============================================================================
 _sandbox >/dev/null
-_write_calibration_workload
+_write_calibration_workload "$HOME/perf-calibration-workload.sh"
 
 _selftest_rejects_broken
 

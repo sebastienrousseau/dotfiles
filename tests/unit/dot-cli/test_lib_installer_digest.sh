@@ -30,6 +30,18 @@ expected="$(_dot_sha256 <"$WORK/plain/install.sh")"
 assert_true "[[ ${#expected} -eq 64 ]]" "sha256 digest is 64 hex chars"
 assert_equals "$expected" "$(dot_installer_digest "$WORK/plain" "1.0.0")" "matches working tree install.sh"
 
+test_start "installer_digest_works_with_either_tool"
+mkdir -p "$WORK/one" "$WORK/none"
+ln -s "$(type -P awk)" "$WORK/one/awk"
+if [[ -n "$(type -P sha256sum)" ]]; then
+  ln -s "$(type -P sha256sum)" "$WORK/one/sha256sum"
+else
+  printf '#!/bin/sh\nexec %s -a 256\n' "$(type -P shasum)" >"$WORK/one/sha256sum"
+  chmod +x "${WORK:?}/one/sha256sum"
+fi
+assert_equals "$expected" "$(PATH="$WORK/one" _dot_sha256 <"$WORK/plain/install.sh")" "sha256sum alone gives the same digest"
+assert_equals "" "$(PATH="$WORK/none" _dot_sha256 <"$WORK/plain/install.sh")" "neither gives nothing"
+
 test_start "installer_source_and_digest_prefer_tag_over_dirty_tree"
 REPO="$WORK/repo"
 mkdir -p "$REPO"

@@ -1,0 +1,1 @@
+{"type":"assistant","sessionId":"1f0c9a52-shop","timestamp":"2026-11-09T09:30:00Z","message":{"id":"s1","model":"claude-haiku-5-5","content":[{"type":"text","text":"never read: \"usage\""}],"usage":{"input_tokens":7000,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":650,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0}}}}

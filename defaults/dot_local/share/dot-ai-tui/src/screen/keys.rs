@@ -1,0 +1,368 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! The person: keys, the mouse, and what is pasted.
+
+use super::frame::{self, Click};
+use super::layout::Layout;
+use super::menu::{Choice, Source};
+use super::timeline::Action;
+use super::{Command, Focus, Message, Screen};
+use crate::decide;
+use crate::threads::Item;
+use petitcarnets as tea;
+
+/// How many rows the wheel turns.
+const WHEEL: isize = 3;
+
+impl Screen {
+    /// What the person or the terminal did.
+    pub(super) fn person(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {
+        match msg {
+            tea::Msg::KeyPress(key) => {
+                let is_letter = !key.text.is_empty();
+                let cmd = self.key(key);
+                if is_letter {
+                    self.asked.quiet = 0;
+                }
+                return cmd;
+            }
+            tea::Msg::MouseClick(mouse) if mouse.button == tea::MouseButton::Left => {
+                return self.click(mouse.x, mouse.y);
+            }
+            tea::Msg::MouseWheel(mouse) => {
+                let up = mouse.button == tea::MouseButton::WheelUp;
+                self.scroll(if up { WHEEL } else { -WHEEL });
+            }
+            tea::Msg::Paste(text) => {
+                self.asked.quiet = 0;
+                self.focus_composer();
+                self.composer.insert_string(&text);
+            }
+            // The answer to the paste key; the box drops one nobody asked for.
+            tea::Msg::Clipboard { content, selection } => {
+                self.asked.quiet = 0;
+                let copied = tea::Msg::Clipboard { content, selection };
+                let _ = self.composer.update(&copied);
+            }
+            other => self.window(&other),
+        }
+        tea::Cmd::none()
+    }
+
+    /// What the terminal says of itself.
+    fn window(&mut self, msg: &tea::Msg<Message>) {
+        match msg {
+            tea::Msg::WindowSize(size) => {
+                self.size = *size;
+                self.redraw();
+            }
+            tea::Msg::BackgroundColor(ground) if !self.world.plain => {
+                let light = u32::from(ground.r) * 299
+                    + u32::from(ground.g) * 587
+                    + u32::from(ground.b) * 114;
+                self.theme = super::Theme::new(light < 128_000, &self.world.palette);
+                self.redraw();
+            }
+            tea::Msg::Focus => {
+                self.focused = true;
+                self.live[self.at].unseen = false;
+            }
+            tea::Msg::Blur => self.focused = false,
+            _ => {}
+        }
+    }
+
+    fn key(&mut self, key: tea::Key) -> tea::Cmd<Message> {
+        let name = key.keystroke();
+        if name == "ctrl+c" {
+            return self.cancel();
+        }
+        self.quitting = false;
+        self.notice.clear();
+        if self.menu.is_some() {
+            if let Some(cmd) = self.menu_key(&name, &key) {
+                return cmd;
+            }
+        } else if let Some(command) = Command::of_key(&name) {
+            return self.run(command);
+        }
+        if name == "ctrl+k" {
+            self.menu = Some(self.command_menu(Source::Own));
+            return tea::Cmd::none();
+        }
+        if self.page.is_some() {
+            self.page_key(&name);
+            return tea::Cmd::none();
+        }
+        if self.general_key(&name) {
+            return tea::Cmd::none();
+        }
+        match self.focus {
+            Focus::Threads => self.threads_key(&name, &key),
+            Focus::Composer => return self.composer_key(&name, key),
+        }
+        tea::Cmd::none()
+    }
+
+    /// Ctrl+C: closes what is open, then empties the composer, then leaves.
+    fn cancel(&mut self) -> tea::Cmd<Message> {
+        if self.menu.take().is_some() || self.page.take().is_some() {
+            return tea::Cmd::none();
+        }
+        if !self.composer.value().is_empty() {
+            self.composer.set_value("");
+            return tea::Cmd::none();
+        }
+        self.quit()
+    }
+
+    /// The menu's key, or `None` when it is for the composer behind it.
+    /// Does what the entry of the open menu says.
+    fn take_entry(&mut self) -> tea::Cmd<Message> {
+        let choice = self.menu.as_ref().and_then(|menu| {
+            // A model that is not on the list can be named.
+            let is_name = menu.title == "Model" && !menu.typed.is_empty();
+            let named = is_name.then(|| Choice::Model(menu.typed.clone()));
+            menu.chosen().or(named)
+        });
+        let Some(choice) = choice else {
+            self.menu = None;
+            return tea::Cmd::none();
+        };
+        self.choose(choice)
+    }
+
+    fn menu_key(&mut self, name: &str, key: &tea::Key) -> Option<tea::Cmd<Message>> {
+        let menu = self.menu.as_mut()?;
+        match name {
+            "esc" => self.menu = None,
+            "up" | "ctrl+p" => menu.move_by(-1),
+            "down" | "ctrl+n" => menu.move_by(1),
+            "enter" | "tab" => return Some(self.take_entry()),
+            _ if menu.source != Source::Own => return None,
+            "backspace" => {
+                let mut typed = menu.typed.clone();
+                typed.pop();
+                menu.narrow(&typed);
+            }
+            _ => {
+                let typed = format!("{}{}", menu.typed, key.text);
+                menu.narrow(&typed);
+            }
+        }
+        Some(tea::Cmd::none())
+    }
+
+    fn page_key(&mut self, name: &str) {
+        let head = Layout::columns(self).head;
+        let rows = usize::from(self.size.height)
+            .saturating_sub(head + 2)
+            .max(1);
+        let Some(page) = &mut self.page else { return };
+        let last = page.lines.len().saturating_sub(rows);
+        page.from = match name {
+            "up" | "k" => page.from.saturating_sub(1),
+            "down" | "j" => page.from + 1,
+            "pgup" | "b" => page.from.saturating_sub(rows),
+            "pgdown" | "space" => page.from + rows,
+            "home" | "g" => 0,
+            "end" | "G" | "shift+g" => last,
+            _ => {
+                self.page = None;
+                return;
+            }
+        }
+        .min(last);
+    }
+
+    /// Keys that mean the same wherever the person is. Whether it was one.
+    fn general_key(&mut self, name: &str) -> bool {
+        let rows = isize::try_from(self.size.height / 2).unwrap_or(1).max(1);
+        match name {
+            "pgup" => self.scroll(rows),
+            "pgdown" => self.scroll(-rows),
+            "shift+tab" => self.next_access(),
+            "alt+up" => self.neighbour(-1),
+            "alt+down" => self.neighbour(1),
+            "ctrl+o" => self.fold_last(),
+            "esc" => self.go_back(),
+            _ => return self.answer_key(name),
+        }
+        true
+    }
+
+    /// Leaves the list, or stops the turn.
+    fn go_back(&mut self) {
+        if self.focus == Focus::Threads {
+            self.focus_composer();
+        } else {
+            self.stop();
+        }
+    }
+
+    /// Answers the question, or shows all of it, when the letter is meant for
+    /// it: a letter of a message must never be a yes.
+    fn answer_key(&mut self, name: &str) -> bool {
+        let mut letters = name.chars();
+        let (Some(letter), None) = (letters.next(), letters.next()) else {
+            return false;
+        };
+        if let Some(answer) = self.answer_of(letter) {
+            self.say(answer);
+        } else if letter == 'v' && self.is_deliberate() {
+            self.open_question();
+        } else {
+            return false;
+        }
+        true
+    }
+
+    fn threads_key(&mut self, name: &str, key: &tea::Key) {
+        let count = self.found().len();
+        match name {
+            "up" => self.row = self.row.saturating_sub(1),
+            "down" => self.row = (self.row + 1).min(count.saturating_sub(1)),
+            "enter" => {
+                let head = self.found().get(self.row).map(|h| (*h).clone());
+                if let Some(head) = head {
+                    self.show(&head);
+                    self.focus_composer();
+                }
+            }
+            "tab" => self.focus_composer(),
+            "backspace" => {
+                self.search.pop();
+                self.row = 0;
+            }
+            _ if !key.text.is_empty() => {
+                self.search.push_str(&key.text);
+                self.row = 0;
+            }
+            _ => {}
+        }
+    }
+
+    fn composer_key(&mut self, name: &str, key: tea::Key) -> tea::Cmd<Message> {
+        let empty = self.composer.value().trim().is_empty();
+        match name {
+            "enter" if !empty => {
+                let text = self.composer.value();
+                self.composer.set_value("");
+                self.send(text.trim());
+            }
+            "enter" => {}
+            "shift+enter" | "alt+enter" | "ctrl+j" => self.composer.insert_string("\n"),
+            "tab" if empty => return self.run(Command::Threads),
+            "up" if empty => self.recall(),
+            _ => {
+                let cmd = self.composer.update(&tea::Msg::KeyPress(key));
+                self.follow_word();
+                return cmd.map(Message::Composer);
+            }
+        }
+        tea::Cmd::none()
+    }
+
+    /// The last message again, to change and send once more.
+    fn recall(&mut self) {
+        let last = self.talk().items.iter().rev().find_map(|item| match item {
+            Item::User(text) => Some(text),
+            _ => None,
+        });
+        if let Some(text) = last.cloned() {
+            self.composer.set_value(&text);
+        }
+    }
+
+    pub(super) fn focus_composer(&mut self) {
+        self.focus = Focus::Composer;
+        self.search.clear();
+        // Its cursor is the terminal's own: there is no blinking to start.
+        let _ = self.composer.focus();
+        self.redraw();
+    }
+
+    /// Moves the conversation; up is positive.
+    fn scroll(&mut self, by: isize) {
+        if self.page.is_some() {
+            for _ in 0..by.unsigned_abs() {
+                self.page_key(if by.is_positive() { "up" } else { "down" });
+            }
+            return;
+        }
+        self.up = decide::scrolled(self.up, by.unsigned_abs(), by.is_positive(), self.most_up());
+    }
+
+    /// Shows the thread above or below in the list.
+    fn neighbour(&mut self, by: isize) {
+        let id = &self.talk().head.id;
+        let at = self.heads.iter().position(|h| h.id == *id);
+        let next = at.map_or(0, |at| at.saturating_add_signed(by));
+        if let Some(head) = self.heads.get(next).cloned() {
+            self.show(&head);
+        }
+    }
+
+    /// Opens or closes the last fold: the work of the last turn.
+    fn fold_last(&mut self) {
+        let folds = self
+            .timeline
+            .rows()
+            .iter()
+            .rev()
+            .filter_map(|r| match r.action {
+                Some(Action::Fold(at)) => Some(at),
+                _ => None,
+            });
+        let user = |at: &usize| matches!(self.talk().items.get(*at), Some(Item::User(_)));
+        let all: Vec<usize> = folds.collect();
+        if let Some(at) = all.iter().find(|at| user(at)).or(all.first()) {
+            self.fold(*at);
+        }
+    }
+
+    fn fold(&mut self, at: usize) {
+        if !self.open.remove(&at) {
+            self.open.insert(at);
+        }
+        self.redraw();
+    }
+
+    /// Shows a thread of the list, to write in it.
+    pub(super) fn open_thread(&mut self, id: &str) {
+        if let Some(head) = self.heads.iter().find(|h| h.id == id).cloned() {
+            self.show(&head);
+        }
+        self.focus_composer();
+    }
+
+    fn click(&mut self, x: u16, y: u16) -> tea::Cmd<Message> {
+        self.notice.clear();
+        let frame = frame::draw(self);
+        let Some(click) = frame.click_at(usize::from(x), usize::from(y)) else {
+            self.menu = None;
+            return tea::Cmd::none();
+        };
+        match click {
+            Click::Thread(id) => self.open_thread(&id),
+            Click::Row(Action::Fold(at)) => self.fold(at),
+            Click::Row(Action::Diff(at, file)) => self.open_diff(Some((at, file))),
+            Click::Answer(answer) => {
+                let shown = decide::milliseconds(self.asked.shown);
+                if decide::may_click(answer as u8, shown) {
+                    self.say(answer);
+                }
+            }
+            Click::Question => self.open_question(),
+            Click::Command(command) => return self.run(command),
+            Click::Entry(row) => {
+                self.menu.iter_mut().for_each(|menu| menu.row = row);
+                let choice = self.menu.as_ref().and_then(super::menu::Menu::chosen);
+                return choice.map_or_else(tea::Cmd::none, |choice| self.choose(choice));
+            }
+            Click::Composer => self.focus_composer(),
+        }
+        tea::Cmd::none()
+    }
+}

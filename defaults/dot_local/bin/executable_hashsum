@@ -23,11 +23,14 @@
 set -euo pipefail
 
 # --- UI Theme ---
-CYAN='\033[38;5;86m'
-GREEN='\033[38;5;84m'
-RED='\033[38;5;203m'
-GRAY='\033[38;5;244m'
-NC='\033[0m'
+# Colours on a terminal; a file or a dumb terminal gets plain text.
+theme() {
+  BOLD='' GREEN='' RED='' NC=''
+  if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]]; then
+    BOLD='\033[1m' GREEN='\033[32m' RED='\033[31m' NC='\033[0m'
+  fi
+}
+theme
 
 usage() {
   echo "Usage: hashsum [options] [input]"
@@ -51,7 +54,7 @@ _pick_cmd() {
   fi
 }
 
-get_cmd() {
+hash_command() {
   case "$1" in
     md5) _pick_cmd md5sum "md5 -q" ;;
     sha1) _pick_cmd sha1sum "shasum -a 1" ;;
@@ -102,7 +105,7 @@ done
 
 compute() {
   local cmd
-  cmd=$(get_cmd "$1")
+  cmd=$(hash_command "$1")
   if $FILE_MODE; then
     $cmd "$2" | awk '{print $1}'
   else
@@ -113,7 +116,7 @@ compute() {
 show_all() {
   local a
   for a in md5 sha1 sha256 sha512; do
-    printf "${CYAN}%-8s${NC} %s\n" "$a:" "$(compute "$a" "$1")"
+    printf "${BOLD}%-8s${NC} %s\n" "$a:" "$(compute "$a" "$1")"
   done
 }
 

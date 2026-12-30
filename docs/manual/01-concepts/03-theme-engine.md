@@ -102,9 +102,11 @@ For the accent, the engine moves lightness in Lab space until `accent_text` (bla
 
 ## Wallpaper Discovery
 
-`scripts/theme/rebuild-themes.sh` (run by `dot theme rebuild`, a theme switcher subcommand that `dot help theme` does not list) scans two tiers of wallpapers:
+`scripts/theme/rebuild-themes.sh` (run by `dot theme rebuild`) looks for wallpapers in two places:
 
 ### System Wallpapers
+
+Only with `DOTFILES_THEME_SYSTEM=1`:
 
 - **macOS** — `/System/Library/Desktop Pictures/*.heic` and `/System/Library/Desktop Pictures/.thumbnails/*.heic`
 - **Linux** — `/usr/share/backgrounds/` and `/usr/share/wallpapers/` (recursive)
@@ -152,7 +154,7 @@ macOS then auto-switches the displayed image based on the current Light/Dark mod
 
 Per-wallpaper themes are cached in `~/.cache/dotfiles/themes/<name>.toml`. A cached TOML is reused while it is newer than its wallpaper and the generator's content digest is unchanged. `dot theme rebuild --force` skips the cache, and `dot theme rebuild --list` lists the discovered wallpapers without rebuilding.
 
-Wallpapers that need regenerating are processed 4 at a time; the result is written to `defaults/.theme-manifest/themes.toml`.
+Wallpapers that need regenerating are processed 4 at a time; the result is written to `~/.local/share/dotfiles/themes.toml`, which stands beside the shipped themes and stays when dot is updated.
 
 ## Theme Application
 
@@ -200,14 +202,13 @@ See [Theming Reference](../03-reference/01-dot-cli.md#dot-theme) for the exact c
 
 Drop a wallpaper. Get a theme.
 
-`dot theme rebuild` discovers system wallpapers and your custom
-ones. On macOS it looks in `/System/Library/Desktop Pictures/`. On
-Linux it looks in `/usr/share/backgrounds/`. Custom wallpapers live
-in `~/Pictures/Wallpapers/` (`DOTFILES_WALLPAPER_DIR` overrides).
+`dot theme rebuild` takes the images in `~/Pictures/Wallpapers/`
+(`DOTFILES_WALLPAPER_DIR` names another folder), and with
+`DOTFILES_THEME_SYSTEM=1` those of the operating system too.
 K-Means clustering in CIELAB colour space extracts the dominant
 colours; the engine generates a 16-colour terminal palette, enforces
 WCAG AAA contrast (7:1 for fg/bg, accent text on accent, and c15 on
-bg), and assembles `defaults/.theme-manifest/themes.toml` on its own.
+bg), and writes your themes beside the shipped ones.
 Extraction runs four jobs in parallel, results are cached in
 `~/.cache/dotfiles/themes/`, and only changed wallpapers are
 regenerated.
@@ -227,7 +228,7 @@ dot theme mode light   # pin a manual appearance
 dot theme mode auto    # resume following the OS appearance
 dot theme family       # cycle between theme families
 dot theme sync         # enable auto mode and sync immediately
-dot theme rebuild      # regenerate from current wallpapers
+dot theme rebuild      # make themes from your own wallpapers
 ```
 
 Maui is the default family. Its dynamic HEIC supplies both wallpaper

@@ -26,7 +26,7 @@ function da --description 'List dot agent profiles'
 end
 
 function dmc --description 'Show MCP registry'
-    dot mcp registry
+    dot mcp list
 end
 
 function datt --description 'Emit workstation attestation JSON'

@@ -1,0 +1,35 @@
+# tests/allowed-skips.tsv: what the tests may do without in CI.
+#
+#   system<TAB>what is missing
+#
+# A test that lacks something calls test_skip (tests/framework/assertions.sh)
+# with one of these. tools/ci/check-test-skips.sh fails the job on any other,
+# so a tool that disappears from a runner, or a test that can never run, is
+# seen. The better answer to a new line is nearly always to install the tool.
+#
+# linux: the "Test Suite" job of reusable-test-suite.yml.
+# macos: the whole suite in flake-detector.yml.
+linux	install is not GNU install
+linux	no [secrets.policy] provider in .chezmoidata.toml
+linux	no bash 3.2 available
+linux	no bash 3.x at /bin/bash
+linux	not macOS
+linux	ssg is not installed
+linux	standards-sync is not installed
+macos	GNU tar or zip is not installed
+macos	PyYAML is not installed
+macos	install is not GNU install
+macos	jsonschema is not installed
+macos	no /proc/sys/kernel/random/uuid here
+macos	no [secrets.policy] provider in .chezmoidata.toml
+macos	no bash 4 with GNU tools here
+macos	no built verifier or no wasmtime here
+macos	no user and network namespaces here
+macos	no user namespaces here
+macos	no working bubblewrap here
+macos	no sandbox works here
+macos	not Linux
+macos	python3 or timeout is not installed
+macos	python3 with jsonschema is not installed
+macos	ssg is not installed
+macos	standards-sync is not installed

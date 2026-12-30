@@ -10,23 +10,7 @@
 
 set -euo pipefail
 
-# Source hashes baked in at render time so this script's content changes when
-# the source changes, retriggering chezmoi onchange. Every non-test .go file
-# is hashed, so a new source file cannot be missed.
-{{- range glob (joinPath .chezmoi.sourceDir "dot_local/share/dot-policy/*.go") }}
-{{-   if not (hasSuffix "_test.go" .) }}
-# {{ base . }}: {{ include . | sha256sum }}
-{{-   end }}
-{{- end }}
-# go.mod: {{ include "dot_local/share/dot-policy/go.mod" | sha256sum }}
-# go.sum: {{ include "dot_local/share/dot-policy/go.sum" | sha256sum }}
-
-# What chezmoi saw when it rendered this script. Without mise or cosign to check
-# the release binary, and without Go to compile, the helper is left out (exit 0)
-# and chezmoi records the script as run; these lines change once one of them is
-# installed, so the next apply tries again.
-# release check: {{ if lookPath "mise" }}mise{{ else if lookPath "cosign" }}cosign{{ else }}absent{{ end }}
-# go: {{ if lookPath "go" }}present{{ else }}absent{{ end }}
+{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-policy") }}
 
 SRC="$HOME/.local/share/dot-policy"
 OUT="$HOME/.local/bin/dot-policy"

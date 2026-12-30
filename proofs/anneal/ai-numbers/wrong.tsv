@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# round	function	what stands there	a fault that the proof must notice
+1	milliseconds	ticks.saturating_sub(1)	ticks.saturating_sub(0)
+1	percent	{ 0 } else { 100 }	{ 100 } else { 100 }
+1	sidebar	within(columns / 4, 24, 34)	within(columns / 4, 24, 35)
+1	beside	.saturating_sub(1)	.saturating_sub(2)
+1	text	{ 2 } else { 4 }	{ 2 } else { 3 }
+1	margin	/ 2	/ 3
+1	box_rows	within(rows / 5, 1, 10)	within(rows / 4, 1, 10)
+1	most_up	all.saturating_sub(shown)	shown.saturating_sub(all)
+1	scrolled	within(to, 0, most)	within(to, 1, most)
+1	kept_in_place	saturating_add(now).saturating_sub(before)	saturating_add(before).saturating_sub(now)
+1	first_shown	shown.saturating_sub(1)	shown.saturating_sub(0)
+1	kept_after	kept.saturating_add(more)	more.saturating_add(more)
+1	cut_back	end.checked_sub(written)	length.checked_sub(end)
+2	percent	used / (size / 100)	used / (size / 50)
+2	within	value < least	value < most
+2	cut_back	length != end	length == end

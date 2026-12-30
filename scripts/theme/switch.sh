@@ -29,23 +29,9 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 
 ui_init
 
-resolve_source_dir() {
-  if [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
-    echo "$CHEZMOI_SOURCE_DIR"
-    return
-  fi
-  if [ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]; then
-    echo "${DOTFILES_DIR:-$HOME/.dotfiles}"
-    return
-  fi
-  if [ -d "$HOME/.local/share/chezmoi" ]; then
-    echo "$HOME/.local/share/chezmoi"
-    return
-  fi
-  echo ""
-}
-
-SRC_DIR="$(resolve_source_dir)"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
+SRC_DIR="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || SRC_DIR=""
 if [ -z "$SRC_DIR" ]; then
   ui_err "Dotfiles source" "not found"
   exit 1
@@ -59,8 +45,9 @@ if [[ -f "$SRC_DIR/.chezmoiroot" ]]; then
 fi
 
 DATA_FILE="$CHEZMOI_SRC/.chezmoidata.toml"
-THEMES_FILE="$CHEZMOI_SRC/.theme-manifest/themes.toml"
-WALLPAPER_DIR="${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
+# shellcheck source=../../lib/dot/theme-catalog.sh disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/theme-catalog.sh"
+THEMES_FILE="$(dot_theme_catalog "$CHEZMOI_SRC/.theme-manifest/themes.toml")"
 if [ ! -f "$DATA_FILE" ]; then
   ui_err "Missing" "$DATA_FILE"
   exit 1
@@ -73,7 +60,6 @@ fi
 # Default family (must ship a dark+light pair in themes.toml). Maui uses one
 # dynamic HEIC wallpaper while exposing separate palettes to applications.
 DEFAULT_DARK="maui-dark"
-DEFAULT_LIGHT="maui-light"
 
 # Machine-local chezmoi overrides take precedence over repository defaults.
 # Theme switching writes only these overrides so selecting a wallpaper never
@@ -158,20 +144,31 @@ paired_families() {
     grep -vxF 'fallback' || true
 }
 
-# Determine source type (system/custom) for a wallpaper family.
-wallpaper_source() {
-  local family="${1:-}"
-  # Check for custom wallpapers: dynamic (family.heic) or split (family-dark/light.ext)
-  for ext in heic jpg png webp; do
-    if [[ -f "$WALLPAPER_DIR/${family}.${ext}" || -f "$WALLPAPER_DIR/${family}-dark.${ext}" || -f "$WALLPAPER_DIR/${family}-light.${ext}" || -f "$WALLPAPER_DIR/${family}-0.${ext}" ]]; then
-      echo "Custom"
-      return
-    fi
-  done
-  echo "System"
+# load_own_sources: note once which families are the user's own, and whether
+# `dot theme rebuild` made them from their image or one of the system's.
+OWN_SOURCES=""
+load_own_sources() {
+  local own
+  own="$(dot_theme_own_file)"
+  [[ -f "$own" ]] || return 0
+  OWN_SOURCES="$(awk '
+    /^\[themes\.[a-z0-9-]+\]$/ { family = $0; gsub(/^\[themes\.|-(dark|light)\]$|\]$/, "", family); next }
+    /^\[/ { family = "" }
+    family != "" && /^source *=/ { print family (/"system"/ ? "=System" : "=Custom") }
+  ' "$own")"
 }
 
-get_theme_family() {
+# Where a family comes from: Custom, System, or Shipped with the release, in
+# REPLY: it is asked for every family, and a process each would add up.
+wallpaper_source() {
+  case $'\n'"$OWN_SOURCES"$'\n' in
+    *$'\n'"$1=Custom"$'\n'*) REPLY=Custom ;;
+    *$'\n'"$1=System"$'\n'*) REPLY=System ;;
+    *) REPLY=Shipped ;;
+  esac
+}
+
+theme_family() {
   local theme="${1:-}"
   # Read family from themes.toml if available
   if [[ -f "$THEMES_FILE" ]]; then

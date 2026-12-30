@@ -17,19 +17,31 @@
        starts with `<name>]` or `<name>.`. A manifest laid out any other
        way (neither theme found) is printed whole, so `theme-name` still
        sees every theme it holds.
+
+       The user's own themes (`dot theme rebuild`) are in a file of their own
+       and win over a shipped theme of the same name; lib/dot/theme-catalog.sh
+       does the same for the scripts.
     */ -}}
-{{- $prefixes := list -}}
-{{- range $name := list (default "fallback-dark" .theme) "fallback-dark" | uniq -}}
-  {{- $prefixes = concat $prefixes (list (printf "%s]" $name) (printf "%s." $name)) -}}
-{{- end -}}
+{{- $wanted := list (default "fallback-dark" .theme) "fallback-dark" | uniq -}}
 {{- $raw := include ".theme-manifest/themes.toml" -}}
+{{- $own := joinPath (env "XDG_DATA_HOME" | default (joinPath (env "HOME" | default (env "USERPROFILE")) ".local/share")) "dotfiles/themes.toml" -}}
+{{- $files := list $raw -}}
+{{- if stat $own -}}
+  {{- $files = list (include $own) $raw -}}
+{{- end -}}
 {{- $out := list -}}
-{{- range $chunk := splitList "\n[themes." (print "\n" $raw) -}}
-  {{- range $p := $prefixes -}}
-    {{- if hasPrefix $p $chunk -}}
-      {{- $out = append $out (printf "[themes.%s" $chunk) -}}
+{{- range $name := $wanted -}}
+  {{- $found := list -}}
+  {{- range $text := $files -}}
+    {{- if not $found -}}
+      {{- range $chunk := splitList "\n[themes." (print "\n" $text) -}}
+        {{- if or (hasPrefix (printf "%s]" $name) $chunk) (hasPrefix (printf "%s." $name) $chunk) -}}
+          {{- $found = append $found (printf "[themes.%s" $chunk) -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- $out = concat $out $found -}}
 {{- end -}}
 {{- if $out -}}
 {{- join "\n" $out -}}

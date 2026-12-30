@@ -112,21 +112,53 @@ RC=0
 OUT="$(PATH="$WORK/stubs:$PATH" XDG_CACHE_HOME="$WORK/cache" bash "$BENCH" fetch 2>&1)" || RC=$?
 assert_equals "1" "$RC" "fetch fails"
 assert_contains "checksum mismatch" "$OUT" "and says why"
+# The refusal names the commit the wrapper pins.
 assert_equals "" "$(find "$WORK/cache" -name 'zsh-bench-*' -o -name 'download.*' 2>/dev/null)" \
   "nothing unverified is left in the cache"
+
+commit="${OUT##*checksum mismatch for zsh-bench }"
+commit="${commit%%;*}"
+pin="${OUT##*, not }"
+pin="${pin%%)*}"
+# fetch PATH: with that PATH and an empty cache; sets RC and OUT.
+fetch() {
+  rm -rf "${WORK:?}/cache"
+  RC=0
+  OUT="$(PATH="$1" XDG_CACHE_HOME="$WORK/cache" bash "$BENCH" fetch 2>&1)" || RC=$?
+}
+test_start "fetch_says_when_the_download_fails"
+mkdir -p "$WORK/offline"
+printf '#!/bin/sh\nexit 22\n' >"$WORK/offline/curl"
+chmod +x "${WORK:?}/offline/curl"
+fetch "$WORK/offline:$PATH"
+assert_equals "1|zsh-bench: download failed" "$RC|$OUT" "with a failure"
+assert_equals "" "$(find "$WORK/cache" -type f)" "and leaves nothing behind"
+
+# shasum, which macOS has in place of sha256sum, says here what the pin says:
+# so what is in the archive counts.
+test_start "fetch_unpacks_an_archive_that_matches_the_pin"
+no_sha256sum="$(path_without "$WORK/ns-bin" sha256sum curl shasum)"
+printf '#!/bin/sh\n[ "$1 $2" = "-a 256" ] && echo "%s  $3"\n' "$pin" >"$WORK/stubs/shasum"
+chmod +x "${WORK:?}/stubs/shasum"
+fetch "$WORK/stubs:$no_sha256sum"
+assert_equals "1|zsh-bench: zsh-bench not found in the verified archive" "$RC|$OUT" "one without zsh-bench fails"
+mv "$WORK/evil/zsh-bench-x" "$WORK/evil/zsh-bench-$commit"
+chmod +x "${WORK:?}/evil/zsh-bench-$commit/zsh-bench"
+tar -czf "$WORK/evil.tar.gz" -C "$WORK/evil" "zsh-bench-$commit"
+fetch "$WORK/stubs:$no_sha256sum"
+assert_equals "0|$WORK/cache/dotfiles/zsh-bench/zsh-bench-$commit" "$RC|$OUT" "one with it is where it says"
+assert_equals "" "$(find "$WORK/cache" -name 'download.*')" "without the archive"
 
 # ── run: zsh-bench under a zsh SHELL and a deadline ────────────────────
 # A fake zsh-bench stands in at the verified cache path, so fetch returns
 # it without the network. FAKE_MODE=hang models the CI failure: the
 # benchmarked shell never reads its input and zsh-bench waits forever.
-# The refusal above names the commit the wrapper pins.
-commit="${OUT##*checksum mismatch for zsh-bench }"
-commit="${commit%%;*}"
 fake_dir="$WORK/runcache/dotfiles/zsh-bench/zsh-bench-$commit"
 mkdir -p "$fake_dir"
 cat >"$fake_dir/zsh-bench" <<'FAKE'
 printf '%s\n' "$SHELL" >"$FAKE_SHELL_LOG"
 [ "${FAKE_MODE:-}" = hang ] && sleep 60
+[ -z "${FAKE_STATUS:-}" ] || exit "$FAKE_STATUS"
 printf 'first_prompt_lag_ms=( 30 10 20 )\nfirst_command_lag_ms=( 5 9 7 )\n'
 FAKE
 chmod +x "$fake_dir/zsh-bench"
@@ -164,6 +196,25 @@ if command -v zsh >/dev/null 2>&1; then
       assert_contains "ZB-PROBE-ALIVE" "$OUT" "including whether it ran typed input"
     fi
   done
+  test_start "run_fails_when_zsh_bench_does"
+  FAKE_STATUS=3 run_bench "$PATH"
+  assert_equals "1" "$RC" "it did not measure"
+  assert_contains "zsh-bench failed (exit 3)" "$OUT" "and says so"
+
+  # script(1) of macOS takes the command as words, and has no -V.
+  test_start "the_probe_uses_the_script_of_macos"
+  mkdir -p "$WORK/mac"
+  printf '#!/bin/sh\n[ "$1" != -V ] || exit 1\nout="$2"; shift 2; echo "typed for: $*" >"$out"\n' >"$WORK/mac/script"
+  printf '#!/bin/sh\n' >"$WORK/mac/sleep"
+  chmod +x "${WORK:?}/mac/script" "${WORK:?}/mac/sleep"
+  FAKE_STATUS=124 run_bench "$WORK/mac:$PATH"
+  assert_contains "typed for: $(command -v zsh) -li" "$OUT" "the shell and its option"
 fi
+
+test_start "an_unknown_command_shows_the_usage"
+RC=0
+OUT="$(bash "$BENCH" nonsense 2>&1)" || RC=$?
+assert_equals "2" "$RC" "with status 2"
+assert_contains "{fetch|run [--iters N]" "$OUT" "every command is in it"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

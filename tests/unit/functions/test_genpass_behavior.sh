@@ -32,13 +32,13 @@ mock_command "cb" ""
 
 # Skip all tests if openssl is unavailable.
 if ! command -v openssl >/dev/null 2>&1; then
-  echo "SKIP: openssl not available"
+  echo "SKIP: openssl is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
 
 # Helper: extract the generated password from genpass output.
-_get_password() {
+_generated_password() {
   genpass "$@" 2>&1 | grep "Generated password:" | sed 's/.*Generated password: //'
 }
 
@@ -53,7 +53,7 @@ assert_contains "[INFO]" "$output" "default run should include [INFO] label"
 # 2. Default password contains exactly 2 default separators (3 blocks → 2 dashes)
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "genpass_default_three_blocks"
-pw=$(_get_password)
+pw=$(_generated_password)
 # The separator chars from the charset may appear inside blocks, so count
 # leading-separator boundaries: split on '-' and count resulting segments.
 block_count=$(echo "$pw" | awk -F'-' '{print NF}')
@@ -67,7 +67,7 @@ assert_true "[[ $block_count -ge 2 ]]" "default password should have at least 2 
 #    Using a separator that never appears in the CHARSET to make splitting safe.
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "genpass_block_size_12"
-pw=$(_get_password 3 "|")
+pw=$(_generated_password 3 "|")
 IFS='|' read -ra blocks <<<"$pw"
 all_correct=true
 for blk in "${blocks[@]}"; do
@@ -81,14 +81,14 @@ assert_true "[[ $all_correct == true ]]" "each block should be exactly 12 charac
 # 4. Requesting 1 block yields no separator
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "genpass_single_block_length"
-pw=$(_get_password 1 "|")
+pw=$(_generated_password 1 "|")
 assert_equals "12" "${#pw}" "single block should be 12 characters"
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 5. Requesting 5 blocks produces correct total character length
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "genpass_five_blocks_total_length"
-pw=$(_get_password 5 "|")
+pw=$(_generated_password 5 "|")
 # 5 blocks * 12 chars + 4 separators = 64 chars
 assert_equals "64" "${#pw}" "5 blocks with '|' separator should be 64 chars total"
 
@@ -96,15 +96,15 @@ assert_equals "64" "${#pw}" "5 blocks with '|' separator should be 64 chars tota
 # 6. Custom separator is present in multi-block password
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "genpass_custom_separator_slash"
-pw=$(_get_password 3 "/")
+pw=$(_generated_password 3 "/")
 assert_contains "/" "$pw" "custom separator '/' should appear in password"
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 7. Two consecutive runs produce different passwords (randomness)
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "genpass_randomness"
-pw1=$(_get_password)
-pw2=$(_get_password)
+pw1=$(_generated_password)
+pw2=$(_generated_password)
 assert_not_equals "$pw1" "$pw2" "consecutive passwords should differ"
 
 # ──────────────────────────────────────────────────────────────────────────────

@@ -93,7 +93,7 @@ assert_equals "" "$without" "every page renders with the Lucid doc layout"
 
 # ── 3. full build ────────────────────────────────────────────────────────
 if ! command -v "${SSG:-ssg}" >/dev/null 2>&1; then
-  echo "  (ssg not installed: skipping the full build)"
+  test_skip "ssg is not installed"
 else
   test_start "manual_site_builds"
   out="$(bash "$REPO_ROOT/tools/docs/build-manual-site.sh" --out "$WORK/site/manual" 2>&1)"
@@ -116,4 +116,4 @@ else
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -33,6 +33,32 @@ _doctor_platform() {
   fi
 }
 
+# _doctor_mac_memory: the GiB in active pages. A page has 16384 bytes on Apple
+# silicon and 4096 on Intel; vm_stat says.
+_doctor_mac_memory() {
+  vm_stat 2>/dev/null | awk '/page size of/ { size = $8 } /Pages active/ { used = $3 }
+    END { printf "%.2f", used * (size ? size : 4096) / 1073741824 }' || true
+}
+
+# _doctor_mac_packages: what Homebrew installed. One that is not there, or that
+# fails, must not end the whole report (set -e, pipefail).
+_doctor_mac_packages() {
+  command -v brew >/dev/null 2>&1 || { echo "n/a" && return; }
+  printf '%s (brew)' "$(brew list --formula 2>/dev/null | wc -l | tr -d ' ')"
+}
+
+# _doctor_login_bash: a bash that logs in reads the first of these files alone.
+# Installers make one, and ~/.profile, with our PATH, is then never read.
+_doctor_login_bash() {
+  local file
+  for file in "$HOME/.bash_profile" "$HOME/.bash_login"; do
+    [[ -r "$file" ]] || continue
+    grep -qE '^[^#]*\.(profile|bashrc)' "$file" ||
+      _warn "login bash" "$(pretty_path "$file") hides ~/.profile, so a new bash may not find dot; add this line to it: . ~/.profile"
+    return 0
+  done
+}
+
 # --- OS-specific detection ---
 # macOS: model, CPU, GPU, memory, display, packages
 _doctor_detect_macos() {
@@ -44,17 +70,10 @@ _doctor_detect_macos() {
   _gpu="$(system_profiler SPDisplaysDataType 2>/dev/null | awk -F': ' '/Chipset Model|Chip/{print $2; exit}' || echo "n/a")"
   _mem_total="$(sysctl -n hw.memsize 2>/dev/null || echo 0)"
   _mem_total_gb="$(awk "BEGIN{printf \"%.2f\", ${_mem_total}/1073741824}")"
-  _mem_pages="$(vm_stat 2>/dev/null | awk '/Pages active/{gsub(/\./,"",$3); print $3}')"
-  _mem_used_gb="$(awk "BEGIN{printf \"%.2f\", ${_mem_pages:-0}*4096/1073741824}")"
+  _mem_used_gb="$(_doctor_mac_memory)"
   _mem="${_mem_used_gb} GiB / ${_mem_total_gb} GiB"
   _resolution="$(system_profiler SPDisplaysDataType 2>/dev/null | awk '/Resolution/{gsub(/^ +/,""); print; exit}' | sed 's/Resolution: //' || echo "n/a")"
-  # Guarded like the Linux branch: without brew on PATH the pipeline
-  # returns 127 under pipefail and set -e ended the whole report here.
-  if command -v brew >/dev/null 2>&1; then
-    _packages="$(brew list --formula 2>/dev/null | wc -l | tr -d ' ') (brew)"
-  else
-    _packages="n/a"
-  fi
+  _packages="$(_doctor_mac_packages)"
   _de="Aqua"
 }
 
@@ -173,10 +192,7 @@ _doctor_detect_wsl() {
 
 # The neofetch-style platform block
 _doctor_print_platform() {
-  _C='\033[0;36m'
-  _W='\033[1;37m'
-  _N='\033[0m'
-  _D='\033[2m'
+  local _C="$BOLD" _W="$BOLD" _N="$NORMAL" _D="$GRAY"
 
   printf '\n'
   printf '  %b%s%b@%b%s%b\n' "$_C" "$_user" "$_N" "$_C" "$_hostname_val" "$_N"

@@ -75,7 +75,7 @@ test_fm_security_score_quiet() {
   fm_expect_no_forbidden
 }
 
-test_fm_score() {
+test_fm_score_renders_the_scorecard() {
   # The scorecard signals "not perfect" with rc=1. In the sandbox that is the
   # only reachable outcome: HOME has no SSH key, so the security score can
   # never reach 100 — and the row ties the rc to the reason the report gives.
@@ -103,7 +103,7 @@ test_fm_score_json() {
   fm_expect_out '"health"'
 }
 
-test_fm_scorecard() {
+test_fm_scorecard_is_an_alias_of_score() {
   test_start "fm_scorecard"
   fm_run doctor score show --json
   # --json reports its verdict in the document and exits 0 once written.
@@ -134,7 +134,7 @@ test_fm_perf_profile() {
   fm_expect_out '"target_ms": 999'
 }
 
-test_fm_conflicts() {
+test_fm_conflicts_are_listed() {
   test_start "fm_conflicts"
   fm_run doctor conflict list
   # A report, not a gate: conflicts are listed, never turned into an exit
@@ -150,7 +150,7 @@ test_fm_conflicts() {
   fm_expect_out "Quick actions"
 }
 
-test_fm_locks() {
+test_fm_locks_reports_the_toolchain() {
   test_start "fm_locks"
   fm_run tool list --locked
   fm_expect_rc 0
@@ -224,13 +224,13 @@ echo ""
 test_fm_security_score
 test_fm_security_score_json
 test_fm_security_score_quiet
-test_fm_score
+test_fm_score_renders_the_scorecard
 test_fm_score_json
-test_fm_scorecard
+test_fm_scorecard_is_an_alias_of_score
 test_fm_perf_json
 test_fm_perf_profile
-test_fm_conflicts
-test_fm_locks
+test_fm_conflicts_are_listed
+test_fm_locks_reports_the_toolchain
 test_fm_locks_skips_comments
 
 fm_finish

@@ -1,9 +1,15 @@
 # Dotfiles - gitignore
 # v0.2.500
 
-# Locally built Go binaries (dot-ai-tui is built to ~/.local/bin via run_onchange)
-defaults/dot_local/share/dot-ai-tui/dot-ai-tui
-defaults/dot_local/share/dot-ui/dot-ui
+# Locally built helpers (an apply installs them in ~/.local/bin)
+defaults/dot_local/share/dot-ui/target/
+defaults/dot_local/share/dot-ai-tui/target/
+# Here and not in the folder: a package may hold no .gitignore. libFuzzer names
+# what it finds by 40 hex digits; only the seeds written by hand are tracked.
+defaults/dot_local/share/dot-ai-tui/fuzz/target/
+defaults/dot_local/share/dot-ai-tui/fuzz/artifacts/
+defaults/dot_local/share/dot-ai-tui/fuzz/coverage/
+defaults/dot_local/share/dot-ai-tui/fuzz/corpus/*/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]
 defaults/dot_local/share/dot-mcp/dot-mcp
 # Go coverage profiles from local test runs
 defaults/dot_local/share/*/cov.out

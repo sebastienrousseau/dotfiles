@@ -8,6 +8,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
 
 CHECKER="$REPO_ROOT/tools/ci/check-changelog.py"
 WORK="$(mktemp -d)"
@@ -91,7 +92,7 @@ assert_contains "duplicate release heading" "$out" "explains duplicate heading"
 
 test_start "release_sh_update_changelog_handles_existing_and_missing"
 REL_FUNCS="$WORK/rel_funcs.sh"
-awk '/^sed_in_place\(\)/,/^main\(\)/ { if (!/^main\(\)/) print }' "$REPO_ROOT/scripts/ops/release.sh" >"$REL_FUNCS"
+trace_functions "$REPO_ROOT/scripts/ops/release.sh" "$REL_FUNCS" insert_before _update_changelog
 cat >"$WORK/rel.md" <<'EOF'
 # Changelog
 

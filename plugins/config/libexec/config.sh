@@ -7,7 +7,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
@@ -30,16 +31,19 @@ cmd_apply() {
 
 ## cmd_sync [--pull] [--check] [args...] — apply; --pull fetches and applies
 ## (chezmoi-update.sh), --check previews without applying (chezmoi-diff.sh).
-## The flags are consumed here: chezmoi apply knows neither of them.
+## The flags are consumed here: chezmoi apply does not know the long ones, and
+## takes -c for the name of a settings file (proofs/Dotfiles/Config.lean).
 cmd_sync() {
   local pull=0 check=0 arg rest=()
   for arg in "$@"; do
     case "$arg" in
       --pull) pull=1 ;;
-      --check) check=1 ;;
+      --check | -c) check=1 ;;
       *) rest+=("$arg") ;;
     esac
   done
+  [[ "$pull$check" != 11 ]] ||
+    dot_usage_error "--pull fetches and applies, and --check changes nothing: use one of them"
   if [[ "$pull" -eq 1 ]]; then
     cmd_update ${rest[@]+"${rest[@]}"}
   elif [[ "$check" -eq 1 ]]; then
@@ -62,10 +66,10 @@ cmd_update() {
 }
 
 cmd_add() {
-  _need_chezmoi
   if [ -z "${1:-}" ]; then
     dot_usage_error "missing file: add one to the chezmoi source directory" "dot config add <file>"
   fi
+  _need_chezmoi
   exec chezmoi add "$@"
 }
 
@@ -113,19 +117,29 @@ cmd_cd() {
   fi
 }
 
+# cmd_edit [file...]: the source folder in the editor, or the source of the
+# named files. chezmoi opens those: it finds them and decrypts a secret one.
 cmd_edit() {
-  local src_dir
+  local src_dir file editor="${EDITOR:-}"
   src_dir="$(require_source_dir)"
-  if [ -n "${EDITOR:-}" ]; then
-    exec "$EDITOR" "$src_dir"
-  elif has_command nvim; then
-    exec nvim "$src_dir"
-  elif has_command vim; then
-    exec vim "$src_dir"
-  else
-    echo "No editor found. Set \$EDITOR to open $src_dir."
+  [ -n "$editor" ] || editor="$(command -v nvim || command -v vim)" || {
+    echo "No editor found. Set \$EDITOR to open ${1:-$src_dir}."
     exit 1
+  }
+  # chezmoi takes an $EDITOR with options too, such as `code --wait`.
+  if [ $# -eq 0 ]; then
+    # shellcheck disable=SC2086 # the words of $EDITOR
+    command -v "$editor" >/dev/null 2>&1 || exec $editor "$src_dir"
+    exec "$editor" "$src_dir"
   fi
+  _need_chezmoi
+  for file in "$@"; do
+    chezmoi source-path "$file" >/dev/null 2>&1 || {
+      ui_err "$file" "is not managed yet; to start, run: dot config add $file" >&2
+      exit 1
+    }
+  done
+  EDITOR="$editor" exec chezmoi edit "$@"
 }
 
 cmd_commit() {
@@ -133,7 +147,7 @@ cmd_commit() {
 }
 
 cmd_uninstall() {
-  dot_check_options "dot config uninstall" "--force" "$@"
+  dot_check_options "dot config uninstall" "--force -f" "$@"
   run_script "scripts/uninstall.sh" "Uninstall script" "$@"
 }
 
@@ -152,7 +166,7 @@ _host_profile() {
   local cfg
   cfg="$(_chezmoi_config)"
   [[ -f "$cfg" ]] || return 0
-  awk '/^[[:space:]]*\[/ { in_data = ($0 ~ /^[[:space:]]*\[data\][[:space:]]*$/) }
+  awk '/^[[:space:]]*\[/ { in_data = ($0 ~ /^[[:space:]]*\[[[:space:]]*data[[:space:]]*\][[:space:]]*(#.*)?$/) }
     in_data && /^[[:space:]]*profile[[:space:]]*=/ {
       sub(/^[^=]*=[[:space:]]*"/, ""); sub(/".*$/, ""); print; exit
     }' "$cfg"
@@ -170,7 +184,7 @@ _set_host_profile() {
     function put() { print "profile = \"" p "\""; done = 1 }
     /^[[:space:]]*\[/ {
       if (in_data && !done) put()
-      in_data = ($0 ~ /^[[:space:]]*\[data\][[:space:]]*$/)
+      in_data = ($0 ~ /^[[:space:]]*\[[[:space:]]*data[[:space:]]*\][[:space:]]*(#.*)?$/)
     }
     in_data && !done && /^[[:space:]]*profile[[:space:]]*=/ { put(); next }
     { print }
@@ -180,14 +194,19 @@ _set_host_profile() {
     }' "$cfg" >"$tmp" && mv "$tmp" "$cfg"
 }
 
-# _profile_set NAME: set this host's profile.
+# The profiles the setup offers (scripts/ops/setup.sh).
+_PROFILES="laptop desktop server minimal"
+
+# _profile_set NAME: set this host's profile to one the setup offers. A name
+# of the user's own is kept where it is already in use.
 _profile_set() {
-  local new_profile="${1:-}"
+  local new_profile="${1:-}" usage="dot config profile set <${_PROFILES// /|}>"
   if [[ -z "$new_profile" ]]; then
-    dot_usage_error "missing or unknown argument" "dot config profile set <name>"
+    dot_usage_error "missing profile name" "$usage"
   fi
-  if [[ ! "$new_profile" =~ ^[A-Za-z0-9._-]+$ ]]; then
-    die "Invalid profile name: $new_profile"
+  if [[ "$new_profile" == *" "* || " $_PROFILES " != *" $new_profile "* ]] &&
+    [[ "$new_profile" != "$(_host_profile)" ]]; then
+    dot_usage_error "'$new_profile' is not a profile" "$usage"
   fi
   _set_host_profile "$new_profile"
   ui_info "Profile" "Set to '$new_profile' in $(_chezmoi_config). Run 'dot sync' to apply."

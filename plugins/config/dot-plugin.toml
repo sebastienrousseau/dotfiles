@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "config"
 domain = "config"
-version = "0.2.580"
+version = "0.2.581"
 summary = "apply, diff and sync the dotfiles"
 default = "status"
 
@@ -27,12 +27,14 @@ default = "show"
 verb = "status"
 effect = "read"
 summary = "Pending changes and last apply"
+usage = "[<file>...]"
 passes = "options"
 
 [[commands]]
 verb = "diff"
 effect = "read"
 summary = "What apply would change"
+usage = "[<file>...]"
 passes = "options"
 
 [[commands]]
@@ -74,12 +76,17 @@ summary = "Say what would change and change nothing"
 verb = "edit"
 effect = "write"
 lock = false
-summary = "Open a managed file in $EDITOR"
+summary = "Open the source, or a managed file, in $EDITOR"
+usage = "[<file>...]"
+
+[commands.args]
+complete = "files"
 
 [[commands]]
 verb = "add"
 effect = "write"
 summary = "Start managing an existing file"
+usage = "<file>..."
 passes = "options"
 
 [commands.args]
@@ -105,6 +112,7 @@ summary = "Open the message in the editor first"
 verb = "init"
 effect = "write"
 summary = "First-time setup of the dotfiles"
+usage = "<user>[/<repository>] | <clone URL>"
 
 [[commands.flags]]
 long = "dry-run"
@@ -144,11 +152,12 @@ summary = "Apply safe fixes"
 verb = "export"
 effect = "read"
 summary = "Write a portable bundle"
+usage = "[<folder>]"
 
 [[commands]]
 verb = "uninstall"
 effect = "destructive"
-summary = "Remove the setup, keeping the source"
+summary = "Remove the setup, keeping applied files and your own work"
 
 [[commands.flags]]
 long = "force"
@@ -178,11 +187,13 @@ object = "profile"
 verb = "set"
 effect = "write"
 summary = "Switch profile"
+usage = "<name>"
 
 [[commands]]
 verb = "import"
 effect = "write"
 summary = "Restore from an exported bundle"
+usage = "<bundle.tar.zst> [--yes]"
 
 [[commands.flags]]
 long = "yes"

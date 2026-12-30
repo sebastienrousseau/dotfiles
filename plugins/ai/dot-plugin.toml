@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "ai"
 domain = "ai"
-version = "0.2.580"
+version = "0.2.581"
 summary = "install, route and run coding agents"
 default = "tui"
 
@@ -49,6 +49,7 @@ summary = "Installed agents"
 verb = "install"
 effect = "write"
 summary = "Install agents"
+usage = "[all | <agent>...] [--yes]"
 
 [[commands.flags]]
 long = "yes"
@@ -59,6 +60,7 @@ summary = "Install what is missing without asking"
 verb = "update"
 effect = "write"
 summary = "Move AI tool pins to their newest releases and install them"
+usage = "[<agent>...]"
 
 [[commands.flags]]
 long = "check"
@@ -74,6 +76,7 @@ verb = "start"
 effect = "write"
 lock = false
 summary = "Start an agent"
+usage = "[<agent>] [args...]"
 passes = "words"
 
 [[commands.flags]]
@@ -111,6 +114,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run an agent once"
+usage = '[<agent>] [--style <name>] "<task>"'
 passes = "words"
 
 [[commands.flags]]
@@ -140,6 +144,7 @@ object = "gateway"
 verb = "serve"
 effect = "read"
 summary = "Run the gateway in the foreground"
+usage = "[stop | status]"
 passes = "options"
 
 [[commands]]
@@ -147,6 +152,7 @@ verb = "login"
 effect = "write"
 lock = false
 summary = "Authenticate an agent"
+usage = "[<agent>]"
 
 [[commands]]
 verb = "check"
@@ -162,6 +168,7 @@ summary = "Run the check on a host in fleet.toml"
 verb = "ask"
 effect = "read"
 summary = "Ask about the local context"
+usage = "<question...>"
 passes = "words"
 
 [[commands]]
@@ -254,6 +261,7 @@ object = "pattern"
 verb = "show"
 effect = "read"
 summary = "One prompt pattern"
+usage = "<name>"
 
 [[commands]]
 object = "pattern"
@@ -261,6 +269,7 @@ verb = "edit"
 effect = "write"
 lock = false
 summary = "Edit a prompt pattern"
+usage = "<name>"
 
 [[commands]]
 object = "policy"
@@ -299,6 +308,7 @@ object = "pattern"
 verb = "export"
 effect = "read"
 summary = "Write patterns as herdr-core templates"
+usage = "--hc [--agent <agent>] [<name>...]"
 
 [[commands.flags]]
 long = "hc"
@@ -308,6 +318,24 @@ summary = "To ~/.config/herdr-core/templates (required)"
 long = "agent"
 value = "name"
 summary = "Agent the template runs (default claude)"
+
+[[commands]]
+verb = "status"
+effect = "read"
+summary = "Each agent session's state and cost"
+output = "cli/agent-event.v1"
+
+[[commands.flags]]
+long = "fleet"
+summary = "On every host of fleet.toml too"
+
+[[commands.flags]]
+long = "watch"
+summary = "Follow the states; notify when an agent is blocked"
+
+[[commands.flags]]
+long = "json"
+summary = "Print cli/agent-event.v1 (ai/fleet-status.v1 with --fleet)"
 
 [[aliases]]
 name = "ai-setup"
@@ -410,14 +438,60 @@ verb = "send"
 effect = "write"
 lock = false
 summary = "Give a background agent text and submit it"
+usage = "<name> <text...>"
 passes = "words"
 
 [[commands]]
 verb = "wait"
 effect = "read"
 summary = "Wait until a background agent stops working"
+usage = "[<name>] [--timeout <seconds>]"
 
 [[commands.flags]]
 long = "timeout"
 value = "seconds"
 summary = "Stop waiting after this long (default 180)"
+
+# Old words of dot ai (N7). They stop working one family release after the
+# one that announced it.
+[[aliases]]
+name = "ai chat"
+target = "ai start"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai serve"
+target = "ai gateway serve"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai watch"
+target = "ai status --watch"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai dashboard"
+target = "ai"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai dash"
+target = "ai"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai proxy"
+target = "ai gateway serve"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai local"
+target = "ai gateway serve"
+kind = "deprecated"
+until = "0.2.582"

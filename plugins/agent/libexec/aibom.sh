@@ -12,7 +12,8 @@
 
 set -euo pipefail
 
-BOM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BOM_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$BOM_DIR" == /* ]] || BOM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=skill.sh
 source "$BOM_DIR/skill.sh"
 

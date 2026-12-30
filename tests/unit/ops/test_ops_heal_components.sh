@@ -160,7 +160,7 @@ test_start "heal_chezmoi_drift_reports_remaining_drift"
 reset_home
 rm -f "$WORK/status-seen"
 FAKE_STATUS=$' M .zshrc\n M .bashrc' FAKE_STATUS_AFTER=" M .bashrc" heal heal_chezmoi_drift
-assert_contains "1 applied, 1 still drifted" "$(output)" "drift left after apply is reported"
+assert_contains "1 applied, 1 still differ" "$(output)" "drift left after apply is reported"
 
 test_start "heal_chezmoi_drift_dry_run_applies_nothing"
 reset_home
@@ -174,7 +174,7 @@ test_start "heal_chezmoi_drift_leaves_source_only_drift"
 reset_home
 rm -f "$WORK/status-seen"
 FAKE_STATUS="M  .zshrc" heal heal_chezmoi_drift
-assert_contains "modified in source only" "$(output)" "source-only drift is explained"
+assert_contains "changed in the source only" "$(output)" "source-only drift is explained"
 refute_contains "chezmoi apply" "$(calls)" "source-only drift is not applied"
 
 test_start "heal_chezmoi_drift_reports_apply_failure"
@@ -288,7 +288,7 @@ test_start "install_package_uses_sudo_with_apt"
 reset_home
 stub apt-get
 stub sudo
-heal 'install_package "$(get_package_name rg)"'
+heal 'install_package "$(package_of rg)"'
 assert_equals "0" "$?" "an apt install succeeds"
 assert_contains "sudo apt-get install -y -qq ripgrep" "$(calls)" "rg is installed as ripgrep through sudo apt-get"
 
@@ -463,9 +463,9 @@ test_start "missing_dependencies_without_a_manager"
 reset_home
 MISSING="fzf"
 deps 'heal_missing_dependencies; echo "failed=$REPAIRS_FAILED"'
-assert_contains "fzf (no package manager)" "$(output)" "says why"
+assert_contains "no package manager" "$(output)" "says why"
 assert_contains "failed=1" "$(output)" "and counts a failed repair"
-assert_contains "Installed 0/1 packages" "$(output)" "the summary agrees"
+assert_contains "⚠ Installed 0 of 1 packages" "$(output)" "the summary agrees"
 
 test_start "missing_bat_on_debian_links_batcat"
 reset_home
@@ -498,13 +498,11 @@ DRY_RUN=1 heal 'MISSING_DEPS_FOUND=1; heal_mise_tools'
 assert_contains "DRY: run 'mise install'" "$(output)" "a dry run says what it would do"
 assert_equals "" "$(calls)" "and does not do it"
 
-test_start "heal_mise_tools_starts_the_pueue_daemon"
+test_start "heal_mise_tools_installs_and_starts_nothing"
 stub pueue 'exit 1'
 stub pueued
 heal '_pkg_install() { shift 3; "$@"; }; MISSING_DEPS_FOUND=1; heal_mise_tools'
-assert_equals "mise install
-pueue status
-pueued -d" "$(calls)" "a daemon that is not running is started"
+assert_equals "mise install" "$(calls)" "and no daemon is started unasked"
 stub mise 'exit 1'
 heal '_pkg_install() { shift 3; "$@"; }; MISSING_DEPS_FOUND=1; heal_mise_tools'
 assert_equals "1" "$?" "a failed mise install is returned"

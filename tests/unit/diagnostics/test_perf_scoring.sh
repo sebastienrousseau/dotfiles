@@ -5,11 +5,13 @@
 # dot doctor perf show's scoring and reporting at exact boundaries. Time is a counter:
 # python3's `import time` one-liners print it and each stub shell advances
 # it by its configured startup cost (ZSH_MS, BASH_MS), so every measured
-# mean is exact. Other python3 calls go to the real interpreter.
+# mean is exact. Other python3 calls go to the real interpreter. bash 5 has a
+# clock of its own, which `unset` takes away, as in the bash of macOS.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
 REAL_BASH="$(command -v bash)"
@@ -57,11 +59,18 @@ SH
   done
   [[ $# -gt 0 ]] && shift
   RC=0
-  OUT="$(env -i HOME="$d/home" XDG_CACHE_HOME="$d/home/.cache" XDG_STATE_HOME="$d/home/.state" \
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$d/home" XDG_CACHE_HOME="$d/home/.cache" XDG_STATE_HOME="$d/home/.state" \
     PATH="$d/stubs:$d/tools" TERM=dumb NO_COLOR=1 ${envs[@]+"${envs[@]}"} \
-    "$REAL_BASH" "$PERF" --no-baseline-check -r 1 "$@" </dev/null 2>&1)" || RC=$?
+    "$REAL_BASH" -c "${CLOCK-unset EPOCHREALTIME}"'
+source "$0"' "$PERF" --no-baseline-check -r 1 "$@" </dev/null 2>&1)" || RC=$?
 }
 json() { printf '%s\n' "$OUT" | "$REAL_PY" -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+
+test_start "perf_asks_python_for_no_time_in_bash_5"
+CLOCK="" perf zsh ZSH_MS=250 -- --json
+want=1500 # 250 for the first start and 250 for the one that counts
+((BASH_VERSINFO[0] < 5)) || want=1000
+assert_equals "0:$want" "$RC:$(cat "$WORK/case/clock")" "the clock python3 would answer from is read by an older bash only"
 
 test_start "perf_mean_equal_to_target_passes"
 perf zsh ZSH_MS=250 -- --json

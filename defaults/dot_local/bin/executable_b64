@@ -8,11 +8,14 @@
 set -euo pipefail
 
 # ANSI Colors
-PURPLE='\033[38;5;135m'
-GRAY='\033[38;5;243m'
-RED='\033[38;5;196m'
+GRAY='\033[90m'
+RED='\033[31m'
 NC='\033[0m'
 BOLD='\033[1m'
+# A file or a dumb terminal gets plain text.
+if [[ ! -t 1 || -n "${NO_COLOR:-}" || "${TERM:-}" == dumb ]]; then
+  GRAY='' RED='' NC='' BOLD=''
+fi
 
 # Check if TTY for interactive components (though b64 is mostly non-interactive)
 IS_TTY=0
@@ -20,7 +23,7 @@ if [ -t 1 ]; then IS_TTY=1; fi
 
 show_help() {
   if [ "$IS_TTY" -eq 1 ]; then
-    printf '%b\n' "${BOLD}${PURPLE}󰇧 Base64 Transcoder${NC} ${GRAY}━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n"
+    printf '%b\n' "${BOLD}󰇧 Base64 Transcoder${NC} ${GRAY}━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n"
   else
     echo "Base64 Transcoder"
   fi

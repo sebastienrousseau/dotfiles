@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# round	function	what stands there	a fault that the proof must notice
+1	passes_unasked	!leaves && (kind == READ || kind == EDIT)	(kind == READ || kind == EDIT)
+1	access_from_disk	kept == EDITS || kept == AUTO	kept != SUPERVISED
+1	verdict	(answer == ONCE || answer == SESSION) && once	(answer == ONCE || answer == SESSION) && (once || always)
+1	answer	may_allow && lasting	may_allow
+1	is_read	was_opened || lines <= room	was_opened || lines <= room + 1
+1	opens_first	answer != DECLINE && !is_read	!is_read
+1	may_click	answer == DECLINE || shown >= SEEN	answer == DECLINE || shown >= QUIET
+1	is_over	is_busy(before) && !is_busy(after)	!is_busy(after)
+1	rings	!is_seen && (asks || is_over(before, after))	asks || (!is_seen && is_over(before, after))
+1	state_with_questions	if left == 0 { WORKING } else { ASKING }	if left <= 1 { WORKING } else { ASKING }
+1	sends_the_next	state == IDLE && !was_stopped && waiting > 0	state == IDLE && waiting > 0
+1	urgency	if state == ASKING {	if unseen { A_RESULT } else if state == ASKING {
+2	passes_unasked	access == FULL	access == FULL || access == AUTO
+2	verdict	answer == SESSION && always	(answer == SESSION || answer == ONCE) && always
+2	is_deliberate	shown >= SEEN && quiet >= QUIET	shown >= 699 && quiet >= QUIET
+2	may_click	answer == DECLINE || shown >= SEEN	shown >= SEEN
+2	is_busy	state == WORKING || state == ASKING	state == WORKING
+2	sends_the_next	state == IDLE && !was_stopped && waiting > 0	!was_stopped && waiting > 0
+3	verdict	if once {	if once && !always {
+3	is_deliberate	shown >= SEEN && quiet >= QUIET	(shown >= SEEN || quiet >= QUIET)
+3	answer	if letter == LETTER_N && in_sight && box_is_ready	if letter == LETTER_N && may_allow

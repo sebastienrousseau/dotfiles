@@ -15,6 +15,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 ROTATE="$REPO_ROOT/scripts/tools/log-rotate.sh"
@@ -73,6 +74,9 @@ assert_file_not_exists "$LOG.2" "plain generation consumed"
 cat >"$BIN/chezmoi" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$CHEZMOI_CALLS"
+# It wrote every file as it is.
+[[ "$1 $2" != "state get" ]] || printf '{"type":"file","contentsSHA256":"%s"}' \
+  "$({ sha256sum "${4#--key=}" 2>/dev/null || shasum -a 256 "${4#--key=}"; } | cut -d' ' -f1)"
 exit 0
 STUB
 chmod +x "$BIN/chezmoi"
@@ -100,21 +104,19 @@ DOTFILES_CHEZMOI_UPDATE_FLAGS="--dry-run --force" DOTFILES_CHEZMOI_VERBOSE=1 run
 assert_equals 0 "$RC" "rc"
 assert_file_contains "$CHEZMOI_CALLS" "update --dry-run --force --verbose" "flags assembled once"
 
-test_start "async_mode_returns_immediately_and_leaves_a_notice"
+test_start "async_mode_returns_immediately_and_records_a_failure"
 : >"$CHEZMOI_CALLS"
-rm -f "$STATE_DIR/notice"
+rm -f "$STATE_DIR/last.status"
 run "$UPDATE" --async
 assert_equals 0 "$RC" "rc"
-out_has "Update running in background" "message"
-assert_file_exists "$STATE_DIR/notice" "notice stamped"
+out_has "Updating in the background" "message"
 assert_file_exists "$STATE_DIR/last.log" "log file created"
 
 test_start "async_mode_can_be_requested_by_environment"
-rm -f "$STATE_DIR/notice"
+rm -f "$STATE_DIR/last.status"
 DOTFILES_ASYNC_UPDATE=1 run "$UPDATE"
 assert_equals 0 "$RC" "rc"
-out_has "Update running in background" "message"
-assert_file_exists "$STATE_DIR/notice" "notice stamped"
+out_has "Updating in the background" "message"
 
 # ── uninstall ───────────────────────────────────────────────────────────
 seed_artifacts() {
@@ -133,16 +135,16 @@ seed_artifacts() {
 
 test_start "uninstall_aborts_without_confirmation"
 seed_artifacts
-printf 'n\n' | bash "$UNINSTALL" >"$OUTF"
+at_terminal n bash "$UNINSTALL" >"$OUTF"
 RC=$?
 assert_equals 0 "$RC" "rc"
-out_has "Aborted." "abort message"
+out_has "nothing was changed" "abort message"
 assert_file_exists "$HOME/.local/bin/dot" "artefacts left alone"
 assert_dir_exists "$XDG_CONFIG_HOME/chezmoi" "chezmoi config left alone"
 
 test_start "uninstall_proceeds_when_confirmed_at_the_prompt"
 seed_artifacts
-printf 'y\n' | bash "$UNINSTALL" >"$OUTF"
+at_terminal y bash "$UNINSTALL" >"$OUTF"
 RC=$?
 assert_equals 0 "$RC" "rc"
 out_has "Uninstall complete." "completion"

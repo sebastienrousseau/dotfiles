@@ -4,7 +4,9 @@
 set -euo pipefail
 
 # shellcheck source=../../lib/dot/source-verify.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/dot/source-verify.sh"
+source "${BASH_SOURCE[0]%/*}/../../lib/dot/source-verify.sh"
+# shellcheck source=../../lib/dot/mise-source.sh
+source "${BASH_SOURCE[0]%/*}/../../lib/dot/mise-source.sh"
 
 _build_update_args() {
   local _a _has_force=0
@@ -17,9 +19,10 @@ _build_update_args() {
   fi
   # Apply unattended by default (see chezmoi-apply.sh).
   if [[ "${DOTFILES_INTERACTIVE_APPLY:-0}" != "1" ]]; then
-    if [[ ${#args[@]} -gt 0 ]]; then
-      for _a in "${args[@]}"; do [[ "$_a" == "--force" ]] && _has_force=1; done
-    fi
+    # bash 3.2 takes an empty array for an unset variable.
+    for _a in ${args[@]+"${args[@]}"}; do
+      [[ "$_a" != "--force" ]] || _has_force=1
+    done
     if [[ "$_has_force" == "0" ]]; then
       args+=("--force")
     fi
@@ -48,7 +51,6 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/config/update"
 mkdir -p "$STATE_DIR"
 LOG_FILE="$STATE_DIR/last.log"
 STATUS_FILE="$STATE_DIR/last.status"
-NOTICE_FILE="$STATE_DIR/notice"
 
 # apply_args: args without the flags only `chezmoi update` has; succeeds unless
 # they ask for no apply.
@@ -65,19 +67,53 @@ apply_args() {
   return "$wanted"
 }
 
+is_dry_run() {
+  case " ${args[*]+"${args[*]}"} " in
+    *" --dry-run "* | *" -n "*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# update_mise_source: the newest release, installed and applied. A dry run names
+# it, and shows what the installed one would change.
+update_mise_source() {
+  local wanted=0 newest
+  apply_args || wanted=1
+  if is_dry_run; then
+    newest="$(_dot_mise_source_version latest)" || return 1
+    printf 'Newest release: %s (a dry run does not install it)\n' "$newest"
+    ((wanted == 1)) || chezmoi apply "${args[@]}"
+  elif ((wanted == 1)); then
+    dot_mise_source_install latest
+  else
+    dot_mise_source_update ${args[@]+"${args[@]}"}
+  fi
+}
+
+# finish: run the update, and record how it ended, whatever that was: dot
+# doctor reads it. A dry run is no update.
+finish() {
+  local rc=0
+  run_update || rc=$?
+  is_dry_run || echo "$rc" >"$STATUS_FILE"
+  return "$rc"
+}
+
 run_update() {
   local source_dir
   echo "Updating dotfiles..."
-  # A checkout is updated here, not by chezmoi, which checks no signature.
+  # A checkout is updated here, not by chezmoi, which checks no signature. A
+  # mise install is no checkout, so chezmoi has nothing to pull there.
   source_dir="$(chezmoi source-path 2>/dev/null)" || source_dir=""
+  if dot_source_is_mise "$source_dir"; then
+    update_mise_source
+    return
+  fi
   if dot_source_is_checkout "$source_dir"; then
     # A dry run changes nothing, the checkout included.
-    case " ${args[*]+"${args[*]}"} " in
-      *" --dry-run "* | *" -n "*) ;;
-      *) dot_source_update "$source_dir" || return $? ;;
-    esac
+    is_dry_run || dot_source_update "$source_dir" || return $?
     apply_args || return 0
-    chezmoi apply ${args[@]+"${args[@]}"}
+    dot_chezmoi_apply ${args[@]+"${args[@]}"}
     return
   fi
   # `${args[@]+...}`: with DOTFILES_INTERACTIVE_APPLY=1 no flags are added,
@@ -87,16 +123,16 @@ run_update() {
   chezmoi update ${args[@]+"${args[@]}"}
 }
 
+# From home: in a folder with a mise.toml that nobody trusted, the chezmoi that
+# mise installed only says so, and starts nothing.
+cd "$HOME"
+
 if $ASYNC; then
-  echo "Update running in background..."
-  {
-    run_update
-    echo $? >"$STATUS_FILE"
-  } >"$LOG_FILE" 2>&1 &
-  date -u +%Y-%m-%dT%H:%M:%SZ >"$NOTICE_FILE"
+  echo "Updating in the background. dot doctor says so if it fails; the log: $LOG_FILE"
+  finish >"$LOG_FILE" 2>&1 &
   disown || true
   exit 0
 fi
 
-run_update
-echo $? >"$STATUS_FILE"
+is_dry_run || rm -f "$LOG_FILE" # of an earlier one, in the background: this one is seen
+finish

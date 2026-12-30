@@ -33,7 +33,7 @@ The `d*` aliases call `dot ai <agent>`, an older spelling that `dot ai` still pa
 | `aidc` | `aider --read ~/.config/ai/identity.md --chat-mode code` | Only when `aider` is on PATH. |
 | `aidw` | `aider --read ~/.config/ai/identity.md --watch-files` | Only when `aider` is on PATH. |
 | `cl` | `claude` | Only when `claude` is on PATH. |
-| `clc` | `claude --chat` | Only when `claude` is on PATH. |
+| `clc` | `claude`, the same as `cl` | Only when `claude` is on PATH. |
 | `clp` | `claude < ~/.config/ai/identity.md` | Pipes `~/.config/ai/identity.md` to Claude Code on stdin. Only when `claude` is on PATH. Replaces `clp` from `clear.aliases.sh` (eager layer). |
 | `cod` | `codex` | Only when `codex` is on PATH. Replaces the `cod` directory shortcut from the cd aliases (eager layer). |
 | `codi` | `codex instruct` | Only when `codex` is on PATH. |
@@ -44,8 +44,8 @@ The `d*` aliases call `dot ai <agent>`, an older spelling that `dot ai` still pa
 | `kmc` | `kimi` | Only when `kimi` is on PATH. |
 | `kmp` | `kimi -p` | Only when `kimi` is on PATH. |
 | `ghcp` | `gh copilot` | Only when `gh` is on PATH. |
-| `ghe` | `gh copilot explain` | Only when `gh` is on PATH. |
-| `ghs` | `gh copilot suggest` | Only when `gh` is on PATH. |
+| `ghe` | `_ai_ask_copilot "Explain this shell command"` | Only when `gh` is on PATH. |
+| `ghs` | `_ai_ask_copilot "Suggest a shell command for this"` | Only when `gh` is on PATH. |
 | `gaic` | `git-ai-commit` | Only when `git-ai-commit` is on PATH. |
 | `gaice` | `git-ai-commit --edit` | Only when `git-ai-commit` is on PATH. |
 | `gaid` | `git-ai-diff` | Only when `git-ai-diff` is on PATH. |

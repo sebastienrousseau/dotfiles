@@ -19,7 +19,7 @@ if len(sys.argv) < 7:
 
 provider, project, ec, dur, pw, ts = sys.argv[1:7]
 
-# Fast native Go path (<1.5ms, zero Python SQLite/JSONL overhead) when dot-ai-tui is built.
+# Fast native path (<1.5ms, zero Python SQLite/JSONL overhead) when dot-ai-tui is built.
 if os.environ.get("DOT_AI_LOG_FORCE_PYTHON") != "1":
     tui_bin = shutil.which("dot-ai-tui") or str(Path.home() / ".local" / "bin" / "dot-ai-tui")
     if os.path.isfile(tui_bin) and os.access(tui_bin, os.X_OK):

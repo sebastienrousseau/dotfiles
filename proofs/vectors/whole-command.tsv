@@ -1,0 +1,14 @@
+backup	none	killed	none	yes
+backup	none	fails	none	yes
+backup	none	empty	none	yes
+backup	none	writes	new	no
+backup	old	killed	old	yes
+backup	old	fails	old	yes
+backup	old	empty	old	yes
+backup	old	writes	old	yes
+snapshot	none	killed	none	yes
+snapshot	none	fails	none	yes
+snapshot	none	writes	new	no
+snapshot	old	killed	old	no
+snapshot	old	fails	old	no
+snapshot	old	writes	old	no

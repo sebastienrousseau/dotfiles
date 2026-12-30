@@ -3,5 +3,5 @@ function silent-run --description 'Submit a command to pueue and forget about it
         echo "Usage: silent-run <command>"
         return 1
     end
-    pueue add -- $argv
+    _pueue_up; and pueue add -- $argv
 end

@@ -97,15 +97,16 @@ cmd_secrets_init() {
   age-keygen -y "$key_file"
 }
 
+# The file that `dot secret new` makes; the one with the older name only when
+# that is not there.
 cmd_secrets_edit() {
-  local secrets_dir="$HOME/.config/chezmoi"
-  local key_file="$secrets_dir/key.txt"
+  local secrets_dir="$HOME/.config/chezmoi" file
+  [[ -f "$secrets_dir/key.txt" ]] || die "No age key found. Run: dot secret init"
 
-  if [ ! -f "$key_file" ]; then
-    die "No age key found. Run: dot secret init"
-  fi
-
-  exec chezmoi edit --apply "$HOME/.config/chezmoi/encrypted_secrets.age"
+  for file in "$secrets_dir/encrypted_secrets.env.age" "$secrets_dir/encrypted_secrets.age"; do
+    [[ ! -f "$file" ]] || exec chezmoi edit-encrypted "$file"
+  done
+  die "There is no secrets file to edit. Run: dot secret new"
 }
 
 cmd_secrets_create() {
@@ -127,6 +128,17 @@ cmd_secrets_provider() {
   ui_info "Provider" "$provider"
 }
 
+# _secrets_read_value KEY: cmd_secrets_set's value from stdin, as it was given.
+_secrets_read_value() {
+  local more=""
+  IFS= read -r -s -p "Value for $1: " value || true
+  echo ""
+  [[ ! -t 0 ]] || return 0
+  if IFS= read -r more || [[ -n "$more" ]]; then
+    die "Nothing was stored: the value for $1 has more than one line"
+  fi
+}
+
 cmd_secrets_set() {
   local key="${1:-}" value="${2:-}"
   [[ -n "$key" ]] || dot_usage_error "missing argument" "dot secret set <KEY> [VALUE]"
@@ -135,8 +147,7 @@ cmd_secrets_set() {
   fi
 
   if [[ -z "$value" ]]; then
-    read -r -s -p "Value for $key: " value
-    echo ""
+    _secrets_read_value "$key"
   fi
   [[ -n "$value" ]] || die "Empty value refused for key: $key"
 
@@ -164,7 +175,7 @@ cmd_secrets_list() {
     printf "%s\n" "$key"
   done < <(dot_secrets_index_list)
   if [[ "$any" -eq 0 ]]; then
-    ui_warn "No secrets indexed" "use: dot secret set <KEY> <VALUE>"
+    ui_warn "No secrets indexed" "dot secret set <KEY> stores one, and asks for its value"
   fi
 }
 

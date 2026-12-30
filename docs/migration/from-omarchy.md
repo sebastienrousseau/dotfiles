@@ -36,7 +36,7 @@ tar -czf ~/omarchy-backup-$(date +%F).tar.gz -C "$HOME" \
 
 ## 2. Install and enable the Linux desktop profile
 
-Run the verified release installer (`docs/guides/INSTALL.md`), enable
+Do step 1 (download and check) of `docs/guides/INSTALL.md` in this terminal and run the installer, enable
 the Linux desktop and DMS feature flags in
 `~/.config/chezmoi/chezmoi.toml`, and preview the rendered diff before
 applying:

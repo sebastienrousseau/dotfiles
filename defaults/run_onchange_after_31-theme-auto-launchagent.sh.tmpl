@@ -21,10 +21,11 @@ if [[ -z "$account_home" || ! "$HOME" -ef "$account_home" ]]; then
 fi
 
 mkdir -p "$HOME/Library/Logs"
-launchctl bootout "$domain" "$plist" >/dev/null 2>&1 || true
-if launchctl bootstrap "$domain" "$plist"; then
+# Its message says what to run when launchd refuses, and dot doctor repeats it.
+# shellcheck source=/dev/null
+{{- $checkout := dir .chezmoi.sourceDir }}
+source {{ joinPath $checkout "lib" "dot" "launchd.sh" | quote }}
+if dot_launchd_load "$label" "$plist"; then
   launchctl enable "$domain/$label" || true
-else
-  printf 'warning: could not bootstrap %s (no active GUI domain?)\n' "$label" >&2
 fi
 {{- end }}

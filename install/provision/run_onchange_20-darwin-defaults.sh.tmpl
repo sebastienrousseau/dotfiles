@@ -23,8 +23,9 @@ apply_default() {
 apply_default com.apple.screensaver askForPassword -int 1
 apply_default com.apple.screensaver askForPasswordDelay -int 0
 
-# Disable the "Are you sure you want to open this application?" dialog
-apply_default com.apple.LaunchServices LSQuarantine -bool false
+# Ask before an application downloaded from the internet opens for the first
+# time. Earlier versions turned this question off: put it back.
+apply_default com.apple.LaunchServices LSQuarantine -bool true
 
 # --- Finder ---
 # Show all filename extensions

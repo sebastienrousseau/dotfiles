@@ -35,7 +35,7 @@ tar -czf ~/zsh-framework-backup-$(date +%F).tar.gz -C "$HOME" \
 
 ## 2. Install and preserve personal overrides
 
-Run the verified release installer (`docs/guides/INSTALL.md`), then move
+Do step 1 (download and check) of `docs/guides/INSTALL.md` in this terminal and run the installer, then move
 machine-local aliases or exports into `~/.zshrc.local`, which runs last
 and stays untouched across framework updates (Prezto has no `custom`
 folder: copy your own lines from `~/.zshrc` by hand):

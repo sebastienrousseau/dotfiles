@@ -10,7 +10,8 @@
 
 set -euo pipefail
 
-_DOCTOR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DOCTOR_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_DOCTOR_DIR" == /* ]] || _DOCTOR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # doctor_module SUBCOMMAND... — run the doctor module.
 doctor_module() {

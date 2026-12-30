@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # SSH Key Management
-[[ -n "${_SSH_KEYS_LOADED:-}" ]] && return 0
-_SSH_KEYS_LOADED=1
 
 sshkeyed25519() {
   [[ -z "$1" ]] && {

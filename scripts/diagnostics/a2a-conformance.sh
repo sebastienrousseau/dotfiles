@@ -5,7 +5,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 
 # shellcheck source=../../lib/dot/ui.sh
@@ -167,7 +168,8 @@ _a2a_main() {
   else
     _a2a_report
   fi
-  if [[ "$STRICT_MODE" -eq 1 && "$status" != "healthy" ]]; then
+  # A file that is not there could not be checked: that is no warning.
+  if [[ "$status" != "healthy" && ("$STRICT_MODE" -eq 1 || " ${issues[*]}" == *" missing:"*) ]]; then
     exit 1
   fi
 }

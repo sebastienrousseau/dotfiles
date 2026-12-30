@@ -2,8 +2,11 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Completions for dot-theme-sync
 
-# Complete with theme names from themes.toml
-complete -c dot-theme-sync -f -a "{{- range $h := regexFindAll "(?m)^\\[themes\\.[^.\\]]+\\]$" (include ".theme-manifest/themes.toml") -1 | sortAlpha }}{{ trimSuffix "]" (trimPrefix "[themes." $h) }} {{ end }}"
+# Complete with theme names: the shipped ones and the user's own
+{{- $raw := include ".theme-manifest/themes.toml" -}}
+{{- $own := joinPath (env "XDG_DATA_HOME" | default (joinPath .chezmoi.homeDir ".local/share")) "dotfiles/themes.toml" -}}
+{{- if stat $own }}{{ $raw = printf "%s\n%s" $raw (include $own) }}{{ end }}
+complete -c dot-theme-sync -f -a "{{- range $h := regexFindAll "(?m)^\\[themes\\.[^.\\]]+\\]$" $raw -1 | sortAlpha | uniq }}{{ trimSuffix "]" (trimPrefix "[themes." $h) }} {{ end }}"
 
 # Complete with flags
 complete -c dot-theme-sync -l help -s h -d "Show help"

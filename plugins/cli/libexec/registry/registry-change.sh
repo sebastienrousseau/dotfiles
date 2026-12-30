@@ -9,7 +9,8 @@
 # A file in $HOME belongs to a module while it is what the module installed.
 # An update refuses a module whose files changed, except in ~/.config, which
 # is yours to edit: a file edited there is kept as it is. A removal leaves
-# every changed file.
+# every changed file, and an install saves what it replaces first
+# (proofs/Dotfiles/Modules.lean).
 
 [[ "${_DOT_REGISTRY_CHANGE_LOADED:-0}" == "1" ]] && return 0
 _DOT_REGISTRY_CHANGE_LOADED=1
@@ -71,26 +72,104 @@ _registry_change_targets() {
 }
 
 ## _registry_change_edited <module root> — the targets that are not what the
-## module installed.
+## module installed. A module has only plain files, so a link is yours.
 _registry_change_edited() {
   local rel target
   while IFS=$'\t' read -r rel target; do
-    cmp -s "$1/$rel" "$HOME/$target" || printf '%s\n' "$target"
+    [[ ! -L "$HOME/$target" ]] && cmp -s "$1/$rel" "$HOME/$target" 2>/dev/null || printf '%s\n' "$target"
   done < <(_registry_module_targets "$1")
 }
 
 ## _registry_has_line <text> <line>
 _registry_has_line() { grep -qxF -e "$2" <<<"$1"; }
 
+## _registry_above <target> — succeed when something of yours, a file or a
+## link, is where a folder above <target> has to be.
+_registry_above() {
+  local up="$1"
+  while [[ "$up" == */* ]]; do
+    up="${up%/*}"
+    [[ ! -L "$HOME/$up" && (-d "$HOME/$up" || ! -e "$HOME/$up") ]] || return 0
+  done
+  return 1
+}
+
+## _registry_in_the_way <name> <targets> <kept> — succeed, naming it, when
+## chezmoi would have to delete a folder, or a link or file where a folder
+## goes, to write one of <targets>; a folder in place of a kept one stays.
+_registry_in_the_way() {
+  local target found=1
+  while IFS= read -r target; do
+    [[ -n "$target" ]] || continue
+    _registry_above "$target" ||
+      { [[ -d "$HOME/$target" && ! -L "$HOME/$target" ]] && ! _registry_has_line "$3" "$target"; } || continue
+    ui_err "$1" "something of yours is in the way of $(_registry_clean_stream <<<"$HOME/$target"); move it, then try again"
+    found=0
+  done <<<"$2"
+  return "$found"
+}
+
+# --- install ------------------------------------------------------------------
+
+## _registry_there <target> — something is there, a link to nothing too.
+_registry_there() {
+  [[ -n "$1" && (-e "$HOME/$1" || -L "$HOME/$1") ]]
+}
+
+## _registry_copy <target> <folder> — a copy of it below <folder>, as it is.
+_registry_copy() {
+  mkdir -p "$2/$(dirname "$1")" && cp -pP "$HOME/$1" "$2/$1"
+}
+
+## _registry_install_save <module root> <name> — a copy of every file the
+## module replaces, in a new folder, which is named.
+_registry_install_save() {
+  local target folder="" replaced
+  replaced="$(_registry_state_dir)/replaced"
+  while IFS= read -r target; do
+    _registry_there "$target" || continue
+    if [[ -z "$folder" ]]; then
+      mkdir -p "$replaced" && folder="$(mktemp -d "$replaced/$2.XXXXXX")" || return 1
+    fi
+    _registry_copy "$target" "$folder" || {
+      ui_err "$2" "could not save $(_registry_clean_stream <<<"$HOME/$target"); nothing was replaced"
+      return 1
+    }
+  done <<<"$(_registry_change_edited "$1")"
+  [[ -z "$folder" ]] || ui_info "Saved" "the files this replaces are in $folder"
+}
+
 # --- remove -------------------------------------------------------------------
 
-## _registry_shared <name> <target> — another installed module has it too.
-_registry_shared() {
-  local record
-  for record in "$(_registry_data_dir)"/*/installed.json; do
-    [[ -f "$record" && "$record" != */"$1"/installed.json ]] || continue
-    ! jq -e --arg f "$HOME/$2" '.files | index($f)' "$record" >/dev/null 2>&1 || return 0
+## _registry_other_records <name> — the records of the other modules. The one
+## of a module whose update was killed between two steps is still in .old.
+_registry_other_records() {
+  local dir record module
+  dir="$(_registry_data_dir)"
+  for record in "$dir"/*/installed.json "$dir"/.*.old/installed.json; do
+    [[ -f "$record" ]] || continue
+    module="$(basename "$(dirname "$record")")"
+    if [[ "$module" == .* ]]; then
+      module="${module#.}" module="${module%.old}"
+      [[ ! -e "$dir/$module" ]] || continue
+    fi
+    [[ "$module" == "$1" ]] || printf '%s\n' "$record"
   done
+}
+
+## _registry_shared <name> <target> — another installed module has it too, or
+## its record does not say: only a list without it (jq's 1) is a no.
+_registry_shared() {
+  local record rc
+  # A list, not < <( ): the first match ends this, and a writer would then
+  # complain of a broken pipe.
+  while IFS= read -r record; do
+    [[ -n "$record" ]] || continue
+    rc=0
+    jq -e --arg f "$HOME/$2" 'if (.files | type) == "array" then .files | index($f) else error end' \
+      "$record" >/dev/null 2>&1 || rc=$?
+    [[ "$rc" == 1 ]] || return 0
+  done <<<"$(_registry_other_records "$1")"
   return 1
 }
 
@@ -219,14 +298,15 @@ _registry_update_fetch() {
 }
 
 ## _registry_update_save <targets> <store> — copy the files an update may
-## touch, and list in <store>.new those that are not there yet.
+## touch, and list in <store>.new those that are not there yet. A folder in
+## place of one is kept, so nothing touches it.
 _registry_update_save() {
   local target
   : >"$2.new"
   while IFS= read -r target; do
-    [[ -n "$target" ]] || continue
-    if [[ -e "$HOME/$target" || -L "$HOME/$target" ]]; then
-      mkdir -p "$2/$(dirname "$target")" && cp -pP "$HOME/$target" "$2/$target" || return 1
+    [[ -n "$target" && (! -d "$HOME/$target" || -L "$HOME/$target") ]] || continue
+    if _registry_there "$target"; then
+      _registry_copy "$target" "$2" || return 1
     else
       printf '%s\n' "$target" >>"$2.new"
     fi
@@ -344,6 +424,7 @@ _registry_update_to() {
   old="$(_registry_change_targets "$_CHANGE_ROOT")" || return $?
   new="$(_registry_change_targets "$_REGISTRY_MODULE_ROOT")" || return $?
   ! _registry_update_clash "$_REGISTRY_MODULE_ROOT" "$old" || return 1
+  ! _registry_in_the_way "$1" "$new" "$_CHANGE_KEEP" || return 1
   _registry_update_preview "$4/module.tar.gz" "$_REGISTRY_MODULE_ROOT" "$new" "$old"
   if [[ "$_CHANGE_YES" != 1 ]]; then
     ui_info "Preview only" "v$_CHANGE_VERSION to v$2; rerun with --yes to update"
@@ -379,6 +460,6 @@ _registry_update() {
     found=1
     _registry_update_module "$(basename "$(dirname "$record")")" || rc=1
   done
-  [[ "$found" == 1 ]] || ui_info "registry" "no modules installed"
+  [[ "$found" == 1 ]] || ui_info "registry" "no modules installed; dot cli list --available shows what there is"
   return "$rc"
 }

@@ -54,7 +54,7 @@ build-completions: $(BUILDDIR)/completions/_dot
 $(BUILDDIR)/man/man1/dot.1: lib/dot/data/commands.txt schemas/cli/flags.json tools/docs/man/dot.1.in tools/docs/gen_manpages.py tools/docs/generate-manpage.sh defaults/.chezmoidata.toml CHANGELOG.md
 	bash ./tools/docs/generate-manpage.sh --output "$@"
 
-$(BUILDDIR)/completions/_dot: lib/dot/data/commands.txt tools/docs/gen_completions.py tools/docs/generate-completions.sh
+$(BUILDDIR)/completions/_dot: lib/dot/data/commands.txt schemas/cli/flags.json tools/docs/gen_completions.py tools/docs/generate-completions.sh
 	bash ./tools/docs/generate-completions.sh --outdir "$(BUILDDIR)/completions"
 
 # install delegates to the release archive's own Makefile

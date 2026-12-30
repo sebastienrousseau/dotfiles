@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # run_onchange_27-go-tools.sh.tmpl
-# Fetches dot's own Go helpers ahead of time, then the Go development tools.
+# Gets dot's own compiled helpers ready, then the Go development tools.
 
 set -euo pipefail
 
@@ -19,35 +19,55 @@ fi
 if ! command -v go >/dev/null 2>&1 && command -v mise >/dev/null 2>&1; then
   bin="$(cd "$HOME" && mise which go 2>/dev/null)" && PATH="$PATH:${bin%/*}"
 fi
-if ! command -v go >/dev/null 2>&1; then
-  log_warn "Skipping Go tools: go is not installed"
-  exit 0
-fi
 
 # prepare_dot_helpers: get ready what a first setup installs at its end, when
 # nothing else runs (run_onchange_24 to 27 in defaults). Done here, beside the
 # packages, it takes no time there: either the release's signed binaries are
 # downloaded and checked, into the user's cache, or the helpers are compiled
-# into go's. go through mise's shim, as there: mise's settings say where go's
-# cache is.
+# into go's or cargo's. go through mise's shim, as there: mise's settings say
+# where go's cache is.
 DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
 DOT_VERSION={{ .dotfiles_version | quote }}
+
+# compile_helper <dir>: into the cache only.
+compile_helper() (
+  # shellcheck disable=SC1090
+  source "$DOT_HELPER_LIB"
+  if dot_helper_is_rust "$1"; then
+    dot_compile_rust_helper "$1" "$DOT_VERSION" >/dev/null
+  else
+    dot_go_path && cd "$1" && GOROOT="" GOTOOLCHAIN=local go build -o /dev/null .
+  fi
+)
+
+# helper_compiler <dir>: the compiler it needs, when that is here.
+helper_compiler() (
+  # shellcheck disable=SC1090
+  source "$DOT_HELPER_LIB" && dot_cargo_path && command -v "$(dot_helper_compiler "$1")"
+)
+
 prepare_dot_helpers() {
   local name src PATH="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims:$PATH"
   for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
     src="$HOME/.local/share/$name"
-    [[ -f "$src/main.go" && ! -x "$HOME/.local/bin/$name" ]] || continue
+    [[ (-f "$src/main.go" || -f "$src/Cargo.toml") && ! -x "$HOME/.local/bin/$name" ]] || continue
     # shellcheck disable=SC1090
     if (source "$DOT_HELPER_LIB" && dot_prebuilt_go_helper "$name" "$DOT_VERSION" "$src") >/dev/null; then
       log_info "$name: the signed release binary is ready"
-      continue
+    elif ! helper_compiler "$src" >/dev/null; then
+      log_info "$name: nothing here compiles it yet; the setup tries again at its end."
+    else
+      log_info "Compiling $name..."
+      compile_helper "$src" || log_warn "Could not compile $name yet; the setup tries again at its end."
     fi
-    log_info "Compiling $name..."
-    (cd "$src" && GOROOT="" GOTOOLCHAIN=local go build -o /dev/null .) ||
-      log_warn "Could not compile $name yet; the setup tries again at its end."
   done
 }
 prepare_dot_helpers
+
+if ! command -v go >/dev/null 2>&1; then
+  log_warn "Skipping Go tools: go is not installed"
+  exit 0
+fi
 
 # Go development tools, compiled from source, so opt-in: features.go_dev_tools
 # in the per-host chezmoi config, or a host that already has them. Turning it

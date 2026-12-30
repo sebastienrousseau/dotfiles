@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "tool"
 domain = "tool"
-version = "0.2.580"
+version = "0.2.581"
 summary = "toolchains, packages, project templates"
 default = "list"
 
@@ -31,12 +31,14 @@ summary = "Print the toolchains as JSON"
 verb = "install"
 effect = "write"
 summary = "Install the configured toolchains"
+usage = "[<tool@version>...]"
 passes = "options"
 
 [[commands]]
 verb = "update"
 effect = "write"
 summary = "Upgrade toolchains"
+usage = "[<tool>...]"
 passes = "options"
 
 [[commands]]
@@ -58,6 +60,7 @@ summary = "Say what would be removed and remove nothing"
 verb = "set"
 effect = "write"
 summary = "Pin a toolchain version"
+usage = "<tool@version>"
 passes = "options"
 
 [[commands]]
@@ -88,6 +91,7 @@ summary = "Print it on one line"
 verb = "new"
 effect = "write"
 summary = "Create a project from a template"
+usage = "<language> <name>"
 
 [commands.args]
 values = ["python", "go", "node", "packer", "molecule"]

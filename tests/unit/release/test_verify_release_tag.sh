@@ -18,7 +18,7 @@ WORK="$(mktemp -d -t dot-verify-release-tag.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v ssh-keygen >/dev/null 2>&1; then
-  echo "SKIP: ssh-keygen not available"
+  echo "SKIP: ssh-keygen is not installed"
   echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
   exit 0
 fi
@@ -28,12 +28,12 @@ ssh-keygen -q -t ed25519 -N '' -C other -f "$WORK/other" >/dev/null
 printf 'tester@example.invalid namespaces="git" %s\n' "$(cut -d' ' -f1,2 "$WORK/trusted.pub")" >"$WORK/signers"
 
 R="$WORK/repo"
-g() { git -C "$R" -c commit.gpgsign=false -c tag.gpgSign=false -c user.name=t -c user.email=tester@example.invalid -c gpg.format=ssh "$@"; }
+fixture_git() { git -C "$R" -c commit.gpgsign=false -c tag.gpgSign=false -c user.name=t -c user.email=tester@example.invalid -c gpg.format=ssh "$@"; }
 git init -q "$R"
-g commit -q --allow-empty -m one
-g -c user.signingkey="$WORK/trusted" tag -s -m signed v1.0.0
-g -c user.signingkey="$WORK/other" tag -s -m other v1.0.1
-g tag -a -m unsigned v1.0.2
+fixture_git commit -q --allow-empty -m one
+fixture_git -c user.signingkey="$WORK/trusted" tag -s -m signed v1.0.0
+fixture_git -c user.signingkey="$WORK/other" tag -s -m other v1.0.1
+fixture_git tag -a -m unsigned v1.0.2
 
 run_gate() { bash "$GATE" "$@" >"$WORK/out" 2>&1; }
 
@@ -70,16 +70,16 @@ assert_true "grep -q 'not signed by a release signer' '$WORK/out'" "a verdict, n
 test_start "delete_on_failure_removes_a_rejected_tag"
 run_gate --delete-on-failure v1.0.1 "$R" "$WORK/signers"
 assert_equals "1" "$?" "still fails"
-assert_equals "" "$(g tag -l v1.0.1)" "the untrusted tag is gone, so it cannot be pushed"
+assert_equals "" "$(fixture_git tag -l v1.0.1)" "the untrusted tag is gone, so it cannot be pushed"
 
 test_start "delete_on_failure_keeps_an_accepted_tag"
 run_gate --delete-on-failure v1.0.0 "$R" "$WORK/signers"
 assert_equals "0" "$?" "passes"
-assert_equals "v1.0.0" "$(g tag -l v1.0.0)" "the good tag stays"
+assert_equals "v1.0.0" "$(fixture_git tag -l v1.0.0)" "the good tag stays"
 
 test_start "without_the_flag_a_rejected_tag_stays"
 run_gate v1.0.2 "$R" "$WORK/signers"
-assert_equals "v1.0.2" "$(g tag -l v1.0.2)" "CI never deletes tags"
+assert_equals "v1.0.2" "$(fixture_git tag -l v1.0.2)" "CI never deletes tags"
 
 test_start "delete_on_failure_still_needs_a_tag"
 run_gate --delete-on-failure

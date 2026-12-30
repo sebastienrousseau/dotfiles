@@ -42,6 +42,13 @@ assert_equals "PASSED" "$(audit_formatting favicon.ico '\x00\x01 \n\x00')" "a bi
 assert_equals "PASSED" "$(audit_formatting image.bin '\x00\x01\n=======\n')" "a binary with a merge-marker-like line passes"
 assert_equals "FAILED" "$(audit_formatting conflict.txt 'a\n=======\nb\n')" "a text merge marker still fails"
 
+test_start "no_color_is_respected"
+git init -q "$WORK/plain"
+for wish in "" 1; do
+  out="$(cd "$WORK/plain" && NO_COLOR="$wish" bash "$AUDIT" 2>&1)"
+  assert_equals "${wish:-0}" "$([[ "$out" == *$'\033['* ]] && echo 0 || echo 1)" "NO_COLOR='$wish'"
+done
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

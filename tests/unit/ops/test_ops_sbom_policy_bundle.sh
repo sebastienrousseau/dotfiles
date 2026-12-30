@@ -107,7 +107,7 @@ if runner_tools; then
   unset OUTPUT_DIR
   cd "$REPO_ROOT" || exit 1
 else
-  assert_true "true" "skipped: no bash 4 with GNU tools here, which the steps run on"
+  test_skip "no bash 4 with GNU tools here"
 fi
 
 test_start "bundle_needs_every_artifact"
@@ -134,4 +134,4 @@ assert_equals "2" "$?" "an unknown option exits 2"
 assert_equals "false" "$([[ -e "$help_out/out" ]] && echo true || echo false)" "neither builds a bundle"
 rm -rf "$help_out"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

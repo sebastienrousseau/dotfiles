@@ -18,7 +18,7 @@ import (
 	"github.com/sebastienrousseau/dot-core/protocol"
 )
 
-func TestIdentityNegotiation(t *testing.T) {
+func TestAnIdentityMustMatchItsRequest(t *testing.T) {
 	nonce := strings.Repeat("a", 64)
 	for _, assurance := range []string{protocol.AssuranceProcess, protocol.AssuranceAudit} {
 		manifest, request, identity := agreedIdentity(nonce, assurance)
@@ -79,7 +79,7 @@ func registerShell(t *testing.T, e *transaction.Engine, program string) {
 	must(t, Register(e, source))
 }
 
-func TestLifecycle(t *testing.T) {
+func TestAPluginRunsFromRegisterToRollback(t *testing.T) {
 	bin := buildHello(t)
 	t.Run("success", func(t *testing.T) {
 		e := demoRoot(t)

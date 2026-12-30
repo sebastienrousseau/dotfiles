@@ -155,14 +155,16 @@ assert_equals "$expected" "$score" "score interpolates between target and max"
 assert_true "[[ $mean -gt $target && $mean -lt $max ]]" "the measurement sits in the interpolated band"
 
 test_start "a_score_below_100_is_reported_as_good_or_needs_attention"
-# A 200ms ceiling puts any real shell startup below a perfect score.
+# A 200ms ceiling puts a shell that takes 50ms below a perfect score.
 export DOTFILES_PERF_MAX_MS=200
+echo 'sleep 0.05' >"$HOME/.bashrc"
 perf --shell bash --runs 1 --target 1 --no-baseline-check
 assert_equals 0 "$RC" "rc"
 # Which of the two non-perfect verdicts applies depends on how loaded the
 # machine is, so accept the pair and reject the perfect one.
 assert_true "grep -qE 'Good \(tune to reach 100\)|Needs attention' '$OUTF'" "non-perfect verdict"
 assert_true "! grep -q 'Excellent' '$OUTF'" "not reported as excellent"
+rm -f "$HOME/.bashrc"
 unset DOTFILES_PERF_MAX_MS
 export DOTFILES_PERF_TARGET_BASH_MS=100000
 
@@ -210,6 +212,8 @@ assert_equals 0 "$RC" "rc"
 out_has "within" "all shells within the threshold"
 
 test_start "a_regressed_baseline_is_reported_with_the_delta"
+# A fast machine starts bash in the 1 ms of the baseline.
+echo 'sleep 0.05' >>"$HOME/.bashrc"
 printf '{"recorded_at":"2026-01-01T00:00:00Z","regression_pct":10,"shells":{"bash":1}}\n' >"$BASELINE"
 perf --shell bash --runs 1 --target 100000
 assert_equals 0 "$RC" "rc"

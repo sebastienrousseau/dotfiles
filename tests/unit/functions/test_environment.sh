@@ -72,8 +72,7 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   result=$(environment 2>/dev/null)
   assert_equals "mac" "$result" "should return 'mac' on macOS"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (not macOS)"
+  test_skip "not macOS"
 fi
 
 # Test: on Linux, environment returns "linux"
@@ -82,8 +81,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   result=$(environment 2>/dev/null)
   assert_equals "linux" "$result" "should return 'linux' on Linux"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (not Linux)"
+  test_skip "not Linux"
 fi
 
 print_summary

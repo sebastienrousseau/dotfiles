@@ -75,6 +75,8 @@ SURFACE_TEXT = (
 )
 
 RGB = tuple[int, int, int]
+WHITE: RGB = (255, 255, 255)
+BLACK: RGB = (0, 0, 0)
 _WHITE = (0.95047, 1.0, 1.08883)
 _XTERM_LEVELS = (0, 95, 135, 175, 215, 255)
 _XTERM_256 = (
@@ -159,6 +161,10 @@ def _passes(rgb: RGB, surfaces: list[RGB], xterm_bg: RGB | None) -> bool:
     return contrast(nearest_xterm(rgb), nearest_xterm(xterm_bg)) >= XTERM_MIN_RATIO
 
 
+def _worst(rgb: RGB, surfaces: list[RGB]) -> float:
+    return min(contrast(rgb, s) for s in surfaces)
+
+
 def _walk(value: str, lighter: bool, done) -> str:
     """Step `value` in CIELAB lightness (hue and chroma kept) until `done`."""
     lightness, a, b = _lab(hex_rgb(value))
@@ -178,7 +184,8 @@ def legible(value: str, surfaces: list[str], xterm_bg: str | None = None) -> str
     The walk goes away from the surfaces: lighter when the text already sits
     above them in luminance, darker when below; the other way when white, or
     black, would not reach 7:1 there. Pure white or black is the last resort,
-    and one of them reaches 7:1 on any surface a theme actually uses.
+    and one of them reaches 7:1 on any surface a theme actually uses. On a
+    background of your own neither may: then it is the one that reads better.
     """
     rgb = hex_rgb(value)
     backs = [hex_rgb(s) for s in surfaces]
@@ -186,7 +193,10 @@ def legible(value: str, surfaces: list[str], xterm_bg: str | None = None) -> str
     if _passes(rgb, backs, xbg):
         return value
     lighter = luminance(rgb) >= max(luminance(s) for s in backs)
-    if not _passes((255, 255, 255) if lighter else (0, 0, 0), backs, xbg):
+    end, other = (WHITE, BLACK) if lighter else (BLACK, WHITE)
+    # One that passes always reads better than one that does not: on a surface
+    # the contrasts of white and of black multiply to 21, and 7 x 7 is more.
+    if not _passes(end, backs, xbg) and _worst(other, backs) > _worst(end, backs):
         lighter = not lighter
     return _walk(value, lighter, lambda c: _passes(c, backs, xbg))
 

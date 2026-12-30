@@ -191,8 +191,16 @@ in_function() {
   done < <(printf 'a\n') | cat >/dev/null
 }
 in_function
+for i in 1 2; do
+  echo "next line=$i"
+done |
+  cat >/dev/null
+if true; then
+  echo "in-if" >/dev/null
+fi &&
+  echo "after" >/dev/null
 FIXTURE
-EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16 20 21 23 24 25 27"
+EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16 20 21 23 24 25 27 28 29 31 32 33 35"
 
 # Ordinary code plus here-documents, to prove the classifier still counts
 # real statements and still drops here-doc bodies.
@@ -234,8 +242,8 @@ FIXTURE
 EXPECT_captured="3 4 6 7"
 
 # Lines that run without a record: an arm with no command, a pattern over
-# two lines, the header of a subshell function, `done 3< <(…)`, and a `[[`
-# over two lines, whose record is on the last.
+# two lines, the header of a subshell function, `done 3< <(…)` and its like in a
+# function, and a `[[` over two lines, whose record is on the last.
 cat >"$SANDBOX/src/silent.sh" <<'FIXTURE'
 #!/usr/bin/env bash
 sub() (
@@ -260,8 +268,17 @@ fi
 while IFS= read -r word <&3; do
   echo "$word"
 done 3< <(echo one)
+read_both() {
+  {
+    read -r word
+  } < <(echo two)
+  while IFS= read -r word <&3; do
+    echo "$word"
+  done 3<<<"$(echo three)"
+}
+read_both
 FIXTURE
-EXPECT_silent="3 5 6 7 13 17 19 21 22"
+EXPECT_silent="3 5 6 7 13 17 19 21 22 26 28 29 32"
 
 FIXTURES="funcs cases subst contin terminators plain captured silent"
 
@@ -355,8 +372,7 @@ for name in $FIXTURES; do
   # mechanism on bash 3.x, not a classifier defect, so record a skip
   # rather than a failure the fixture cannot control.
   if [[ "$name" == "captured" ]] && [[ "$DRIVER_BASH_HAS_XTRACEFD" != "1" ]]; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (bash ${DRIVER_BASH_VERSION} has no BASH_XTRACEFD)"
+    test_skip "this bash is older than 4.1"
     continue
   fi
   uncovered="$(lcov_block "$sf" | awk '$2 == 0 {print $1}' | tr '\n' ' ')"
@@ -446,8 +462,7 @@ if [[ -x /bin/bash ]] && /bin/bash --version 2>/dev/null | head -1 | grep -q 've
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: ${intact}/${allrec} records intact from a ${#deep} char path"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (no bash 3.x at /bin/bash)"
+  test_skip "no bash 3.x at /bin/bash"
 fi
 
 test_start "silent_trace_is_reported"
@@ -563,8 +578,7 @@ echo "RESULTS:1:1:0"
   assert_equals "DA:2,1 DA:3,1" "$(grep '^DA:' "$SANDBOX/coverage-xfd/lcov.info" 2>/dev/null | tr '\n' ' ' | sed 's/ $//')" \
     "the child's lines are covered although its stderr went to /dev/null"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (bash < 4.1 has no BASH_XTRACEFD)"
+  test_skip "this bash is older than 4.1"
 fi
 
 test_start "truncated_records_are_audited"
@@ -591,4 +605,4 @@ test_start "killed_tests_are_summarised"
 assert_file_contains "$SANDBOX/runner-timeout.log" "killed-by-timeout: 1 test(s): unit/test_hangs.sh" \
   "the runner prints a summary line naming the killed file"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

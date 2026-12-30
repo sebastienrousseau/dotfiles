@@ -3,12 +3,16 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
+# shellcheck source=../../lib/dot/ui.sh
+source "${BASH_SOURCE[0]%/*}/../../lib/dot/ui.sh"
+
 if [[ $# -lt 1 ]]; then
   echo "Usage: dot remove <path> [--source] [--dry-run]" >&2
   exit 64 # usage error (ADR-020 N10)
 fi
 
 remove_source=0
+preview=0
 args=()
 paths=()
 
@@ -19,6 +23,7 @@ for arg in "$@"; do
       ;;
     --dry-run)
       args+=("--dry-run")
+      preview=1
       ;;
     *)
       paths+=("$arg")
@@ -37,8 +42,7 @@ if [[ $remove_source -eq 0 ]]; then
 fi
 
 printf "About to run: chezmoi remove %s %s\n" "${args[*]:-}" "${paths[*]}"
-read -r -p "Proceed? [y/N] " confirm
-if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
+if [[ $preview -eq 0 ]] && ! ui_confirm "Proceed?" n; then
   echo "Aborted."
   exit 1
 fi

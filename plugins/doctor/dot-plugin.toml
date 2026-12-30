@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "doctor"
 domain = "doctor"
-version = "0.2.580"
+version = "0.2.581"
 summary = "health, repair, backup and rollback"
 default = "status"
 
@@ -152,6 +152,7 @@ summary = "Back up the setup"
 verb = "restore"
 effect = "write"
 summary = "Restore from a backup"
+usage = "[<backup>] [options]"
 
 [[commands.flags]]
 long = "list"
@@ -184,6 +185,7 @@ summary = "Preview the restore"
 verb = "rollback"
 effect = "write"
 summary = "Put back the files the last apply changed"
+usage = "[<command>] [options]"
 
 [[commands.flags]]
 long = "force"
@@ -344,6 +346,7 @@ object = "metric"
 verb = "list"
 effect = "read"
 summary = "Recorded metrics"
+usage = "[<count>]"
 
 [[commands]]
 object = "report"

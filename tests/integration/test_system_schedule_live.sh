@@ -15,10 +15,13 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 # them, but `systemctl --user` reaches the user manager through it: this test
 # drives the real scheduler, so it keeps the session's runtime dir.
 session_runtime_dir="${XDG_RUNTIME_DIR:-}"
+# The scheduler reads its jobs from the real home, so it is no throwaway one
+# here (home_env.sh). Only a CI runner sets DOT_SCHEDULE_LIVE.
+[[ "${DOT_SCHEDULE_LIVE:-0}" != 1 ]] || export DOT_TEST_HOME="$HOME"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 if [[ "${DOT_SCHEDULE_LIVE:-0}" != 1 ]]; then
-  echo "  - skipped: set DOT_SCHEDULE_LIVE=1 to touch the real scheduler"
+  test_skip "DOT_SCHEDULE_LIVE is not set"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -61,5 +64,5 @@ assert_equals "0" "$rc" "set off succeeds once the run lets go of the lock"
 assert_contains "not loaded" "$("$DOT" system schedule list)" "the scheduler no longer has it"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

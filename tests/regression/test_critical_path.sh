@@ -58,11 +58,6 @@ cp_dot() {
   CP_RC=0
   CP_OUT="$(cp_env bash "$DOT_CLI" "$@" 2>&1)" || CP_RC=$?
 }
-cp_skip() {
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $1)"
-}
-
 # ═══════════════════════════════════════════════════════════════
 # 1. CHEZMOI APPLY (the most critical operation)
 # ═══════════════════════════════════════════════════════════════
@@ -96,16 +91,16 @@ if [[ -n "$CP_CHEZMOI" ]]; then
     '{{ .dotfiles_version }}|{{ len .features }}|{{ .profile }}' 2>/dev/null)" || CP_DATA=""
 fi
 test_start "critical_chezmoidata_has_version"
-if [[ -z "$CP_CHEZMOI" ]]; then cp_skip "chezmoi not installed"; else
+if [[ -z "$CP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   assert_true '[[ "${CP_DATA%%|*}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]' "templates see a semantic dotfiles_version ($CP_DATA)"
 fi
 test_start "critical_chezmoidata_has_features"
-if [[ -z "$CP_CHEZMOI" ]]; then cp_skip "chezmoi not installed"; else
+if [[ -z "$CP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   cp_nfeat="${CP_DATA#*|}"
   assert_true '[[ "${cp_nfeat%%|*}" -gt 0 ]]' "templates see a non-empty features map"
 fi
 test_start "critical_chezmoidata_has_profile"
-if [[ -z "$CP_CHEZMOI" ]]; then cp_skip "chezmoi not installed"; else
+if [[ -z "$CP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   assert_true '[[ -n "${CP_DATA##*|}" ]]' "templates see a default profile"
 fi
 
@@ -210,8 +205,8 @@ assert_true 'grep -qE "([0-9]+ failed +[0-9]+ passed|All [0-9]+ tests passed)" <
 # ═══════════════════════════════════════════════════════════════
 
 test_start "critical_ai_command_syntax"
-cp_dot ai tools
-assert_contains "AI CLI Status" "$CP_OUT" "dot ai tools reports status with no tools installed"
+cp_dot ai list
+assert_contains "AI CLI Status" "$CP_OUT" "dot ai list reports status with no tools installed"
 # (The mise package mapping is pinned behaviourally by
 # tests/unit/dot-cli/test_ai_install_pkg_map.sh.)
 
@@ -240,10 +235,13 @@ assert_output_contains "Usage" "bash '$REPO_ROOT/install.sh' --help"
 # The uninstaller asks first, and "n" must abort before anything is
 # touched. Run as a COPY with a PATH holding only recording stubs, so even
 # a broken prompt could not reach a real rm or chezmoi.
-cp "$REPO_ROOT/scripts/uninstall.sh" "$CP_WORK/uninstall.copy.sh"
-cp_out="$(printf 'n\n' | env -i HOME="$CP_WORK/home" PATH="$CP_WORK/only" /bin/bash "$CP_WORK/uninstall.copy.sh" 2>&1)" || true
+mkdir -p "$CP_WORK/scripts"
+cp "$REPO_ROOT/scripts/uninstall.sh" "$CP_WORK/scripts/uninstall.copy.sh"
+ln -s "$REPO_ROOT/lib" "$CP_WORK/lib"
+source "$REPO_ROOT/tests/framework/terminal.sh"
+cp_out="$(at_terminal n env -i HOME="$CP_WORK/home" PATH="$CP_WORK/only" DOTFILES_ACCESSIBILITY=1 /bin/bash "$CP_WORK/scripts/uninstall.copy.sh")" || true
 test_start "critical_uninstaller_syntax"
-assert_contains "Aborted." "$cp_out" "answering n aborts the uninstall"
+assert_contains "nothing was changed" "$cp_out" "answering n aborts the uninstall"
 test_start "critical_uninstaller_declined_touches_nothing"
 assert_file_not_exists "$CP_WORK/destructive.spy" "no rm, chezmoi or mv is run when declined"
 
@@ -350,4 +348,4 @@ test_start "critical_zshenv_exists_toplevel"
 assert_file_exists "$REPO_ROOT/defaults/dot_zshenv" "dot_zshenv must exist at repo root"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

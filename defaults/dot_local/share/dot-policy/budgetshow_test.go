@@ -57,6 +57,35 @@ func TestBudgetShowWithoutAPolicyHasNoCaps(t *testing.T) {
 	}
 }
 
+func TestSessionsThatCostTheSameStandByName(t *testing.T) {
+	same := map[string]float64{"codex/b": 1, "claude/c": 1, "claude/a": 1, "aider/z": 2}
+	withSessions(t, map[string]map[string]float64{"1": same, "30": same}, nil)
+	got, err := sessionSpends(0, os.Getenv)
+	names := ""
+	for _, s := range got {
+		names += s.Agent + "/" + s.Session + " "
+	}
+	if err != nil || names != "aider/z claude/a claude/c codex/b " {
+		t.Fatalf("%q %v", names, err)
+	}
+}
+
+func TestSessionsNeedTheReportOfBothSpans(t *testing.T) {
+	old := costBySession
+	t.Cleanup(func() { costBySession = old })
+	for _, fails := range []string{"1", "30"} {
+		costBySession = func(_ func(string) string, days string) (map[string]float64, error) {
+			if days == fails {
+				return nil, errors.New("no report")
+			}
+			return map[string]float64{"claude/a": 1}, nil
+		}
+		if got, err := sessionSpends(0, os.Getenv); err == nil || len(got) != 0 {
+			t.Errorf("%s days: %v %v", fails, got, err)
+		}
+	}
+}
+
 func TestBudgetShowSaysWhenTheSpendIsUnread(t *testing.T) {
 	f := newFixture(t, budgetPolicy)
 	withSpend(t, Spend{}, errors.New("no such binary"))

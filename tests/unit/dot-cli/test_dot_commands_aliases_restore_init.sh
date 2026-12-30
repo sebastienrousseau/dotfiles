@@ -172,10 +172,10 @@ assert_equals "0" "$rc" "stats exits 0"
 assert_file_contains "$OUT" "Alias Usage" "the report header is printed"
 assert_file_contains "$OUT" "gs" "the most-used alias is counted"
 
-test_start "aliases_stats_requires_a_history_file"
+test_start "aliases_stats_without_a_history_says_so"
 rc="$(aliases "HISTFILE='$WORK/absent-history' cmd_aliases stats")"
-assert_equals "1" "$rc" "a missing history file fails"
-assert_file_contains "$ERR" "History file not found" "the error names the file"
+assert_equals "0" "$rc" "a new user has none, which is no error"
+assert_file_contains "$OUT" "none yet: your shell writes $WORK/absent-history" "the report names the file"
 
 test_start "aliases_cheatsheet_writes_where_asked"
 sheet="$WORK/cheatsheet/ALIASES.md"
@@ -276,7 +276,7 @@ BACKUPS="$RESTORE_HOME/.local/share/dotfiles/backups"
 mkdir -p "$BACKUPS/backup-20200101_000000" "$BACKUPS/backup-20240101_000000"
 touch -t 202001010000 "$BACKUPS/backup-20200101_000000"
 touch -t 202401010000 "$BACKUPS/backup-20240101_000000"
-mkdir -p "$RESTORE_HOME/.dotfiles/.git"
+mkdir -p "$RESTORE_HOME/.local/share/chezmoi/.git"
 rc="$(restore -l)"
 assert_equals "0" "$rc" "listing exits 0"
 assert_file_contains "$OUT" "Available Backups" "the header is printed"
@@ -305,7 +305,7 @@ assert_file_contains "$ERR" "No backups found" "the empty state is reported (an 
 test_start "restore_from_a_git_ref_backs_up_first"
 new_restore_home git
 printf 'mine\n' >"$RESTORE_HOME/.zshrc"
-mkdir -p "$RESTORE_HOME/.dotfiles/.git"
+mkdir -p "$RESTORE_HOME/.local/share/chezmoi/.git"
 : >"$CALLS"
 rc="$(restore --git HEAD~1)"
 assert_equals "0" "$rc" "restoring from a ref exits 0"
@@ -317,7 +317,7 @@ assert_equals "1" "$backup_made" "a backup is taken before restoring"
 
 test_start "restore_from_a_git_ref_does_not_apply_without_a_backup"
 new_restore_home gitnobackup
-mkdir -p "$RESTORE_HOME/.dotfiles/.git" "$RESTORE_HOME/.local/share/dotfiles"
+mkdir -p "$RESTORE_HOME/.local/share/chezmoi/.git" "$RESTORE_HOME/.local/share/dotfiles"
 rm -rf "${RESTORE_HOME:?}/.local/share/dotfiles/backups"
 : >"$RESTORE_HOME/.local/share/dotfiles/backups" # a file: nothing can be saved there
 : >"$CALLS"
@@ -328,7 +328,7 @@ assert_output_not_contains "chezmoi apply" "cat '$CALLS'"
 
 test_start "restore_git_dry_run_only_shows_the_diff"
 new_restore_home gitdry
-mkdir -p "$RESTORE_HOME/.dotfiles/.git"
+mkdir -p "$RESTORE_HOME/.local/share/chezmoi/.git"
 : >"$CALLS"
 rc="$(restore --dry-run --git HEAD~1)"
 assert_equals "0" "$rc" "the dry run exits 0"
@@ -338,7 +338,7 @@ assert_output_not_contains "checkout" "cat '$CALLS'"
 
 test_start "restore_diff_shows_the_difference_for_a_ref"
 new_restore_home diff
-mkdir -p "$RESTORE_HOME/.dotfiles/.git"
+mkdir -p "$RESTORE_HOME/.local/share/chezmoi/.git"
 : >"$CALLS"
 rc="$(restore --diff v1.0.0)"
 assert_equals "0" "$rc" "--diff exits 0"
@@ -348,7 +348,7 @@ test_start "restore_git_operations_need_a_repository"
 new_restore_home norepo
 rc="$(restore --git HEAD)"
 assert_equals "1" "$rc" "no repository is an error"
-assert_file_contains "$ERR" "No git repository found" "the error explains the failure, on stderr"
+assert_file_contains "$ERR" "chezmoi names no dotfiles source here" "the error explains the failure, on stderr"
 rc="$(restore --diff HEAD)"
 assert_equals "1" "$rc" "the same applies to --diff"
 
@@ -367,7 +367,7 @@ assert_file_contains "$CALLS" "$RESTORE_HOME/.local/share/chezmoi" "git runs aga
 # the snippet.
 init() {
   local snippet="$1" rc=0
-  PATH="${INIT_PATH:-$BIN:/usr/bin:/bin}" HOME="$INIT_HOME" \
+  PATH="${INIT_PATH:-$BIN:/usr/bin:/bin}" HOME="$INIT_HOME" XDG_DATA_HOME="$INIT_HOME/.local/share" \
     "$REAL_BASH" -c "
       source '$INIT'
       set +e
@@ -410,8 +410,8 @@ rc="$(init 'cmd_init --help')"
 assert_equals "0" "$rc" "--help exits 0"
 assert_file_contains "$OUT" "Usage: dot config init" "usage is printed"
 rc="$(init 'cmd_init')"
-assert_equals "1" "$rc" "no argument fails"
-assert_file_contains "$ERR" "missing <user|repo|url>" "the error asks for a source, on stderr"
+assert_equals "64" "$rc" "no argument is a usage error"
+assert_file_contains "$ERR" "missing <github-user|owner/repo|url>" "the error asks for a source, on stderr"
 rc="$(init 'cmd_init --not-a-flag')"
 assert_equals "64" "$rc" "an unknown flag is a usage error (64)"
 assert_file_contains "$ERR" "unknown flag '--not-a-flag'" "the error names the flag"
@@ -464,6 +464,17 @@ rc="$(DOTFILES_NONINTERACTIVE=1 init 'cmd_init alice --no-apply --yes')"
 assert_equals "0" "$rc" "--no-apply exits 0"
 assert_output_not_contains "chezmoi apply" "cat '$CALLS'"
 assert_file_contains "$OUT" "chezmoi diff" "the manual follow-up is suggested"
+
+test_start "init_does_not_clone_into_the_dotfiles_that_are_applied"
+new_init_home applied
+tree="$INIT_HOME/.local/share/mise/installs/github-sebastienrousseau-dotfiles/9.9.1/defaults"
+mkdir -p "$tree"
+: >"$CALLS"
+rc="$(DOTFILES_NONINTERACTIVE=1 FAKE_SOURCE_PATH="$tree" init 'cmd_init alice --yes')"
+assert_equals "0" "$rc" "it needs no --force"
+assert_file_contains "$CALLS" "chezmoi init --source $INIT_HOME/.local/share/chezmoi " "the clone has a folder of its own"
+cat "$OUT" "$ERR" >"$WORK/both"
+assert_file_contains "$WORK/both" "chezmoi still applies from $tree" "and the user hears which one the next apply uses"
 
 test_start "init_reports_a_failed_clone"
 new_init_home failed

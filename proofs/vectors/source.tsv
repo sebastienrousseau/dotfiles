@@ -1,0 +1,174 @@
+no	ours	no	yes	maintainer	-	3	3	4	4 4
+no	ours	no	yes	maintainer	-	3	2	4	4 4
+no	ours	no	yes	maintainer	-	3	1	4	4 4
+no	ours	no	yes	maintainer	-	3	6	4	4 4
+no	ours	no	yes	maintainer	-	2	2	4	4 4
+no	ours	no	yes	maintainer	-	4	3	4	4 4
+no	ours	no	yes	github	-	3	3	4	4 4
+no	ours	no	yes	github	-	3	2	4	4 4
+no	ours	no	yes	github	-	3	1	4	4 4
+no	ours	no	yes	github	-	3	6	4	4 4
+no	ours	no	yes	github	-	2	2	4	4 4
+no	ours	no	yes	github	-	4	3	4	4 4
+no	ours	no	yes	newkey	-	3	3	4	refused
+no	ours	no	yes	newkey	-	3	2	4	refused
+no	ours	no	yes	newkey	-	3	1	4	refused
+no	ours	no	yes	newkey	-	3	6	4	refused
+no	ours	no	yes	newkey	-	2	2	4	refused
+no	ours	no	yes	newkey	-	4	3	4	refused
+no	ours	no	yes	unsigned	-	3	3	4	refused
+no	ours	no	yes	unsigned	-	3	2	4	refused
+no	ours	no	yes	unsigned	-	3	1	4	refused
+no	ours	no	yes	unsigned	-	3	6	4	refused
+no	ours	no	yes	unsigned	-	2	2	4	refused
+no	ours	no	yes	unsigned	-	4	3	4	refused
+no	ours	no	yes	stranger	-	3	3	4	refused
+no	ours	no	yes	stranger	-	3	2	4	refused
+no	ours	no	yes	stranger	-	3	1	4	refused
+no	ours	no	yes	stranger	-	3	6	4	refused
+no	ours	no	yes	stranger	-	2	2	4	refused
+no	ours	no	yes	stranger	-	4	3	4	refused
+no	ours	no	yes	forged	-	3	3	4	refused
+no	ours	no	yes	forged	-	3	2	4	refused
+no	ours	no	yes	forged	-	3	1	4	refused
+no	ours	no	yes	forged	-	3	6	4	refused
+no	ours	no	yes	forged	-	2	2	4	refused
+no	ours	no	yes	forged	-	4	3	4	refused
+no	ours	no	yes	newkey	-	3	3	4	refused
+no	ours	no	yes	newkey	-	3	2	4	refused
+no	ours	no	yes	newkey	-	3	1	4	refused
+no	ours	no	yes	newkey	-	3	6	4	refused
+no	ours	no	yes	newkey	-	2	2	4	refused
+no	ours	no	yes	newkey	-	4	3	4	refused
+no	ours	no	yes	newkey	2:signed	3	3	4	3 3
+no	ours	no	yes	newkey	2:signed	3	2	4	3 2
+no	ours	no	yes	newkey	2:signed	3	1	4	3 2
+no	ours	no	yes	newkey	2:signed	3	6	4	3 6
+no	ours	no	yes	newkey	2:signed	2	2	4	2 2
+no	ours	no	yes	newkey	2:signed	4	3	4	4 3
+no	ours	no	yes	newkey	2:unsigned	3	3	4	refused
+no	ours	no	yes	newkey	2:unsigned	3	2	4	refused
+no	ours	no	yes	newkey	2:unsigned	3	1	4	refused
+no	ours	no	yes	newkey	2:unsigned	3	6	4	refused
+no	ours	no	yes	newkey	2:unsigned	2	2	4	refused
+no	ours	no	yes	newkey	2:unsigned	4	3	4	refused
+no	ours	no	yes	newkey	6:signed	3	3	4	3 3
+no	ours	no	yes	newkey	6:signed	3	2	4	3 2
+no	ours	no	yes	newkey	6:signed	3	1	4	3 6
+no	ours	no	yes	newkey	6:signed	3	6	4	3 6
+no	ours	no	yes	newkey	6:signed	2	2	4	2 2
+no	ours	no	yes	newkey	6:signed	4	3	4	4 3
+no	ours	no	yes	newkey	3:signed	3	3	4	3 3
+no	ours	no	yes	newkey	3:signed	3	2	4	3 3
+no	ours	no	yes	newkey	3:signed	3	1	4	3 3
+no	ours	no	yes	newkey	3:signed	3	6	4	3 3
+no	ours	no	yes	newkey	3:signed	2	2	4	3 3
+no	ours	no	yes	newkey	3:signed	4	3	4	4 3
+no	ours	no	yes	newkey	4:signed	3	3	4	4 4
+no	ours	no	yes	newkey	4:signed	3	2	4	4 4
+no	ours	no	yes	newkey	4:signed	3	1	4	4 4
+no	ours	no	yes	newkey	4:signed	3	6	4	4 4
+no	ours	no	yes	newkey	4:signed	2	2	4	4 4
+no	ours	no	yes	newkey	4:signed	4	3	4	4 4
+no	ours	no	yes	newkey	7:signed	3	3	4	refused
+no	ours	no	yes	newkey	7:signed	3	2	4	refused
+no	ours	no	yes	newkey	7:signed	3	1	4	refused
+no	ours	no	yes	newkey	7:signed	3	6	4	refused
+no	ours	no	yes	newkey	7:signed	2	2	4	refused
+no	ours	no	yes	newkey	7:signed	4	3	4	refused
+no	ours	no	yes	maintainer	-	3	3	1	refused
+no	ours	no	yes	maintainer	-	3	2	1	refused
+no	ours	no	yes	maintainer	-	3	3	2	refused
+no	ours	no	yes	maintainer	-	3	2	2	refused
+no	ours	no	yes	maintainer	-	3	3	6	refused
+no	ours	no	yes	maintainer	-	3	2	6	refused
+no	ours	no	yes	maintainer	-	3	3	7	refused
+no	ours	no	yes	maintainer	-	3	2	7	refused
+no	ours	no	no	maintainer	-	3	3	4	refused
+no	ours	no	no	github	-	3	3	4	refused
+no	ours	no	no	newkey	-	3	3	4	refused
+no	ours	no	no	unsigned	-	3	3	4	refused
+no	ours	no	no	stranger	-	3	3	4	refused
+no	ours	no	no	forged	-	3	3	4	refused
+yes	ours	no	yes	maintainer	-	3	2	4	4 4
+yes	ours	no	no	maintainer	-	3	2	4	4 4
+yes	ours	no	yes	github	-	3	2	4	4 4
+yes	ours	no	no	github	-	3	2	4	4 4
+yes	ours	no	yes	newkey	-	3	2	4	4 4
+yes	ours	no	no	newkey	-	3	2	4	4 4
+yes	ours	no	yes	unsigned	-	3	2	4	4 4
+yes	ours	no	no	unsigned	-	3	2	4	4 4
+yes	ours	no	yes	stranger	-	3	2	4	4 4
+yes	ours	no	no	stranger	-	3	2	4	4 4
+yes	ours	no	yes	forged	-	3	2	4	4 4
+yes	ours	no	no	forged	-	3	2	4	4 4
+yes	other	no	yes	maintainer	-	3	2	4	4 4
+yes	other	no	no	maintainer	-	3	2	4	4 4
+yes	other	no	yes	github	-	3	2	4	4 4
+yes	other	no	no	github	-	3	2	4	4 4
+yes	other	no	yes	newkey	-	3	2	4	4 4
+yes	other	no	no	newkey	-	3	2	4	4 4
+yes	other	no	yes	unsigned	-	3	2	4	4 4
+yes	other	no	no	unsigned	-	3	2	4	4 4
+yes	other	no	yes	stranger	-	3	2	4	4 4
+yes	other	no	no	stranger	-	3	2	4	4 4
+yes	other	no	yes	forged	-	3	2	4	4 4
+yes	other	no	no	forged	-	3	2	4	4 4
+yes	unknown	no	yes	maintainer	-	3	2	4	4 4
+yes	unknown	no	no	maintainer	-	3	2	4	4 4
+yes	unknown	no	yes	github	-	3	2	4	4 4
+yes	unknown	no	no	github	-	3	2	4	4 4
+yes	unknown	no	yes	newkey	-	3	2	4	4 4
+yes	unknown	no	no	newkey	-	3	2	4	4 4
+yes	unknown	no	yes	unsigned	-	3	2	4	4 4
+yes	unknown	no	no	unsigned	-	3	2	4	4 4
+yes	unknown	no	yes	stranger	-	3	2	4	4 4
+yes	unknown	no	no	stranger	-	3	2	4	4 4
+yes	unknown	no	yes	forged	-	3	2	4	4 4
+yes	unknown	no	no	forged	-	3	2	4	4 4
+yes	ours	no	yes	maintainer	-	3	3	2	2 3
+yes	ours	no	yes	maintainer	-	3	3	7	7 7
+no	other	no	yes	maintainer	-	3	2	4	4 4
+no	other	no	no	maintainer	-	3	2	4	4 4
+no	other	unreadable	yes	maintainer	-	3	2	4	refused
+no	other	unreadable	no	maintainer	-	3	2	4	refused
+no	other	stranger	yes	maintainer	-	3	2	4	refused
+no	other	stranger	no	maintainer	-	3	2	4	refused
+no	other	no	yes	github	-	3	2	4	4 4
+no	other	no	no	github	-	3	2	4	4 4
+no	other	unreadable	yes	github	-	3	2	4	refused
+no	other	unreadable	no	github	-	3	2	4	refused
+no	other	stranger	yes	github	-	3	2	4	refused
+no	other	stranger	no	github	-	3	2	4	refused
+no	other	no	yes	newkey	-	3	2	4	4 4
+no	other	no	no	newkey	-	3	2	4	4 4
+no	other	unreadable	yes	newkey	-	3	2	4	refused
+no	other	unreadable	no	newkey	-	3	2	4	refused
+no	other	stranger	yes	newkey	-	3	2	4	refused
+no	other	stranger	no	newkey	-	3	2	4	refused
+no	other	no	yes	unsigned	-	3	2	4	4 4
+no	other	no	no	unsigned	-	3	2	4	4 4
+no	other	unreadable	yes	unsigned	-	3	2	4	refused
+no	other	unreadable	no	unsigned	-	3	2	4	refused
+no	other	stranger	yes	unsigned	-	3	2	4	refused
+no	other	stranger	no	unsigned	-	3	2	4	refused
+no	other	no	yes	stranger	-	3	2	4	4 4
+no	other	no	no	stranger	-	3	2	4	4 4
+no	other	unreadable	yes	stranger	-	3	2	4	refused
+no	other	unreadable	no	stranger	-	3	2	4	refused
+no	other	stranger	yes	stranger	-	3	2	4	4 4
+no	other	stranger	no	stranger	-	3	2	4	refused
+no	other	no	yes	forged	-	3	2	4	4 4
+no	other	no	no	forged	-	3	2	4	4 4
+no	other	unreadable	yes	forged	-	3	2	4	refused
+no	other	unreadable	no	forged	-	3	2	4	refused
+no	other	stranger	yes	forged	-	3	2	4	refused
+no	other	stranger	no	forged	-	3	2	4	refused
+no	other	no	yes	maintainer	-	3	3	2	2 3
+no	other	no	yes	maintainer	-	3	3	7	7 7
+no	unknown	no	yes	maintainer	-	3	3	4	refused
+no	unknown	no	yes	github	-	3	3	4	refused
+no	unknown	no	yes	newkey	-	3	3	4	refused
+no	unknown	no	yes	unsigned	-	3	3	4	refused
+no	unknown	no	yes	stranger	-	3	3	4	refused
+no	unknown	no	yes	forged	-	3	3	4	refused

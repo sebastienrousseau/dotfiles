@@ -74,7 +74,7 @@ assert_contains '"generated_at"' "$(cat "$STUB_STDIN")" "and pipes it fresh evid
 stub_verify bash "$ATTEST_SCRIPT" -a 30
 assert_equals "run $STUB_DIR/dot-sys.wasm verify --max-age 30" "$(cat "$STUB_ARGS")" \
   "-a alone implies --verify and forwards the window"
-assert_output_contains "dot-attest verify" "bash '$DOT_CLI' help attest verify"
+assert_output_contains "dot attest verify" "bash '$DOT_CLI' help attest verify"
 
 test_start "attest_verify_rejects_unknown_options"
 assert_exit_code 2 "bash '$TEST_SCRIPT' --nonsense </dev/null"
@@ -139,7 +139,7 @@ if [[ -f "$MODULE" ]] && command -v "$WASMTIME_BIN" >/dev/null 2>&1; then
     evidence=$(REPO_ROOT="$REPO_ROOT" bash "$ATTEST_SCRIPT" --json 2>/dev/null || true)
   fi
   if [[ "$evidence" != \{* ]]; then
-    printf '%b\n' "  ${YELLOW}!${NC} $CURRENT_TEST: dot attest produced no evidence here; skipped"
+    test_skip "dot attest produced no evidence here"
   else
     status=0
     output=$(REPO_ROOT="$REPO_ROOT" bash "$DOT_CLI" attest --verify --json 2>/dev/null) || status=$?
@@ -151,7 +151,7 @@ if [[ -f "$MODULE" ]] && command -v "$WASMTIME_BIN" >/dev/null 2>&1; then
   fi
 else
   test_start "attest_verify_execution_skipped"
-  printf '%b\n' "  ${YELLOW}!${NC} $CURRENT_TEST: no module at $MODULE or no $WASMTIME_BIN; execution checks skipped"
+  test_skip "no built verifier or no wasmtime here"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

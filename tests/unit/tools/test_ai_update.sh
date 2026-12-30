@@ -21,6 +21,7 @@ SYS="$(host_path_without "$WORK/sys" brew claude goose lms mise node npm ollama 
 # aiu <os> "<present tools>" "<failing tools>": run ai-update; sets rc/out.
 aiu() {
   local os="$1" present="$2" failing="$3" t p d="$WORK/case"
+  shift 3
   rm -rf "$d" && mkdir -p "$d/home" "$d/stubs" "$d/tools"
   for t in awk sed grep tr head tail cat mktemp rm chmod printf dirname basename env; do
     p="$(command -v "$t" 2>/dev/null || true)"
@@ -82,7 +83,7 @@ aiu() {
   done
   rc=0
   out="$(env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$d/home" PATH="$d/stubs:$d/mise/shims:$d/tools:$SYS" TERM=dumb TMPDIR="$d" \
-    "$REAL_BASH" "$AIU" </dev/null 2>&1)" || rc=$?
+    "$REAL_BASH" "$AIU" "$@" </dev/null 2>&1)" || rc=$?
 }
 
 # env -i would drop the coverage run's tracer as well: pass it on.
@@ -94,6 +95,17 @@ test_start "ai_update_clean_run_exits_0"
 aiu Darwin "mise brew node pipx claude" ""
 assert_equals "0" "$rc" "every updater succeeded"
 
+# It took any word for a start: --help updated everything, with sudo.
+test_start "ai_update_help_and_unknown_words_update_nothing"
+aiu Linux "mise brew node pipx claude" "" --help
+assert_equals "0" "$rc" "--help succeeds"
+assert_contains "Usage: ai-update" "$out" "and says what the command does"
+assert_file_not_exists "$WORK/case/calls" "without starting anything"
+aiu Linux "mise brew node pipx claude" "" --dry-run
+assert_equals "1 Unknown option: --dry-run (usage: ai-update)" "$rc $out" "an unknown word is refused"
+assert_file_not_exists "$WORK/case/calls" "before anything starts"
+
+aiu Darwin "mise brew node pipx claude" ""
 test_start "ai_update_clean_run_says_ready"
 assert_contains "Dotfiles Environment Ready" "$out" "the ready banner"
 

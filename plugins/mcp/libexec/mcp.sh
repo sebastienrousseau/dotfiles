@@ -7,14 +7,15 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
 # _mcp_registry [--json]: the MCP servers this checkout knows, as a list, or
 # the registry file itself with --json or without jq.
 _mcp_registry() {
-  local repo_root registry_file name transport launcher target
+  local repo_root registry_file name state transport target
   repo_root="$(resolve_chezmoi_source_dir)"
   [[ -n "$repo_root" ]] || repo_root="$(require_source_dir)"
   registry_file="${MCP_REGISTRY_CONFIG:-$repo_root/dot_config/dotfiles/mcp-registry.json}"
@@ -29,9 +30,13 @@ _mcp_registry() {
   jq -r '
     .servers
     | to_entries[]
-    | "\(.key)\t\(.value.transport)\t\(.value.launcher)\t\(.value.package // .value.url // "local")"
-  ' "$registry_file" | while IFS=$'\t' read -r name transport launcher target; do
-    ui_ok "$name" "$transport via $launcher -> $target"
+    | "\(.key)\t\(if .value.enabled == false then "off" else "on" end)\t\(.value.transport)\(.value.launcher // "" | if . == "" then . else " via " + sub("^\\$\\{HOME\\}"; "~") end)\t\(.value.package // .value.url // "local")"
+  ' "$registry_file" | while IFS=$'\t' read -r name state transport target; do
+    if [[ "$state" == off ]]; then
+      ui_info "$name" "off, $transport -> $target"
+    else
+      ui_ok "$name" "$transport -> $target"
+    fi
   done
 }
 
@@ -104,7 +109,8 @@ cmd_mcp_serve() {
     cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles"
     mkdir -p "$cache"
     echo "dot mcp serve: building dot-mcp (first run)…" >&2
-    if (cd "$src" && go build -ldflags "-X main.version=$(dotfiles_version)" -o "$cache/dot-mcp" .) >&2; then
+    # shellcheck source=../../../lib/dot/install-go-helper.sh
+    if (source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/install-go-helper.sh" && dot_go_path && cd "$src" && go build -ldflags "-X main.version=$(dotfiles_version)" -o "$cache/dot-mcp" .) >&2; then
       exec "$cache/dot-mcp" serve "$@"
     fi
   fi

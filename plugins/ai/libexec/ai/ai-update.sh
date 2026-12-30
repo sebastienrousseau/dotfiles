@@ -18,15 +18,19 @@
 _DOT_AI_UPDATE_LOADED=1
 
 _AI_CONF_D_TARGET=".config/mise/conf.d/00-dotfiles.toml"
+_AI_CONF_D_SOURCE="defaults/dot_config/mise/conf.d/00-dotfiles.toml"
 
 # _ai_pin_checkout: the dotfiles git checkout pins are written in: chezmoi's
-# source when it is one, else $DOTFILES_DEV_DIR (default ~/.dotfiles).
+# source when it is one, else $DOTFILES_DEV_DIR when you name one. ~/.dotfiles
+# is not guessed at: beside a mise install it is an old checkout, and deploying
+# its conf.d would take every other tool back to that release's versions.
 _ai_pin_checkout() {
   local root
   root="$(chezmoi source-path 2>/dev/null)" || root=""
   root="${root%/defaults}"
   if [[ -z "$root" ]] || ! git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    root="${DOTFILES_DEV_DIR:-$HOME/.dotfiles}"
+    root="${DOTFILES_DEV_DIR:-}"
+    [[ -n "$root" ]] || return 1
     git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
   fi
   printf '%s\n' "$root"
@@ -38,7 +42,7 @@ _ai_pin_checkout() {
 _ai_pin_rewrite() {
   local tmp
   tmp="$(mktemp "$1.XXXXXX")" || return 1
-  if awk -v table="$2" -v key="$3" -v v="$4" '
+  if cp -p "$1" "$tmp" && awk -v table="$2" -v key="$3" -v v="$4" '
     /^\[/ { on = ($0 == table) }
     on && !done && $2 == "=" {
       k = $1; gsub(/"/, "", k)
@@ -66,14 +70,31 @@ _ai_conf_d_deploy() {
   chezmoi apply --force --no-tty ${source[@]+"${source[@]}"} "$HOME/$_AI_CONF_D_TARGET"
 }
 
+# _ai_pin_write <checkout> <package> <version>: the pin in conf.d, deployed,
+# and last in [ai_tools], which says what is pinned: a move that was killed on
+# the way is made again by the next update (proofs/Dotfiles/AiTools.lean).
+_ai_pin_write() {
+  _ai_pin_rewrite "$1/$_AI_CONF_D_SOURCE" "[tools]" "$2" "$3" &&
+    _ai_conf_d_deploy "$1" >/dev/null &&
+    _ai_pin_rewrite "$1/defaults/.chezmoidata.toml" "[ai_tools]" "$2" "$3"
+}
+
 # _ai_pin_move <package> <from> <to>: move a pin in the checkout and deploy
-# it. 0 moved; 1 failed; 3 no checkout to move it in.
+# it. 0 moved; 1 failed, and what was written is put back; 3 no checkout to
+# move it in.
 _ai_pin_move() {
-  local checkout
+  local checkout kept rc=0
   checkout="$(_ai_pin_checkout)" || return 3
-  _ai_pin_rewrite "$checkout/defaults/.chezmoidata.toml" "[ai_tools]" "$1" "$3" &&
-    _ai_pin_rewrite "$checkout/defaults/dot_config/mise/conf.d/00-dotfiles.toml" "[tools]" "$1" "$3" &&
-    _ai_conf_d_deploy "$checkout" >/dev/null || return 1
+  kept="$(mktemp "${TMPDIR:-/tmp}/dot-pins.XXXXXX")" || return 1
+  if ! cp "$checkout/$_AI_CONF_D_SOURCE" "$kept"; then
+    rc=1
+  elif ! _ai_pin_write "$checkout" "$1" "$3"; then
+    rc=1
+    cat "$kept" >"$checkout/$_AI_CONF_D_SOURCE" || ui_err "$1" "could not put $checkout/$_AI_CONF_D_SOURCE back"
+    _ai_conf_d_deploy "$checkout" >/dev/null 2>&1 || true
+  fi
+  rm -f "$kept"
+  [[ "$rc" == 0 ]] || return "$rc"
   ui_info "Pin" "$1 $2 -> $3 (in $checkout: commit it)"
   _AI_PINS_FROM="" # [ai_tools] changed: read it again
 }
@@ -122,8 +143,7 @@ ai_update_tool() {
   case "$method" in
     native:*)
       command -v curl >/dev/null 2>&1 || return 2
-      "${method#native:}" "$1"
-      _ai_tool_present "$1"
+      _ai_native_install "${method#native:}" "$1" && _ai_tool_present "$1"
       ;;
     mise:*)
       command -v mise >/dev/null 2>&1 || return 2
@@ -142,8 +162,8 @@ ai_update_report() {
 }
 
 # ai_update_todo <all|tool>: fill the caller's todo with the installed roster
-# tools (agents and suite tools) to update. Returns 1, having said why, when
-# there is nothing to update.
+# tools (agents and suite tools) to update, none when none is installed.
+# Returns 1, having said why, when the tool you named cannot be updated.
 ai_update_todo() {
   local b
   if [[ "$1" != all ]]; then
@@ -165,6 +185,5 @@ ai_update_todo() {
   done
   [[ ${#todo[@]} -gt 0 ]] || {
     ui_info "AI roster" "nothing installed to update — dot ai install"
-    return 1
   }
 }

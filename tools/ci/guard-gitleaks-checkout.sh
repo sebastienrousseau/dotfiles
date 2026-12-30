@@ -9,8 +9,14 @@ set -euo pipefail
 check_workflow() {
   local workflow="$1"
   local failed=0
-  local line_no
+  local line_no steps
 
+  # grep exits 1 for a workflow without the step.
+  steps="$(grep -n "gitleaks/gitleaks-action" "$workflow")" || [[ $? -eq 1 ]] || {
+    echo "ERROR: cannot read $workflow, so the check is not complete." >&2
+    exit 2
+  }
+  [[ -n "$steps" ]] || return 0
   while IFS=: read -r line_no _; do
     local start end context
     start=$((line_no - 16))
@@ -36,7 +42,7 @@ check_workflow() {
       echo "ERROR: $workflow:$line_no gitleaks step contains forbidden fetch-depth: 0."
       failed=1
     fi
-  done < <(grep -n "gitleaks/gitleaks-action" "$workflow" || true)
+  done <<<"$steps"
 
   return "$failed"
 }

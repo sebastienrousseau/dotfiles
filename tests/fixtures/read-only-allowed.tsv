@@ -1,0 +1,20 @@
+# What a read command may leave behind, and why. One line each, with tabs:
+# command, path below the home, reason. The first two are shell patterns.
+# tests/unit/dot-cli/test_read_commands_change_nothing.sh fails on any other
+# change, and on a line here that no command needs any more: this list only
+# shrinks. A folder that leads to an allowed path needs no line of its own.
+*	.cache/dot/cli/commands.txt	the command table, merged once from the manifests and read again by the next command
+*	.local/state/dot/*/log.jsonl	the event log: that a command ran, when and how it ended, a value whose name is a secret's is written as ***
+ai list	.cache/dotfiles/ai/status.tsv	which agents are installed, kept for a short time because asking each takes seconds
+ai ask	.claude/*	it starts an agent, whose missing settings are made first, empty, so that the sandbox can lock them
+ai ask	.local/state/dot/cli/agents	it starts an agent, whose hooks say there what it is doing
+ai ask	Code/app/.git/commondir	made so that the sandbox can lock it: a file of this name could make git run a program
+ai ask	Code/app/.git/config.worktree	made so that the sandbox can lock it: a file of this name could make git run a program
+ai pattern export	.config/herdr-core/templates/review.md	the templates the export is asked to write
+attest show	.local/state/dot/attest/attestations/workstation-attestation.json	the record it shows, kept as the manual says; --json keeps none
+attest export	.local/state/dot/attest/attestations/workstation-attestation.json	the record the export is asked to write
+cli show	.cache/dotfiles/registry	where the module list it fetched is kept
+config export	Downloads/dotfiles_offline_bundle_*.tar.zst	the bundle the export is asked to write
+doctor check	.local/state/dot/build-cache-kb	the measured size of the build caches: measuring takes minutes, so it is done once a day
+doctor perf measure	.local/share/dotfiles/benchmarks	the measurements it is asked to take, for a comparison with the next ones
+fleet drift show	.local/state/dot/fleet/drift-history.jsonl	the history of drift, which dot fleet drift show history and predict read

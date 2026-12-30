@@ -11,9 +11,9 @@ import (
 	"testing"
 )
 
-// TestRefusalReasons pins the message for each invalid command line, in the
+// TestAnInvalidCommandLineSaysWhy pins the message for each invalid command line, in the
 // order the checks run.
-func TestRefusalReasons(t *testing.T) {
+func TestAnInvalidCommandLineSaysWhy(t *testing.T) {
 	const explicit = "DOT_E_POLICY: command requires an explicit plugin or plan ID"
 	const oneFlag = "DOT_E_POLICY: select exactly one assurance flag"
 	const rootRequired = "DOT_E_POLICY: explicit root required"

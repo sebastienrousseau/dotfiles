@@ -57,16 +57,52 @@ func globToken(b *strings.Builder, pat string, i int, slash bool) int {
 	return 0
 }
 
-// matchAny says whether s matches one of the patterns, after expand
-// rewrites each.
-func matchAny(pats []string, s string, slash bool, expand func(string) string) bool {
+// globs compiles patterns.
+func globs(pats []string, slash bool) []*regexp.Regexp {
+	out := make([]*regexp.Regexp, 0, len(pats))
 	for _, p := range pats {
-		if expand != nil {
-			p = expand(p)
-		}
-		if globRegexp(p, slash).MatchString(s) {
-			return true
+		out = append(out, globRegexp(p, slash))
+	}
+	return out
+}
+
+func pathGlobs(pats []string) []*regexp.Regexp { return globs(pats, true) }
+
+// foldGlobs is pathGlobs for patterns that match in any letter case.
+func foldGlobs(pats []string) []*regexp.Regexp {
+	out := make([]*regexp.Regexp, 0, len(pats))
+	for _, p := range pats {
+		out = append(out, regexp.MustCompile("(?i)"+globRegexp(p, true).String()))
+	}
+	return out
+}
+
+// denyGlobs is globs for commands that are denied: options may stand at each
+// blank of the pattern, so "git push*" covers "git -C /x push" too. An
+// option may have a value of its own.
+func denyGlobs(pats []string) []*regexp.Regexp {
+	out := make([]*regexp.Regexp, 0, len(pats))
+	for _, p := range pats {
+		re := strings.ReplaceAll(globRegexp(p, false).String(), " ", ` (?:-\S*\s(?:[^-\s]\S*\s)?)*`)
+		out = append(out, regexp.MustCompile(re))
+	}
+	return out
+}
+
+// anyMatch is the first of texts that one of the patterns matches.
+func anyMatch(pats []*regexp.Regexp, texts ...string) (string, bool) {
+	for _, s := range texts {
+		for _, p := range pats {
+			if p.MatchString(s) {
+				return s, true
+			}
 		}
 	}
-	return false
+	return "", false
+}
+
+// matchAny says whether s matches one of the patterns.
+func matchAny(pats []string, s string, slash bool) bool {
+	_, ok := anyMatch(globs(pats, slash), s)
+	return ok
 }

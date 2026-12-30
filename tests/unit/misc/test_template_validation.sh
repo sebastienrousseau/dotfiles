@@ -18,8 +18,8 @@ source "$SCRIPT_DIR/../../framework/config_query.sh"
 CHEZMOI_BIN="$(command -v chezmoi || true)"
 if [[ -z "$CHEZMOI_BIN" ]]; then
   test_start "template_validation_requires_chezmoi"
-  assert_true "true" "skipped: chezmoi not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "chezmoi is not installed"
+  print_summary
   exit 0
 fi
 
@@ -71,7 +71,7 @@ assert_equals "$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfil
 # stored (a re-init used to reset a configured git identity to "Your
 # Name <you@example.com>"), must take CHEZMOI_<KEY> from the environment,
 # and must not invent placeholder identities.
-render_cfg() { # render_cfg <config-file> [VAR=value...]
+render_config() { # render_config <config-file> [VAR=value...]
   local cfg="$1"
   shift
   env -i HOME="$SANDBOX/home" PATH="/usr/bin:/bin" "$@" "$CHEZMOI_BIN" \
@@ -82,22 +82,22 @@ render_cfg() { # render_cfg <config-file> [VAR=value...]
 cfgval() { sed -n "s/^$1 *= \"\(.*\)\"\$/\1/p"; }
 
 test_start "config_tmpl_no_tty_no_placeholder_identity"
-out="$(render_cfg "$SANDBOX/chezmoi.toml")"
+out="$(render_config "$SANDBOX/chezmoi.toml")"
 assert_equals "|" "$(cfgval git_name <<<"$out")|$(cfgval git_email <<<"$out")" "no TTY, nothing stored: identity left empty"
 
 printf '[data]\ngit_name = "Ann Example"\ngit_email = "ann@example.org"\nprofile = "server"\n' >"$SANDBOX/stored.toml"
 test_start "config_tmpl_no_tty_keeps_stored_values"
-out="$(render_cfg "$SANDBOX/stored.toml")"
+out="$(render_config "$SANDBOX/stored.toml")"
 assert_equals "Ann Example|ann@example.org|server" \
   "$(cfgval git_name <<<"$out")|$(cfgval git_email <<<"$out")|$(cfgval profile <<<"$out")" "a re-init keeps the stored identity and profile"
 
 printf '[data]\ngit_name = "Your Name"\ngit_email = "you@example.com"\n' >"$SANDBOX/placeholder.toml"
 test_start "config_tmpl_no_tty_drops_stored_placeholders"
-out="$(render_cfg "$SANDBOX/placeholder.toml")"
+out="$(render_config "$SANDBOX/placeholder.toml")"
 assert_equals "|" "$(cfgval git_name <<<"$out")|$(cfgval git_email <<<"$out")" "stored placeholders are not carried forward"
 
 test_start "config_tmpl_no_tty_env_overrides"
-out="$(render_cfg "$SANDBOX/stored.toml" CHEZMOI_GIT_NAME="Env Name" CHEZMOI_PROFILE=container)"
+out="$(render_config "$SANDBOX/stored.toml" CHEZMOI_GIT_NAME="Env Name" CHEZMOI_PROFILE=container)"
 assert_equals "Env Name|ann@example.org|container" \
   "$(cfgval git_name <<<"$out")|$(cfgval git_email <<<"$out")|$(cfgval profile <<<"$out")" "CHEZMOI_<KEY> wins over the stored value"
 
@@ -108,23 +108,23 @@ agekey() { awk -v k="$1" '/^\[/ { s = ($0 == "[age]") } s && $1 == k { sub(/^[^"
 
 printf '[age]\nidentity = "/keys/age.txt"\nrecipient = "age1storedrecipient"\n[data]\ntheme = "maui-dark"\ntheme_family = "maui"\ntheme_mode = "auto"\n' >"$SANDBOX/stored-age.toml"
 test_start "config_tmpl_no_tty_keeps_stored_age"
-out="$(render_cfg "$SANDBOX/stored-age.toml")"
+out="$(render_config "$SANDBOX/stored-age.toml")"
 assert_equals "/keys/age.txt|age1storedrecipient" \
   "$(agekey identity <<<"$out")|$(agekey recipient <<<"$out")" "a re-init keeps the stored age identity and recipient"
 assert_equals "/keys/age.txt|age1storedrecipient" \
   "$(cfgval age_identity <<<"$out")|$(cfgval age_recipient <<<"$out")" "and exposes the same values as data"
 
 test_start "config_tmpl_no_tty_age_env_overrides"
-out="$(render_cfg "$SANDBOX/stored-age.toml" CHEZMOI_AGE_RECIPIENT=age1envrecipient)"
+out="$(render_config "$SANDBOX/stored-age.toml" CHEZMOI_AGE_RECIPIENT=age1envrecipient)"
 assert_equals "/keys/age.txt|age1envrecipient" \
   "$(agekey identity <<<"$out")|$(agekey recipient <<<"$out")" "CHEZMOI_AGE_RECIPIENT wins over the stored recipient"
 
 test_start "config_tmpl_no_tty_keeps_theme_family_and_mode"
-out="$(render_cfg "$SANDBOX/stored-age.toml")"
+out="$(render_config "$SANDBOX/stored-age.toml")"
 assert_equals "maui|auto" "$(cfgval theme_family <<<"$out")|$(cfgval theme_mode <<<"$out")" "a re-init keeps the stored theme family and mode"
 
 test_start "config_tmpl_no_tty_nothing_stored_uses_age_defaults"
-out="$(render_cfg "$SANDBOX/chezmoi.toml")"
+out="$(render_config "$SANDBOX/chezmoi.toml")"
 # shellcheck disable=SC2088 # the template writes this literal ~ path
 assert_equals "~/.config/chezmoi/key.txt|" \
   "$(agekey identity <<<"$out")|$(agekey recipient <<<"$out")" "default identity, no recipient"
@@ -134,7 +134,7 @@ assert_equals "" "$(grep -E '^theme_(family|mode) *=' <<<"$out")" "no theme fami
 # template's default theme; it used to be tokyonight-night, which is not a
 # theme, so `dot theme` rejected the new install's own setting.
 test_start "config_tmpl_fresh_theme_is_a_real_theme"
-out="$(render_cfg "$SANDBOX/chezmoi.toml")"
+out="$(render_config "$SANDBOX/chezmoi.toml")"
 theme="$(cfgval theme <<<"$out")"
 assert_equals "true" "$(config_query "$REPO_ROOT/defaults/.theme-manifest/themes.toml" 'args[0] in d["themes"]' "$theme")" \
   "the default theme '$theme' is in the theme manifest"
@@ -149,8 +149,8 @@ for shows in Dark ""; do
   expected="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["theme"]')"
   [[ "$(uname -s)" == Darwin && -z "$shows" ]] && expected="maui-light"
   assert_equals "$expected" \
-    "$(render_cfg "$SANDBOX/chezmoi.toml" PATH="$SANDBOX/stubs:/usr/bin:/bin" | cfgval theme)" \
+    "$(render_config "$SANDBOX/chezmoi.toml" PATH="$SANDBOX/stubs:/usr/bin:/bin" | cfgval theme)" \
     "shows ${shows:-light}: the .chezmoidata.toml default, or the light one on a light Mac"
 done
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

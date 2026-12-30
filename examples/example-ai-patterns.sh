@@ -8,16 +8,16 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 printf 'The dot ai command surface:\n'
 cat <<'SURFACE'
-  dot ai                      open the cockpit (Bubble Tea TUI)
+  dot ai                      open the screen of threads
   dot ai "fix the bug"        one-shot on Claude
   dot ai codex "add tests"    one-shot on a named tool
-  dot ai chat [tool]          interactive session
-  dot ai tools                install / manage the fleet
+  dot ai start [tool]         interactive session
+  dot ai list                 what is installed
   dot ai install [all|<tool>] install fleet tools
-  dot ai serve [stop|status]  local Claude gateway (start also routes the fleet)
-  dot ai cost                 spend report
+  dot ai gateway serve        local Claude gateway, and route the fleet through it
+  dot ai cost show            spend report
   dot ai login [tool]         authenticate
-  dot ai doctor               health-check fleet + gateway
+  dot ai check                health-check fleet + gateway
 SURFACE
 
 printf '\nAI identity: %s\n' "$repo_root/dot_config/ai/identity.md"
@@ -28,7 +28,7 @@ for pattern in "$repo_root"/dot_config/ai/patterns/*.md; do
   printf '  %-14s %s\n' "$name" "$pattern"
 done
 
-printf '\nLocal Claude gateway (dot ai serve):\n'
+printf '\nLocal Claude gateway (dot ai gateway serve):\n'
 printf '  Serves Claude, on your ANTHROPIC_API_KEY, over the Anthropic (/v1/messages)\n'
 printf '  and OpenAI (/v1/chat/completions) protocols at http://127.0.0.1:3456.\n'
 

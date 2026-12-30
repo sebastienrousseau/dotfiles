@@ -2,6 +2,188 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.581] - 2026-12-30
+
+### Security
+
+- The gateway of `dot ai` answers a request of the wrong shape instead of dropping the connection, refuses two `Host` headers, and logs neither a query nor control characters. Its two routing files are private again, also when they were not.
+- On Linux, an agent in the sandbox can no longer make a settings file that was not there, such as `~/.claude/settings.local.json`, whose programs the next start outside would run.
+- An agent in the sandbox can no longer read the key of `dot`'s gateway, and spend with it, nor the log of what agents were started with.
+- `dot ai status` prints no control characters from the files that agents write.
+- `dot agent mode run` and `dot agent checkpoint` no longer keep a password or a key from the command line. A checkpoint that had one says so, and is not replayed.
+- `dot ai`: a letter or a click allows only a question that was wholly in sight, and hidden characters in it are shown by number. An edit through a link that leaves the project is asked about.
+- An agent in the sandbox can no longer say where a repository is. By writing `.git/commondir`, or the file `.git` of a linked worktree, it could choose a program that your next `git status` ran, outside the sandbox.
+- In `dot ai`, a letter allows a request only when the question has been on the screen for 0.7 s and the letter is no part of a word. An agent cannot take the keys meant for the screen, and a project cannot make the screen run a program or read files outside of it.
+- The deny list for AI agents finds a denied command behind `sudo`, `env`, `xargs`, `bash -c`, `then`, `do`, in a subshell and in `<( )`. It missed 42 of the 52 ways to write one that are now tested.
+- `dot config export` makes no bundle when it cannot look for your age key in every file. A search that broke off let the key into the archive.
+- The scan for secrets fails when it cannot read the whole list of files. It passed on the part it got.
+- An update that git cannot answer for is refused: a second URL on the remote, a shortened address, or a list of signers that cannot be read counted as "not our repository", and no signature was checked.
+- On a Mac, an agent in the sandbox can no longer create settings or a hook in a folder that is a link. The sandbox also hides the copies that `dot` makes of your files, and what `DOT_SANDBOX_HIDE` names with `~` or without a leading slash.
+- `dot doctor rollback git-reset` and `dot doctor restore --git` act only on the source that chezmoi applies from. They could reset another checkout, with your work in it.
+- `dot config uninstall` keeps a checkout that holds anything that is only there: changed, new, ignored or hidden files, commits and tags of yours, stashes, worktrees, in a submodule or another repository inside it too. It removes a command only when it is as `dot` wrote it.
+- Enter means No where No is the default. With `gum` installed, Enter at "Prune these caches?" deleted them.
+- Commands that ask before a change share one question, and no answer is never a yes: not an ended input, a piped "y" or a `gum` that failed. `dot config uninstall` and `dot doctor fix` then stop and name the option that does not ask.
+- `dot agent delegate run` refuses a profile that does not exist. The command ran without any limit. `dot agent checkpoint replay` asks whether your role may use the profile, and never runs half a saved command.
+- On a Mac, the question before a downloaded app opens for the first time is on again. Our setup had turned it off.
+- `ansible.cfg` has Ansible check which machine answers. It accepted any.
+- `python_serve`, `sslserver` and `fossology-start` can be reached from this computer only. `python_serve --network` opens the folder to your network and says so.
+- `dot ai start --cwd --sandbox claude` is refused. It took `--sandbox` for the folder and lost the option.
+- `dot ai send ""` sends nothing. In tmux it typed into the session you were in.
+- `dot security score show` no longer counts LVM as disk encryption.
+- `gpgclean` deletes expired keys only. It kept them all, and could delete valid ones.
+- `dot secret set` says "Stored" only when the secret is stored, and `dot secret cert remove` fails when the certificate authority refuses.
+- On a Mac, `dot secret set` notices when the keychain keeps the old value, and refuses a value too long for it. It said "Stored", and stored only the start of a long one.
+- `dot doctor restore --git` restores nothing when that would replace a file that is only on this computer, and names the file. On a Mac's usual disk, `README` and `readme` count as one name.
+- `dot fleet policy set` says "set" only when the policy is whole. On a full disk it left an empty file, which is read as the weaker policy.
+- `dot security` settings are read back after an apply, and it fails when one does not hold. `lock`, `usb` and `telemetry` ended well also when every command had failed.
+- `dot shell history list` no longer keeps a second copy of your shell history, and the next apply deletes the old one. CI checks that the commands that only read change nothing, apart from a short list with a reason for each file.
+- The sandbox hides a key store that is locked (`chmod 000`) too. It left such a folder out, and an agent could have unlocked it.
+- Text from an agent or a transcript cannot send control codes to your terminal, and the index of costs holds no unfinished line of a transcript.
+- `bun` in the tools of this repository is 1.4.5. Before 1.4.4 its decoder could write out of bounds (GHSA-663w-cv8g-jj2p).
+
+### Added
+
+- Package files that Debian and Fedora can build from themselves: `build-deb.sh --debian-dir` and `render-route.sh rpm`. CI builds and lints both.
+- Every command has a time limit in CI on Linux and macOS, or a stated reason for having none. Every command that only reads is run with each thing it needs taken away, and must then fail and change nothing.
+- CI checks that the names of functions and tests say what they mean.
+- `dot ai` is one screen for every AI agent: your threads at the left, the conversation in the middle, the changes at the right, one box to write in. Several agents work at the same time. A new thread asks before it runs a command or changes a file. Claude Code, Codex and the agents of the Agent Client Protocol (Goose, Kimi, Antigravity, OpenCode, Copilot, Qwen) show their questions there; any other agent answers as text. Each runs through `dot ai start`, in the sandbox and under your policy.
+- The screen fits any window from 24 columns by 10 rows, so a quarter of a display is enough.
+- `--quiet`, `--plain`, `--no-color` and `--no-motion` work in every command.
+- `dot system update` upgrades the AUR too. It prunes last, and not while a tool that you asked for is missing.
+- `dot doctor` names each background job that does not run and each pinned tool that is not installed, with the command that repairs it.
+- `dot theme list` says where each theme comes from. Themes you make are kept in a file of their own, so an update does not take them away.
+- CI refuses a command that changes something without a Lean theorem about what it decides, with the shipped code checked against the model.
+- The decisions of the two Rust programs, 42 functions, are proved with Google's Anneal from the code that ships. It is alpha software, so its check reports and does not block.
+- CI measures which lines of our shell, Go and Python the tests run, refuses a lower figure, and lists every test that is skipped, with its reason.
+- Before a release, CI updates a real home from the last public release, on Linux and macOS, and rolls it back.
+- CI holds every shell to a start-up time.
+- `DOTFILES_EXTERNALS=0` applies everything except what has to be downloaded, for a machine without a network. An apply that stops on a download names the file.
+- New pages list every setting, variable and installed file, generated from the code.
+- `dot ai status` is in the help and in completion. `dot ai status --watch` follows the agents.
+- CI refuses a line of our shell, Go or Python that no test runs, unless it is listed with a reason.
+
+### Changed
+
+- **Breaking:** `dot ai` opens a new screen (see Added). Gone with the old one: its saved chat, its table of processes and the key that stopped one, code coloured by language, and the settings `DOT_AI_SNAPSHOT`, `DOT_AI_SPLASH` and `DOT_AI_TOOL`. `DOT_UI_PANEL`, which nothing drew with, is gone too.
+- **Breaking:** The archives of compiled programs for Windows hold `dot-mcp.exe` and `dot-policy.exe` only. The other two draw on macOS and Linux terminals, and nothing on Windows started them.
+- **Breaking:** `dot shell alias export` prints the aliases. It wrote a file into the folder you were in; name one to get it.
+- **Breaking:** The maintainer's own rules for AI agents (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and the like) and the nightly copy of the maintainer's repositories are no longer installed for anybody else. An update names the files that are left and deletes none, since you may have written in them. Only the maintainer's computers need `maintainer = true` under `[data.features]`, before the update.
+- **Breaking:** These aliases are gone, because they changed what a standard command does: `ps`, `top`, `rsync`, `scp`, `wget`, `ping`, `chmod`, `chown`, `chgrp`, `ld`, `pr`, `tree`, `halt`, `reboot` and `poweroff`. The table that `alias` prints is now drawn only with the `alias_wrapper` feature on.
+- **Breaking:** Five flags are gone, because nothing read them: `waybar`, `mako`, `touch`, `t2` and `surface`. A settings file that still sets one works as before.
+- **Breaking:** The aliases `tfaa` and `tfda` are gone. They applied and destroyed with Terraform without a question. `tfa` and `tfd` ask.
+- **Breaking:** Ansible no longer runs every task as root. A play that needs root says `become: true`; for one command, add `-b`.
+- **Breaking:** A command without its argument exits 64 and shows its own usage. Twelve of them exited 1 or 2.
+- `dot-ui` and `dot-ai-tui`, the programs behind lists, tables and `dot ai`, are written in Rust with petitcarnets, in place of Go with Bubble Tea. A table is drawn in under 1 ms, where it took about 20. The first `dot ai cost show` over 262 MB of transcripts takes 48 ms instead of 1.2 s, and a twelfth of the memory.
+- `dot` starts about a third of the processes it did. `dot agent mode run` and `dot agent policy show` are several times faster.
+- The standards that `dot` installs in `~/Code` are at 0.0.31.
+- `install.sh` backs up only the files that it will change.
+- An update removes a file that an earlier release installed and this one does not, when you did not change it. One of them, `~/.local/bin/ip`, hid the system's `ip`.
+- Tables, `dot doctor` and `dot fleet posture` are faster: they no longer start a process for each cell, score or check.
+- PowerShell starts faster: the profile no longer searches for programs that are not installed, and loads the completion of `dot` at the first Tab.
+- Tables fit the width of the terminal.
+- `dot ai watch`, `dashboard`, `dash`, `proxy` and `local` say which command replaces them. They stop working in 0.2.582.
+- Colours can be read on a light terminal: 4.5:1 or better for all text.
+- `dot help` and `dot <command> --help` take about a third less work, and `dot --version` a sixth less. `dot help --help` shows the overview.
+- In zsh on a Mac, Homebrew sends no analytics and neither updates nor cleans up by itself. Our settings said so before, but a login shell did not read them.
+- Every shell file is on a nightly schedule of planted faults; 462 files were on none.
+
+### Fixed
+
+- `ai-update --help` and `rec-start --help` say what they do; before, any word started a full update or set your shell history aside.
+- `dot tool new python` works when Python left compiled files in the template, and `dot doctor` no longer creates `~/.gnupg`.
+- The way back in the guide for a bare git repository works when you had imported files.
+- `dot secret set` leaves nothing behind when it is stopped.
+- The signed programs of a release are used whatever your language is. In most, `dot` compiled them itself or, without a compiler, left them out.
+- `dot` finds its files when `CDPATH` is set, and when its folder is reached through a link.
+- An apply on a computer that is not the maintainer's leaves the two files of an earlier release alone where you changed them.
+- `dot config uninstall` names the helper programs that stay.
+- `dot ai ask which key lists files` sends the whole question. It sent "which".
+- `dot theme font install` tries every font you name, says which failed, and then fails. On a Mac it hid every failure.
+- `dot doctor fix` counts a repair only when it holds, and fails when one does not. A folder it could not make had a green tick.
+- An apply no longer puts the tests of `dot ai` into your home.
+- AI agents run in the macOS sandbox. In 0.2.580, Claude Code could run no command there, Codex could not connect, and the system's `curl` refused every address.
+- `dot config update` works when mise installed `dot`, and a failed update no longer removes the release that is in use.
+- `dot system update` keeps the old versions of your tools when mise cannot say which are still needed. It took no answer for "none" and removed them.
+- PowerShell sessions keep their own `PATH` when mise is installed. Each got the `PATH` of the session that wrote the cache. A PowerShell older than 7.5 starts without errors.
+- In zsh, mise's own folder (`/usr/bin`, or Homebrew's) no longer comes before `~/.local/bin`.
+- On a Mac, the Python aliases no longer put Homebrew before mise and `~/.local/bin` again.
+- On a Mac, `dot` runs in a UTF-8 locale that is there when `LC_ALL` names one that is not. bash warned about it up to ten times a command.
+- On a Mac, the gateway of `dot ai` no longer waits for DNS before it listens, which can take 30 seconds.
+- `dot doctor check` shows the memory in use on Apple silicon. It showed a quarter of it.
+- `dot ai tools` no longer stops in the middle of its list on a Mac, whose bash 3.2 took a row that was interrupted for an error.
+- `dot doctor check` says when a `~/.bash_profile` that an installer made hides `~/.profile`, so that a new bash does not find `dot`, and which line to add.
+- `dot doctor check` goes on when Homebrew gives no answer. On a Mac the report ended after its first heading.
+- On a Mac, `dot ai gateway serve` fails when it cannot write its two files. It said that routing was on.
+- `dot config profile set` reads a `[data]` line with a comment after it. It wrote a second `[data]`, and chezmoi could not read its settings any more. It also refuses two names given as one.
+- `dot doctor restore --git` names a command that always brings your saved changes back. For about one restore in 280, git misread it and did nothing; the changes were still in the stash.
+- `dot ai codx` asks "did you mean 'codex'?" and sends nothing. The mistyped name went to Claude as a prompt.
+- The apply no longer offers to install a Nerd Font on a computer that has one. With many fonts installed, it did not see it.
+- `dot config profile set` refuses a mistyped name and lists the choices. The machine ran without its profile's settings.
+- The themes of the release that is installed are used, and `dot theme rebuild` without a wallpaper changes nothing. It left 2 of 296 themes.
+- A bash started from another one, in tmux or in a terminal after a graphical login, has its prompt, aliases, options and history.
+- Standard commands do what they do elsewhere: `ls -ltr`, `ps aux`, `history -3`, `hexdump -C` and `du -s * | sort -n` failed or were wrong with our aliases.
+- An old tmux or editor session follows an update: its new shells read files that were gone.
+- `NO_COLOR`, a pipe and a plain terminal get no colour codes, `DOTFILES_ACCESSIBILITY=1` no symbols, and rows line up.
+- `dot doctor rollback` undoes the whole apply. With `status.pathStyle` set in chezmoi's configuration it reported success and undid nothing, and a backup that could be read only in part was restored in part.
+- A rollback after an update leaves a `dot` that runs.
+- In zsh, the questions of aliases take an answer, `uuid` no longer calls itself without end, and `sshtunnel` keeps its host.
+- `extract`, `backup` and `compress_large` fail when their tool fails, and `extract -d` finds an archive named from the current folder.
+- An alias exists only when its program does.
+- `cd` finds a bookmark by its whole name.
+- Ctrl-C during a picture that moves stops the script behind it and gives the cursor back.
+- A `DOTFILES_AI` that you set is kept, by every shell and by the installer.
+- `dot config edit FILE` opens that file.
+- `dot doctor` answers at once without a network. It waited three seconds twice for every tool it did not find.
+- `dot doctor drift show` compares contents, not file times, and says "unknown" when chezmoi cannot compare. `dot doctor score show` still shows the other scores then.
+- An apply goes on when one of the helpers does not compile.
+- `dot cli install` and `dot cli update` fail, and put the old version back, when a step fails halfway.
+- `dot ai update TOOL` changes that tool only.
+- `dot fleet apply` refuses a hosts file that names two hosts alike. The failure of one of them was lost.
+- `dot system settings apply` tries every setting, names those that failed, and then fails.
+- `dot ai run codex fix the bug` sends the whole prompt. It sent only "bug".
+- `dot session stop` keeps a saved session when tmux or herdr-core does not answer, and a full disk no longer saves half a command.
+- `dot ai login` counts only the tools that are ready, and Enter in `dot ai list` skips.
+- `dot tool remove NAME` is refused. It left the name unread and removed every old version of every tool.
+- `dot config check` names the files that need formatting, and the command that formats them.
+- `dot security policy show` shows the policy. It ran a scan.
+- `dot agent suspend` always ends. Two processes that named each other as parent kept it looking for ever.
+- The AI screen keeps the last chat when it cannot save the new one.
+- A change to `~/.config/dircolors` is used by the next shell.
+- Banners and hints name commands that exist.
+- `dot ai run cluade` and other near misses are refused, with the right name. The word went to Claude as a prompt.
+- `dot ai eco` prints the health of your tools. It printed a picture with an invented conversation.
+- `dot config init --force` moves the old source aside and keeps it. A file, a link or a second one in the same second is kept as well.
+- `dot doctor snapshot` and the home backup write a file whole or not at all. One that was cut short looked finished.
+- `dot secret key new` gives each key a file of its own. A second key was taken for one already encrypted.
+- An AI tool whose installer failed is reported as failed, and a pin that could not be moved is put back.
+- `dot cli install` saves the files that a module replaces, and refuses when something of yours is in the way.
+- `dot doctor` lists only aliases that really clash, and stops at Ctrl-C while mise is asked.
+- zsh keeps the ssh-agent it started, where a second one took its place.
+- Ctrl-C stops the steps on the screen, with no green "Done" after it.
+- `dot ai <question>` no longer fails with "Argument list too long" in a large project. It sends at most 40,000 bytes of context.
+- Ctrl-C ends `dot doctor` while it times your shells, and a shell that never starts is given up after 120 seconds.
+- `dot secret edit` opens the file that `dot secret new` made. It named another one, in a way that chezmoi refused.
+- `dot help <command>` names the words that a command takes.
+- With `DOTFILES_ACCESSIBILITY=1`, menus ask in plain words, which a screen reader can follow.
+- `ghe`, `ghs` and the AI helper use the current GitHub Copilot command, `gh copilot -p`. The old subcommands are gone from it.
+- `dot theme` ends a wrong call with status 64, like every other command, and a picture that cannot be read ends with a reason.
+- `dot attest verify` ends with status 2 when the program that verifies is not installed. That is no failed check.
+- `dot doctor` counts mise as the manager of Node.
+- The text of a theme made from a picture can be read on every background: 7:1, or the better of black and white where neither gets there.
+- The guides say where the source is after an installation.
+- The installers of AI agents no longer change your shell's start files. The line one of them added counted as drift.
+- A step of the first setup that fails is reported as failed. A login shell that cannot be added to `/etc/shells` is not chosen, for that can lock you out.
+- A shell no longer asks for a language setting (locale) that the computer does not have. Every bash and perl then printed a warning.
+- `dot config update` works in a folder whose `mise.toml` you have not trusted.
+- On Windows, answers of jq no longer end in a carriage return, which broke `dot mcp check` and `dot attest`. `dot fleet status` ends with 1 there too when the drift is not known.
+- `dot doctor` no longer reports as an error what the setup is still installing.
+- `dot config add` without a file says so. Without chezmoi, it spoke of that instead.
+- An archive that was interrupted no longer locks its folder, zsh completions are compiled once, and `dot doctor perf --ready --pty` waits for the shell's answer.
+- Bash finds `dot` also where there is a `~/.bash_profile`, as Fedora gives every new user. Bash does not read `~/.profile` then, which was the only file that put `~/.local/bin` on `PATH`.
+- In `dot ai`, the last answer to a question is no longer cut short where the three just fit.
+- The gateway of `dot ai` answers an unreadable request line with a status, on Python before 3.15 too.
+- `dot doctor perf` also shows a shell that starts in under a millisecond.
+
 ## [0.2.580] - 2026-12-29
 
 ### Added
@@ -2725,6 +2907,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.581]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.580...v0.2.581
 [0.2.580]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.579...v0.2.580
 [0.2.579]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.578...v0.2.579
 [0.2.578]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.577...v0.2.578

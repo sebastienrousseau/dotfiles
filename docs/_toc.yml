@@ -31,6 +31,7 @@ sections:
       - reference/SCRIPTS.md
       - reference/SUPPORT_MATRIX.md
       - reference/POWERSHELL_PARITY.md
+      - reference/API.md
       - reference/ERRORS.md
       - reference/SCREENSHOTS.md
 
@@ -76,6 +77,7 @@ sections:
       - operations/PERFORMANCE_BUDGETS.md
       - BENCHMARKS.md
       - operations/REGISTRY.md
+      - operations/REAL_SYSTEM_TESTS.md
       - operations/RELEASE_PIPELINE.md
       - operations/RELIABILITY.md
       - operations/RFC_v0_2_503_reorganization.md
@@ -144,16 +146,24 @@ sections:
       - adr/ADR-016-plugin-trust-sandbox.md
       - adr/ADR-017-sensitive-data-boundary.md
       - adr/ADR-018-read-only-mcp-isolation.md
+      - adr/ADR-019-family-repository-split.md
       - adr/ADR-020-command-naming-system.md
       - adr/ADR-021-family-lockstep-version.md
       - adr/ADR-022-family-language-go.md
       - adr/ADR-023-family-owner.md
+      - adr/ADR-024-agent-runtime-verbs.md
+      - adr/ADR-025-enforced-ai-policy.md
+      - adr/ADR-026-terminal-programs-in-rust.md
 
   - group: "Migration"
     files:
       - migration/README.md
       - migration/from-bare-git-repo.md
       - migration/from-gnu-stow.md
+      - migration/from-home-manager.md
+      - migration/from-mackup.md
+      - migration/from-oh-my-zsh-and-prezto.md
+      - migration/from-omarchy.md
       - migration/from-plain-chezmoi.md
       - migration/from-yadm.md
 

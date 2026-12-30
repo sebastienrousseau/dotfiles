@@ -40,14 +40,19 @@ func (b BudgetRules) validate() error {
 func (b BudgetRules) set() bool { return b.DailyUSD > 0 || b.SessionUSD > 0 }
 
 // Spend is what dot-ai-tui cost --spend reports: today's cost across every
-// session, and one session's.
-type Spend struct{ Today, Session float64 }
+// session, and one session's; and the tokens in them of models without a
+// known price, which are in neither.
+type Spend struct {
+	Today, Session float64
+	Unpriced       int64
+}
 
 // warnAt is the share of a budget at which a prompt carries a warning.
 const warnAt = 0.8
 
 // DecideBudget is why a prompt must be blocked, else a warning to show
-// with it, else neither.
+// with it, else neither. Tokens without a price are a warning of their own:
+// the budget does not see them, but a new model must not stop all work.
 func DecideBudget(b BudgetRules, s Spend) (block, warn string) {
 	caps := []struct {
 		limit, spent      float64
@@ -61,12 +66,16 @@ func DecideBudget(b BudgetRules, s Spend) (block, warn string) {
 			return fmt.Sprintf("the %s budget of $%.2f is spent ($%.2f %s)", c.name, c.limit, c.spent, c.where), ""
 		}
 	}
+	var warnings []string
 	for _, c := range caps {
-		if c.limit > 0 && c.spent >= warnAt*c.limit {
-			return "", fmt.Sprintf("$%.2f of the %s budget of $%.2f is spent%s (%.0f%%)", c.spent, c.name, c.limit, c.when, 100*c.spent/c.limit)
+		if len(warnings) == 0 && c.limit > 0 && c.spent >= warnAt*c.limit {
+			warnings = append(warnings, fmt.Sprintf("$%.2f of the %s budget of $%.2f is spent%s (%.0f%%)", c.spent, c.name, c.limit, c.when, 100*c.spent/c.limit))
 		}
 	}
-	return "", ""
+	if b.set() && s.Unpriced > 0 {
+		warnings = append(warnings, fmt.Sprintf("tokens with no known price, which are not counted: %d", s.Unpriced))
+	}
+	return "", strings.Join(warnings, "; ")
 }
 
 // promptEvent: a hook event that comes before the agent works on a prompt.
@@ -109,6 +118,8 @@ func parseSpend(text string) (Spend, error) {
 			s.Today, seen = f, seen|1
 		case "session":
 			s.Session, seen = f, seen|2
+		case "unpriced":
+			s.Unpriced = int64(f)
 		}
 	}
 	if seen != 3 {

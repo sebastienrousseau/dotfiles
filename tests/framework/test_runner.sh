@@ -25,9 +25,15 @@ TESTS_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_ROOT="$(dirname "$TESTS_DIR")"
 # Every suite inherits this environment; see git_env.sh.
 source "$SCRIPT_DIR/git_env.sh"
+# shellcheck source=repo_guard.sh disable=SC1091
+source "$SCRIPT_DIR/repo_guard.sh"
 # Once for the whole run: workers inherit a PATH of real mise installs.
 # shellcheck source=mise_env.sh disable=SC1091
 source "$SCRIPT_DIR/mise_env.sh"
+# shellcheck source=home_env.sh disable=SC1091
+source "$SCRIPT_DIR/home_env.sh"
+dot_test_home_keep_caches
+dot_test_home_leave_session
 
 if [[ ! -d "$REPO_ROOT" ]]; then
   echo "Error: REPO_ROOT is not a valid directory: $REPO_ROOT" >&2
@@ -81,7 +87,15 @@ unset _shim
 # directory are cleared.
 rm -f "$_runner_hermetic_bin"/{curl,wget,cargo,rustup,go}
 _runner_guard_bin="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-guards.XXXXXX")" && pwd)"
-trap 'rm -rf "$_runner_guard_bin"' EXIT
+# Each test file's own home folder, below one folder of this run.
+_runner_homes="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-homes.XXXXXX")" && pwd)"
+export _runner_homes
+# Go makes its module folders read-only, which would keep rm from them.
+runner_clean() {
+  chmod -R u+w "${_runner_homes:?}" 2>/dev/null
+  rm -rf "${_runner_guard_bin:?}" "${_runner_homes:?}"
+}
+trap runner_clean EXIT
 cat >"$_runner_guard_bin/guard" <<'GUARD'
 #!/usr/bin/env bash
 # Hermetic guard written by tests/framework/test_runner.sh.
@@ -145,8 +159,8 @@ _runner_path="${_runner_path#:}"
 export PATH="$_runner_guard_bin:$_runner_hermetic_bin:${_runner_path%:}"
 unset _runner_path
 
-# test_needs <test-file>: the tools its `# test-needs:` header line declares.
-test_needs() {
+# declared_needs <test-file>: the tools its `# test-needs:` header line declares.
+declared_needs() {
   head -n 30 "$1" 2>/dev/null | sed -n 's/^# test-needs: //p' | head -n 1
 }
 
@@ -215,6 +229,20 @@ describe_exit() {
   fi
 }
 
+# count_skips <output of a test file>: add its SKIP: lines, one for each test,
+# or whole file, that did not run (test_skip in assertions.sh).
+count_skips() {
+  local skips
+  skips="$(grep -ac '^SKIP: ' "$1")" || true
+  TOTAL_TESTS_SKIPPED=$((TOTAL_TESTS_SKIPPED + skips))
+}
+
+# run_test_file_at_home <file>: run it, bounded, in a home folder of its own.
+run_test_file_at_home() (
+  dot_test_home_use "$(mktemp -d "$_runner_homes/XXXXXX")"
+  DOT_TEST_NEEDS="$(declared_needs "$1")" run_bounded "$TEST_FILE_TIMEOUT" bash "$1" </dev/null
+)
+
 # Run a single test file in serial mode (live output).
 run_test_file_serial() {
   local test_file="$1"
@@ -231,8 +259,9 @@ run_test_file_serial() {
   echo "─────────────────────────────────────"
 
   local exit_status=0
-  DOT_TEST_NEEDS="$(test_needs "$test_file")" run_bounded "$TEST_FILE_TIMEOUT" bash "$test_file" </dev/null 2>&1 | tee "$temp_results" || exit_status=$?
+  run_test_file_at_home "$test_file" 2>&1 | tee "$temp_results" || exit_status=$?
 
+  count_skips "$temp_results"
   local results_line
   results_line=$(grep "^RESULTS:" "$temp_results" | tail -1) || true
   if [[ -n "$results_line" ]]; then
@@ -286,7 +315,7 @@ run_test_file_worker() {
     echo "Running: $(basename "$test_file")"
     echo "─────────────────────────────────────"
     local exit_status=0
-    DOT_TEST_NEEDS="$(test_needs "$test_file")" run_bounded "$TEST_FILE_TIMEOUT" bash "$test_file" </dev/null 2>&1 || exit_status=$?
+    run_test_file_at_home "$test_file" 2>&1 || exit_status=$?
     # Append exit status sentinel for the aggregator
     printf 'EXIT_STATUS:%d\n' "$exit_status"
   } >"$out_file" 2>&1
@@ -301,6 +330,7 @@ aggregate_parallel_results() {
   for f in "$out_dir"/*.out; do
     [[ -f "$f" ]] || continue
     cat "$f"
+    count_skips "$f"
 
     local results_line exit_status_line exit_status=0
     results_line=$(grep "^RESULTS:" "$f" | tail -1) || true
@@ -344,7 +374,7 @@ run_test_list_parallel() {
   # shellcheck disable=SC2064  # capture $out_dir at trap-registration time
   trap "rm -rf '$out_dir'" RETURN
 
-  export -f run_test_file_worker run_bounded describe_exit test_needs
+  export -f run_test_file_worker run_test_file_at_home run_bounded describe_exit declared_needs dot_test_home_use
   export TEST_FILE_TIMEOUT
   local -a primary_files=() quiet_files=() deferred_inv=()
   local f
@@ -443,6 +473,8 @@ selected() {
 }
 
 main() {
+  # Not for the runners that a test starts.
+  export -n TEST_FILES_FROM
   local test_pattern="*"
   local run_integration="${RUN_INTEGRATION:-0}"
   local verbose="${VERBOSE:-0}"
@@ -453,6 +485,7 @@ main() {
   TOTAL_TESTS_RUN=0
   TOTAL_TESTS_PASSED=0
   TOTAL_TESTS_FAILED=0
+  TOTAL_TESTS_SKIPPED=0
   TOTAL_FAILED_FILES=()
   QUARANTINED_FILES=()
 
@@ -584,6 +617,7 @@ main() {
   printf '%b\n' "Total tests run: $TOTAL_TESTS_RUN"
   printf '%b\n' "\033[0;32mTotal passed: $TOTAL_TESTS_PASSED\033[0m"
   printf '%b\n' "\033[0;31mTotal failed: $TOTAL_TESTS_FAILED\033[0m"
+  echo "Total skipped: $TOTAL_TESTS_SKIPPED"
   if [[ "${#TOTAL_FAILED_FILES[@]}" -gt 0 ]]; then
     printf '%b\n' "\033[0;31mFailed test files (${#TOTAL_FAILED_FILES[@]}):\033[0m"
     printf '  - %s\n' "${TOTAL_FAILED_FILES[@]}"
@@ -600,4 +634,7 @@ main() {
   exit 0
 }
 
+REPO_STATE="$(repo_state "$REPO_ROOT")"
+# A second trap replaces the first, so this one cleans up too.
+trap 'runner_clean; repo_unchanged "$REPO_ROOT" "$REPO_STATE" || exit 1' EXIT
 main "$@"

@@ -14,6 +14,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 BASH_BIN="$(command -v bash)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-completion.XXXXXX")"
@@ -113,7 +114,7 @@ test_start "a_packaged_tree_prints_its_staged_copy"
 PKG="$WORK/pkg"
 mkdir -p "$PKG/plugins/cli/libexec" "$PKG/lib/dot" "$PKG/share/completions/zsh"
 cp -R "$REPO_ROOT/lib/dot/." "$PKG/lib/dot/"
-cp "$REPO_ROOT/plugins/cli/libexec/completion.sh" "$PKG/plugins/cli/libexec/"
+trace_copy "$REPO_ROOT/plugins/cli/libexec/completion.sh" "$PKG/plugins/cli/libexec/"
 printf '#compdef dot\n# staged\n' >"$PKG/share/completions/zsh/_dot"
 out="$(HOME="$WORK" "$BASH_BIN" "$PKG/plugins/cli/libexec/completion.sh" completion zsh 2>&1)"
 assert_equals "$(printf '#compdef dot\n# staged')" "$out" "the staged zsh script"
@@ -135,14 +136,15 @@ assert_equals "" "$(bash_q doctor perf show --runs '')" "a flag that takes a num
 assert_equals "architect" "$(bash_q ai run claude --style '')" "a pattern flag offers the AI patterns"
 assert_equals "" "$(missing "$(bash_q ai run '')" claude codex)" "ai run offers the agents"
 assert_equals "go molecule node packer python" "$(bash_q tool new '')" "tool new offers its templates"
-assert_equals "--globals --help --yes -y" "$(bash_q update -)" "a shortcut completes as its target"
+common="--no-color --no-motion --plain --quiet --verbose" # what every command takes
+assert_equals "--globals --help $common --yes -q -v -y" "$(bash_q update -)" "a shortcut completes as its target"
 mkdir -p "$WORK/cwd/somedir"
 assert_equals "somedir" "$(cd "$WORK/cwd" && bash_q config add so)" "config add completes files"
 
 for shell in zsh fish nu pwsh; do
   test_start "${shell}_matches_bash"
   if ! command -v "$shell" >/dev/null 2>&1; then
-    assert_true "true" "$shell not installed; skipped"
+    test_skip "$shell is not installed"
     continue
   fi
   case "$shell" in
@@ -167,12 +169,12 @@ for shell in zsh fish nu pwsh; do
     pwsh)
       assert_equals "$top" "$(ps_q '')" "the same top level"
       assert_equals "$(bash_q system schedule '')" "$(ps_q system schedule '')" "the same object verbs"
-      assert_equals "--help" "$(ps_q doctor -)" "a single flag is not split into characters"
+      assert_equals "$(bash_q doctor -)" "$(ps_q doctor -)" "the same options"
       assert_equals "architect" "$(ps_q ai run claude --style '')" "the AI patterns"
       ;;
   esac
 done
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

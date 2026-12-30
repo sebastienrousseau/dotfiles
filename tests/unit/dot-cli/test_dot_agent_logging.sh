@@ -54,4 +54,20 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: expected replayed command side effect"
 fi
 
+test_start "a_secret_in_the_arguments_is_not_kept"
+export XDG_STATE_HOME="$RUN_STATE_DIR/masked"
+bash "$DOT_CLI" agent mode run --no-sandbox ask env -u X echo --password=made-up-1 --api-key made-up-2 \
+  TOKEN=made-up-3 "Authorization: Bearer made-up-4" --max-tokens 500 --author me </dev/null >"$RUN_STATE_DIR/said" 2>&1
+assert_file_contains "$RUN_STATE_DIR/said" "made-up-2" "the command gets it: $(tail -1 "$RUN_STATE_DIR/said")"
+assert_equals "" "$(grep -rl made-up "$XDG_STATE_HOME" || true)" "neither the log nor the checkpoint has it"
+kept="$(cat "$XDG_STATE_HOME"/dot/agent/checkpoints/*.json)"
+assert_contains "--max-tokens" "$kept" "the rest is there"
+assert_contains '"500"' "$kept" "and a number of tokens is no secret"
+id="$(basename "$XDG_STATE_HOME"/dot/agent/checkpoints/*.json .json)"
+rc=0
+out="$(bash "$DOT_CLI" agent checkpoint replay "$id" 2>&1)" || rc=$?
+assert_equals "1" "$rc" "it cannot be replayed without"
+assert_contains "a secret that was not kept" "$out" "and says why"
+unset XDG_STATE_HOME
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

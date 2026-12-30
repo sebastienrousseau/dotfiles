@@ -1,0 +1,96 @@
+https://a/i.json	-none-	url = "https://a/i.json"	https://a/i.json
+https://a/i.json	url = "https://old"	url = "https://a/i.json"	https://a/i.json
+https://a/i.json	# mine|url = "https://old" # why|other = 1	# mine|url = "https://a/i.json"|other = 1	https://a/i.json
+https://a/i.json	other = 1|[t]|x = "url = 1"	url = "https://a/i.json"|other = 1|[t]|x = "url = 1"	https://a/i.json
+https://a/i.json	url = https://old|url = "https://two"	url = "https://a/i.json"|url = "https://two"	https://a/i.json
+https://a/i.json	|url = 'https://old'	|url = "https://a/i.json"	https://a/i.json
+https://a/?x=y&z=1	-none-	url = "https://a/?x=y&z=1"	https://a/?x=y&z=1
+https://a/?x=y&z=1	url = "https://old"	url = "https://a/?x=y&z=1"	https://a/?x=y&z=1
+https://a/?x=y&z=1	# mine|url = "https://old" # why|other = 1	# mine|url = "https://a/?x=y&z=1"|other = 1	https://a/?x=y&z=1
+https://a/?x=y&z=1	other = 1|[t]|x = "url = 1"	url = "https://a/?x=y&z=1"|other = 1|[t]|x = "url = 1"	https://a/?x=y&z=1
+https://a/?x=y&z=1	url = https://old|url = "https://two"	url = "https://a/?x=y&z=1"|url = "https://two"	https://a/?x=y&z=1
+https://a/?x=y&z=1	|url = 'https://old'	|url = "https://a/?x=y&z=1"	https://a/?x=y&z=1
+https://a/#b	-none-	url = "https://a/#b"	https://a/#b
+https://a/#b	url = "https://old"	url = "https://a/#b"	https://a/#b
+https://a/#b	# mine|url = "https://old" # why|other = 1	# mine|url = "https://a/#b"|other = 1	https://a/#b
+https://a/#b	other = 1|[t]|x = "url = 1"	url = "https://a/#b"|other = 1|[t]|x = "url = 1"	https://a/#b
+https://a/#b	url = https://old|url = "https://two"	url = "https://a/#b"|url = "https://two"	https://a/#b
+https://a/#b	|url = 'https://old'	|url = "https://a/#b"	https://a/#b
+https://a/'b	-none-	url = "https://a/'b"	https://a/'b
+https://a/'b	url = "https://old"	url = "https://a/'b"	https://a/'b
+https://a/'b	# mine|url = "https://old" # why|other = 1	# mine|url = "https://a/'b"|other = 1	https://a/'b
+https://a/'b	other = 1|[t]|x = "url = 1"	url = "https://a/'b"|other = 1|[t]|x = "url = 1"	https://a/'b
+https://a/'b	url = https://old|url = "https://two"	url = "https://a/'b"|url = "https://two"	https://a/'b
+https://a/'b	|url = 'https://old'	|url = "https://a/'b"	https://a/'b
+https://a/%20	-none-	url = "https://a/%20"	https://a/%20
+https://a/%20	url = "https://old"	url = "https://a/%20"	https://a/%20
+https://a/%20	# mine|url = "https://old" # why|other = 1	# mine|url = "https://a/%20"|other = 1	https://a/%20
+https://a/%20	other = 1|[t]|x = "url = 1"	url = "https://a/%20"|other = 1|[t]|x = "url = 1"	https://a/%20
+https://a/%20	url = https://old|url = "https://two"	url = "https://a/%20"|url = "https://two"	https://a/%20
+https://a/%20	|url = 'https://old'	|url = "https://a/%20"	https://a/%20
+file:///tmp/i.json	-none-	url = "file:///tmp/i.json"	file:///tmp/i.json
+file:///tmp/i.json	url = "https://old"	url = "file:///tmp/i.json"	file:///tmp/i.json
+file:///tmp/i.json	# mine|url = "https://old" # why|other = 1	# mine|url = "file:///tmp/i.json"|other = 1	file:///tmp/i.json
+file:///tmp/i.json	other = 1|[t]|x = "url = 1"	url = "file:///tmp/i.json"|other = 1|[t]|x = "url = 1"	file:///tmp/i.json
+file:///tmp/i.json	url = https://old|url = "https://two"	url = "file:///tmp/i.json"|url = "https://two"	file:///tmp/i.json
+file:///tmp/i.json	|url = 'https://old'	|url = "file:///tmp/i.json"	file:///tmp/i.json
+https://	-none-	url = "https://"	https://
+https://	url = "https://old"	url = "https://"	https://
+https://	# mine|url = "https://old" # why|other = 1	# mine|url = "https://"|other = 1	https://
+https://	other = 1|[t]|x = "url = 1"	url = "https://"|other = 1|[t]|x = "url = 1"	https://
+https://	url = https://old|url = "https://two"	url = "https://"|url = "https://two"	https://
+https://	|url = 'https://old'	|url = "https://"	https://
+https://a b	-none-	-none-	default
+https://a b	url = "https://old"	url = "https://old"	https://old
+https://a b	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+https://a b	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+https://a b	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+https://a b	|url = 'https://old'	|url = 'https://old'	https://old
+https://a"b	-none-	-none-	default
+https://a"b	url = "https://old"	url = "https://old"	https://old
+https://a"b	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+https://a"b	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+https://a"b	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+https://a"b	|url = 'https://old'	|url = 'https://old'	https://old
+https://a\b	-none-	-none-	default
+https://a\b	url = "https://old"	url = "https://old"	https://old
+https://a\b	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+https://a\b	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+https://a\b	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+https://a\b	|url = 'https://old'	|url = 'https://old'	https://old
+http://a	-none-	-none-	default
+http://a	url = "https://old"	url = "https://old"	https://old
+http://a	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+http://a	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+http://a	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+http://a	|url = 'https://old'	|url = 'https://old'	https://old
+	-none-	-none-	default
+	url = "https://old"	url = "https://old"	https://old
+	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+	|url = 'https://old'	|url = 'https://old'	https://old
+HTTPS://a	-none-	-none-	default
+HTTPS://a	url = "https://old"	url = "https://old"	https://old
+HTTPS://a	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+HTTPS://a	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+HTTPS://a	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+HTTPS://a	|url = 'https://old'	|url = 'https://old'	https://old
+ https://a	-none-	-none-	default
+ https://a	url = "https://old"	url = "https://old"	https://old
+ https://a	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+ https://a	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+ https://a	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+ https://a	|url = 'https://old'	|url = 'https://old'	https://old
+ftp://https://a	-none-	-none-	default
+ftp://https://a	url = "https://old"	url = "https://old"	https://old
+ftp://https://a	# mine|url = "https://old" # why|other = 1	# mine|url = "https://old" # why|other = 1	https://old
+ftp://https://a	other = 1|[t]|x = "url = 1"	other = 1|[t]|x = "url = 1"	default
+ftp://https://a	url = https://old|url = "https://two"	url = https://old|url = "https://two"	https://old
+ftp://https://a	|url = 'https://old'	|url = 'https://old'	https://old
+https://é	-none-	url = "https://é"	https://é
+https://é	url = "https://old"	url = "https://é"	https://é
+https://é	# mine|url = "https://old" # why|other = 1	# mine|url = "https://é"|other = 1	https://é
+https://é	other = 1|[t]|x = "url = 1"	url = "https://é"|other = 1|[t]|x = "url = 1"	https://é
+https://é	url = https://old|url = "https://two"	url = "https://é"|url = "https://two"	https://é
+https://é	|url = 'https://old'	|url = "https://é"	https://é

@@ -15,6 +15,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/feature_matrix_lib.sh"
+source "$SCRIPT_DIR/../framework/terminal.sh"
 
 trap fm_sandbox_teardown EXIT
 
@@ -50,7 +51,7 @@ real_checkout_intact() {
 
 UNINSTALL_TARGETS=(
   .local/bin/dot .local/bin/dot-ai .local/bin/dot-theme-sync .local/bin/tour
-  .config/chezmoi/chezmoi.toml .local/share/chezmoi/README.md
+  .config/chezmoi/chezmoi.toml
   .cache/dotfiles/x .cache/zsh/x .cache/bash/x
   .local/state/dotfiles/x .local/state/dot/cli/x .local/share/dotfiles.log
   .local/share/zsh/completions/_dot .local/share/bash-completion/completions/dot
@@ -60,10 +61,11 @@ test_fm_uninstall_declined() {
   fresh_isolated_sandbox
   plant "${UNINSTALL_TARGETS[@]/#/$HOME/}"
   test_start "fm_uninstall_declined"
-  FM_STDIN="n" fm_run config uninstall
+  FM_RC=0
+  FM_OUT="$(at_terminal n "$FM_DOT" config uninstall)" || FM_RC=$?
   fm_expect_rc 0
   test_start "fm_uninstall_declined_says_aborted"
-  fm_expect_out "Aborted."
+  fm_expect_out "nothing was changed"
   test_start "fm_uninstall_declined_deletes_nothing"
   local f missing=""
   for f in "${UNINSTALL_TARGETS[@]}"; do [[ -e "$HOME/$f" ]] || missing="$missing $f"; done
@@ -77,7 +79,10 @@ test_fm_uninstall_force() {
   plant "${UNINSTALL_TARGETS[@]/#/$HOME/}" "$HOME/.config/keep/me.conf" "$HOME/.local/bin/not-ours"
   mkdir -p "$HOME/.config/chezmoi"
   printf 'AGE-SECRET-KEY-1PLANTED\n' >"$HOME/.config/chezmoi/key.txt"
-  fm_stub chezmoi 'printf "%s\n" "$*" >>"$FM_SANDBOX/chezmoi.calls"'
+  # It wrote every command as it is now: an edited one would be kept.
+  fm_stub chezmoi 'printf "%s\n" "$*" >>"$FM_SANDBOX/chezmoi.calls"
+[[ "$1 $2" != "state get" ]] || printf "{\"contentsSHA256\":\"%s\"}" \
+  "$({ sha256sum "${4#--key=}" 2>/dev/null || shasum -a 256 "${4#--key=}"; } | cut -d" " -f1)"'
   test_start "fm_uninstall_force"
   fm_run config uninstall --force
   fm_expect_rc 0

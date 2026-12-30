@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Redis & Releases aliases
-[[ -n "${_HEROKU_REDIS_LOADED:-}" ]] && return 0
-_HEROKU_REDIS_LOADED=1
 
 # Redis aliases
 # hkred: Gets information about redis.

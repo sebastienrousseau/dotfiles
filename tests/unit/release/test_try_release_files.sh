@@ -71,7 +71,7 @@ if command -v jq >/dev/null 2>&1; then
   check
   assert_equals "1" "$RC" "a report that is not JSON"
 else
-  echo "SKIP: jq not installed"
+  echo "SKIP: jq is not installed"
 fi
 
 # archive PLATFORM SUFFIX VERSION [FILE...]: helpers of VERSION, less FILEs.
@@ -94,9 +94,9 @@ test_start "helpers_that_run_pass"
 archive linux-amd64 "" 9.8.7
 try linux-amd64
 assert_equals "0" "$RC" "all four report the version: $OUT"
-archive windows-amd64 .exe 9.8.7
+archive windows-amd64 .exe 9.8.7 dot-ui.exe dot-ai-tui.exe
 try windows-amd64
-assert_equals "0" "$RC" "with .exe on Windows"
+assert_equals "0" "$RC" "with .exe on Windows, which gets two: $OUT"
 
 test_start "helpers_that_do_not_run_fail"
 archive linux-amd64 "" dev

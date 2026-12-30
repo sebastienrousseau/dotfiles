@@ -2,8 +2,8 @@ profile undocked {
   output "*" enable mode preferred
 }
 
-{{- /* The [machines.*] presets in .chezmoidata/hardware.toml, and the older
-       names the templates/chezmoi-data examples still use. */}}
+{{- /* The [machines.*] presets in .chezmoidata/hardware.toml, and two
+       older names that hosts may still have. */}}
 {{ if or (eq .machine "surface-pro") (eq .machine "surface-pro-7p") -}}
 profile surface-internal {
   output eDP-1 enable scale 1.5

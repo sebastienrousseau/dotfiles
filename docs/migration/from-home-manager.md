@@ -38,7 +38,7 @@ tar -czhf ~/hm-backup-$(date +%F).tar.gz -C "$HOME" \
 
 Because Home Manager places read-only symlinks in `$HOME`, deactivate
 the Home Manager profile links first so chezmoi can write regular files,
-then run the verified release installer per `docs/guides/INSTALL.md`:
+then do step 1 (download and check) of `docs/guides/INSTALL.md` in this terminal and run the installer:
 
 ```sh
 home-manager uninstall || true

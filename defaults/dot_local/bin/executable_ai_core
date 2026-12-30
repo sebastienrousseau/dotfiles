@@ -148,7 +148,7 @@ query() {
 
   if command -v gh &>/dev/null && gh copilot --version &>/dev/null; then
     echo "Local server not running. Using GitHub Copilot..."
-    gh copilot explain "$prompt"
+    gh copilot -p "$prompt"
     return
   fi
 

@@ -13,10 +13,11 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 for tool in git ssh-keygen gpg; do
   command -v "$tool" >/dev/null 2>&1 && continue
-  echo "SKIP: $tool is needed for real signatures"
+  echo "SKIP: $tool is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 done
@@ -44,9 +45,9 @@ done
 
 # ── the installed tree, trusting them ─────────────────────────────────────
 mkdir -p "$WORK/tree/scripts" "$WORK/tree/plugins"
-cp -R "$REPO_ROOT/lib/dot" "$WORK/tree/lib/dot"
-cp -R "$REPO_ROOT/scripts/ops" "$WORK/tree/scripts/ops"
-cp -R "$REPO_ROOT/plugins/system" "$WORK/tree/plugins/system"
+trace_copy "$REPO_ROOT/lib/dot" "$WORK/tree/lib/dot"
+trace_copy "$REPO_ROOT/scripts/ops" "$WORK/tree/scripts/ops"
+trace_copy "$REPO_ROOT/plugins/system" "$WORK/tree/plugins/system"
 SIGNERS="$(signers maintainer)" awk '
   /^DOTFILES_ALLOWED_SIGNERS=/ { print "DOTFILES_ALLOWED_SIGNERS='\''" ENVIRON["SIGNERS"] "'\''"; skip = 1 }
   !skip { print }
@@ -64,7 +65,7 @@ awk '$1 ~ /^_upgrade_(dotfiles|checkout_is_clean)[a-z_]*\(\)$/ { on = 1 } on { p
 # ── repositories ──────────────────────────────────────────────────────────
 # publish SIGNER SUBJECT [TAG]: commit (and tag, always by the maintainer
 # unless TAGGER says who) to $REMOTE's main.
-g() { git -C "$WORK/dev" -c user.name=t -c user.email=t@example.invalid "$@"; }
+fixture_git() { git -C "$WORK/dev" -c user.name=t -c user.email=t@example.invalid "$@"; }
 sign_as() {
   case "$1" in
     none) SIGN=(-c commit.gpgsign=false -c tag.gpgsign=false) ;;
@@ -75,12 +76,12 @@ sign_as() {
 publish() {
   sign_as "$1"
   echo "$2" >"$WORK/dev/defaults/file"
-  g add -A && g "${SIGN[@]}" commit -q -m "$2"
+  fixture_git add -A && fixture_git "${SIGN[@]}" commit -q -m "$2"
   if [[ -n "${3:-}" ]]; then
     sign_as "${TAGGER:-maintainer}"
-    g "${SIGN[@]}" tag -a -m "$3" "$3"
+    fixture_git "${SIGN[@]}" tag -a -m "$3" "$3"
   fi
-  g push -q "$REMOTE" main --tags
+  fixture_git push -q "$REMOTE" main --tags
 }
 # setup REMOTE [TAG]: a remote with one release, and a checkout of it: on main,
 # or, given a tag, the shallow one at that tag that install.sh makes.
@@ -107,7 +108,7 @@ update() {
   : >"$WORK/calls"
   RC=0
   if [[ "$how" == system ]]; then
-    set -- "$@" bash -c 'set -euo pipefail; source "$1/lib/dot/source-verify.sh"; source "$1/plugins/system/libexec/system/mise-source.sh"; source "$2"; _upgrade_dotfiles' _ "$WORK/tree" "$WORK/phase.sh"
+    set -- "$@" bash -c 'set -euo pipefail; source "$1/lib/dot/source-verify.sh"; source "$1/lib/dot/mise-source.sh"; source "$2"; _upgrade_dotfiles' _ "$WORK/tree" "$WORK/phase.sh"
   else
     set -- "$@" bash "$WORK/tree/scripts/ops/chezmoi-update.sh"
   fi
@@ -153,8 +154,8 @@ for how in system config; do
   refused "a stranger's SSH key" "signed neither by"
   setup "$OURS"
   publish github two
-  forged="$(g cat-file commit HEAD | sed 's/^two$/forged/' | g hash-object -t commit -w --stdin)"
-  g push -q --force "$REMOTE" "$forged:refs/heads/main"
+  forged="$(fixture_git cat-file commit HEAD | sed 's/^two$/forged/' | fixture_git hash-object -t commit -w --stdin)"
+  fixture_git push -q --force "$REMOTE" "$forged:refs/heads/main"
   update "$how"
   refused "a commit changed after GitHub signed it" "signed neither by"
 
@@ -202,7 +203,7 @@ setup "$OURS"
 publish github two
 publish github three
 update system
-g push -q --force "$REMOTE" HEAD~1:main
+fixture_git push -q --force "$REMOTE" HEAD~1:main
 update system
 assert_equals "1|three|" "$RC|$(at)|$CALLED" "our branch going back is refused"
 assert_contains "history of the remote branch was rewritten" "$OUT" "and it says why"
@@ -222,11 +223,38 @@ assert_contains "dotfiles.allowedSigners" "$OUT" "which says what refused it"
 publish stranger four
 update system
 assert_equals "0|four" "$RC|$(at)" "and then what they signed is taken"
-g -c commit.gpgsign=false commit -q --amend --allow-empty -m rewritten
-g push -q --force "$REMOTE" main
+fixture_git -c commit.gpgsign=false commit -q --amend --allow-empty -m rewritten
+fixture_git push -q --force "$REMOTE" main
 git -C "$CHECKOUT" config --unset dotfiles.allowedSigners
 update config
 assert_equals "0|rewritten" "$RC|$(at)" "a fork's own history may be rewritten, as git pull --rebase allows"
+
+# Where a fetch goes is what git says, not what the first setting says.
+test_start "our_repository_is_known_by_what_git_fetches"
+setup "$OURS"
+publish none two
+git -C "$CHECKOUT" config --add remote.origin.url "$WORK/someone/dotfiles.git"
+update system
+refused "a second url after ours" "signed neither by"
+setup "$OURS"
+publish none two
+git -C "$CHECKOUT" config "url.$WORK/sebastienrousseau/.insteadOf" dots:
+git -C "$CHECKOUT" config remote.origin.url dots:dotfiles.git
+update config
+refused "a short name for ours" "signed neither by"
+setup "$OURS"
+publish none two
+git -C "$CHECKOUT" config remote.origin.url mirror:sebastienrousseau/dotfiles
+git -C "$CHECKOUT" config "url.$WORK/sebastienrousseau/dotfiles.git.insteadOf" mirror:sebastienrousseau/dotfiles
+update system
+refused "ours by way of a mirror" "signed neither by"
+
+test_start "a_setting_git_cannot_read_is_no_permission"
+setup someone/dotfiles.git
+publish none two
+git -C "$CHECKOUT" config dotfiles.allowedSigners "~no-such-user-here/signers"
+update system
+refused "whose signers were asked for" "git cannot read the setting dotfiles.allowedSigners"
 
 test_start "local_work_survives"
 setup "$OURS"
@@ -275,9 +303,28 @@ refused "a stranger's tag" "release v0.2.0 is not signed by a key of KEYS.asc"
 update system DOTFILES_INSECURE=1
 assert_equals "0|two" "$RC|$(at)" "DOTFILES_INSECURE=1 takes it"
 setup "$OURS" v0.1.0
-g push -q "$REMOTE" "$(g rev-parse v0.1.0):refs/tags/v0.2.0"
+fixture_git push -q "$REMOTE" "$(fixture_git rev-parse v0.1.0):refs/tags/v0.2.0"
 update system
 refused "an old release under a new name" "release v0.2.0 is not signed"
+assert_equals "v0.1.0" "$(git -C "$CHECKOUT" tag)" "what was refused leaves no tag"
+fixture_git push -q "$REMOTE" --delete v0.2.0
+publish maintainer two v0.2.0
+update system
+assert_equals "0|two" "$RC|$(at)" "so the right release of that name is taken: $OUT"
+setup "$OURS" v0.1.0
+sign_as stranger
+fixture_git "${SIGN[@]}" tag -a -m v9.0.0 v9.0.0 'v0.1.0^{}' && fixture_git push -q "$REMOTE" v9.0.0
+update system
+refused "a stranger's name for the release that is here" "release v9.0.0 is not signed"
+fixture_git push -q "$REMOTE" --delete v9.0.0 && fixture_git tag -d v9.0.0 >/dev/null
+publish maintainer two v0.2.0
+update system
+assert_equals "0|two" "$RC|$(at)" "and does not stop the next one: $OUT"
+setup "$OURS" v0.1.0
+mv "$REMOTE" "$REMOTE.away"
+update system
+refused "no remote" 'No release could be read from the remote "origin" (offline?)'
+setup "$OURS" v0.1.0
 git -C "$CHECKOUT" -c user.name=t commit -q --allow-empty -m one
 update system
 refused "a detached commit that is no release" "checkout is detached"

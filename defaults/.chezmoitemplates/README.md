@@ -5,7 +5,7 @@
   align="right"
 />
 
-# Chezmoi Templates (v0.2.580)
+# Chezmoi Templates (v0.2.581)
 
 Modular shell configuration managed by Chezmoi
 
@@ -32,7 +32,8 @@ This directory contains modular templates that are aggregated into the shell env
 │   └── groups.json       # lazy-load groups for the files outside utils/
 ├── desktop/              # shell-theme.dconf.tmpl (no template includes it today)
 ├── dotfiles-dir          # the checkout as a shell word, from $HOME when it lives there
-├── go-build-command      # shared by the run_onchange scripts of the Go helpers: signed release binary, else compile
+├── go-build-command      # shared by the run_onchange scripts of the compiled helpers: signed release binary, else compile
+├── helper-source-hashes  # hashes of a helper's source, so that those scripts run again when it changes
 └── theme-name            # resolves the active theme name for themed templates
 ```
 

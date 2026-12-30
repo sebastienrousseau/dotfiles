@@ -16,6 +16,8 @@ flag|attest show|fleet-id|I|name|Name of this host in the fleet store
 flag|attest export|json|j||Print it as JSON too
 flag|attest export|fleet-store|F|directory|Write it to the fleet store
 flag|attest export|fleet-id|I|name|Name of this host in the fleet store
+usage|attest export|[<file>] [options]
 flag|attest verify|json|j||Print the result as JSON
 flag|attest verify|max-age|a|seconds|Refuse an attestation older than this
+usage|attest verify|[<file>] [options]
 alias|attestation|removed|attest|0.2.538

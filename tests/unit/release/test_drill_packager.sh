@@ -43,7 +43,7 @@ if tar --version 2>/dev/null | grep -q GNU && command -v zip >/dev/null 2>&1; th
   drill archive "$version" "$WORK/dist/dot-$version.tar.gz"
   assert_equals "0" "$RC" "install, smoke, installcheck and uninstall: $(tail -n 3 <<<"$OUT")"
 else
-  echo "SKIP: packing needs GNU tar and zip, as on the release runner"
+  echo "SKIP: GNU tar or zip is not installed"
 fi
 
 test_start "the_blocks_of_a_system_share_a_shell"
@@ -56,6 +56,25 @@ assert_equals "0" "$RC" "and another system's commands do not run"
 assert_contains "
 2.0.0 yes docs
 " "$OUT" "the version is the one asked for"
+
+# A Mac's tar leaves the pipe at the archive's end mark, though the other tar
+# may still write what fills its last block.
+if command -v python3 >/dev/null 2>&1; then
+  test_start "a_tar_that_leaves_early_spoils_no_copy"
+  mkdir -p "$WORK/stubs"
+  TAR="$(command -v tar)"
+  cat >"$WORK/stubs/tar" <<EOF
+#!/usr/bin/env bash
+if [[ "\$1" == -xf ]]; then
+  exec python3 -c 'import sys, tarfile
+for member in (archive := tarfile.open(fileobj=sys.stdin.buffer, mode="r|")): archive.extract(member, sys.argv[1])' "\$4"
+fi
+"$TAR" "\$@" && sleep 1 && head -c 200000 /dev/zero
+EOF
+  chmod +x "$WORK/stubs/tar"
+  PATH="$WORK/stubs:$PATH" drill mine 2.0.0
+  assert_equals "0" "$RC" "the drill goes on: $(tail -n 2 <<<"$OUT")"
+fi
 
 test_start "a_command_that_fails_fails_the_drill"
 document '<!-- drill: mine -->' '```sh' 'make no-such-target' 'echo reached' '```'

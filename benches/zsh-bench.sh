@@ -65,7 +65,7 @@ _sha256() {
 # fetch: download the pinned tarball once into the cache, verify it, and
 # print the extracted directory. A mismatch removes the download and fails.
 cmd_fetch() {
-  local cache dir tarball
+  local cache dir tarball found
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/zsh-bench"
   dir="$cache/zsh-bench-$ZSH_BENCH_COMMIT"
   if [[ -x "$dir/zsh-bench" ]]; then
@@ -80,9 +80,10 @@ cmd_fetch() {
       rm -f "$tarball"
       die "download failed"
     }
-  if [[ "$(_sha256 "$tarball")" != "$ZSH_BENCH_SHA256" ]]; then
+  found="$(_sha256 "$tarball")"
+  if [[ "$found" != "$ZSH_BENCH_SHA256" ]]; then
     rm -f "$tarball"
-    die "checksum mismatch for zsh-bench $ZSH_BENCH_COMMIT; refusing to run it"
+    die "checksum mismatch for zsh-bench $ZSH_BENCH_COMMIT; refusing to run it (sha256 ${found:-unknown}, not $ZSH_BENCH_SHA256)"
   fi
   tar -xzf "$tarball" -C "$cache"
   rm -f "$tarball"

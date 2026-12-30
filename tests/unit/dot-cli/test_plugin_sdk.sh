@@ -45,7 +45,7 @@ assert_equals $'Pending changes and last apply\nRun a dotfiles command.' "$out" 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-sdk.XXXXXX")" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/sdk" "$WORK/home/.dotfiles" "$WORK/tree/defaults"
-for f in sdk.sh ui.sh ui-steps.sh ui-table.sh platform.sh preflight.sh data; do ln -s "$REPO_ROOT/lib/dot/$f" "$WORK/sdk/$f"; done
+for f in sdk.sh ui.sh ui-ask.sh ui-steps.sh ui-table.sh ui-progress.sh platform.sh preflight.sh data; do ln -s "$REPO_ROOT/lib/dot/$f" "$WORK/sdk/$f"; done
 printf '{\n  "version": "1.2.3"\n}\n' >"$WORK/tree/package.json"
 
 # in_sdk SNIPPET [VAR=value...]: SNIPPET's output with the detached SDK loaded.

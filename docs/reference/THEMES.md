@@ -6,20 +6,20 @@ render_with_liquid: false
 
 Themes are auto-generated from wallpapers. K-Means clustering in CIELAB color space extracts dominant colors. Every theme is WCAG AAA compliant.
 
-A generated catalog ships in `defaults/.theme-manifest/themes.toml`; `dot theme rebuild` regenerates it from the wallpapers present on your system. Run `dot theme list` to see what's available.
+A generated catalog ships in `defaults/.theme-manifest/themes.toml`; `dot theme rebuild` makes themes from your own wallpapers in `~/.local/share/dotfiles/themes.toml`, beside it. Run `dot theme list` to see what's available.
 
 ## Source of truth
 
-Wallpapers — not `themes.toml` — are the source of truth. The system discovers wallpapers from two locations:
+Wallpapers, not `themes.toml`, are the source of truth. They come from two places:
 
-1. **System wallpapers** — platform-native (macOS `/System/Library/Desktop Pictures/`, Linux `/usr/share/backgrounds/`)
+1. **System wallpapers**, only with `DOTFILES_THEME_SYSTEM=1`: macOS `/System/Library/Desktop Pictures/`, Linux `/usr/share/backgrounds/` and `/usr/share/wallpapers/`
 2. **Custom wallpapers** — `~/Pictures/Wallpapers/` (custom overrides system on name collision)
 
-`extract-theme.py` runs K-Means++ in CIELAB on each wallpaper, generates a 16-color terminal palette plus UI/app mappings, and enforces WCAG AAA contrast. Semantic status colors are tuned independently for light and dark appearances so error, warning, success, and info remain distinct under protan, deutan, and tritan simulation. `rebuild-themes.sh` orchestrates discovery → parallel extraction → assembly into `defaults/.theme-manifest/themes.toml` (cached in `~/.cache/dotfiles/themes/`, regenerated only when wallpapers change).
+`extract-theme.py` runs K-Means++ in CIELAB on each wallpaper, generates a 16-color terminal palette plus UI/app mappings, and enforces WCAG AAA contrast. Semantic status colors are tuned independently for light and dark appearances so error, warning, success, and info remain distinct under protan, deutan, and tritan simulation. `rebuild-themes.sh` orchestrates discovery → parallel extraction → assembly into the catalog (cached in `~/.cache/dotfiles/themes/`, regenerated only when wallpapers change).
 
-`defaults/.theme-manifest/themes.toml` is a **generated artifact**. Do not edit it directly.
+Both files are **generated**. Do not edit them directly.
 
-It lives outside `.chezmoidata/` on purpose: chezmoi hands everything under `.chezmoidata/` to every template it renders, and with the manifest there `chezmoi apply --dry-run` took about 1.9 s instead of under 1 s. Theme templates load it themselves with `include ".theme-manifest/themes.toml" | fromToml` and pass the result to the `theme-name` partial.
+It lives outside `.chezmoidata/` on purpose: chezmoi hands everything under `.chezmoidata/` to every template it renders, and with the manifest there `chezmoi apply --dry-run` took about 1.9 s instead of under 1 s. Theme templates load it themselves, with your own themes in front, through the `theme-subset` partial and pass the result to the `theme-name` partial.
 
 ## Quick Start
 
@@ -27,8 +27,8 @@ It lives outside `.chezmoidata/` on purpose: chezmoi hands everything under `.ch
 dot theme              # Interactive picker (paired wallpaper themes only)
 dot theme tahoe-dark   # Switch directly
 dot theme toggle       # Swap dark↔light within current family
-dot theme rebuild      # Regenerate from current wallpapers
-dot theme list         # Show paired themes with System/Custom source
+dot theme rebuild      # Make themes from your own wallpapers
+dot theme list         # Show paired themes, and where each comes from
 ```
 
 ## Runtime Apply Behavior
@@ -107,7 +107,7 @@ To add a new theme, add a wallpaper — there are no manual TOML edits.
 
 1. Drop a wallpaper into `~/Pictures/Wallpapers/`
 2. (Optional) Use `merge-wallpaper.sh` to combine separate dark/light files into a single dynamic HEIC
-3. Run `dot theme rebuild` to regenerate `themes.toml` (parallel K-Means extraction, ~1-4s per wallpaper)
+3. Run `dot theme rebuild` (about 1 to 4 seconds per wallpaper, four at a time)
 4. Run `dot theme <name>` to test
 5. Verify with `chezmoi diff` before applying
 

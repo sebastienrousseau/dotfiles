@@ -10,12 +10,14 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
 H="$WORK/home"
 mkdir -p "$H/.local/state/bash" "$WORK/bin"
-cp "$REPO_ROOT/defaults/dot_bashrc" "$H/.bashrc"
+trace_copy "$REPO_ROOT/defaults/dot_bashrc" "$H/.bashrc"
+trace_rc "$WORK/rc" "$H/.bashrc"
 # The part of atuin's hook (bash-preexec) that matters here: it goes on
 # PROMPT_COMMAND's end, installs itself when that runs, and then takes the first
 # command after a prompt for a typed one.
@@ -56,8 +58,8 @@ saved() (
   printf 'from another session\n' >"$H/.local/state/bash/history"
   : >"$WORK/saved"
   printf 'echo one\npwd\necho two\necho two\nexit\n' |
-    env -i HOME="$H" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb SAVED="$WORK/saved" "$@" \
-      "$BASH" --noprofile --rcfile "$H/.bashrc" -i >/dev/null 2>&1
+    env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb SAVED="$WORK/saved" "$@" \
+      "$BASH" --noprofile --rcfile "$WORK/rc" -i >/dev/null 2>&1
   tr '\n' '|' <"$WORK/saved"
 )
 ALL='echo one|pwd|echo two|echo two|exit|'
@@ -93,7 +95,7 @@ test_start "without_atuin_bash_still_leaves_them_out"
 mkdir "$WORK/tools"
 for tool in mkdir cat date uname stat chmod mv rm; do ln -s "$(command -v "$tool")" "$WORK/tools/$tool"; done
 out="$(cd "$H" && printf 'pwd\necho "ignored: $HISTIGNORE"\nexit\n' |
-  env -i HOME="$H" PATH="$WORK/tools" TERM=dumb "$BASH" --noprofile --rcfile "$H/.bashrc" -i 2>/dev/null)"
+  env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/tools" TERM=dumb "$BASH" --noprofile --rcfile "$WORK/rc" -i 2>/dev/null)"
 assert_contains "ignored: ls:cd:" "$out" "HISTIGNORE is as before"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

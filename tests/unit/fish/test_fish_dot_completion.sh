@@ -16,8 +16,8 @@ FISH_BIN="$(command -v fish || true)"
 
 if [[ -z "$FISH_BIN" ]]; then
   test_start "fish_dot_completion_requires_fish"
-  assert_true "true" "skipped: fish not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "fish is not installed"
+  print_summary
   exit 0
 fi
 
@@ -69,4 +69,4 @@ test_start "fish_dot_completion_flags_are_scoped"
 out="$(completes 'dot doctor restore -')"
 assert_false "has --strict '$out'" "mcp's --strict is not offered for restore"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

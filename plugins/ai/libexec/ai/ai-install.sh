@@ -14,7 +14,8 @@
 [[ "${_DOT_LIB_AI_INSTALL_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_AI_INSTALL_LOADED=1
 
-_AI_INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AI_INSTALL_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AI_INSTALL_DIR" == /* ]] || _AI_INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../../lib/dot/verified-download.sh disable=SC1091
 source "${DOT_SDK:-$_AI_INSTALL_DIR/../../../../lib/dot}/verified-download.sh"
 # shellcheck source=../../../../lib/dot/ai-roster.sh disable=SC1091
@@ -145,27 +146,66 @@ _ai_mise_pkg() {
   ai_roster_package "$1" || true
 }
 
+# _ai_native_failed LABEL MESSAGE: say so, and note it for _ai_native_install;
+# the installers themselves always return 0.
+_ai_native_failed() {
+  _AI_NATIVE_FAILED=1
+  ui_warn "$1" "$2 (continuing)"
+}
+
+# The shell files of these dotfiles, which already put ~/.local/bin on PATH.
+_AI_SHELL_FILES=(.profile .bash_profile .bashrc .zshenv .zprofile .zshrc .config/fish/config.fish)
+
+# _ai_shell_files_keep DIR: copy the shell files into DIR.
+_ai_shell_files_keep() {
+  local name
+  for name in "${_AI_SHELL_FILES[@]}"; do
+    [[ ! -f "$HOME/$name" ]] || cp "$HOME/$name" "$1/${name//\//_}" || return 1
+  done
+}
+
+# _ai_shell_files_restore DIR: take off what was added below a shell file
+# since the copy in DIR. An installer adds its own PATH line there, and the
+# file then counts as changed by hand. Any other change is somebody's edit and
+# stays.
+_ai_shell_files_restore() {
+  local name was size
+  for name in "${_AI_SHELL_FILES[@]}"; do
+    was="$1/${name//\//_}"
+    [[ -f "$was" && -f "$HOME/$name" ]] || continue
+    ! cmp -s "$was" "$HOME/$name" || continue
+    size="$(($(wc -c <"$was")))"
+    head -c "$size" "$HOME/$name" | cmp -s - "$was" || continue
+    cat "$was" >"$HOME/$name" || ui_warn "$name" "still has the lines an installer added"
+  done
+}
+
 # _ai_run_vendor_installer LABEL FILE COMMAND...: give the verified installer
-# FILE to COMMAND, then delete it. No FILE: its download was refused. Never
-# fatal: a failure is reported and the caller continues.
+# FILE to COMMAND, then delete it. No FILE: its download was refused.
 _ai_run_vendor_installer() {
-  local label="$1" installer="$2"
+  local label="$1" installer="$2" kept
   shift 2
   if [[ ! -f "$installer" ]]; then
-    ui_warn "$label" "installer download/validation failed (continuing)"
+    _ai_native_failed "$label" "installer download/validation failed"
     return 0
   fi
-  if command -v gum >/dev/null 2>&1; then
+  if ! kept="$(mktemp -d)" || ! _ai_shell_files_keep "$kept"; then
+    _ai_native_failed "$label" "no copy of the shell files could be made, so nothing was installed"
+    rm -rf "$installer" ${kept:+"$kept"}
+    return 0
+  fi
+  if ui_motion_ok && command -v gum >/dev/null 2>&1; then
     if gum spin --spinner dot --title "Installing $label (native installer)" -- "$@" "$installer"; then
       ui_ok "$label" "installed"
     else
-      ui_warn "$label" "install failed (continuing)"
+      _ai_native_failed "$label" "install failed"
     fi
   else
     ui_info "Installing" "$label via native installer"
-    "$@" "$installer" || ui_warn "$label" "install failed (continuing)"
+    "$@" "$installer" || _ai_native_failed "$label" "install failed"
   fi
-  rm -f "$installer"
+  _ai_shell_files_restore "$kept"
+  rm -rf "$installer" "$kept"
 }
 
 install_claude_native() {
@@ -232,16 +272,16 @@ install_hc_native() {
 install_perplexity_native() {
   local label="${1:-Perplexity CLI}" installer
   if command -v perplexity >/dev/null 2>&1; then
-    perplexity update || ui_warn "$label" "update failed (continuing)"
+    perplexity update || _ai_native_failed "$label" "update failed"
     return 0
   fi
   installer=$(umask 077 && mktemp)
   if ! download_verified_script "https://releases.perplexity.ai/artifacts/pplx-maven/com/perplexity/devx/perplexity/2026.12.23.1797984783+5211dfa/perplexity-2026.12.23.1797984783+5211dfa-install-build-dd5cbc85b2d46bad380a7f793f542ba5.sh" "$installer" 262144; then
-    ui_warn "$label" "installer download/validation failed (continuing)"
+    _ai_native_failed "$label" "installer download/validation failed"
   else
     ui_info "Installing" "$label via native installer"
     PERPLEXITY_NO_MODIFY_PATH=1 PERPLEXITY_SETUP_ALIAS=1 sh "$installer" ||
-      ui_warn "$label" "install failed (continuing)"
+      _ai_native_failed "$label" "install failed"
   fi
   rm -f "$installer"
 }

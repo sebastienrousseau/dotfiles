@@ -10,13 +10,17 @@
 
 _saved_dir() { printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dot/session/saved"; }
 
-# saved_keep NAME CWD [COMMAND...]
-saved_keep() {
-  local dir name="$1"
-  dir="$(_saved_dir)"
+# saved_keep NAME CWD [COMMAND...]: whole or not at all: what is left of a
+# command on a full disk is another command.
+saved_keep() (
+  dir="$(_saved_dir)" name="$1"
   shift
-  (umask 077 && mkdir -p "$dir" && printf '%s\0' "$@" >"$dir/$name")
-}
+  umask 077 && mkdir -p "$dir" && new="$(mktemp "$dir/.new.XXXXXX")" || exit
+  printf '%s\0' "$@" >"$new" && mv -f "${new:?}" "${dir:?}/$name" || {
+    rm -f "${new:?}"
+    exit 1
+  }
+)
 
 # saved_forget NAME: true when there was one.
 saved_forget() {
@@ -100,11 +104,10 @@ saved_restore() {
     return 0
   fi
   _saved_show "$lost"
-  ((DRY == 0)) || return 0
-  if ((YES == 0)) && ! ui_confirm "Start them again?" n; then
-    echo "Nothing started; --yes starts them without asking."
+  ui_confirm "Start them again?" n "$YES" "$DRY" || {
+    ((DRY)) || echo "Nothing started; --yes starts them without asking."
     return 0
-  fi
+  }
   while IFS= read -r name <&3; do
     _saved_start "$backend" "$name" || rc=1
   done 3<<<"$lost"

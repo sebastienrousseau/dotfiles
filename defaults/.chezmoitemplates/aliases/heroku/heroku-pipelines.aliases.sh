@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Pipelines aliases
-[[ -n "${_HEROKU_PIPELINES_LOADED:-}" ]] && return 0
-_HEROKU_PIPELINES_LOADED=1
 
 # List pipelines you have access to.
 alias hkpipe='heroku pipelines'

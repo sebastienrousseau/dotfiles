@@ -14,7 +14,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 PACK="$REPO_ROOT/registry/modules/ai-policy-pack/files/dot_config/dotfiles/ai-policy.d"
 
 if ! command -v go >/dev/null 2>&1; then
-  echo "SKIP: go is needed to build dot-policy"
+  echo "SKIP: go is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

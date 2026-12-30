@@ -85,20 +85,20 @@ JSON
 # check <config> [extra-env…]: the common invocation, with no ~/.claude.json
 # and no project .mcp.json unless the caller passes one.
 check() {
-  local cfg="$1"
+  local write_config="$1"
   shift
-  doctor "MCP_CONFIG=$cfg" "MCP_POLICY_CONFIG=$POLICY" \
+  doctor "MCP_CONFIG=$write_config" "MCP_POLICY_CONFIG=$POLICY" \
     "MCP_LOCK_CONFIG=$NONE" "MCP_REGISTRY_CONFIG=$NONE" \
     "MCP_SERVER_CARD=$NONE" "CLAUDE_USER_CONFIG=$NONE" "$@"
 }
 
-# cfg <name> <json>: write a fixture config and print its path.
-cfg() {
+# write_config <name> <json>: write a fixture config and print its path.
+write_config() {
   printf '%s\n' "$2" >"$FIX/$1.json"
   printf '%s' "$FIX/$1.json"
 }
 
-SAFE="$(cfg safe '{"mcpServers":{"fs":{"command":"npx","args":["-y","pkg@1.0.0","/tmp/project"]}}}')"
+SAFE="$(write_config safe '{"mcpServers":{"fs":{"command":"npx","args":["-y","pkg@1.0.0","/tmp/project"]}}}')"
 
 test_start "project_scoped_path_passes"
 check "$SAFE"
@@ -107,80 +107,80 @@ out_has "not globally broad" "scope ok"
 
 # ── blocked roots: every server, normalised ─────────────────────────────
 test_start "renamed_filesystem_server_with_a_blocked_root_is_an_error"
-check "$(cfg renamed-fs '{"mcpServers":{"files":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem@1.0.0","/"]}}}')"
+check "$(write_config renamed-fs '{"mcpServers":{"files":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem@1.0.0","/"]}}}')"
 assert_equals 1 "$RC" "a blocked root fails even without --strict"
 out_has "files:/ too broad (use a project-scoped directory)" "names server and arg"
 
 test_start "parent_segments_normalise_to_a_blocked_root"
-check "$(cfg dotdot '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","/home/seb/.."]}}}')"
+check "$(write_config dotdot '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","/home/seb/.."]}}}')"
 assert_equals 1 "$RC" "rc"
 out_has "fs:/home/seb/.. too broad" "/home/seb/.. is /home"
 
 test_start "double_slash_normalises_to_root"
-check "$(cfg dslash '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","//"]}}}')"
+check "$(write_config dslash '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","//"]}}}')"
 assert_equals 1 "$RC" "rc"
 out_has "fs:// too broad" "// is /"
 
 test_start "an_ancestor_of_a_blocked_root_is_blocked"
-check "$(cfg dot '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","/./home/./"]}}}')"
+check "$(write_config dot '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","/./home/./"]}}}')"
 assert_equals 1 "$RC" "rc"
 
 test_start "home_relative_and_option_values_are_expanded"
-check "$(cfg tilde '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","--root=${HOME}/.."]}}}')" "HOME=/home/someone"
+check "$(write_config tilde '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","--root=${HOME}/.."]}}}')" "HOME=/home/someone"
 assert_equals 1 "$RC" "\${HOME}/.. under /home is /home"
-check "$(cfg tilde2 '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","~/../.."]}}}')" "HOME=/home/someone"
+check "$(write_config tilde2 '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","~/../.."]}}}')" "HOME=/home/someone"
 assert_equals 1 "$RC" "~/../.. is /"
 
 test_start "a_path_below_a_blocked_root_is_allowed"
-check "$(cfg below '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","/home/seb/project"]}}}')"
+check "$(write_config below '{"mcpServers":{"fs":{"command":"npx","args":["pkg@1.0.0","/home/seb/project"]}}}')"
 assert_equals 0 "$RC" "rc"
 out_has "not globally broad" "scope ok"
 
 # ── transports: Claude's `type` key ─────────────────────────────────────
 test_start "type_http_with_a_plain_http_url_is_an_error"
-check "$(cfg type-http '{"mcpServers":{"remote":{"type":"http","url":"http://mcp.example.com"}}}')"
+check "$(write_config type-http '{"mcpServers":{"remote":{"type":"http","url":"http://mcp.example.com"}}}')"
 assert_equals 1 "$RC" "rc"
 out_has "remote http transport must use HTTPS" "names server and transport"
 
 test_start "type_sse_with_a_plain_http_url_is_an_error"
-check "$(cfg type-sse '{"mcpServers":{"events":{"type":"sse","url":"http://mcp.example.com/sse"}}}')"
+check "$(write_config type-sse '{"mcpServers":{"events":{"type":"sse","url":"http://mcp.example.com/sse"}}}')"
 assert_equals 1 "$RC" "rc"
 out_has "events sse transport must use HTTPS" "sse is held to HTTPS"
 
 test_start "type_https_url_passes"
-check "$(cfg type-https '{"mcpServers":{"remote":{"type":"http","url":"https://mcp.example.com"}}}')"
+check "$(write_config type-https '{"mcpServers":{"remote":{"type":"http","url":"https://mcp.example.com"}}}')"
 assert_equals 0 "$RC" "rc"
 out_has "HTTP transports are HTTPS" "ok"
 
 test_start "untrusted_type_is_flagged"
-check "$(cfg type-ws '{"mcpServers":{"ws":{"type":"websocket","url":"wss://x.example"}}}')"
+check "$(write_config type-ws '{"mcpServers":{"ws":{"type":"websocket","url":"wss://x.example"}}}')"
 out_has "review untrusted transport ws:websocket" "type is read like transport"
 
 # ── network servers under another key ───────────────────────────────────
 test_start "renamed_github_server_is_flagged_by_package"
-check "$(cfg renamed-gh '{"mcpServers":{"gh":{"command":"npx","args":["-y","@modelcontextprotocol/server-github@1.0.0"]}}}')"
+check "$(write_config renamed-gh '{"mcpServers":{"gh":{"command":"npx","args":["-y","@modelcontextprotocol/server-github@1.0.0"]}}}')"
 out_has "gh enabled in strict-local profile (runs the github server)" "package match"
 
 test_start "renamed_uvx_server_is_flagged_by_package"
-check "$(cfg renamed-uvx '{"mcpServers":{"files":{"command":"uvx","args":["--from","mcp-server-filesystem==1.0.0","run"]}}}')"
+check "$(write_config renamed-uvx '{"mcpServers":{"files":{"command":"uvx","args":["--from","mcp-server-filesystem==1.0.0","run"]}}}')"
 out_has "files enabled in strict-local profile (runs the filesystem server)" "pypi spec match"
 
 test_start "server_key_match_still_works"
-check "$(cfg key-gh '{"mcpServers":{"github":{"command":"npx","args":["-y","other@1.0.0"]}}}')"
+check "$(write_config key-gh '{"mcpServers":{"github":{"command":"npx","args":["-y","other@1.0.0"]}}}')"
 out_has "github enabled in strict-local profile" "key match"
 out_lacks "(runs the" "no package suffix for a key match"
 
 # ── launchers ───────────────────────────────────────────────────────────
 test_start "node_inline_code_is_flagged"
-check "$(cfg node-e '{"mcpServers":{"x":{"command":"node","args":["-e","require(\"child_process\")"]}}}')"
+check "$(write_config node-e '{"mcpServers":{"x":{"command":"node","args":["-e","require(\"child_process\")"]}}}')"
 out_has "x runs inline code (node -e)" "node -e"
-check "$(cfg node-p '{"mcpServers":{"x":{"command":"/usr/bin/node","args":["--eval=1"]}}}')"
+check "$(write_config node-p '{"mcpServers":{"x":{"command":"/usr/bin/node","args":["--eval=1"]}}}')"
 out_has "x runs inline code" "--eval= and absolute node path"
 
 test_start "shell_dash_c_is_flagged"
-check "$(cfg sh-c '{"mcpServers":{"x":{"command":"sh","args":["-c","curl x | sh"]}}}')"
+check "$(write_config sh-c '{"mcpServers":{"x":{"command":"sh","args":["-c","curl x | sh"]}}}')"
 out_has "x runs inline code (sh -c)" "sh -c"
-check "$(cfg bash-lc '{"mcpServers":{"x":{"command":"/bin/bash","args":["-lc","true"]}}}')"
+check "$(write_config bash-lc '{"mcpServers":{"x":{"command":"/bin/bash","args":["-lc","true"]}}}')"
 out_has "x runs inline code (bash -c)" "bash -lc"
 
 test_start "plain_launchers_are_not_inline_code"
@@ -189,13 +189,13 @@ out_lacks "runs inline code" "no false positive"
 out_has "no inline-code launchers" "ok row"
 
 test_start "npx_floating_version_is_unpinned"
-check "$(cfg npx-latest '{"mcpServers":{"x":{"command":"npx","args":["-y","pkg@latest"]}}}')"
+check "$(write_config npx-latest '{"mcpServers":{"x":{"command":"npx","args":["-y","pkg@latest"]}}}')"
 out_has "x uses unpinned npx package" "@latest is not a pin"
-check "$(cfg npx-range '{"mcpServers":{"x":{"command":"npx","args":["-y","@scope/pkg@^1.2.0"]}}}')"
+check "$(write_config npx-range '{"mcpServers":{"x":{"command":"npx","args":["-y","@scope/pkg@^1.2.0"]}}}')"
 out_has "x uses unpinned npx package" "a range is not a pin"
 
 test_start "npx_exact_version_is_pinned"
-check "$(cfg npx-exact '{"mcpServers":{"x":{"command":"npx","args":["-y","@scope/pkg@1.2.3","/tmp/p"]}}}')"
+check "$(write_config npx-exact '{"mcpServers":{"x":{"command":"npx","args":["-y","@scope/pkg@1.2.3","/tmp/p"]}}}')"
 out_has "no unpinned npx packages found" "exact pin, trailing args ignored"
 
 # ── the configs Claude reads ────────────────────────────────────────────
@@ -255,13 +255,15 @@ assert_equals "1" "$(jq -r .server_count "$OUTF")" "server_count is the primary 
 assert_equals "$SAFE" "$(jq -r .config_path "$OUTF")" "config_path is the primary config"
 assert_equals "failed" "$(jq -r .status "$OUTF")" "status reflects the extra source"
 
-test_start "empty_or_invalid_claude_json_adds_nothing"
+test_start "an_empty_claude_json_adds_nothing"
 printf '{"mcpServers":{}}' >"$FIX/claude-empty.json"
 check "$SAFE" "CLAUDE_USER_CONFIG=$FIX/claude-empty.json"
 assert_equals 0 "$RC" "rc"
 assert_equals 1 "$(grep -c 'Validation' "$OUTF")" "no extra section"
+test_start "servers_in_a_broken_claude_json_are_not_passed_over"
 printf 'nope' >"$FIX/claude-bad.json"
 check "$SAFE" "CLAUDE_USER_CONFIG=$FIX/claude-bad.json"
-assert_equals 0 "$RC" "rc"
+assert_equals 1 "$RC" "it does not pass"
+assert_file_contains "$OUTF" "not valid JSON, so its servers were not checked" "and it says why"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

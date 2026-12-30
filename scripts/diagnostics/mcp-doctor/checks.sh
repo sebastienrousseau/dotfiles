@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck shell=bash
 # Sourced by mcp-doctor.sh; inherits set -euo pipefail
-# Policy checks of dot mcp doctor, one function per rule. Sourced by
+# Policy checks of dot mcp check, one function per rule. Sourced by
 # scripts/diagnostics/mcp-doctor.sh; uses its log_* helpers and policy globals
 # (MCP_CONFIG, ALLOWED_LAUNCHERS, REQUIRE_*, ...).
 
@@ -203,7 +203,7 @@ _mcp_check_https() {
 
 _mcp_check_auth_profiles() {
   # Auth Profiles validation
-  if command -v jq >/dev/null 2>&1 && [[ -f "$MCP_POLICY_CONFIG" ]]; then
+  if _mcp_json_ok "$MCP_POLICY_CONFIG"; then
     declared_auth="$(jq -c '.profiles[.defaultProfile].authProfiles // []' "$MCP_POLICY_CONFIG" 2>/dev/null)"
     if [[ "$declared_auth" != "[]" ]]; then
       log_success "Auth profiles" "declared: $declared_auth"

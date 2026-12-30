@@ -127,7 +127,7 @@ assert_equals "$WRITE" "$(cat "$H/stdin")" "the call reaches its stdin"
 
 test_start "end_to_end_with_dot_policy"
 if ! command -v go >/dev/null 2>&1; then
-  echo "  go unavailable: end-to-end skipped"
+  test_skip "go is not installed"
 else
   (cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && GOFLAGS=-mod=mod go build -o "$H/bin/dot-policy" .) 2>/dev/null
   cat >"$POLICY" <<'EOF'
@@ -214,7 +214,7 @@ E=(DOT_POLICY_BIN="$H/bin/none")
 ai policy check
 assert_equals "1" "$RC" "no dot-policy: exit 1"
 assert_contains "dot-policy" "$OUT" "named"
-assert_contains "not built: install Go with mise, then chezmoi apply" "$OUT" "with the way to build it"
+assert_contains "not built: install Go with mise, then dot apply" "$OUT" "with the way to build it"
 
 test_start "policy_sh_rejects_another_word"
 RC=0
@@ -227,7 +227,7 @@ assert_contains "usage: dot ai policy show|check [--policy FILE]" "$OUT" "usage"
 # reach; everything else is allowed, whatever agent mode is active.
 test_start "no_policy_still_applies_the_credential_floor"
 if ! command -v go >/dev/null 2>&1; then
-  echo "  go unavailable: floor end-to-end skipped"
+  test_skip "go is not installed"
 else
   [[ -x "$H/bin/dot-policy" ]] ||
     (cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && GOFLAGS=-mod=mod go build -o "$H/bin/dot-policy" .) 2>/dev/null
@@ -260,4 +260,44 @@ E=(DOT_POLICY_BIN="$H/bin/none" DOT_AI_POLICY_FLOOR="$REPO_ROOT/defaults/dot_loc
 check "$WRITE" --agent gemini
 assert_equals "0|{}" "$RC|$OUT" "gemini: {}"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+test_start "a_floor_that_dot_policy_cannot_judge_denies"
+# dot-policy is there but fails: that is no answer, so it is no "allow".
+for bin in broken crash; do
+  E=(DOT_POLICY_BIN="$H/bin/$bin" DOT_AI_POLICY_FLOOR="$REPO_ROOT/defaults/dot_local/share/dot-policy/floor.toml")
+  check "$WRITE" --agent claude
+  assert_contains "dot-policy is missing or failed" "$(reason)" "$bin: denied"
+done
+printf 'x\n' >"$H/bin/plain"
+E=(DOT_POLICY_BIN="$H/bin/plain" DOT_AI_POLICY_FLOOR="$REPO_ROOT/defaults/dot_local/share/dot-policy/floor.toml")
+check "$WRITE" --agent claude
+assert_contains "dot-policy is missing or failed" "$(reason)" "one that is not executable: denied"
+check "$PROMPT" --agent claude
+assert_equals "0|" "$RC|$OUT" "the floor has no budget, so a prompt goes on"
+E=(DOT_POLICY_BIN="$H/bin/crash" DOT_AI_POLICY_FLOOR="$H/no/floor.toml")
+check "$WRITE" --agent claude
+assert_equals "0|" "$RC|$OUT" "with no floor there is nothing to judge by"
+
+test_start "only_a_policy_that_is_certainly_absent_is_none"
+mkdir -p "$H/closed"
+: >"$H/file"
+ln -s "$H/gone.toml" "$H/link.toml"
+ln -s "$H/gone" "$H/folder"
+chmod 000 "$H/closed"
+unreachable=("$H/link.toml" "$H/folder/a/p.toml" "$H/file/p.toml")
+# Root reads any folder.
+[[ -x "$H/closed" ]] || unreachable+=("$H/closed/p.toml")
+for path in "${unreachable[@]}"; do
+  E=(DOT_POLICY_BIN="$H/bin/none" DOT_AI_POLICY="$path")
+  check "$WRITE" --agent claude
+  assert_contains "$path is set" "$(reason)" "${path#"$H/"}: a tool call is denied"
+  check "$PROMPT" --agent claude
+  assert_equals "block" "$(jq -r .decision <<<"$OUT" 2>/dev/null)" "${path#"$H/"}: a prompt is blocked"
+done
+chmod 700 "$H/closed"
+for path in "$H/no/such/folder/p.toml" no-such.toml /no-such.toml; do
+  E=(DOT_POLICY_BIN="$H/bin/none" DOT_AI_POLICY="$path")
+  check "$WRITE" --agent claude
+  assert_equals "0|" "$RC|$OUT" "$path: there is none"
+done
+
+print_summary

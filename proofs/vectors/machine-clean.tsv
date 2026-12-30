@@ -1,0 +1,79 @@
+yes	no	no	aaa		0
+yes	no	no	aat		0
+yes	no	no	aaf	R/go-cache	1
+yes	no	no	aaw	R/go-cache	0
+yes	no	no	ata		0
+yes	no	no	att		0
+yes	no	no	atf	R/go-cache	1
+yes	no	no	atw	R/go-cache	0
+yes	no	no	afa	R/pip-cache	1
+yes	no	no	aft	R/pip-cache	1
+yes	no	no	aff	R/pip-cache R/go-cache	1
+yes	no	no	afw	R/pip-cache R/go-cache	1
+yes	no	no	awa	R/pip-cache	0
+yes	no	no	awt	R/pip-cache	0
+yes	no	no	awf	R/pip-cache R/go-cache	1
+yes	no	no	aww	R/pip-cache R/go-cache	0
+yes	no	no	taa		0
+yes	no	no	tat		0
+yes	no	no	taf	R/go-cache	1
+yes	no	no	taw	R/go-cache	0
+yes	no	no	tta		0
+yes	no	no	ttt		0
+yes	no	no	ttf	R/go-cache	1
+yes	no	no	ttw	R/go-cache	0
+yes	no	no	tfa	R/pip-cache	1
+yes	no	no	tft	R/pip-cache	1
+yes	no	no	tff	R/pip-cache R/go-cache	1
+yes	no	no	tfw	R/pip-cache R/go-cache	1
+yes	no	no	twa	R/pip-cache	0
+yes	no	no	twt	R/pip-cache	0
+yes	no	no	twf	R/pip-cache R/go-cache	1
+yes	no	no	tww	R/pip-cache R/go-cache	0
+yes	no	no	faa	R/uv-cache	1
+yes	no	no	fat	R/uv-cache	1
+yes	no	no	faf	R/uv-cache R/go-cache	1
+yes	no	no	faw	R/uv-cache R/go-cache	1
+yes	no	no	fta	R/uv-cache	1
+yes	no	no	ftt	R/uv-cache	1
+yes	no	no	ftf	R/uv-cache R/go-cache	1
+yes	no	no	ftw	R/uv-cache R/go-cache	1
+yes	no	no	ffa	R/uv-cache R/pip-cache	1
+yes	no	no	fft	R/uv-cache R/pip-cache	1
+yes	no	no	fff	R/uv-cache R/pip-cache R/go-cache	1
+yes	no	no	ffw	R/uv-cache R/pip-cache R/go-cache	1
+yes	no	no	fwa	R/uv-cache R/pip-cache	1
+yes	no	no	fwt	R/uv-cache R/pip-cache	1
+yes	no	no	fwf	R/uv-cache R/pip-cache R/go-cache	1
+yes	no	no	fww	R/uv-cache R/pip-cache R/go-cache	1
+yes	no	no	waa	R/uv-cache	0
+yes	no	no	wat	R/uv-cache	0
+yes	no	no	waf	R/uv-cache R/go-cache	1
+yes	no	no	waw	R/uv-cache R/go-cache	0
+yes	no	no	wta	R/uv-cache	0
+yes	no	no	wtt	R/uv-cache	0
+yes	no	no	wtf	R/uv-cache R/go-cache	1
+yes	no	no	wtw	R/uv-cache R/go-cache	0
+yes	no	no	wfa	R/uv-cache R/pip-cache	1
+yes	no	no	wft	R/uv-cache R/pip-cache	1
+yes	no	no	wff	R/uv-cache R/pip-cache R/go-cache	1
+yes	no	no	wfw	R/uv-cache R/pip-cache R/go-cache	1
+yes	no	no	wwa	R/uv-cache R/pip-cache	0
+yes	no	no	wwt	R/uv-cache R/pip-cache	0
+yes	no	no	wwf	R/uv-cache R/pip-cache R/go-cache	1
+yes	no	no	www	R/uv-cache R/pip-cache R/go-cache	0
+no	no	no	www		0
+no	no	no	awf		0
+no	no	no	aaa		0
+no	no	yes	www		0
+no	no	yes	awf		0
+no	no	yes	aaa		0
+no	yes	no	www		0
+no	yes	no	awf		0
+no	yes	no	aaa		0
+no	yes	yes	www	R/uv-cache R/pip-cache R/go-cache	0
+no	yes	yes	awf	R/pip-cache R/go-cache	1
+no	yes	yes	aaa		0
+yes	yes	no	www	R/uv-cache R/pip-cache R/go-cache	0
+yes	yes	no	awf	R/pip-cache R/go-cache	1
+yes	yes	no	aaa		0

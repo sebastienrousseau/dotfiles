@@ -94,4 +94,12 @@ assert_equals "0" "$(fixture comments install/provision/run_onchange_98-c.sh.tmp
 assert_equals "0" "$(fixture other install/lib/helper.sh 'go install x@latest')" \
   "files that are not run_* scripts are out of scope"
 
+test_start "a_tree_without_both_folders_is_not_checked"
+rc=0
+mkdir -p "$WORK/none/tools/ci"
+ln -s "$checker" "$WORK/none/tools/ci/check-unpinned-installs.sh"
+out="$(cd "$WORK/none" && bash tools/ci/check-unpinned-installs.sh 2>&1)" || rc=$?
+assert_equals "2" "$rc" "which is no pass"
+assert_contains "so the check is not complete" "$out" "and is said"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -26,7 +26,7 @@ warm-up + 3 runs by default.
 ## The baseline
 
 `$XDG_CACHE_HOME/dotfiles/perf-baseline.json` records the per-shell
-means at a known-good point in time. The file is a JSON object:
+medians at a known-good point in time. The file is a JSON object:
 
 ```json
 {

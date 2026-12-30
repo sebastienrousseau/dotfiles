@@ -1,0 +1,25 @@
+bash	demo		made
+bash	demo	none	no-template
+bash	demo	command	taken
+bash	demo	shortcut	taken
+bash	demo	old-name	taken
+bash	demo	folder	taken
+bash	demo	schema	taken
+bash	demo	test	taken
+bash	demo	other	made
+go	a		usage
+go	ab		made
+go	abcdefgh		made
+go	abcdefghi		usage
+go			usage
+go	Ab		usage
+go	a1		usage
+go	a-b		usage
+go	../ab		usage
+go	a b		usage
+go	é		usage
+go	demo		made
+rust	demo		made
+	demo		usage
+sh	demo		usage
+Bash	demo		usage

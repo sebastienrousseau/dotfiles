@@ -1,0 +1,97 @@
+name: Rust / proofs by Anneal
+
+# Proves the decisions of dot-ui and dot-ai-tui from the MIR that the Rust
+# compiler makes of their decide.rs (proofs/README.md, "The Rust programs").
+#
+# It reports and holds nothing up: Anneal is alpha software. The job is not in
+# Merge Gate, and continue-on-error keeps the run green when it fails; the
+# job itself and the summary of the run then say what failed. That each
+# function is proved or has a reason not to be is checked without the tool by
+# tests/unit/proofs/test_rust_decisions_are_proved.sh, which does block.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'proofs/anneal/**'
+      - 'tools/ci/anneal.sh'
+      - 'defaults/dot_local/share/dot-ui/src/decide.rs'
+      - 'defaults/dot_local/share/dot-ai-tui/src/decide.rs'
+      - '.github/workflows/anneal.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'proofs/anneal/**'
+      - 'tools/ci/anneal.sh'
+      - 'defaults/dot_local/share/dot-ui/src/decide.rs'
+      - 'defaults/dot_local/share/dot-ai-tui/src/decide.rs'
+      - '.github/workflows/anneal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anneal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prove:
+    name: Anneal (reports only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      # Keep in step with VERSION in tools/ci/anneal.sh. The hash is that of
+      # the crate on crates.io. Its Cargo.toml names the archive with rustc
+      # and Lean together with its SHA-256, which `setup` checks, so this one
+      # hash holds all of it.
+      ANNEAL_VERSION: "0.2.0-alpha.19"
+      ANNEAL_SHA256: 5fbb0b1687bc94d13db345128cd7c719ff9e8e98451d4be408b39b2d96f91766
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+
+      - name: Install Anneal (pinned version, SHA-256 verified)
+        run: |
+          set -euo pipefail
+          crate="cargo-anneal-${ANNEAL_VERSION}"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$crate.crate" \
+            "https://static.crates.io/crates/cargo-anneal/$crate.crate"
+          echo "${ANNEAL_SHA256}  $RUNNER_TEMP/$crate.crate" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$crate.crate" -C "$RUNNER_TEMP"
+          cargo install --locked --path "$RUNNER_TEMP/$crate"
+          cargo-anneal anneal setup --clear-old
+
+      # Anneal runs Lean in a sandbox, which needs a user namespace.
+      - name: Allow unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [[ -e "$knob" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      - name: Prove every unit
+        run: |
+          set -euo pipefail
+          status=0
+          bash tools/ci/anneal.sh >"$RUNNER_TEMP/anneal.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/anneal.txt"
+          {
+            echo "### Anneal ${ANNEAL_VERSION}: exit status $status"
+            echo '```'
+            tail -n 60 "$RUNNER_TEMP/anneal.txt"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+          exit "$status"

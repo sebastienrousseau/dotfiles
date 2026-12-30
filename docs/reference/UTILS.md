@@ -66,6 +66,7 @@ Install, route and run coding agents.
 | `dot ai start` | Start an agent | `dot ai chat` |
 | `dot ai send` | Give a background agent text and submit it |  |
 | `dot ai wait` | Wait until a background agent stops working |  |
+| `dot ai status` | Each agent session's state and cost; `--watch` follows them | `dot ai watch` |
 | `dot ai run` | Run an agent once |  |
 | `dot ai gateway serve` | Run the gateway in the foreground | `dot ai serve` |
 | `dot ai gateway show` | Gateway statistics |  |
@@ -257,7 +258,7 @@ Aliases, history, startup caches.
 | `dot shell alias check` | Find shadowed or broken aliases | `dot alias-check` |
 | `dot shell alias show` | Where one alias comes from | `dot aliases why` |
 | `dot shell alias status` | Alias counts; --tiers for the ecosystem tiers | `dot aliases stats` |
-| `dot shell alias export` | Write the alias cheatsheet | `dot aliases cheatsheet` |
+| `dot shell alias export` | Print the alias cheatsheet | `dot aliases cheatsheet` |
 
 ### dot system
 

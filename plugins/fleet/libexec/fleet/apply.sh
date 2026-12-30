@@ -130,13 +130,13 @@ _fleet_apply_load() {
     ui_err "Fleet" "no hosts file at $hosts_file"
     ui_info "Hint" "create it with stanzas like '[hosts.laptop]\\nssh = \"user@laptop.local\"'"
     _fleet_stop=1
-    return 0
+    return 0 # mutation: ignore _fleet_stop is 1, and errexit would end with 1 as well
   fi
   entries="$(fleet_hosts)"
   if [[ -z "$entries" ]]; then
     ui_err "Fleet" "hosts file is empty: $hosts_file"
     _fleet_stop=1
-    return 0
+    return 0 # mutation: ignore _fleet_stop is 1, and errexit would end with 1 as well
   fi
   [[ -n "$only_host" ]] || return 0
   entries="$(printf '%s\n' "$entries" | awk -F'\t' -v h="$only_host" '$1 == h')"
@@ -203,13 +203,21 @@ _fleet_apply_dry_run() {
 # A leading '-' would be parsed by ssh as an option (e.g. -F/-o), and
 # the host name becomes a temp-file name, so it may not contain '/'.
 _fleet_apply_validate() {
-  local name ssh profile why
+  local name ssh profile why twice
+  # Each host's result is kept under its name, on a disk that may not tell
+  # upper from lower case: with one name for two, a failure would be lost.
+  twice="$(cut -f1 <<<"$entries" | tr '[:upper:]' '[:lower:]' | sort | uniq -d | head -n 1)"
+  if [[ -n "$twice" ]]; then
+    ui_err "$twice" "named twice in $hosts_file"
+    _fleet_stop=1
+    return
+  fi
   while IFS=$'\t' read -r name ssh profile; do
     [[ -n "$name" ]] || continue
     if ! why="$(fleet_host_check "$name" "$ssh")"; then
       ui_err "$name" "$why"
       _fleet_stop=1
-      return 0
+      return
     fi
   done <<<"$entries"
 }

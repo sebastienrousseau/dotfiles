@@ -218,6 +218,19 @@ assert_equals "0" "$rc" "help on a deprecated name still shows help"
 assert_file_contains "$WORK/err" "deprecated" "help warns too"
 assert_dir_not_exists "$WORK/home/.local/state/dot" "but records nothing: help writes no file"
 
+test_start "deprecated_name_warns_without_a_state_folder"
+# XDG_STATE_HOME is not set on most machines; old-names.sh runs under set -u.
+rc=0
+warned="$(env -u XDG_STATE_HOME HOME="$WORK/home" "$BASH_BIN" -uc "source '$REPO_ROOT/lib/dot/old-names.sh'; _NAME_UNTIL=9.9.9; _dot_warn_deprecated old new ''" 2>&1)" || rc=$?
+assert_equals "0 dot: 'dot old' is deprecated; use 'dot new' (it stops working in 9.9.9)" "$rc $warned" "the default folder is used"
+rm -rf "$WORK/home/.local/state/dot"
+
+test_start "a_locale_that_is_not_installed_is_named_once"
+# bash itself warns once as it starts; each function that put LC_ALL back
+# used to add one more.
+warned="$(env HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" LC_ALL=xx_XX.UTF-8 "$BASH_BIN" "$REPO_ROOT/bin/dot" agent mode list 2>&1 >/dev/null | grep -c setlocale)"
+assert_true "[[ $warned -le 1 ]]" "at most the shell's own warning ($warned)"
+
 test_start "markers_of_old_sessions_are_pruned"
 marks="$WORK/home/.local/state/dot/cli/deprecated"
 rm -rf "$marks"

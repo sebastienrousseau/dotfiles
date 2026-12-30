@@ -34,7 +34,7 @@ def others : List (List String) :=
      ["help", "nosuchword"], ["help", "theme", "wallpaper", "set"], ["theme", "wallpaper", "set", "x", "--help"],
      ["theme", "wallpaper", "zz", "--help"], ["theme", "--help", "zz"], ["sync", "zz", "--help"], ["help", "", "x"]] ++
     -- Words of FEATURE-MATRIX.md that a plugin resolves by itself.
-    [["ai", "tools"], ["ai", "tools", "install"], ["ai", "status"], ["ai", "doctor"], ["ai", "delegate", "a b"], ["ai", "chat"],
+    [["ai", "tools"], ["ai", "tools", "install"], ["ai", "watch", "service", "status"], ["ai", "dash", "--help"], ["ai", "eco"], ["ai", "doctor"], ["ai", "delegate", "a b"], ["ai", "chat"],
      ["ai", "serve"], ["ai", "run", "claude", "a b"], ["mcp", "doctor"], ["mcp", "doctor", "--json"], ["mcp", "registry"],
      ["agent", "a2a-card"], ["agent", "conformance", "--strict"], ["fleet", "events", "5"], ["fleet", "ns"],
      ["fleet", "enforce", "set", "strict"], ["shell", "alias", "status", "--tiers"]]
@@ -48,6 +48,12 @@ def optionLines : List (List String) :=
     let ws := words o.key
     [ws ++ ["--" ++ o.a], ws ++ ["--" ++ o.a, "-Z"], ws ++ ["--" ++ o.a ++ "=-Z", "x"], ws ++ ["--" ++ o.a ++ "x"]] ++
       if o.b = "" then [] else [ws ++ ["-" ++ o.b], ws ++ ["y", "-" ++ o.b, "x"]]) ++
+  -- The options every command takes, in each place they can stand.
+  (keys real.commands).flatMap (fun ws => [ws ++ ["--plain"], ws ++ ["-q", "x", "--no-color", "--", "--quiet"]]) ++
+  (keys real.domains).flatMap (fun ws => [ws ++ ["--no-motion"], ws ++ ["zz", "--quiet"], ws ++ ["--plain", "-Z"]]) ++
+  [["fleet", "apply", "--cmd", "--quiet", "--plain"], ["agent", "run", "--plain", "claude", "--plain"], ["help", "--plain"],
+   ["help", "tool", "--plain"], ["version", "--no-color"], ["update", "-q"], ["--plain"], ["--plain", "theme"], ["-v", "tool", "list", "-q"],
+   ["config", "apply", "--sandbox", "--plain"], ["config", "apply", "--plain", "--sandbox"], ["ai", "a b", "--quiet"]] ++
   [["config", "apply", "--sandbox", "-Z"], ["config", "apply", "-Z"], ["doctor", "perf", "--ready", "--pty", "--foo"],
    ["update", "--dry-rnu"], ["shell", "clean", "-"], ["shell", "clean", "--="], ["shell", "clean", "-1"], ["theme", "undo", "-Z"]]
 

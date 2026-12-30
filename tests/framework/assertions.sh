@@ -17,6 +17,7 @@ _DOT_LIB_ASSERTIONS_LOADED=1
 TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
+TESTS_SKIPPED=0
 CURRENT_TEST=""
 
 # Hermetic defaults: the developer's own shell toggles must not change what
@@ -30,6 +31,9 @@ unset DOTFILES_AI DOTFILES_DIR
 # test of a terminal took it for a session nobody answers.
 unset DOTFILES_NONINTERACTIVE DOTFILES_PROFILE CODESPACES REMOTE_CONTAINERS
 export DOTFILES_CONTAINER=0
+# Nor which terminal it was started from: a CI runner has none, or a dumb one,
+# which gets no colour. A test of a dumb terminal says so.
+[[ "${TERM:-dumb}" != dumb ]] || export TERM=xterm
 # Agents run in a sandbox unless told otherwise. The stand-ins of a test about
 # something else write their logs outside it, and need no bubblewrap here:
 # test_agent_sandbox.sh takes this away again.
@@ -65,6 +69,10 @@ export MISE_YES=1
 # Real binaries, not mise shims, and no auto-install; see mise_env.sh.
 # shellcheck source=mise_env.sh disable=SC1091
 source "$(dirname "${BASH_SOURCE[0]}")/mise_env.sh"
+# A home folder that is thrown away, for a test file run by hand as well.
+# shellcheck source=home_env.sh disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/home_env.sh"
+dot_test_home_rerun "$@"
 # Headless test execution: no test may open browser windows, GUI editors,
 # terminal sessions, Finder windows, or desktop notifications.
 export DOT_OPENER=true
@@ -200,6 +208,7 @@ path_without() {
 }
 
 # Start a new test case
+# Name asked for by every test file.
 test_start() {
   CURRENT_TEST="$1"
   ((TESTS_RUN++)) || true
@@ -494,6 +503,17 @@ assert_not_contains() {
 }
 
 # Print test summary
+# test_skip <what is missing>: the current test, or a part of it, does not run
+# here. A skip is not a pass, so it has a counter of its own and touches
+# neither of the others. Say only what is missing, in words that do not change
+# from run to run: tools/ci/check-test-skips.sh fails CI on a reason that
+# tests/allowed-skips.tsv does not have for that system.
+# Name asked for by every test file.
+test_skip() {
+  TESTS_SKIPPED=$((TESTS_SKIPPED + 1))
+  printf 'SKIP: %s%s\n' "$1" "${CURRENT_TEST:+ [$CURRENT_TEST]}"
+}
+
 print_summary() {
   local total_assertions=$((TESTS_PASSED + TESTS_FAILED))
   echo ""
@@ -501,6 +521,7 @@ print_summary() {
   printf '%b\n' "Test cases: $TESTS_RUN | Assertions: $total_assertions"
   printf '%b\n' "${GREEN}Passed: $TESTS_PASSED${NC}"
   printf '%b\n' "${RED}Failed: $TESTS_FAILED${NC}"
+  echo "Skipped: $TESTS_SKIPPED"
   echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
   # Output machine-readable results for test_runner.sh (assertions are the unit of pass/fail)
   echo "RESULTS:$total_assertions:$TESTS_PASSED:$TESTS_FAILED"
@@ -512,6 +533,7 @@ print_summary() {
 }
 
 # Alias for print_summary
+# Name asked for by every test file.
 test_summary() {
   print_summary
 }

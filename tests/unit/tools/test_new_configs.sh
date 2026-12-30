@@ -35,7 +35,7 @@ export XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 
 skip_case() { # <name> <reason>
-  printf '  - SKIP %s: %s\n' "$1" "$2"
+  test_skip "$2"
 }
 
 # Config files that must exist
@@ -72,20 +72,20 @@ printf 'hello lower\n' >"$RG_TREE/src/lower.txt"
 printf 'hello shell\n' >"$RG_TREE/src/run.sh"
 printf 'hello vendored\n' >"$RG_TREE/node_modules/pkg/index.txt"
 
-rg_cfg() { # <args...> — sorted list of matching files, relative to the tree
+rg_files() { # <args...> — sorted list of matching files, relative to the tree
   (cd "$RG_TREE" && RIPGREP_CONFIG_PATH="$CFG/ripgrep/ripgreprc" rg --no-messages -l "$@" . </dev/null | sed "s,^\./,," | LC_ALL=C sort)
 }
 
 test_start "ripgrep_smart_case"
 if command -v rg >/dev/null 2>&1; then
-  assert_equals $'src/lower.txt\nsrc/run.sh\nsrc/upper.txt' "$(rg_cfg hello)" \
+  assert_equals $'src/lower.txt\nsrc/run.sh\nsrc/upper.txt' "$(rg_files hello)" \
     "an all-lowercase pattern matches case-insensitively"
-  assert_equals "src/upper.txt" "$(rg_cfg Hello)" \
+  assert_equals "src/upper.txt" "$(rg_files Hello)" \
     "a pattern with an uppercase letter is case-sensitive"
-  assert_equals "src/run.sh" "$(rg_cfg -t shell hello)" \
+  assert_equals "src/run.sh" "$(rg_files -t shell hello)" \
     "the custom 'shell' type selects shell scripts only"
 else
-  skip_case "ripgrep_smart_case" "rg not installed"
+  skip_case "ripgrep_smart_case" "ripgrep is not installed"
 fi
 
 # ===========================================================================
@@ -103,7 +103,7 @@ if command -v fd >/dev/null 2>&1; then
     "fd skips node_modules, __pycache__ and minified files listed in ~/.fdignore"
   rm -f "$HOME/.fdignore"
 else
-  skip_case "fdignore_node_modules" "fd not installed"
+  skip_case "fdignore_node_modules" "fd is not installed"
 fi
 
 # ===========================================================================
@@ -118,7 +118,7 @@ if command -v bat >/dev/null 2>&1; then
   assert_contains "   1 │ echo hi" "$bat_out" "the numbers and grid styles frame each line"
   assert_equals "" "$(<"$WORK/bat.err")" "bat accepts every option (theme, pager, syntax maps)"
 else
-  skip_case "bat_has_style" "bat not installed"
+  skip_case "bat_has_style" "bat is not installed"
 fi
 
 # ===========================================================================
@@ -245,10 +245,10 @@ PY
     assert_contains "--full" "$flags" "--full is completed"
     assert_contains "--help" "$flags" "--help is completed"
   else
-    skip_case "theme_sync_completion_template" "fish not installed"
+    skip_case "theme_sync_completion_template" "fish is not installed"
   fi
 else
-  skip_case "templates" "chezmoi or python3 not installed"
+  skip_case "templates" "chezmoi or python3 is not installed"
 fi
 
 # ===========================================================================
@@ -322,10 +322,10 @@ PY
       assert_equals "0" "$rc" "the configured pager command runs"
       assert_contains "new" "$pager_out" "delta renders the diff without paging"
     else
-      skip_case "lazygit_delta_runs" "delta not installed"
+      skip_case "lazygit_delta_runs" "delta is not installed"
     fi
   else
-    skip_case "lazygit_delta" "python3 yaml module not installed"
+    skip_case "lazygit_delta" "PyYAML is not installed"
   fi
 
   test_start "ipython_vi_mode"
@@ -351,7 +351,7 @@ PY
   assert_contains "mode=vi" "$ipy" "the terminal shell uses vi editing"
   assert_contains "ext=['autoreload']" "$ipy" "autoreload is loaded"
 else
-  skip_case "parsed_configs" "python3 not installed"
+  skip_case "parsed_configs" "python3 is not installed"
 fi
 
 # ===========================================================================
@@ -401,37 +401,37 @@ LUA
 if command -v nvim >/dev/null 2>&1; then
   dap_out="$(nvim --clean -l "$DAP_LUA" "$CFG/nvim/lua/plugins/dap.lua" 2>&1)"
   NVIM_DATA="$XDG_DATA_HOME/nvim"
-  dap_val() { printf '%s\n' "$dap_out" | awk -v k="$1=" 'index($0, k) == 1 { print substr($0, length(k) + 1) }'; }
+  dap_value() { printf '%s\n' "$dap_out" | awk -v k="$1=" 'index($0, k) == 1 { print substr($0, length(k) + 1) }'; }
   mason_has() { [[ ",${dap_out##*mason=}," == *",$1,"* ]] && echo yes || echo no; }
 
   test_start "dap_python"
-  assert_equals "executable $NVIM_DATA/mason/bin/debugpy-adapter" "$(dap_val python_launch)" \
+  assert_equals "executable $NVIM_DATA/mason/bin/debugpy-adapter" "$(dap_value python_launch)" \
     "launching python starts the Mason debugpy adapter"
-  assert_equals "server 127.0.0.1:5678" "$(dap_val python_attach)" \
+  assert_equals "server 127.0.0.1:5678" "$(dap_value python_attach)" \
     "attaching connects to the debugpy server"
-  assert_equals "python" "$(dap_val ft_python)" "python files get debugpy configurations"
+  assert_equals "python" "$(dap_value ft_python)" "python files get debugpy configurations"
   assert_equals "yes" "$(mason_has python)" "Mason installs debugpy"
 
   test_start "dap_go"
-  assert_equals "dlv" "$(dap_val delve)" "the delve adapter runs dlv"
-  assert_equals "delve" "$(dap_val ft_go)" "go files get delve configurations"
+  assert_equals "dlv" "$(dap_value delve)" "the delve adapter runs dlv"
+  assert_equals "delve" "$(dap_value ft_go)" "go files get delve configurations"
   assert_equals "yes" "$(mason_has delve)" "Mason installs delve"
 
   test_start "dap_rust"
-  assert_equals "$NVIM_DATA/mason/bin/codelldb" "$(dap_val codelldb)" \
+  assert_equals "$NVIM_DATA/mason/bin/codelldb" "$(dap_value codelldb)" \
     "the codelldb adapter runs Mason's codelldb"
   for ft in rust c cpp; do
-    assert_equals "codelldb" "$(dap_val ft_$ft)" "$ft files get codelldb configurations"
+    assert_equals "codelldb" "$(dap_value ft_$ft)" "$ft files get codelldb configurations"
   done
   assert_equals "yes" "$(mason_has codelldb)" "Mason installs codelldb"
 
   test_start "dap_bash"
   assert_equals "$NVIM_DATA/mason/packages/bash-debug-adapter/bash-debug-adapter" \
-    "$(dap_val bashdb)" "the bashdb adapter runs Mason's bash-debug-adapter"
-  assert_equals "bashdb" "$(dap_val ft_sh)" "sh files get bashdb configurations"
+    "$(dap_value bashdb)" "the bashdb adapter runs Mason's bash-debug-adapter"
+  assert_equals "bashdb" "$(dap_value ft_sh)" "sh files get bashdb configurations"
   assert_equals "yes" "$(mason_has bash)" "Mason installs the bash adapter"
 else
-  skip_case "dap" "nvim not installed"
+  skip_case "dap" "nvim is not installed"
 fi
 
 # ===========================================================================
@@ -497,4 +497,4 @@ assert_contains "tmux kill-session -t beta" "$(cat "$CALLS")" "the picked sessio
 assert_contains "Killed:" "$(cat "$WORK/sess-out")" "the kill is reported"
 assert_equals "" "$(grep -e '-t alpha' "$CALLS")" "the other session survives"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

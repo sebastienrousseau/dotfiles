@@ -12,10 +12,9 @@ These aliases are defined in `wget.aliases.sh`. Loaded by the lazy alias layer `
 
 | Name | Definition | Notes |
 | --- | --- | --- |
-| `wg` | `wget` | Plain `wget`, which the `wget` alias turns into `wget -c`. |
-| `wgc` | `wg` | Same as `wg` (`wget -c`). |
-| `wge` | `wg -e robots=off` | `wget -c -e robots=off`. |
-| `wget` | `wget -c` | Resume partial downloads by default. |
+| `wg` | `wget` | Short form. |
+| `wgc` | `wget -c` | Resume a partial download. |
+| `wge` | `wg -e robots=off` | `wget -e robots=off`. |
 
 [banner]: https://cloudcdn.pro/dotfiles/v2/images/titles/title-dotfiles.svg
 

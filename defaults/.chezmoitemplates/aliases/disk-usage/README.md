@@ -12,10 +12,10 @@ These aliases are defined in `du.aliases.sh`. Loaded by the eager alias layer `~
 
 | Name | Definition | Notes |
 | --- | --- | --- |
-| `du` | `du -h` | Display the disk usage of the current directory. |
+| `du` | `dot_du` | `du -h` on a terminal; `du` in a pipe or with a unit of its own (`-k`, `-m`). |
 | `du1` | `du -hxd 1 \| sort -h` | File size of files and directories in current directory. |
 | `ducks` | `du -cks * .* \| sort -rn \| head -n 10` | Top 10 largest files and directories in current directory. |
-| `duh` | `du` | Plain `du`, which the `du` alias turns into `du -h`. |
+| `duh` | `du -h` | Sizes with units. |
 | `dus` | `du -hs *` | File size human readable output sorted by size. |
 | `dusym` | `du * -hsLc` | File size of files and directories in current directory including symlinks. |
 | `dut` | `dus` | Same as `dus`. |

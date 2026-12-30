@@ -30,7 +30,7 @@ run_tool() {
 }
 
 # --- tmux-sessionizer: sessions, then zoxide, then the other projects ---
-test_sessionizer_list() {
+test_sessionizer_lists_open_sessions_first() {
   mkdir -p "$WORK/src"/{open,my.app,plain}
   stub tmux 'case "$1 $2" in
     "list-sessions -F") echo "open|2w|attached" ;;
@@ -57,17 +57,24 @@ test_git_ai_providers() {
   for provider in claude aider agy sgpt ollama; do
     # shellcheck disable=SC2016
     stub "$provider" 'args=("${@%%[ $'"'\\n'"']*}"); echo "'"$provider"' ${args[*]}" >>"$WORK/calls"
-      echo "\`\`\`text"; echo "feat: add file"; echo "\`\`\`"; exit 3'
+      echo "\`\`\`text"; echo "feat: add file"; echo "\`\`\`"; exit "$(cat "$WORK/status")"'
   done
   for provider in "claude --print" "aider --message Generate --no-git --yes" "agy " "sgpt Generate" \
     "ollama run llama3.2"; do
     test_start "git_ai_commit_${provider%% *}"
     : >"$WORK/calls"
+    echo 0 >"$WORK/status"
     expected="$(run_tool executable_git-ai-commit --provider "${provider%% *}")"
     assert_equals "$provider" "$(cat "$WORK/calls")" "the command line of the provider"
     assert_contains "---
 feat: add file
----" "$expected" "its answer without the fences, though it exited 3"
+---" "$expected" "its answer without the fences"
+
+    test_start "git_ai_commit_makes_no_message_of_what_a_failed_${provider%% *}_said"
+    echo 3 >"$WORK/status"
+    expected="$(run_tool executable_git-ai-commit --provider "${provider%% *}")"
+    assert_not_contains "feat: add file" "$expected" "the words of an agent that failed are not shown"
+    assert_contains "Failed to generate commit message" "$expected" "and it says so"
 
     test_start "git_ai_diff_${provider%% *}"
     : >"$WORK/calls"
@@ -80,11 +87,11 @@ feat: add file
 }
 
 # --- tour: gum draws the pages; each question can end it ---
-test_tour_pages() {
+test_tour_shows_its_pages() {
   local pages
   # shellcheck disable=SC2016
   stub gum 'case "$1" in
-    style) shift; while [[ "$1" == --* ]]; do shift 2; done; echo "page: ${1##*$'"'\\n'"'}" >>"$WORK/pages" ;;
+    style) shift; while [[ "$1" == --* ]]; do [[ "$1" == --bold ]] || shift; shift; done; echo "page: ${1##*$'"'\\n'"'}" >>"$WORK/pages" ;;
     confirm) [[ "$2" != "${STOP_AT:-}" ]] ;;
     choose) echo "Run dot doctor" ;;
   esac'
@@ -119,9 +126,9 @@ ran: dot doctor" "$pages" "every page in order, then the choice"
   assert_equals "page: Check health" "$(tail -n 1 "$WORK/pages")" "no page after the refusal"
 }
 
-test_sessionizer_list
+test_sessionizer_lists_open_sessions_first
 test_git_ai_providers
-test_tour_pages
+test_tour_shows_its_pages
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+use super::*;
+use crate::project::tests::{commit, git};
+use crate::test_folder::Folder;
+use fs::write;
+use std::fs;
+
+fn repository() -> Folder {
+    let folder = Folder::new();
+    git(&folder.path, &["init", "-q", "-b", "main"]);
+    write(folder.path.join(".gitignore"), "secret\n").unwrap();
+    write(folder.path.join("a.txt"), "one\ntwo\n").unwrap();
+    folder
+}
+
+#[test]
+fn a_turn_s_changes_are_counted_by_file() {
+    let folder = repository();
+    let f = folder.path.as_path();
+    let before = snapshot(f).unwrap();
+    assert_eq!(snapshot(f).unwrap(), before, "nothing changed");
+    assert_eq!(between(f, &before, &before), []);
+    write(f.join("a.txt"), "one\n2\n3\n").unwrap();
+    write(f.join("new ü\tfile"), "x\n").unwrap();
+    write(f.join("secret"), "not looked at").unwrap();
+    let after = snapshot(f).unwrap();
+    let files = between(f, &before, &after);
+    let is = |path: &str, added, removed| File {
+        path: path.into(),
+        added,
+        removed,
+    };
+    assert_eq!(files, [is("a.txt", 2, 1), is("new ü\tfile", 1, 0)]);
+    assert!(patch(f, &before, &after, "a.txt").contains("-two\n+2\n+3\n"));
+    assert!(!patch(f, &before, &after, "a.txt").contains("new"));
+    assert!(patch(f, &before, &after, "").contains("+x\n"));
+}
+
+#[test]
+fn a_snapshot_leaves_the_person_s_index_as_it_was() {
+    let folder = repository();
+    let f = folder.path.as_path();
+    git(f, &["add", ".gitignore"]);
+    let status = git(f, &["status", "--porcelain"]);
+    assert!(snapshot(f).is_some());
+    assert_eq!(git(f, &["status", "--porcelain"]), status);
+    let left = fs::read_dir(f.join(".git")).unwrap().flatten();
+    let left = left.filter(|e| e.file_name().to_string_lossy().starts_with("dot-ai-index"));
+    assert_eq!(left.count(), 0);
+}
+
+#[test]
+fn a_snapshot_from_a_subfolder_is_of_the_whole_project() {
+    let folder = repository();
+    let sub = folder.path.join("sub");
+    fs::create_dir(&sub).unwrap();
+    assert_eq!(snapshot(&sub), snapshot(&folder.path));
+    assert_eq!(
+        Project::of(&sub).unwrap().root,
+        fs::canonicalize(&folder.path).unwrap()
+    );
+    assert_eq!(branch(&sub), "main");
+    assert_eq!(files(&folder.path, 9), [".gitignore", "a.txt"]);
+    assert_eq!(files(&folder.path, 1).len(), 1);
+}
+
+#[test]
+fn a_tree_that_is_an_option_for_git_is_not_given_to_it() {
+    let folder = repository();
+    let f = folder.path.as_path();
+    let tree = snapshot(f).unwrap();
+    let aim = folder.path.join("aim");
+    let option = format!("--output={}", aim.display());
+    assert_eq!(between(f, &option, &tree), []);
+    assert_eq!(patch(f, &tree, &option, ""), "");
+    assert!(!aim.exists());
+}
+
+#[test]
+fn a_worktree_is_made_beside_the_project_on_its_own_branch() {
+    let folder = Folder::new();
+    let project = folder.path.join("app");
+    fs::create_dir(&project).unwrap();
+    git(&project, &["init", "-q", "-b", "main"]);
+    assert!(
+        add_worktree(&folder.path, "x").is_err(),
+        "there is no project"
+    );
+    commit(&project);
+    let made = add_worktree(&project, "1a").unwrap();
+    assert!(made.ends_with("app-1a"));
+    assert_eq!(branch(&made), "dot/1a");
+    assert!(add_worktree(&project, "1a").is_err(), "it is there already");
+}
+
+#[test]
+fn a_folder_without_git_has_no_snapshot() {
+    let folder = Folder::new();
+    assert_eq!(snapshot(&folder.path), None);
+    assert_eq!(branch(&folder.path), "");
+    assert_eq!(Project::of(&folder.path), None);
+    assert_eq!(files(&folder.path, 9), Vec::<String>::new());
+}

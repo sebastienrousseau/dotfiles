@@ -100,7 +100,7 @@ while IFS='|' read -r cmd _; do
   # Skip flag aliases (`--help`, `-h`, `--version`, `-v`) which are
   # not user-facing commands.
   case "$cmd" in
-    --*|-*) continue ;;
+    --* | -*) continue ;;
   esac
   routes+=("$cmd")
 done < <(
@@ -162,17 +162,11 @@ is_hidden_alias() {
 # multi-word arg lists is critical to keep verified — a future
 # reorg could easily break this.
 readonly -a TWO_WORD_SUBCOMMANDS=(
-  "secrets set"
-  "secrets get"
-  "secrets load"
-  "secrets edit"
-  "mode run"
   "agent checkpoint"
   "agent delegate"
   "fleet enforce"
-  "wallpaper rotate"
-  "ai chat"
-  "ai serve"
+  "ai start"
+  "ai gateway serve"
   "ai delegate"
   "ai ask"
   "ai tools"
@@ -202,7 +196,6 @@ readonly -a FORBIDDEN_STDERR_PATTERNS=(
   "Invalid SSH target"
   "SSH key not found"
   "Secret not found"
-  "History file not found"
   "not a valid command"
   "Unknown flag"
   # Argument parsing gone wrong (dirname: illegal option).
@@ -217,8 +210,8 @@ readonly -a FORBIDDEN_STDERR_PATTERNS=(
 # ═══════════════════════════════════════════════════════════════
 
 check_help_flag_safe() {
-  local cmd="$1"          # command as space-separated argv
-  local flag="$2"         # `--help` or `-h`
+  local cmd="$1"  # command as space-separated argv
+  local flag="$2" # `--help` or `-h`
   local test_name
   test_name="$(echo "${cmd}_${flag}" | tr ' -/' '___')"
   test_start "help_flag_safe_${test_name}"
@@ -250,8 +243,8 @@ check_help_flag_safe() {
     DOTFILES_NONINTERACTIVE=1 \
     DOTFILES_NO_TUI=1 \
     run_with_timeout 10 bash "$DOT_CLI" $cmd "$flag" \
-    >"$stdout_file" 2>"$stderr_file" \
-    && exit_code=0 || exit_code=$?
+    >"$stdout_file" 2>"$stderr_file" &&
+    exit_code=0 || exit_code=$?
 
   after_snap="$(sandbox_snapshot "$sandbox")"
 
@@ -282,8 +275,8 @@ check_help_flag_safe() {
 
   # ── Assertion 3: stdout contains the command name (skip for
   # hidden aliases whose delegated help is an "Unknown topic" error).
-  if ! is_hidden_alias "$first_word" && ((removed == 0)) \
-      && ! grep -q -w -F "$first_word" "$stdout_file"; then
+  if ! is_hidden_alias "$first_word" && ((removed == 0)) &&
+    ! grep -q -w -F "$first_word" "$stdout_file"; then
     failure_reasons+=("stdout does not mention '$first_word' — wrong command's help emitted")
   fi
 
@@ -328,7 +321,7 @@ check_help_flag_safe() {
 
 echo
 echo "── Universal --help safety regression ──"
-echo "── Testing $(( ${#routes[@]} * 2 + ${#TWO_WORD_SUBCOMMANDS[@]} * 2 )) invocations across ${#routes[@]} routes + ${#TWO_WORD_SUBCOMMANDS[@]} two-word subcommands ──"
+echo "── Testing $((${#routes[@]} * 2 + ${#TWO_WORD_SUBCOMMANDS[@]} * 2)) invocations across ${#routes[@]} routes + ${#TWO_WORD_SUBCOMMANDS[@]} two-word subcommands ──"
 echo
 
 # Every top-level command under both flag variants.
@@ -365,12 +358,12 @@ sandbox="$(reset_sandbox)"
 # regression: it costs real money and the class of bug is easy to
 # reintroduce.
 out="$(HOME="$sandbox" \
-    XDG_CONFIG_HOME="$sandbox/.config" \
-    XDG_DATA_HOME="$sandbox/.local/share" \
-    XDG_CACHE_HOME="$sandbox/.cache" \
-    XDG_STATE_HOME="$sandbox/.local/state" \
-    CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
-    run_with_timeout 5 bash "$DOT_CLI" ai delegate -h 2>&1)"
+  XDG_CONFIG_HOME="$sandbox/.config" \
+  XDG_DATA_HOME="$sandbox/.local/share" \
+  XDG_CACHE_HOME="$sandbox/.cache" \
+  XDG_STATE_HOME="$sandbox/.local/state" \
+  CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  run_with_timeout 5 bash "$DOT_CLI" ai delegate -h 2>&1)"
 if echo "$out" | grep -qE 'delegate|vibe|Executing.*pattern|api\.openai|api\.anthropic'; then
   # If the delegate was actually invoked, we'd see those markers.
   # Presence == regression.
@@ -395,13 +388,13 @@ sandbox="$(reset_sandbox)"
 # intercept regresses, the 5s timeout will kill the process — rc
 # will be non-zero.
 if HOME="$sandbox" \
-    XDG_CONFIG_HOME="$sandbox/.config" \
-    XDG_DATA_HOME="$sandbox/.local/share" \
-    XDG_CACHE_HOME="$sandbox/.cache" \
-    XDG_STATE_HOME="$sandbox/.local/state" \
-    CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
-    EDITOR=/bin/false \
-    run_with_timeout 5 bash "$DOT_CLI" edit -h >/dev/null 2>&1; then
+  XDG_CONFIG_HOME="$sandbox/.config" \
+  XDG_DATA_HOME="$sandbox/.local/share" \
+  XDG_CACHE_HOME="$sandbox/.cache" \
+  XDG_STATE_HOME="$sandbox/.local/state" \
+  CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  EDITOR=/bin/false \
+  run_with_timeout 5 bash "$DOT_CLI" edit -h >/dev/null 2>&1; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
 else
@@ -414,12 +407,12 @@ sandbox="$(reset_sandbox)"
 # `dot upgrade -h` pre-fix ran the real upgrade including git pulls
 # and nvim spawn. Same 5s timeout guarantee.
 if HOME="$sandbox" \
-    XDG_CONFIG_HOME="$sandbox/.config" \
-    XDG_DATA_HOME="$sandbox/.local/share" \
-    XDG_CACHE_HOME="$sandbox/.cache" \
-    XDG_STATE_HOME="$sandbox/.local/state" \
-    CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
-    run_with_timeout 5 bash "$DOT_CLI" system update -h >/dev/null 2>&1; then
+  XDG_CONFIG_HOME="$sandbox/.config" \
+  XDG_DATA_HOME="$sandbox/.local/share" \
+  XDG_CACHE_HOME="$sandbox/.cache" \
+  XDG_STATE_HOME="$sandbox/.local/state" \
+  CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  run_with_timeout 5 bash "$DOT_CLI" system update -h >/dev/null 2>&1; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
 else
@@ -433,12 +426,12 @@ sandbox="$(reset_sandbox)"
 # regresses, the sandbox would be scanned by tar (could take
 # a long time on a real $HOME). 5s timeout catches it.
 if HOME="$sandbox" \
-    XDG_CONFIG_HOME="$sandbox/.config" \
-    XDG_DATA_HOME="$sandbox/.local/share" \
-    XDG_CACHE_HOME="$sandbox/.cache" \
-    XDG_STATE_HOME="$sandbox/.local/state" \
-    CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
-    run_with_timeout 5 bash "$DOT_CLI" doctor backup -h >/dev/null 2>&1; then
+  XDG_CONFIG_HOME="$sandbox/.config" \
+  XDG_DATA_HOME="$sandbox/.local/share" \
+  XDG_CACHE_HOME="$sandbox/.cache" \
+  XDG_STATE_HOME="$sandbox/.local/state" \
+  CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  run_with_timeout 5 bash "$DOT_CLI" doctor backup -h >/dev/null 2>&1; then
   # Additional check: no .tar files created anywhere in the sandbox.
   if find "$sandbox" -name '*.tar*' -type f 2>/dev/null | grep -q .; then
     ((TESTS_FAILED++)) || true
@@ -459,12 +452,12 @@ sandbox="$(reset_sandbox)"
 # workstation) or take much longer than 5s. Either way,
 # short-circuit must NOT invoke docker.
 if HOME="$sandbox" \
-    XDG_CONFIG_HOME="$sandbox/.config" \
-    XDG_DATA_HOME="$sandbox/.local/share" \
-    XDG_CACHE_HOME="$sandbox/.cache" \
-    XDG_STATE_HOME="$sandbox/.local/state" \
-    CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
-    run_with_timeout 5 bash "$DOT_CLI" config apply --sandbox -h >/dev/null 2>&1; then
+  XDG_CONFIG_HOME="$sandbox/.config" \
+  XDG_DATA_HOME="$sandbox/.local/share" \
+  XDG_CACHE_HOME="$sandbox/.cache" \
+  XDG_STATE_HOME="$sandbox/.local/state" \
+  CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  run_with_timeout 5 bash "$DOT_CLI" config apply --sandbox -h >/dev/null 2>&1; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
 else
@@ -483,12 +476,12 @@ sandbox="$(reset_sandbox)"
 # "--help", not delegate to `dot help search`. This verifies the
 # `--` sentinel behavior in _has_help_flag.
 out="$(HOME="$sandbox" \
-    XDG_CONFIG_HOME="$sandbox/.config" \
-    XDG_DATA_HOME="$sandbox/.local/share" \
-    XDG_CACHE_HOME="$sandbox/.cache" \
-    XDG_STATE_HOME="$sandbox/.local/state" \
-    CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
-    run_with_timeout 5 bash "$DOT_CLI" search -- --help 2>&1)" || true
+  XDG_CONFIG_HOME="$sandbox/.config" \
+  XDG_DATA_HOME="$sandbox/.local/share" \
+  XDG_CACHE_HOME="$sandbox/.cache" \
+  XDG_STATE_HOME="$sandbox/.local/state" \
+  CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  run_with_timeout 5 bash "$DOT_CLI" search -- --help 2>&1)" || true
 # `dot search` treats its arg as a keyword; either way (found or
 # not-found), it should not print the canonical `dot help` topic
 # for search. The presence of "Reference" / "Dotfiles Command

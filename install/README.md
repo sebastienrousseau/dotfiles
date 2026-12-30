@@ -25,7 +25,8 @@ The canonical install path is `install.sh` at the repo root —
    `install.sh` when run as the standalone release installer. It never
    falls back to an unverified script. `gum` is bootstrapped in
    parallel for the UI, and its failure is ignored.
-2. Backs up every file `chezmoi managed` lists to
+2. Backs up every file the apply is about to change or remove (every
+   file `chezmoi managed` lists, when `chezmoi status` cannot tell) to
    `~/.dotfiles.bak.<ts>`, when a chezmoi config exists at this point:
    an existing `~/.dotfiles` or `~/.local/share/chezmoi` git checkout
    gets one written for it, and an earlier chezmoi setup may have one.
@@ -80,7 +81,7 @@ you need to re-run a single channel out-of-band.
    `git tag -s vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`,
    then `gh release create vX.Y.Z --verify-tag`. A tag push alone
    creates no Release and starts none of the steps below.
-2. **`release-package-dot.yml`** produces `dot-VERSION.tar.gz` + `.zip`, the `.deb`, the `.rpm` and the Go helpers.
+2. **`release-package-dot.yml`** produces `dot-VERSION.tar.gz` + `.zip`, the `.deb`, the `.rpm` and the compiled helpers.
 3. **`security-release.yml`** generates SBOM + Cosign sig + SLSA provenance + unified `ALL_SHA256SUMS` manifest.
 4. **`release-distribute-*.yml`** fan out:
    - Homebrew: PR to `sebastienrousseau/homebrew-tap` with the regenerated `dot.rb`.

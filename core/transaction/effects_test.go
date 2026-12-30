@@ -119,7 +119,7 @@ func TestEffectCrashAfterDurableSuccessIsComplete(t *testing.T) {
 	}
 }
 
-func TestEffectPolicy(t *testing.T) {
+func TestPrepareRefusesAnUnlistedEffect(t *testing.T) {
 	for kind, effects := range map[string][]Effect{
 		"kind":           {{Kind: "shell", Target: "managed-root", FailurePolicy: "required"}},
 		"target":         {{Kind: "sync", Target: "/tmp", FailurePolicy: "required"}},

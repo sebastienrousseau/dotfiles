@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/ai-roster.sh
@@ -28,10 +29,14 @@ source "$SCRIPT_DIR/ai/watch-service.sh"
 source "$SCRIPT_DIR/ai/runtime.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/status.sh
 source "$SCRIPT_DIR/ai/status.sh"
+# shellcheck source=ai/doctor.sh
+source "$SCRIPT_DIR/ai/doctor.sh"
 # shellcheck source=../../../lib/dot/fleet-hosts.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/fleet-hosts.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/fleet.sh
 source "$SCRIPT_DIR/ai/fleet.sh"
+# shellcheck source-path=SCRIPTDIR source=ai/pattern-file.sh
+source "$SCRIPT_DIR/ai/pattern-file.sh"
 
 [[ -n "${DOT_AI_RAW:-}" ]] || dot_ui_command_banner "AI and Agents" "${1:-}" # raw mode: no banner
 
@@ -62,18 +67,18 @@ _ai_resolve_pattern_dir() {
 _ai_resolve_pattern_dir
 
 _show_ai_bridge_usage() {
-  echo "Usage: dot ai \"<prompt>\"              # one-shot on Claude"
-  echo "       dot ai <tool> \"<prompt>\"       # one-shot on a tool"
-  echo "       dot ai <tool> --style <name> \"<prompt>\""
-  echo "       dot ai chat [tool]             # interactive session"
+  echo "Usage: dot ai run \"<prompt>\"          # one-shot on Claude"
+  echo "       dot ai run <tool> \"<prompt>\"   # one-shot on a tool"
+  echo "       dot ai run <tool> --style <name> \"<prompt>\""
+  echo "       dot ai start [tool]            # interactive session"
   echo "       dot ai start --bg <tool> [task]  # in a terminal of its own (herdr-core, else tmux)"
   echo "       dot ai start|run --sandbox <tool> ...  # writes only here, credentials hidden (docs/AI.md)"
   echo "       dot ai send <name> <text>      # give a background agent more work"
   echo "       dot ai wait [<name>]           # until it stops working (--timeout S, default 180)"
   echo "       dot ai install [tool] [--yes]  # install tools and what they need (asks first)"
   echo "       dot ai status [--json]         # each agent session of the last 24 h and its state"
-  echo "       dot ai watch                   # follow agents' states; notify when one is blocked"
-  echo "       dot ai watch service on|off    # keep dot ai watch running from login (launchd/systemd)"
+  echo "       dot ai status --watch          # follow agents' states; notify when one is blocked"
+  echo "       dot ai status --watch service on|off  # keep that running from login (launchd/systemd)"
   echo ""
   echo "Tools: cl codex copilot goose crush amp kimi perplexity agy ollama opencode aider autohand qwen"
   echo ""
@@ -169,7 +174,8 @@ cmd_ai_status() {
   echo ""
   if [ ${#installed[@]} -eq 0 ]; then
     ui_warn "No AI CLIs installed"
-  elif [[ ! -t 0 || ! -t 1 || "${DOTFILES_NONINTERACTIVE:-0}" == "1" ]]; then
+  elif [[ ! -t 0 || ! -t 1 || "${DOTFILES_NONINTERACTIVE:-0}" == "1" || "${DOTFILES_NO_TUI:-0}" == "1" ||
+    "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
     return 0
   elif has_command gum; then
     _ai_launch_menu
@@ -190,7 +196,8 @@ _ai_log_run() {
   "$log_bin" "$provider" "$project" "$exit_code" "$duration_secs" "$prompt_words" "$ts" || true
 }
 
-# _ai_bridge_args <args...>: parse into the caller's pattern_name / prompt.
+# _ai_bridge_args <args...>: parse into the caller's pattern_name / prompt:
+# the words that are no option, with a blank between them.
 _ai_bridge_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -199,6 +206,10 @@ _ai_bridge_args() {
         exit 0
         ;;
       --style | --pattern | -p)
+        [[ $# -ge 2 && "$2" != -* ]] || {
+          ui_err "Usage" "$1 needs the name of a pattern" >&2
+          exit 64
+        }
         pattern_name="$2"
         shift 2
         ;;
@@ -207,7 +218,7 @@ _ai_bridge_args() {
         shift
         ;;
       *)
-        prompt="$1"
+        [[ -z "$1" ]] || prompt="${prompt:+$prompt }$1"
         shift
         ;;
     esac
@@ -220,8 +231,7 @@ _ai_bridge_args() {
 _ai_bridge_prompt() {
   local system_context="" pattern_file metadata
   if [[ -n "$pattern_name" ]]; then
-    pattern_file="$PATTERN_DIR/${pattern_name}.md"
-    if [[ ! -f "$pattern_file" ]]; then
+    if ! pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$pattern_name")" || [[ ! -f "$pattern_file" ]]; then
       ui_err "Pattern not found" "$pattern_name"
       exit 1
     fi
@@ -298,8 +308,8 @@ run_ai_with_context() {
   shift
   _ai_bridge_args "$@"
   if [[ -z "$prompt" ]]; then
-    _show_ai_bridge_usage
-    exit 1
+    _show_ai_bridge_usage >&2
+    exit 64
   fi
   _ai_bridge_prompt
   # Resolve the binary name for the tool; install it via mise if missing.
@@ -355,30 +365,7 @@ _ai_suggest_verb() {
       return 0
       ;;
   esac
-  awk -v w="$w" '
-    BEGIN {
-      n = split("chat install update serve cost login doctor ask run delegate corral corralctl mcp passmcp draft eco top status watch send wait list start check pattern gateway inventory policy", vs, " ")
-      best = ""; best_d = 99; la = length(w)
-      for (k = 1; k <= n; k++) {
-        b = vs[k]; lb = length(b)
-        for (i = 0; i <= la; i++) d[i, 0] = i
-        for (j = 0; j <= lb; j++) d[0, j] = j
-        for (i = 1; i <= la; i++) {
-          for (j = 1; j <= lb; j++) {
-            cost = (substr(w, i, 1) == substr(b, j, 1)) ? 0 : 1
-            m = d[i - 1, j] + 1
-            if (d[i, j - 1] + 1 < m) m = d[i, j - 1] + 1 # mutation: ignore + 0 gives the same m
-            if (d[i - 1, j - 1] + cost < m) m = d[i - 1, j - 1] + cost
-            d[i, j] = m
-          }
-        }
-        if (d[la, lb] < best_d) { best_d = d[la, lb]; best = b }
-      }
-      max_d = (la <= 4) ? 1 : 2
-      if (best_d <= max_d) { print best; exit 0 }
-      exit 1
-    }
-  '
+  ai_nearest "$w" "chat install update serve cost login doctor ask run delegate corral corralctl mcp passmcp draft eco top status watch send wait list start check pattern gateway inventory policy"
 }
 
 # _ai_refuse_near_verb [args...]: refuse a single unknown word that looks like
@@ -392,12 +379,13 @@ _ai_refuse_near_verb() {
   return 0
 }
 
-# Deprecated `dot ai` verbs and the bare / unknown forms. `local` keeps
-# its verb in "$@", as it always has.
+# Old `dot ai` words (dot has named the new spelling: the aliases of
+# dot-plugin.toml) and the bare / unknown forms. `local` keeps its verb in
+# "$@", as it always has.
 _ai_other_verb() {
   case "${1:-}" in
-    # Bare `dot ai` → the Bubble Tea cockpit (or the launcher fallback).
-    "") _ai_cockpit cmd_ai_status ;;
+    # Bare `dot ai` → the screen of threads (or the launcher fallback).
+    "" | dashboard | dash) _ai_cockpit cmd_ai_status ;;
     tools)
       shift
       if [[ "${1:-}" == install ]]; then
@@ -407,14 +395,11 @@ _ai_other_verb() {
         cmd_ai_status "$@"
       fi
       ;;
-    dashboard | dash)
-      _ai_deprecated "dot ai  (cockpit)"
-      _ai_cockpit cmd_ai_status
-      ;;
     proxy | local)
       [[ "$1" == proxy ]] && shift
-      _ai_deprecated "dot ai serve"
-      has_command dot-ai-proxy && exec dot-ai-proxy "$@" || exit 1
+      has_command dot-ai-proxy && exec dot-ai-proxy "$@"
+      ui_err "dot-ai-proxy" "not installed: 'dot apply' puts it in ~/.local/bin" >&2
+      exit 1
       ;;
     # Bare prompt (`dot ai "fix this"`) or `dot ai <tool> "…"` → one-shot.
     # A single word close to a known verb refuses instead of spending a call.

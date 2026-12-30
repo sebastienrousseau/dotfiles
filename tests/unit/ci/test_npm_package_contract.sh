@@ -24,7 +24,7 @@ test_start "npm_pack_matches_allowlist"
 if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
   assert_exit_code 0 "cd '$REPO_ROOT' && node tools/ci/verify-npm-package.mjs"
 else
-  assert_true "true" "skipped (node/npm unavailable)"
+  test_skip "node/npm is not installed"
 fi
 
 print_summary

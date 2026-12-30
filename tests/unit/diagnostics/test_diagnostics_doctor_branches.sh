@@ -74,7 +74,8 @@ _shim() {
 _tool() {
   local t
   for t in "$@"; do
-    printf '#!/usr/bin/env bash\necho "%s 1.0.0"\nexit 0\n' "$t" >"$S_BIN/$t"
+    # Asked what is not installed (mise ls --missing), it names nothing.
+    printf '#!/usr/bin/env bash\n[[ "$1" == ls ]] || echo "%s 1.0.0"\nexit 0\n' "$t" >"$S_BIN/$t"
     chmod +x "$S_BIN/$t"
   done
 }
@@ -186,16 +187,6 @@ _expect_absent() {
   fi
 }
 
-# doctor.sh abbreviates the home prefix with `${value/#$HOME/\~}`. Bash
-# 4.4+ strips the backslash and prints `~`; bash 3.2 — the `bash` on
-# PATH on a stock Mac and on the macos-14 runner — keeps it and prints
-# `\~`. Assert whichever this interpreter actually produces rather than
-# hard-coding one of them.
-_HOME_TILDE='~'
-if [[ "$(v=/x/y HOME=/x eval 'printf %s "${v/#$HOME/\~}"')" == '\~'* ]]; then
-  _HOME_TILDE='\~'
-fi
-
 _linux_os_release() {
   cat >"$S_HOME/os-release" <<'EOF'
 ID=fixturelinux
@@ -246,6 +237,7 @@ esac
 EOF
 _shim vm_stat <<'EOF'
 #!/usr/bin/env bash
+echo "Mach Virtual Memory Statistics: (page size of 16384 bytes)"
 echo "Pages active:                     100000."
 EOF
 _shim system_profiler <<'EOF'
@@ -307,7 +299,7 @@ _run_doctor
 test_start "s1_darwin_healthy_exit_0"
 assert_equals 0 "$DOC_RC" "healthy macOS scenario exits 0"
 _expect "s1_darwin_platform_lines" \
-  "macOS 15.0" "Fixture M-series (8)" "Fixture GPU" "2560 x 1440" \
+  "1.53 GiB / 16.00 GiB" "macOS 15.0" "Fixture M-series (8)" "Fixture GPU" "2560 x 1440" \
   "(brew)" "Aqua" "FixtureTerm" "zsh 5.9" "2 days"
 _expect "s1_all_probes_ok" \
   "[OK] zsh" "[OK] nu" "[OK] bat" "[OK] nix" "[OK] pueue daemon" \
@@ -426,7 +418,7 @@ _expect "s2_linux_wsl_platform" \
 _expect "s2_tool_resolution" \
   "[OK] starship" "/usr/bin/starship (system)" "[WARN] fish" "[OK] zsh" \
   "[WARN] nu" "[OK] bat" "(batcat)" "[FAIL] chezmoi" "[OK] nix optional (not installed)" "[FAIL] sops" \
-  "[WARN] pueue daemon" "not running (pueued -d)" "[INFO] claude optional (not installed)"
+  "[OK] pueue daemon" "not running; silent-run starts it" "[INFO] claude optional (not installed)"
 _expect "s2_environment_and_state" \
   "[WARN] XDG_CONFIG_HOME" "[WARN] XDG_DATA_HOME" "not absolute: relative/data" \
   "[WARN] PIPX_HOME" "[FAIL] chezmoi" "drifted" "[FAIL] .zshrc" "[OK] dot" \
@@ -435,10 +427,10 @@ _expect "s2_environment_and_state" \
   "[WARN] history_filter" "1 patterns" \
   "[WARN] antigravity wrapper" "expected ~/.local/bin/antigravity" \
   "[WARN] fish_plugins" "missing jorgebucaran/fisher" \
-  "[WARN] symlinks" "1 broken: $_HOME_TILDE/.config/dangling" \
+  "[WARN] symlinks" "1 broken: ~/.config/dangling" \
   "[WARN] portability" "scan skipped"
 _expect "s2_performance_warnings" \
-  "[WARN] shell caches" "stale (mise, zoxide, atuin, fzf, direnv) — run dot shell update --prewarm" \
+  "[WARN] shell caches" "stale (mise, zoxide, atuin, fzf, direnv) - run dot shell update --prewarm" \
   "[WARN] uncached slow-init tools" "pyenv" "[WARN] .zcompdump" "refresh:" \
   "[WARN] .zcompdump.zwc" "[FAIL] PATH length" "likely slowing" \
   "[WARN] shell coverage" "pwsh installed" "[WARN] zsh hooks" "precmd=9 preexec=9" \
@@ -531,7 +523,7 @@ _expect "s3_linux_alt_platform" \
   "Fixture Linux 2026" "Linux" "Fixture CPU (2)" "1600x900" "2 (rpm)" \
   "4.00 GiB / 8.00 GiB" "GPU: n/a" "1 hour"
 _expect "s3_alt_tool_paths" \
-  "[OK] starship" "(mise)" "[OK] nu" "[WARN] pueue daemon" "not running (pueued -d)" \
+  "[OK] starship" "(mise)" "[OK] nu" "[OK] pueue daemon" "not running; silent-run starts it" \
   "[FAIL] dot" "not found in PATH" "[OK] state layout" "[OK] agent hooks" "wired (codex)" "[OK] audit bypass" "no recent entries" \
   "[FAIL] history_filter" "no history_filter block" "[WARN] antigravity" \
   "[FAIL] fish_plugins" "[WARN] portability" "2 hardcoded paths" \
@@ -614,7 +606,7 @@ _expect "s4_warning_band_probes" \
   "[WARN] atuin config" "not found" "[WARN] PATH length" "consider pruning" \
   "[WARN] startup latency" "[OK] Healthy" "warning(s)."
 _expect "s4_stale_mise_cache_asks_for_prewarm" \
-  "[WARN] shell caches" "stale (mise) — run dot shell update --prewarm"
+  "[WARN] shell caches" "stale (mise) - run dot shell update --prewarm"
 _expect "s4_a_running_gateway_holds_the_state_back" \
   "[WARN] state layout" "the AI gateway still runs from" "stop it with dot-ai-proxy stop, then chezmoi apply"
 _expect_absent "s4_no_failures" "[FAIL]"

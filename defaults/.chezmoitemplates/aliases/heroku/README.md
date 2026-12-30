@@ -12,6 +12,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-addons.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkada` | `heroku addons:attach` | Attach an existing add-on resource to an app. |
@@ -30,6 +32,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 | `hkadw` | `heroku addons:wait` | Show provisioning status of the add-ons on the app. |
 
 ### `heroku-apps.aliases.sh`
+
+Every definition in this file exists only when `heroku` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -53,6 +57,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-auth.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hk2fa` | `heroku auth:whoami` | Display the current logged in user. |
@@ -70,6 +76,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-buildpacks.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkbpac` | `heroku autocomplete` | Display autocomplete installation instructions. |
@@ -82,6 +90,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 | `hkbpv` | `heroku buildpacks:versions` | List versions of a build-pack. |
 
 ### `heroku-certs.aliases.sh`
+
+Every definition in this file exists only when `heroku` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -100,6 +110,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-ci.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkcicg` | `heroku ci:config:get` | Get a CI config var. |
@@ -117,6 +129,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-config.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkclc` | `heroku clients:create` | Create a new OAuth client. |
@@ -133,6 +147,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-container.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkct` | `heroku container` | Use containers to build and deploy Heroku apps. |
@@ -145,6 +161,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 | `hkctrun` | `heroku container:run` | Builds, then runs the docker image locally. |
 
 ### `heroku-domains.aliases.sh`
+
+Every definition in this file exists only when `heroku` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -166,6 +184,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-infra.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkfeat` | `heroku features` | List available app features. |
@@ -185,6 +205,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-local.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkloc` | `heroku local` | Run heroku app locally. |
@@ -200,6 +222,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 | `hkmbs` | `heroku members:set` | Sets a members role in a team. |
 
 ### `heroku-pipelines.aliases.sh`
+
+Every definition in this file exists only when `heroku` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -224,6 +248,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 | `hkplugsu` | `heroku plugins:update` | Update installed plugins. |
 
 ### `heroku-postgres.aliases.sh`
+
+Every definition in this file exists only when `heroku` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -278,6 +304,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-ps.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hkpsad` | `heroku ps:autoscale:disable` | Disable web dyno autoscaling. |
@@ -296,6 +324,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 | `hkpsw` | `heroku ps:wait` | Wait for all dynos to be running latest version after a release. |
 
 ### `heroku-redis.aliases.sh`
+
+Every definition in this file exists only when `heroku` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -323,6 +353,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 
 ### `heroku-spaces.aliases.sh`
 
+Every definition in this file exists only when `heroku` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `hksp` | `heroku spaces` | List available spaces. |
@@ -347,6 +379,8 @@ These aliases are defined in `heroku-addons.aliases.sh`, `heroku-apps.aliases.sh
 | `hkspw` | `heroku spaces:wait` | Wait for a space to be created. |
 
 ### `heroku-webhooks.aliases.sh`
+
+Every definition in this file exists only when `heroku` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |

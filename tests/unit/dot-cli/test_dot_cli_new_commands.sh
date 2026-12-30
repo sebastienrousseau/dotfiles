@@ -22,6 +22,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 REAL_BASH="${BASH:-$(command -v bash)}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-cli-new.XXXXXX")"
@@ -40,13 +41,13 @@ mkdir -p "$SANDBOX_HOME/.config" "$SANDBOX_HOME/.cache" "$SANDBOX_HOME/.local/sh
 echo "Testing restructured CLI commands..."
 
 # --- Sandbox source tree: the real routers, stubbed leaf scripts ------------
-cp "$REPO_ROOT/bin/dot" "$SRC/bin/dot"
-cp -R "$REPO_ROOT/lib/dot" "$SRC/lib/dot"
-cp -R "$REPO_ROOT/scripts/dot" "$SRC/scripts/dot"
-cp -R "$REPO_ROOT/plugins" "$SRC/plugins"
-cp "$REPO_ROOT/scripts/diagnostics/doctor-unified.sh" "$SRC/scripts/diagnostics/doctor-unified.sh"
-cp "$REPO_ROOT/.chezmoiroot" "$SRC/.chezmoiroot"
-cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$SRC/defaults/.chezmoidata.toml"
+trace_copy "$REPO_ROOT/bin/dot" "$SRC/bin/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$SRC/lib/dot"
+trace_copy "$REPO_ROOT/scripts/dot" "$SRC/scripts/dot"
+trace_copy "$REPO_ROOT/plugins" "$SRC/plugins"
+trace_copy "$REPO_ROOT/scripts/diagnostics/doctor-unified.sh" "$SRC/scripts/diagnostics/doctor-unified.sh"
+trace_copy "$REPO_ROOT/.chezmoiroot" "$SRC/.chezmoiroot"
+trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$SRC/defaults/.chezmoidata.toml"
 
 for leaf in scripts/diagnostics/verify.sh scripts/diagnostics/scorecard.sh \
   scripts/diagnostics/snapshot.sh scripts/diagnostics/doctor.sh \
@@ -228,11 +229,17 @@ assert_contains "laptop" "$(out)" "the active profile is shown"
 assert_contains "alias_wrapper" "$(out)" "feature flags are listed"
 
 test_start "dot_cli_profile_set"
-dot config profile set work
+dot config profile set server
 assert_equals "0" "$?" "dot config profile set exits 0"
 dot config profile show
-assert_contains "work" "$(out)" "the new profile is persisted and shown"
+assert_contains "server" "$(out)" "the new profile is persisted and shown"
 refute_contains "laptop" "$(out)" "the old profile is replaced"
+dot config profile set sevrer
+assert_equals "64" "$?" "a name the setup does not offer is refused"
+assert_contains "'sevrer' is not a profile" "$(out)" "the error names it"
+assert_contains "<laptop|desktop|server|minimal>" "$(out)" "and lists those that work"
+dot config profile show
+assert_contains "server" "$(out)" "the profile stays as it was"
 dot config profile bogus
 assert_not_equals "0" "$?" "an unknown profile subcommand fails"
 

@@ -38,7 +38,7 @@ CALLS="$WORK/calls"
 export CALLS
 
 # ── lib stubs (exported; the lib's guard keeps ai.sh from redefining) ─────
-export _DOT_LIB_AI_COMMANDS_LOADED=1 _DOT_LIB_AI_INSTALL_LOADED=1 _DOT_LIB_AI_RUNTIME_LOADED=1
+export _DOT_LIB_AI_COMMANDS_LOADED=1 _DOT_LIB_AI_INSTALL_LOADED=1 _DOT_LIB_AI_RUNTIME_LOADED=1 _DOT_LIB_AI_DOCTOR_LOADED=1
 _ai_deprecated() { echo "deprecated: $1" >&2; }
 _ai_invoke_provider() {
   printf 'invoke %s <<%s>>\n' "$1" "$2" >>"$CALLS"
@@ -91,7 +91,6 @@ case "$1" in
     cat >/dev/null
     if [[ "$*" == *"Missing AI providers"* ]]; then
       printf "%s\n" "${GUM_MISSING:-Skip}"
-      [[ -n "${GUM_VANISH:-}" ]] && rm -f "$0"
     elif [[ "$*" == *--no-limit* ]]; then
       printf "%b" "${GUM_PICK:-}"
     else
@@ -201,7 +200,7 @@ assert_equals $'0.9.1\ninstalled\nclaude\t0\t' "$out" "helpers behave"
 
 if ! command -v script >/dev/null 2>&1; then
   test_start "pty_available"
-  echo "  script(1) missing — pty cases skipped"
+  test_skip "script(1) is not installed"
 else
   test_start "tty_install_all_then_launch"
   seed_cache
@@ -229,11 +228,7 @@ else
   test_start "tty_install_without_gum_uses_mise"
   seed_cache
   : >"$CALLS"
-  cp "$BIN/gum" "$WORK/gum.bak"
-  # Accessibility mode keeps ui_* off gum, so the parent shell never hashes
-  # its path and the self-deleting stub really is gone for the install loop.
-  DOTFILES_ACCESSIBILITY=1 GUM_MISSING="Install all" GUM_VANISH=1 MISE_RC=1 tty_ai
-  cp "$WORK/gum.bak" "$BIN/gum"
+  TTY_ANSWER=y MISE_RC=1 PATH="$NOGUM_PATH" tty_ai
   assert_file_contains "$TTY_OUT" "via mise (npm:crush@9.9.9)" "plain mise install announces the pinned version"
   assert_file_contains "$CALLS" "mise use -g npm:crush@9.9.9" "mise invoked directly"
   assert_file_contains "$TTY_OUT" "Install gum for interactive launcher" "no-gum launcher tip"
@@ -253,7 +248,7 @@ assert_equals "0" "$rc" "--help exits 0"
 assert_file_contains "$OUT" "deprecated: dot ai cl" "top-level tool form is deprecated"
 assert_file_contains "$OUT" "  - architect" "styles listed"
 rc="$(ai cl)"
-assert_equals "1" "$rc" "missing prompt exits 1"
+assert_equals "64" "$rc" "missing prompt is wrong usage"
 rc="$(ai cl --style nope "hi")"
 assert_equals "1" "$rc" "unknown style exits 1"
 assert_file_contains "$OUT" "Pattern not found" "style error"
@@ -339,4 +334,4 @@ assert_equals "1" "$rc" "proxy missing exits 1"
 rc="$(ai ai local)"
 assert_equals "1" "$rc" "local missing exits 1"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

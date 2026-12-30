@@ -78,7 +78,7 @@ class Claims(unittest.TestCase):
         self.write("SECURITY.md", "\nWe follow FIPS 140.\n")
         self.refused("SECURITY.md:2: names FIPS, which")
 
-    def test_certified(self) -> None:
+    def test_a_claim_of_compliance_is_refused(self) -> None:
         self.write("docs/index.md", "SOC 2 compliant.\n")
         self.refused("docs/index.md:1: claims to be compliant")
 

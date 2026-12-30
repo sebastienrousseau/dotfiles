@@ -7,9 +7,10 @@
 # counts a trace record, given a script and a hand-written trace.
 #
 # test_run_coverage_aggregator.sh proves the classifier against a real bash;
-# this test holds the constructs those fixtures do not reach: exclusion
-# markers, `set +x`, here-strings, shifts, queued here-documents, nested
-# quoting, and records that land on a later line of a statement.
+# this test holds the constructs those fixtures do not reach: markers
+# that would leave a line out, `set +x`, here-strings, shifts, queued
+# here-documents, nested quoting, and records that land on a later line of a
+# statement.
 # =============================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,39 +31,34 @@ measured() {
   cat >"$SANDBOX/src/probe.sh"
   : >"$SANDBOX/traces/probe.trace"
   for n in "$@"; do
-    printf '+@COV@:%s:src/probe.sh:@ x\n' "$n" >>"$SANDBOX/traces/probe.trace"
+    printf '+@COV@:%s:%s:@ x\n' "$n" "${SOURCE_NAME:-src/probe.sh}" >>"$SANDBOX/traces/probe.trace"
   done
   python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>/dev/null
   MEASURED="$(sed -n 's/^DA:\([0-9]*\),\([0-9]*\)$/\1:\2/p' "$SANDBOX/lcov.info" | tr '\n' ' ')"
 }
 
-test_start "exclusion_markers_leave_the_denominator"
-measured <<'EOF'
+test_start "a_script_cannot_leave_its_own_lines_out"
+measured 2 <<'EOF'
 #!/usr/bin/env bash
-echo kept
-echo dropped # LCOV_EXCL_LINE
-# LCOV_EXCL_START
-echo dropped
-# LCOV_EXCL_STOP
-echo kept
-EOF
-assert_equals "2:0 7:0 " "$MEASURED" "a marked line, and a marked block with its markers, are not measured"
-
-test_start "nothing_is_measured_after_xtrace_goes_off"
-measured <<'EOF'
-#!/usr/bin/env bash
-echo traced
 set +x
-echo silent
+echo hidden # LCOV_EXCL_LINE
+# LCOV_EXCL_START
+echo hidden
+# LCOV_EXCL_STOP
 EOF
-assert_equals "2:0 " "$MEASURED" "set +x ends the measurable part"
-measured <<'EOF'
+assert_equals "2:1 3:0 5:0 " "$MEASURED" "no marker does it, and not set +x, which ends the trace"
+
+test_start "a_file_is_one_whatever_path_a_record_gives_it"
+SOURCE_NAME=src/../src/probe.sh measured 2 <<'EOF'
 #!/usr/bin/env bash
-echo traced
-  set +o xtrace
-echo silent
+echo one
 EOF
-assert_equals "2:0 " "$MEASURED" "set +o xtrace too"
+assert_equals "2:1 " "$MEASURED" "a record that goes through .. counts too"
+
+test_start "a_folder_that_is_not_here_is_passed_over"
+: >"$SANDBOX/traces/probe.trace"
+python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/none:$SANDBOX/src" 2>/dev/null
+assert_equals "0|DA:2,0" "$?|$(grep '^DA:' "$SANDBOX/lcov.info")" "and those after it are measured"
 
 test_start "here_strings_and_shifts_open_no_here_document"
 measured <<'EOF'
@@ -120,7 +116,7 @@ case $x in
   f)
     ;&
 esac
-g() { # header
+nested() { # header
   echo "$(echo a)" )
   echo b; }
 [[ $x == y ]]
@@ -185,13 +181,13 @@ assert_equals "2:1 4:1 5:0 7:2 9:0 10:0 13:0 14:1 " "$MEASURED" "bash reports it
 test_start "headers_of_subshell_functions_are_not_measured"
 measured <<'EOF'
 #!/usr/bin/env bash
-f() ( # header
+first() ( # header
   echo f
 )
 function g (
   echo g
 )
-h() (echo h)
+third() (echo h)
 EOF
 assert_equals "3:0 6:0 8:0 " "$MEASURED" "the header goes, a body on its line keeps it"
 
@@ -236,5 +232,102 @@ false \
 EOF
 assert_equals "2:1 5:0 6:0 7:0 8:0 10:0 11:0 13:0 " "$MEASURED" "an operator at either side of the join starts a command"
 
-echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+test_start "ends_of_loops_and_background_groups_are_not_measured"
+measured <<'EOF'
+#!/usr/bin/env bash
+while read -r l; do
+  echo "$l"
+done <<<"$(sort in)"
+for l in a b; do {
+  echo "$l"
+}; done
+(
+  echo later
+) &
+(
+  false
+) || echo failed
+wait
+if (
+  false
+) >/dev/null 2>&1; then
+  echo no
+fi
+EOF
+assert_equals "2:0 3:0 5:0 6:0 9:0 12:0 13:0 14:0 16:0 18:0 " "$MEASURED" "an end that runs a command of its own keeps its line"
+
+test_start "bash_reports_every_other_line_of_such_a_script"
+cat >"$SANDBOX/src/probe.sh" <<'EOF'
+#!/usr/bin/env bash
+ends() {
+  local word
+  while read -r word; do
+    echo "$word"
+  done <<<"$(echo two)"
+  for word in a; do {
+    echo "$word"
+  }; done
+  (
+    echo "later"
+  ) &
+  wait
+  echo one \; \
+    two
+  echo "${1:-"it's"} ${1:-'}'}"
+  echo ${1:-'}'} "${word%)}" ${#word}
+  if ! (
+    false
+  ) >/dev/null; then
+    echo last
+  fi
+}
+ends
+EOF
+# Without BASH_ENV: a coverage run of our own would take the trace.
+ps4="$(bash "$REPO_ROOT/tools/ci/run-coverage.sh" --print-ps4)"
+env -u BASH_ENV COV_ROOT="$SANDBOX" PS4="$ps4" bash -x "$SANDBOX/src/probe.sh" >/dev/null 2>"$SANDBOX/traces/probe.trace"
+python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>/dev/null
+assert_equals "13|" "$(grep -c '^DA:' "$SANDBOX/lcov.info")|$(grep ',0$' "$SANDBOX/lcov.info")" "thirteen lines are measured, and a run covers them all"
+
+# merged LCOV_LINE...: the outcome with the lcov.info of another system.
+merged() {
+  printf '%s\n' "$@" >"$SANDBOX/other.info"
+  printf 'echo a\nif mac; then\n  echo b\nfi\n' >"$SANDBOX/src/probe.sh"
+  printf '+@COV@:1:src/probe.sh:@ x\n' >"$SANDBOX/traces/probe.trace"
+  RC=0
+  ERR="$(python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" "$SANDBOX/other.info" 2>&1)" || RC=$?
+  MEASURED="$(sed -n 's/^DA:\([0-9]*\),\([0-9]*\)$/\1:\2/p' "$SANDBOX/lcov.info" | tr '\n' ' ')"
+}
+
+test_start "another_system_adds_the_lines_it_ran"
+merged SF:src/probe.sh DA:1,2 DA:2,1 DA:3,1 end_of_record
+assert_equals "0|1:3 2:1 3:1 " "$RC|$MEASURED" "to the same count"
+assert_contains "2 lines ran only there" "$ERR" "and it says how many"
+merged SF:src/probe.sh DA:1,0 DA:2,0 DA:3,0 end_of_record
+assert_equals "0|1:1 2:0 3:0 " "$RC|$MEASURED" "one that ran nothing takes nothing away"
+
+test_start "the_count_of_other_code_is_an_error"
+merged SF:src/probe.sh DA:1,1 DA:4,1 end_of_record
+assert_equals 6 "$RC" "a line that is not measured here"
+assert_contains "other.info is of other code: 1 of its lines are not measured here, the first src/probe.sh:4" "$ERR" "is named"
+merged SF:src/gone.sh DA:1,1 end_of_record
+assert_equals 6 "$RC" "a file that is not here"
+
+test_start "run_coverage_takes_the_count_of_another_system"
+mkdir -p "$SANDBOX/tests/unit" "$SANDBOX/tests/regression"
+echo 'bash "$REPO_ROOT/src/probe.sh"' >"$SANDBOX/tests/unit/test_probe.sh"
+for other in "DA:3,1" "DA:4,1"; do
+  printf 'SF:src/probe.sh\n%s\nend_of_record\n' "$other" >"$SANDBOX/other.info"
+  RC=0
+  OUT="$(env REPO_ROOT="$SANDBOX" TESTS_DIR="$SANDBOX/tests" COVERAGE_DIR="$SANDBOX/coverage" COVERAGE_OUT="$SANDBOX/coverage/lcov.info" \
+    COV_INCLUDE_DIRS="$SANDBOX/src" COV_MERGE_LCOV="$SANDBOX/other.info" JOBS=1 bash "$REPO_ROOT/tools/ci/run-coverage.sh" 2>&1)" || RC=$?
+  if [[ "$other" == "DA:3,1" ]]; then
+    assert_equals 0 "$RC" "of the same code"
+    assert_contains "Coverage: 3/3 lines" "$OUT" "what ran here and there"
+  else
+    assert_equals 6 "$RC" "but not of other code"
+    assert_contains "other.info was not made from this commit" "$OUT" "and says so"
+  fi
+done
+
+print_summary

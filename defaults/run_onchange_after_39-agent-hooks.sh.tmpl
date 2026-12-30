@@ -7,7 +7,8 @@
 # fails once mise prunes the version, and the AI policy check stops with it.
 # It adds no hook. Runs again with each release, before the prune.
 {{- if ne .chezmoi.os "windows" }}
-{{- $script := joinPath .chezmoi.workingTree "plugins" "cli" "libexec" "hook-install.sh" }}
+{{- $checkout := dir .chezmoi.sourceDir }}
+{{- $script := joinPath $checkout "plugins" "cli" "libexec" "hook-install.sh" }}
 # hook-install.sh: {{ include $script | sha256sum }}
 # version: {{ .dotfiles_version }}
 

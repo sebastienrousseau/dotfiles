@@ -1,156 +1,318 @@
-version|version
-version-flag|--version
-help|help
-help-noargs|
-help-flag|--help
-help-all|help all
-help-topic|help doctor
-help-unknown|help zzz-no-such-topic
-help-intercept|edit --help
-search|search theme
-search-usage|search
-search-nomatch|search zzz-no-such-command
-unknown-command|zzz-not-a-command
-version-nologo|version
-user-command|zzz-user-command-probe
-cd|cd
-status|status
-diff|diff
-sync-check|sync --check
-apply-dry-run|apply --dry-run
-update|update
-system-status|system status
-system-schedule-list|system schedule list
-add|add
-add-usage|add
-edit|edit
-commit|commit
-doctor|doctor
-doctor-score|doctor --score
-doctor-smoke|doctor --smoke
-doctor-drift|doctor --drift
-heal|heal
-heal-dry-run|heal --dry-run
-health|health
-health-json|health -j
-security-score|security-score
-security-score-json|security-score -j
-score|score
-score-json|score --json
-perf|perf -j -r 1
-conflicts|conflicts
-locks|locks
-snapshot|snapshot
-attest|attest
-attest-json|attest --json
-drift|drift
-drift-json|drift --json
-history|history
-benchmark|benchmark
-restore-list|restore --list
-restore-usage|restore
-rollback-status|rollback status
-load-bench|load-bench
-chaos|chaos --dry-run
-teleport-usage|teleport
-secret-audit|secret-audit
-metrics|metrics
-smoke-test|smoke-test
-intelligence|intelligence
-ai-tools|ai tools
-ai-doctor|ai doctor
-ai-cost|ai cost
-ai-run-usage|ai run
-ai-ask-usage|ai ask
-ai-delegate-usage|ai delegate
-ai-query-usage|ai-query
-cl-usage|cl
-env-list|env list
-env-emit|env emit --compact
-profile-show|profile show
-tools|tools
-tools-docs|tools docs
-new-usage|new
-packages|packages
-aliases-list|aliases list
-aliases-search|aliases search git
-aliases-why|aliases why ll
-aliases-stats|aliases stats
-aliases-tiers|aliases tiers
-aliases-cheatsheet|aliases cheatsheet --output -
-alias-check|alias-check
-log-rotate|log-rotate
-theme|theme
-theme-list|theme list
-theme-current|theme current
-encrypt-check|encrypt-check
-telemetry|telemetry
-policy|policy
-cache-refresh|cache-refresh
-docs|docs
-learn|learn
-keys|keys
-keys-sign-check|keys sign-check
-mcp|mcp
-mcp-doctor|mcp doctor
-mcp-doctor-json|mcp doctor --json
-mcp-registry|mcp registry
-mcp-registry-json|mcp registry --json
-mode|mode
-mode-list|mode list
-mode-current|mode current
-mode-show|mode show audit
-mode-run|mode run plan true
-mode-doctor|mode doctor
-agent|agent
-agent-card|agent card
-agent-card-json|agent card --json
-agent-log|agent log
-agent-checkpoint-list|agent checkpoint list
-agent-delegate-usage|agent delegate
-agent-a2a-card|agent a2a-card
-agent-a2a-card-json|agent a2a-card --json
-agent-a2a-card-validate|agent a2a-card --validate
-agent-conformance|agent conformance
-agent-conformance-json|agent conformance --json
-agents-list|agents list
-agents-check|agents check
-fleet|fleet
-fleet-json|fleet --json
-fleet-status|fleet status
-fleet-status-json|fleet status --json
-fleet-drift|fleet drift
-fleet-drift-history|fleet drift history
-fleet-drift-predict|fleet drift predict
-fleet-events|fleet events
-fleet-namespace|fleet namespace
-fleet-enforce|fleet enforce
-fleet-apply-dry-run|fleet apply --dry-run
-fleet-apply-nohosts|fleet apply --dry-run
-registry-url|registry url
-registry-list|registry list
-registry-search|registry search rust
-registry-info|registry info fm-bench-mod
-registry-install-dry-run|registry install fm-bench-mod --dry-run
-registry-installed|registry installed
-patterns-list|patterns list
-patterns-view|patterns view fm-bench-pattern
-completion-bash|completion bash
-completion-zsh|completion zsh
-completion-fish|completion fish
-completion-nu|completion nu
-completion-usage|completion
-init-dry-run|init alice --dry-run
-init-usage|init
-manual-text-offline|manual text --offline
-manual-help|manual --help
-secrets-provider|secrets provider
-secrets-list|secrets list
-secrets-set-usage|secrets set
-secrets-get-missing|secrets get FM_NO_SUCH_KEY
-secrets-load-empty|secrets load fm-no-such-bucket
-secrets-edit-nokey|secrets edit
-secrets-create-nokey|secrets-create
-ssh-key-missing|ssh-key
-ssh-cert-usage|ssh-cert
-ssh-cert-status|ssh-cert status
+# benches/run-cases.txt: what benches/dot_command_bench.sh runs and times.
+#
+#   id|arguments of dot|exit status|budget on Linux|budget on macOS
+#
+# A budget is in ms: 2.5 times the median on GitHub's runner of that system, at
+# least 50. docs/operations/PERFORMANCE_BUDGETS.md says how it is held.
+#
+# The exit status is the one the case must end with, or several with a slash
+# between them where it depends on the machine ("0/1": a check that passes or
+# reports findings, or mise is not there). Anything else fails the benchmark.
+#
+#   help:*||0|budget|budget         the budgets of `dot <command> --help`
+#   help:<command>||exit status    the status of `dot <command> --help`, for the
+#                                  names where that is not 0
+#   -|command|reason               a command without a case
+#   do-<id>|...                    a case that changes something: each run has a
+#                                  new home, a copy of this repository and
+#                                  stand-ins for what reaches the network, the
+#                                  system or an agent (changing-cases.sh)
+#
+# Every command of lib/dot/data/commands.txt is here once at least, and one
+# that is not "read" in a `do-` case: tests/regression/test_bench_cases.sh.
+
+# `dot <command> --help`, every command.
+help:*||0|50|70
+
+# Names removed in 0.2.538: the message that names the replacement.
+help:chaos||127
+help:docs||127
+help:keys||127
+help:learn||127
+help:manual||127
+help:smoke-test||127
+
+-|ai gateway serve|runs until it is stopped
+-|mcp serve|runs until it is stopped
+-|session open|takes over the terminal
+-|session select|needs a terminal to choose in
+-|ui select|needs a terminal to choose in
+-|ai wait|waits for a running agent
+-|cli hook run|timed by tools/ci/hook-bench.sh, with an event on its input
+-|secret provider set|not available yet
+-|doctor perf measure|a benchmark itself: its time is that of the shells it starts
+
+version|version|0|50|120
+version-flag|--version|0|50|50
+version-nologo|version|0|50|110
+help|help|0|50|170
+help-noargs||0|50|170
+help-flag|--help|0|50|150
+help-all|help all|0|50|160
+help-topic|help doctor|0|50|160
+help-unknown|help zzz-no-such-topic|64|60|190
+help-intercept|config edit --help|0|50|160
+search|help theme|0|60|180
+search-usage|help|0|50|180
+search-nomatch|help zzz no such command|64|60|220
+unknown-command|zzz-not-a-command|127|50|130
+user-command|zzz-user-command-probe|127|50|140
+docs|help --readme|0|180|320
+learn|help tour|1|50|240
+manual-help|help --manual --help|0|80|340
+manual-text-offline|help --manual text --offline|0|60|190
+chaos|chaos|127|50|110
+keys|keys|127|50|110
+keys-sign-check|keys sign-check|127|50|110
+smoke-test|smoke-test|127|50|140
+cd|config path show|0|50|180
+status|config status|0|60|160
+diff|config diff|0|60|150
+sync-check|sync --check|0|190|330
+apply-dry-run|config apply --dry-run|0|1290|2370
+config-check|config check|0|350|490
+config-export|config export|0|120|390
+profile-show|config profile show|0|70|200
+add|config add registry/index.json|0|110|240
+add-usage|config add|64|100|230
+edit|config edit|0|60|140
+commit|config save|1|110|280
+init-dry-run|config init alice --dry-run|0|120|340
+init-usage|config init|64|50|320
+update|config update --dry-run|0|260|340
+system-status|system status|0|100|240
+system-show|system show|0|220|860
+system-schedule-list|system schedule list|0|110|270
+system-settings-show|system settings show|0|90|970
+system-icloud-status|system icloud status|0/3|70|190
+log-rotate|system clean --logs|0|180|370
+doctor|doctor|0/1|4430|5640
+doctor-check|doctor check|0/1|4270|5430
+doctor-score|doctor check --score|0/1|3220|7140
+doctor-smoke|doctor check --smoke|0/1|700|890
+doctor-drift|doctor check --drift|0/1|150|340
+health|doctor status|0/1|280|1690
+health-json|doctor status --json|0/1|270|2010
+heal|doctor fix --dry-run|0|190|490
+heal-dry-run|doctor fix --dry-run|0|190|680
+score|doctor score show|0/1|3720|8640
+score-json|doctor score show --json|0/1|3400|8110
+perf|doctor perf show --json --runs 1|0|1700|2160
+load-bench|doctor perf --ready|0/1|180|520
+conflicts|doctor conflict list|0|740|1400
+snapshot|doctor snapshot new|0|870|2790
+doctor-snapshot-list|doctor snapshot list|0|80|370
+doctor-report-show|doctor report show|0|90|240
+drift|doctor drift show|0/1|130|280
+drift-json|doctor drift show --json|0/1|200|380
+metrics|doctor metric list|0|70|200
+restore-list|doctor restore --list|1|140|420
+restore-usage|doctor restore|0|140|410
+rollback-status|doctor rollback status|0|190|490
+security-status|security status|0/1|680|1210
+security-score|security score show|0|340|3210
+security-score-json|security score show --json|0|270|3090
+encrypt-check|security disk show|0/1/2|300|460
+policy|security policy show|0|70|190
+telemetry|security telemetry apply|1|120|230
+telemetry-show|security telemetry show|0/1|120|330
+security-firewall-show|security firewall show|0/1|140|300
+security-dns-show|security dns show|0/1|150|290
+security-lock-show|security lock show|0/1|70|490
+security-usb-show|security usb show|0/1|70|370
+attest|attest show|0|540|1150
+attest-json|attest show --json|0|530|1270
+attest-export|attest export|0|460|1470
+attest-verify|attest verify|0/1/2|460|1130
+history|shell history list|0|150|310
+shell-status|shell status|0|200|270
+aliases-list|shell alias list|0|800|3820
+aliases-search|shell alias list git|0|200|550
+aliases-why|shell alias show ll|0|160|320
+aliases-stats|shell alias status|0|160|300
+aliases-tiers|shell alias status --tiers|0|60|180
+aliases-cheatsheet|shell alias export --output -|0|390|1430
+alias-check|shell alias check|0/1|100|370
+cache-refresh|shell update|0|1710|2170
+locks|tool list --locked|0|80|280
+packages|tool list --packages|0|2440|3430
+tools|tool list --nix|0|60|190
+tools-docs|tool list --nix docs|0|60|200
+env-list|tool list|0/1|150|190
+env-emit|tool export --compact|0/2|140|170
+new-usage|tool new|64|100|240
+theme|theme|0|90|430
+theme-list|theme list|0|70|330
+theme-current|theme show|0|70|270
+theme-font-list|theme font list|0|220|550
+ui-show|ui show|0|50|170
+ui-table-show|ui table show|0|50|150
+session-list|session list|0/1|50|60
+intelligence|top|0|60|230
+ai-tools|ai list|0|100|410
+ai-doctor|ai check|0/1|590|700
+ai-cost|ai cost show|0/1|220|270
+ai-run-usage|ai run|64|50|180
+ai-ask-usage|ai ask|64|50|160
+ai-query-usage|ai ask --help|0|50|210
+ai-delegate-usage|agent delegate run|64|60|180
+ai-inventory-show|ai inventory show|0|3450|4380
+ai-status|ai status|0|250|320
+ai-gateway-show|ai gateway show|1|50|180
+ai-gateway-export|ai gateway export|1|210|310
+ai-policy-show|ai policy show|0/1|50|160
+ai-policy-check|ai policy check|0/1|50|160
+ai-pattern-export|ai pattern export --hc|0|60|200
+cl-usage|ai run claude|64|50|190
+patterns-list|ai pattern list|0|50|190
+patterns-view|ai pattern show fm-bench-pattern|0|160|200
+agent|agent|0|90|280
+agent-card|agent card show|0|80|240
+agent-card-json|agent card show --json|0|80|220
+agent-card-check|agent card check|0|180|450
+agent-log|agent log show|0|70|240
+agent-checkpoint-list|agent checkpoint list|0|70|240
+agent-delegate-usage|agent delegate list|0|70|210
+agent-a2a-card|agent card show --a2a|0|80|250
+agent-a2a-card-json|agent card show --a2a --json|0|80|290
+agent-a2a-card-validate|agent card check --strict|0|140|590
+agent-conformance|agent card check|0|180|670
+agent-conformance-json|agent card check --json|0|150|580
+agent-export|agent export|0|3750|4770
+agent-policy-show|agent policy show|0/1|1130|1430
+agent-budget-show|agent budget show|0/1|50|140
+agent-skill-list|agent skill list|0|50|210
+agent-skill-check|agent skill check|0|50|190
+agents-list|agent context show|2|50|210
+agents-check|agent context check|2|50|270
+mode|agent mode|0|80|310
+mode-list|agent mode list|0|80|340
+mode-current|agent status|0|120|290
+mode-show|agent mode show audit|0|120|340
+mode-run|agent mode run plan true|0|1210|1540
+mode-doctor|agent check|0/1|90|240
+mcp|mcp list|0|200|260
+mcp-doctor|mcp check|0|250|1040
+mcp-doctor-json|mcp check --json|0|240|1500
+mcp-registry|mcp list|0|50|230
+mcp-registry-json|mcp list --json|0|50|230
+fleet|fleet|0|170|400
+fleet-json|fleet status --json|0|100|330
+fleet-status|fleet status|0|140|490
+fleet-status-json|fleet status --json|0|120|360
+fleet-drift|fleet drift show|0|110|430
+fleet-drift-history|fleet drift history|0|80|340
+fleet-drift-predict|fleet drift predict|0|70|290
+fleet-events|fleet log show|0|60|280
+fleet-namespace|fleet namespace list|0|70|200
+fleet-enforce|fleet policy show|0|60|280
+fleet-posture-show|fleet posture show|0/1|5060|6440
+fleet-posture-export|fleet posture export|2|80|230
+fleet-posture-verify|fleet posture verify|64|80|250
+fleet-apply-dry-run|fleet apply --dry-run|0|120|320
+fleet-apply-nohosts|fleet apply --help|0|50|180
+teleport-usage|fleet push --dry-run|0|120|480
+registry-url|cli registry show|0|60|240
+registry-list|cli list --available|0|180|560
+registry-search|cli list --available rust|0|170|530
+registry-info|cli show fm-bench-mod|0|160|470
+registry-install-dry-run|cli install fm-bench-mod --dry-run|0|360|730
+registry-installed|cli list|0|70|200
+cli-verify|cli verify|0/1|60|180
+cli-hook-status|cli hook status|0|50|190
+cli-hook-check|cli hook check|0|50|50
+completion-bash|cli completion show bash|0|380|480
+completion-zsh|cli completion show zsh|0|380|480
+completion-fish|cli completion show fish|0|350|440
+completion-nu|cli completion show nu|0|340|430
+completion-usage|cli completion show|0|80|170
+secret-audit|secret check|0/1|80|300
+secret-status|secret status|0/1|160|200
+secret-key-list|secret key list|0|130|360
+secrets-provider|secret provider show|0|110|260
+secrets-list|secret list|0|110|230
+secrets-set-usage|secret set|64|190|430
+secrets-get-missing|secret show FM_NO_SUCH_KEY|1|120|330
+secrets-load-empty|secret export fm-no-such-bucket|1|130|720
+secrets-edit-nokey|secret edit|1|190|480
+secrets-create-nokey|secret new|1|200|500
+ssh-key-missing|secret key new|1|200|550
+ssh-cert-usage|secret cert new|1|200|420
+ssh-cert-status|secret cert list|0|120|260
+
+# Commands that change something. What would harden or start something in the
+# system is a dry run; `config save` ends at its question, with nobody there,
+# and `ai update` without --yes only says what it would do.
+do-agent-checkpoint-save|agent checkpoint save probe|0|200|260
+do-agent-context-apply|agent context apply|0|300|390
+do-agent-delegate-run|agent delegate run security-reviewer true|0|250|310
+do-agent-mode-run|agent mode run --no-sandbox plan true|0|300|390
+do-agent-mode-set|agent mode set plan|0|340|430
+do-agent-resume|agent resume --dry-run|0|150|190
+do-agent-run|agent run --no-sandbox claude probe|0|370|470
+do-agent-skill-install|agent skill install probe|0|290|370
+do-agent-suspend|agent suspend --all --dry-run|0|230|290
+do-ai-install|ai install claude --yes|0|230|300
+do-ai-login|ai login claude|0|210|270
+do-ai-pattern-edit|ai pattern edit fm-bench-pattern|0|130|160
+do-ai-run|ai run --no-sandbox claude probe|0|180|230
+do-ai-send|ai send claude-1 probe|0|130|170
+do-ai-start|ai start --bg --no-sandbox claude|0|180|230
+do-ai-update|ai update|0|280|360
+do-cli-hook-install|cli hook install|0|120|150
+do-cli-hook-remove|cli hook remove|0|180|230
+do-cli-install|cli install fm-bench-mod --yes|0|640|820
+do-cli-new|cli new probe --dir checkout|0|660|850
+do-cli-registry-set|cli registry set file:///probe|0|160|200
+do-cli-remove|cli remove fm-bench-mod --yes|0|230|290
+do-cli-update|cli update --yes|0|230|290
+do-config-add|config add .probe|0|110|140
+do-config-apply|config apply|0|1550|1980
+do-config-edit|config edit .probe|0|120|150
+do-config-import|config import bundle.tar.zst --yes|0|180|230
+do-config-init|config init alice --dry-run|0|160|200
+do-config-profile-set|config profile set laptop|0|150|190
+do-config-save|config save|1|170|210
+do-config-sync|config sync|0|1810|2320
+do-config-uninstall|config uninstall --force|0|230|290
+do-config-update|config update|0|190|250
+do-doctor-backup|doctor backup|0|250|310
+do-doctor-fix|doctor fix|0/1|1370|1750
+do-doctor-restore|doctor restore --git HEAD|0|410|530
+do-doctor-rollback|doctor rollback --force|0|470|600
+do-doctor-snapshot-new|doctor snapshot new|0|1030|1320
+do-fleet-apply|fleet apply|0|300|380
+do-fleet-policy-set|fleet policy set strict|0|230|290
+do-fleet-push|fleet push user@probe|0|140|170
+do-secret-cert-new|secret cert new|0|200|250
+do-secret-cert-remove|secret cert remove|0|190|240
+do-secret-edit|secret edit|0|220|280
+do-secret-init|secret init|0|310|390
+do-secret-key-new|secret key new|0|250|310
+do-secret-new|secret new|0|270|350
+do-secret-set|secret set PROBE value|0|270|340
+do-security-dns-apply|security dns apply --dry-run|0|170|220
+do-security-firewall-apply|security firewall apply --dry-run|0|170|220
+do-security-lock-apply|security lock apply --dry-run|0|230|290
+do-security-telemetry-apply|security telemetry apply --dry-run|0|220|280
+do-security-usb-apply|security usb apply --dry-run|0|170|210
+do-session-new|session new probe|0|150|190
+do-session-restore|session restore --yes|0|160|200
+do-session-stop|session stop probe|0|150|190
+do-shell-clean|shell clean|0|100|130
+do-shell-update|shell update|0|350|440
+do-system-clean|system clean --yes|0|140|170
+do-system-icloud-apply|system icloud apply|0|110|140
+do-system-schedule-run|system schedule run|0|310|390
+do-system-schedule-set|system schedule set daily|0|150|190
+do-system-settings-apply|system settings apply|0|320|410
+do-system-update|system update --yes|0|840|1080
+do-theme-font-install|theme font install|0|390|500
+do-theme-set|theme set maui-dark|0|720|920
+do-theme-wallpaper-set|theme wallpaper set wall.png|0|140|1700
+do-tool-install|tool install|0|90|110
+do-tool-new|tool new python probe|0|370|480
+do-tool-remove|tool remove --dry-run|0|90|110
+do-tool-set|tool set node 22|0|140|180
+do-tool-update|tool update|0|110|140
+do-ui-run|ui run --label probe true|0|110|140

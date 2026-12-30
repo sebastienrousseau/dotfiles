@@ -90,7 +90,10 @@ TOML
 
 WALLPAPERS="$WORK/wallpapers"
 mkdir -p "$WALLPAPERS"
-: >"$WALLPAPERS/maui.heic" # makes the maui family "Custom"
+# maui is the user's own, bloom comes with the release.
+mkdir -p "$WORK/data/dotfiles"
+printf '[themes.maui-%s]\nfamily = "maui"\nsource = "custom"\n' dark light >"$WORK/data/dotfiles/themes.toml"
+export XDG_DATA_HOME="$WORK/data" XDG_CACHE_HOME="$WORK/cache"
 
 # ---------------------------------------------------------------------------
 # Stubs
@@ -183,11 +186,11 @@ assert_output_not_contains "solo" "cat '$OUT'"
 assert_output_not_contains "fallback" "cat '$OUT'"
 
 test_start "list_labels_wallpaper_provenance"
-assert_file_contains "$OUT" "Custom" "a family with a wallpaper file is Custom"
-assert_file_contains "$OUT" "System" "a family without one is System"
+assert_file_contains "$OUT" "Custom" "a family made from your image is Custom"
+assert_file_contains "$OUT" "Shipped" "a family of the release is Shipped"
 
 test_start "list_marks_the_active_family"
-assert_file_contains "$OUT" "◀" "the active family is flagged"
+assert_file_contains "$OUT" "(current)" "the active family is flagged"
 
 test_start "current_reports_theme_family_and_mode"
 rc="$(switch current)"
@@ -336,7 +339,7 @@ assert_equals "maui-dark --auto" "$(last_sync)" "the picked family follows the s
 test_start "picking_the_active_family_changes_nothing"
 set_theme_to bloom-dark
 : >"$SYNC_CALLS"
-FAKE_PICK="✓  bloom                                System  dark" switch >/dev/null
+FAKE_PICK="✓  bloom                                Shipped  dark" switch >/dev/null
 assert_file_contains "$OUT" "already on bloom-dark" "re-picking the active family is reported, not re-applied"
 assert_empty "$(last_sync)" "no theme is applied"
 
@@ -440,7 +443,7 @@ assert_file_contains "$OUT" "aurora-dusk (maui, light" "the mode is read from it
 cp "$WORK/themes.toml.orig" "$THEMES_FILE"
 
 test_start "a_theme_absent_from_themes_toml_falls_back_to_suffix_stripping"
-# get_theme_family cannot read a family for an unlisted theme, so it strips
+# theme_family cannot read a family for an unlisted theme, so it strips
 # the -dark/-light suffix instead.
 set_theme_to ghost-light
 rc="$(switch current)"

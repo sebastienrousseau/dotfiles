@@ -235,8 +235,8 @@ if command -v script >/dev/null 2>&1; then
   test_start "apply_tty_failure_under_gum_exits_1"
   new_case
   with_gum
-  apply_tty STUB_RC=2 STUB_OUT=boom
-  assert_equals "1:yes:yes" "$RC:$(yes_no has boom):$(yes_no has '✗')" \
+  apply_tty TERM=xterm STUB_RC=2 STUB_OUT=boom # no spinner on a dumb terminal
+  assert_equals "1:yes:yes:yes" "$RC:$(yes_no has boom):$(yes_no has '✗'):$(yes_no called 'gum spin')" \
     "the spinner path reports the failed step and stops"
 
   test_start "apply_tty_install_all_installs_every_missing_provider"
@@ -286,7 +286,7 @@ if command -v script >/dev/null 2>&1; then
     "$RC:$(yes_no has 'install mise first'):$(yes_no called 'gum choose'):$(yes_no has 'Shell reload')" \
     "no mise: a hint, no menu, and the run completes"
 else
-  echo "  script(1) missing — pty cases skipped"
+  test_skip "script(1) is not installed"
 fi
 
 # The logs are kept as long as PRIVACY.md says on every machine, not only on
@@ -311,7 +311,9 @@ assert_equals "0|" "$RC|$(cat "$bypass")" "a day later, one does"
 # running: every later `dot sync` would stand down and change nothing.
 test_start "a_program_left_running_does_not_hold_the_lock"
 new_case
-if real_flock="$(command -v flock)"; then
+# A bash before 4 keeps its copy of the lock open in what it starts. No system
+# has both: a Mac has no flock(1).
+if real_flock="$(command -v flock)" && ((BASH_VERSINFO[0] > 3)); then
   ln -sf "$real_flock" "$D/stubs/flock"
   stub chezmoi '[ "$1" != apply ] || { sleep 60 >/dev/null 2>&1 & echo $! >"${0%/*}/../left"; }'
   apply
@@ -321,7 +323,7 @@ if real_flock="$(command -v flock)"; then
     "the next apply runs"
   kill "$first" "$(cat "$D/left")" 2>/dev/null || true
 else
-  echo "  no flock(1) here: the lock is a link that names the process"
+  echo "  no flock(1) here, or an old bash: the lock is a link that names the process"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

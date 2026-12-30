@@ -9,6 +9,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-options.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -21,8 +22,12 @@ done
 
 # A checkout of its own: `dot fleet policy set` writes to it.
 mkdir -p "$WORK/src"
-cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$REPO_ROOT/plugins" "$REPO_ROOT/scripts" "$REPO_ROOT/defaults" "$WORK/src/"
-cp "$REPO_ROOT/.chezmoiroot" "$WORK/src/"
+trace_copy "$REPO_ROOT/bin" "$WORK/src/"
+trace_copy "$REPO_ROOT/lib" "$WORK/src/"
+trace_copy "$REPO_ROOT/plugins" "$WORK/src/"
+trace_copy "$REPO_ROOT/scripts" "$WORK/src/"
+trace_copy "$REPO_ROOT/defaults" "$WORK/src/"
+trace_copy "$REPO_ROOT/.chezmoiroot" "$WORK/src/"
 export COV_ROOT="$WORK/src"
 POLICY="$WORK/src/defaults/dot_config/dotfiles/agent-profiles.json"
 
@@ -91,6 +96,41 @@ fresh
 dot security firewall apply --dry-run
 assert_equals "0|" "$RC|$(grep '^sudo' "$CALLS")" "dot security firewall apply"
 
+test_start "a_check_never_applies"
+applied() { grep -cE '^chezmoi (apply|update|init)' "$CALLS"; }
+for words in "--check" "-c" "-c --force" "--force -c"; do
+  for name in "config sync" sync; do
+    fresh
+    # shellcheck disable=SC2086 # words
+    dot $name $words
+    assert_equals "0" "$(applied)" "dot $name $words applies nothing: $(paste -sd ';' - <"$CALLS")"
+    assert_contains "chezmoi diff" "$(cat "$CALLS")" "dot $name $words shows what would change"
+  done
+done
+for words in "--pull --check" "-c --pull"; do
+  fresh
+  # shellcheck disable=SC2086 # words
+  dot config sync $words
+  assert_equals "64|0" "$RC|$(applied)" "dot config sync $words: a check fetches nothing, so it is refused"
+done
+
+# An option that promises to change nothing has to keep that in its short form.
+test_start "a_short_promise_is_the_long_one"
+while IFS='|' read -r _ command long short _; do
+  fresh
+  # shellcheck disable=SC2086 # words
+  dot $command "--$long"
+  want="$RC $(state)"
+  fresh
+  # shellcheck disable=SC2086
+  dot $command "-$short"
+  assert_equals "$want" "$RC $(state)" "dot $command -$short does what --$long does"
+done < <(grep -E '^flag\|[^|]+\|(check|dry-run)\|[a-zA-Z]\|' "$REPO_ROOT/lib/dot/data/commands.txt")
+
+test_start "uninstall_takes_the_short_form_of_force"
+OUT="$(bash -c 'source "$1"; run_script() { printf "%s|" "$@"; }; cmd_uninstall -f' _ "$REPO_ROOT/plugins/config/libexec/config.sh" 2>&1)"
+assert_equals "scripts/uninstall.sh|Uninstall script|-f|" "$OUT" "the table has -f, so the script gets it"
+
 test_start "without_a_stray_option_they_still_act"
 fresh
 dot shell clean
@@ -98,6 +138,9 @@ assert_equals "0|no" "$RC|$([[ -e "$WORK/home/.cache/zsh/x-init.zsh" ]] && echo 
 fresh
 dot tool remove --yes
 assert_equals "0|mise prune" "$RC|$(cat "$CALLS")" "orphans are pruned"
+fresh
+dot tool remove node --yes
+assert_equals "64|" "$RC|$(cat "$CALLS")" "a tool named is a mistake: every orphan would go, not that one"
 fresh
 dot session stop work
 assert_contains "kill-session -t =work:" "$(cat "$CALLS")" "the session is stopped"

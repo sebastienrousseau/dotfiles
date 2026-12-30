@@ -71,8 +71,8 @@ _u_shim() {
 
 U_OUT=""
 U_RC=0
-# _run_util <script-basename> [args...]
-_run_util() {
+# _run_program <script-basename> [args...]
+_run_program() {
   local name="$1"
   shift
   U_RC=0
@@ -122,13 +122,13 @@ _u_ran() {
 # =======================================================================
 _u_scenario mon_notmux uname
 _u_record btop
-_run_util executable_monitor
+_run_program executable_monitor
 _u_expect "monitor_without_tmux_falls_back_to_btop" 0 "monitor requires tmux"
 _u_ran "monitor_fallback_execs_btop" "btop "
 
 _u_scenario mon_nobtop uname
 _u_record tmux
-_run_util executable_monitor
+_run_program executable_monitor
 _u_expect "monitor_without_btop_exits_1" 1 "monitor requires btop"
 
 _mon_scenario() {
@@ -149,49 +149,49 @@ EOF
 
 _mon_scenario darwin powermetrics
 _mon_uname Darwin
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_macos_uses_powermetrics" "tmux new-session -s monitor btop ; split-window sudo powermetrics --samplers gpu_power -i 2000"
 
 _mon_scenario darwin_bare
 _mon_uname Darwin
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_macos_without_powermetrics_explains" "split-window bash -c printf 'macOS GPU metrics require powermetrics"
 
 _mon_scenario linux_nvtop nvtop amdgpu_top nvidia-smi
 _mon_uname Linux
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_linux_prefers_nvtop" "split-window nvtop"
 
 _mon_scenario linux_amd amdgpu_top nvidia-smi
 _mon_uname Linux
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_linux_falls_back_to_amdgpu_top" "split-window amdgpu_top --dark"
 
 _mon_scenario linux_nvidia nvidia-smi
 _mon_uname Linux
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_linux_falls_back_to_nvidia_smi" "split-window nvidia-smi"
 
 _mon_scenario linux_intel intel_gpu_top
 _mon_uname Linux
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_linux_falls_back_to_intel_gpu_top" "split-window sudo intel_gpu_top"
 
 _mon_scenario linux_bare
 _mon_uname Linux
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_linux_without_gpu_tools_explains" "split-window bash -c printf 'No GPU monitoring tools found."
 
 _mon_scenario freebsd
 _mon_uname FreeBSD
-_run_util executable_monitor
+_run_program executable_monitor
 _u_ran "monitor_on_other_platforms_explains" "split-window bash -c printf 'GPU monitoring not supported on this platform."
 
 # Inside an existing tmux session, monitor opens a window instead.
 _mon_scenario inside_tmux nvtop
 _mon_uname Linux
 U_TMUX="/tmp/tmux-1000/default,1,0"
-_run_util executable_monitor
+_run_program executable_monitor
 U_TMUX=""
 _u_ran "monitor_inside_tmux_opens_a_window" "tmux new-window -n monitor btop"
 
@@ -245,15 +245,15 @@ _u_shim pwgen <<'EOF'
 #!/usr/bin/env bash
 echo "pwgen-generated-secret"
 EOF
-_run_util executable_pw
+_run_program executable_pw
 _u_expect "pw_default_length_is_48" 0 "Password (48 chars) copied to clipboard."
 _u_ran "pw_prefers_pwgen" "cb "
 
-_run_util executable_pw 64
+_run_program executable_pw 64
 _u_expect "pw_accepts_a_custom_length" 0 "Password (64 chars) copied to clipboard."
 
 for bad in 0 1025 abc -5 99999; do
-  _run_util executable_pw "$bad"
+  _run_program executable_pw "$bad"
   _u_expect "pw_rejects_length_${bad}" 1 "Usage: pw [length] (1-1024, default 48)"
 done
 
@@ -263,29 +263,29 @@ _u_shim openssl <<'EOF'
 #!/usr/bin/env bash
 echo "openssl-generated-secret-material-long-enough-for-any-length"
 EOF
-_run_util executable_pw 12
+_run_program executable_pw 12
 _u_expect "pw_falls_back_to_openssl" 0 "Password (12 chars) copied to clipboard."
 _u_ran "pw_openssl_pipes_into_cb" "cb "
 
 _u_scenario pw_bare
 _u_record cb
-_run_util executable_pw
+_run_program executable_pw
 _u_expect "pw_without_a_generator_exits_1" 1 "Requires pwgen or openssl"
 
 # =======================================================================
 # start-niri — flag handling and the niri preflight.
 # =======================================================================
 _u_scenario niri
-_run_util executable_start-niri --help
+_run_program executable_start-niri --help
 _u_expect "start_niri_help" 0 "Usage: start-niri"
 
-_run_util executable_start-niri -h
+_run_program executable_start-niri -h
 _u_expect "start_niri_short_help" 0 "Usage: start-niri"
 
-_run_util executable_start-niri --nope
+_run_program executable_start-niri --nope
 _u_expect "start_niri_unknown_option_exits_2" 2 "Unknown option: --nope" "Usage: start-niri"
 
-_run_util executable_start-niri
+_run_program executable_start-niri
 _u_expect "start_niri_without_niri_exits_127" 127 "start-niri requires niri"
 
 _u_scenario niri_ok
@@ -295,7 +295,7 @@ printf 'niri desktop=%s session=%s ozone=%s\n' \
   "$XDG_CURRENT_DESKTOP" "$XDG_SESSION_DESKTOP" "$NIXOS_OZONE_WL"
 exit 0
 EOF
-_run_util executable_start-niri
+_run_program executable_start-niri
 _u_expect "start_niri_execs_niri_with_wayland_env" 0 \
   "niri desktop=niri session=niri ozone=1"
 

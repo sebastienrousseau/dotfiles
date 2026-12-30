@@ -34,3 +34,12 @@ keep each repository's dependency baseline going down
 ([`AGENTS.md`](AGENTS.md) §11). Hold every change to the four principles:
 data first, simplicity first, surgical changes, show me the code
 ([`AGENTS.md`](AGENTS.md) §12).
+
+## Quality
+
+People judge a product by using it. Start from what they do and see, test
+every state they can be in (fresh, upgraded, again, interrupted, offline,
+unattended, refused), look at the result in every supported terminal or
+browser, and let nothing fail in silence. For each fault, fix the cause and
+add the check that would have caught it. A release with a known fault waits
+([`AGENTS.md`](AGENTS.md) §17).

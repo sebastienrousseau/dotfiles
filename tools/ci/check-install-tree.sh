@@ -23,20 +23,24 @@ if [[ -z "$root" || ! -d "$root" || ! -f "$fixture" ]]; then
   exit 2
 fi
 
-# actual: the installed paths, relative to the prefix, sorted.
+# actual: the installed paths, relative to the prefix, sorted. `set -e` is off
+# inside $(...), hence each `|| exit`: a list that broke off is never a match.
 actual() {
   (
-    cd "$root"
-    find . \( -type f -o -type l \) ! -path './lib/dotfiles/*' | sed 's|^\./||'
+    cd "$root" || exit 2
+    find . \( -type f -o -type l \) ! -path './lib/dotfiles/*' | sed 's|^\./||' || exit 2
     if [[ -d lib/dotfiles ]]; then
-      find lib/dotfiles -mindepth 1 -maxdepth 1 -type d | sed 's|$|/|'
-      find lib/dotfiles -mindepth 1 -maxdepth 1 ! -type d
+      find lib/dotfiles -mindepth 1 -maxdepth 1 -type d | sed 's|$|/|' || exit 2
+      find lib/dotfiles -mindepth 1 -maxdepth 1 ! -type d || exit 2
     fi
   ) | LC_ALL=C sort
 }
 
 want="$(grep -v -E '^(#|$)' "$fixture" | LC_ALL=C sort)"
-have="$(actual)"
+have="$(actual)" || {
+  echo "check-install-tree: the files under $root could not all be listed, so the check is not complete" >&2
+  exit 2
+}
 missing="$(LC_ALL=C comm -23 <(printf '%s\n' "$want") <(printf '%s\n' "$have"))"
 extra="$(LC_ALL=C comm -13 <(printf '%s\n' "$want") <(printf '%s\n' "$have"))"
 

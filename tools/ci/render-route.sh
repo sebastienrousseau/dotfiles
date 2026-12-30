@@ -4,6 +4,7 @@
 # =============================================================================
 # render-route.sh <brew|scoop> <template> <archive> <url>
 # render-route.sh aur <template> <archive>
+# render-route.sh rpm <template> <archive>
 #
 # Print the Homebrew formula (pkg/brew/dot.rb) or Scoop manifest
 # (pkg/scoop/dot.json) pointed at <archive>, served from <url>, the way the
@@ -19,12 +20,12 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: render-route.sh <brew|scoop> <template> <archive> <url> | aur <template> <archive>" >&2
+  echo "usage: render-route.sh <brew|scoop> <template> <archive> <url> | <aur|rpm> <template> <archive>" >&2
   exit 2
 }
 
 case "$#:${1:-}" in
-  4:brew | 4:scoop | 3:aur) ;;
+  4:brew | 4:scoop | 3:aur | 3:rpm) ;;
   *) usage ;;
 esac
 route="$1" template="$2" archive="$3" url="${4:-}"
@@ -66,6 +67,24 @@ _aur() {
     exit 1
   fi
   sed -E -e "s|^pkgver=.*|pkgver=$version|" -e "s|^sha256sums=.*|sha256sums=('$sha')|" "$template"
+}
+
+# _rpm: the spec as a distribution wants it: with the version in it, where our
+# own build passes it in, and an entry that names the release, dated by
+# SOURCE_DATE_EPOCH when that is set.
+_rpm() {
+  local now="${SOURCE_DATE_EPOCH:-$(date +%s)}" day
+  if ! grep -q '^%{!?pkg_version: ' "$template" || ! grep -q '^%changelog$' "$template"; then
+    echo "render-route.sh: $template has no pkg_version or %changelog line to rewrite" >&2
+    exit 1
+  fi
+  day="$(LC_ALL=C date -u -d "@$now" '+%a %b %d %Y' 2>/dev/null || LC_ALL=C date -u -r "$now" '+%a %b %d %Y')"
+  awk -v version="$version" -v entry="* $day Sebastien Rousseau <sebastienrousseau@users.noreply.github.com> - $version-1" '
+    /^# Build from a release tarball with:$/ { getline; next }
+    /^%\{!\?pkg_version: / { next }
+    { gsub(/%\{pkg_version\}/, version); print }
+    /^%changelog$/ { print entry "\n- Release " version "; CHANGELOG.md says what changed.\n" }
+  ' "$template"
 }
 
 "_$route"

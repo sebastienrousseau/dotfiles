@@ -1,6 +1,6 @@
 # Active profile - change this to switch configurations
-dotfiles_version = "0.2.580"
-previous_dotfiles_version = "0.2.579"
+dotfiles_version = "0.2.581"
+previous_dotfiles_version = "0.2.580"
 profile = "laptop"
 
 # Machine preset — set per-host in ~/.config/chezmoi/chezmoi.toml:
@@ -75,6 +75,14 @@ go_dev_tools = false
 #   infra_tools = true
 infra_tools = false
 
+# What only the maintainer of this project wants on a computer: their own rules
+# for AI agents (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md and
+# ~/.perplexity/AGENTS.md, which let an agent merge and sign off), the ~/Code
+# standards with standards-sync, and on macOS a nightly copy of their
+# repositories into ~/Code. Enable per host, as above:
+#   maintainer = true
+maintainer = false
+
 # GUI apps from Brewfile.cask (macOS): 32 casks, mactex alone about 5 GB,
 # 6 to 17 minutes of --provision. Brewfile.cli is always installed. Enable
 # per host in ~/.config/chezmoi/chezmoi.toml:
@@ -89,14 +97,9 @@ ai_theme_sync = true
 # Linux desktop / Wayland — override per-host in ~/.config/chezmoi/chezmoi.toml
 linux_desktop = false
 niri = false
-waybar = false
 fuzzel = false
-mako = false
 foot = false
 kanshi = false
-touch = false
-t2 = false
-surface = false
 
 # Nightly GitHub -> NAS Gitea mirror (corralctl.timer + its scripts). One
 # machine runs it; enable per-host in ~/.config/chezmoi/chezmoi.toml:

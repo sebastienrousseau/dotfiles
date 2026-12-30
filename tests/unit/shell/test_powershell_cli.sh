@@ -103,6 +103,24 @@ SH
   assert_equals "$(with_tools bash "$REPO_ROOT/bin/dot" fleet status --json | jq -c 'keys')" \
     "$(with_tools ps1 fleet status --json | jq -c 'keys')" "fleet status --json has the same fields"
 
+  # Without an answer from chezmoi, both say unknown and end with 1.
+  test_start "powershell_ends_a_fleet_status_as_bin_dot_does"
+  ANSWERS="$PS_WORK/answers"
+  mkdir -p "$ANSWERS"
+  for answer in "true" "echo ' M .zshrc'" "exit 3"; do
+    printf '#!/bin/sh\n[ "$1" != status ] || %s\n' "$answer" >"$ANSWERS/chezmoi"
+    chmod +x "$ANSWERS/chezmoi"
+    for form in "fleet status --json" "fleet status"; do
+      read -ra words <<<"$form"
+      want_rc=0 rc=0
+      want="$(PATH="$ANSWERS:$PATH" bash "$REPO_ROOT/bin/dot" "${words[@]}" 2>&1)" || want_rc=$?
+      got="$(PATH="$ANSWERS:$PATH" ps1 "${words[@]}")" || rc=$?
+      state() { grep -oE "clean|drifted|unknown" <<<"$1"; }
+      assert_equals "$want_rc $(state "$want")" "$rc $(state "$got")" "dot $form, where chezmoi status is: $answer"
+    done
+  done
+  assert_equals "1 unknown" "$rc $(state "$got")" "no answer is no success"
+
   test_start "powershell_hands_options_to_chezmoi"
   : >"$PS_WORK/calls"
   with_tools ps1 apply --dry-run --verbose >/dev/null
@@ -116,7 +134,7 @@ SH
   assert_equals 2 "$rc" "it exits 2"
   assert_contains "'dot doctor score show' needs bash" "$out" "and names the command and what it needs"
 else
-  echo "  skipped: PowerShell is not installed, so its routing was not run"
+  test_skip "PowerShell is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

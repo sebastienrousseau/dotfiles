@@ -3,7 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -16,14 +17,18 @@ CHEZMOI_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi/chezmoi.toml"
 
 # Resolve dotfiles repo root, then descend into chezmoi source subdir if
 # .chezmoiroot is present (where chezmoi files live in defaults/)
-_DOTFILES_ROOT="${DOTFILES_DIR:-$HOME/.dotfiles}"
-[[ ! -d "$_DOTFILES_ROOT" && -d "${HOME}/.local/share/chezmoi" ]] && _DOTFILES_ROOT="${HOME}/.local/share/chezmoi"
+# shellcheck source=../../lib/dot/source-tree.sh disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
+_DOTFILES_ROOT="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || _DOTFILES_ROOT="$HOME/.dotfiles"
 _CHEZMOI_SRC="$_DOTFILES_ROOT"
 if [[ -f "$_DOTFILES_ROOT/.chezmoiroot" ]]; then
   _sub="$(head -1 "$_DOTFILES_ROOT/.chezmoiroot" | tr -d '[:space:]')"
   [[ -n "$_sub" && -d "$_DOTFILES_ROOT/$_sub" ]] && _CHEZMOI_SRC="$_DOTFILES_ROOT/$_sub"
 fi
 DATA_FILE="${_CHEZMOI_SRC}/.chezmoidata.toml"
+# shellcheck source=../../lib/dot/theme-catalog.sh disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/theme-catalog.sh"
+THEMES_FILE="$(dot_theme_catalog "$_CHEZMOI_SRC/.theme-manifest/themes.toml")"
 
 WALLPAPER_DIR_EXISTS=true
 if [ ! -d "$WALLPAPER_DIR" ]; then
@@ -107,13 +112,13 @@ _ws_family() {
 # extract-theme.py), resolved for this machine; returns 1 when there is
 # none or it does not exist here.
 _ws_stored_wallpaper() {
-  local theme="$1" themes_file="${_CHEZMOI_SRC}/.theme-manifest/themes.toml" stored_wp
-  [[ -f "$themes_file" ]] || return 1
+  local theme="$1" stored_wp
+  [[ -f "$THEMES_FILE" ]] || return 1
   stored_wp="$(awk -v n="$theme" '
     $0 == "[themes." n "]" { found=1; next }
     /^\[/ { found=0 }
     found && /^wallpaper/ { sub(/.*= *"/, ""); sub(/".*/, ""); print; exit }
-  ' "$themes_file")"
+  ' "$THEMES_FILE")"
   # Home-relative form (current generator): ~/Pictures/... → $HOME/Pictures/...
   # Prefix-strip comparison avoids a quoted-tilde glob (SC2088); the tilde
   # here is a literal leading character, not a path to expand.

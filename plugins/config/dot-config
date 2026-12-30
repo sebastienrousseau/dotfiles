@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-_CONFIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_CONFIG_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_CONFIG_DIR" == /* ]] || _CONFIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # config_module SUBCOMMAND... — run the config module.
 config_module() {

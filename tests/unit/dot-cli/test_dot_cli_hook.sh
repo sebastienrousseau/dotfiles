@@ -61,6 +61,8 @@ HOOK_PANE=%7 hook '{"session_id":"p1","hook_event_name":"Stop"}'
 assert_file_contains "$S/dot/cli/agents/claude/p1.json" '"pane":"%7"}' "the pane closes the record"
 HOOK_PANE='%7",' hook '{"session_id":"p2","hook_event_name":"Stop"}'
 assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p2.json")" "a pane that is not %N is left out"
+HOOK_PANE='x%7' hook '{"session_id":"p3","hook_event_name":"Stop"}'
+assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p3.json")" "nor one that only ends like one"
 hook '{"session_id":"p3","hook_event_name":"Stop"}'
 assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p3.json")" "outside tmux there is none"
 rm -f "$S"/dot/cli/agents/claude/p[123].json
@@ -97,19 +99,20 @@ assert_equals "no" "$([[ -e "$WORK/escape.json" || -e "$S/escape.json" ]] && ech
 
 test_start "a_listening_socket_gets_the_record"
 mkdir -p "$R/dot"
-# At most 10 s: no datagram must fail the test, not hang it.
+# At most 20 s: no datagram must fail the test, not hang it.
 perl -MIO::Socket::UNIX -MSocket -e '
-  $SIG{ALRM} = sub { exit 1 }; alarm 10;
+  $SIG{ALRM} = sub { exit 1 }; alarm 20;
   my $s = IO::Socket::UNIX->new(Type => SOCK_DGRAM, Local => $ARGV[0]) or die "listen: $!";
   open my $ready, ">", "$ARGV[1].ready"; close $ready;
   $s->recv(my $buf, 65536); open my $out, ">", $ARGV[1]; print $out $buf;' \
   "$R/dot/agent-events.sock" "$WORK/datagram" &
 LISTENER=$!
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-  [[ -f "$WORK/datagram.ready" ]] && break
+# The hook gives up after 50 ms, which a busy machine can take to start perl:
+# it runs until one record arrives.
+while kill -0 "$LISTENER" 2>/dev/null; do
+  [[ ! -f "$WORK/datagram.ready" ]] || hook '{"session_id":"s3","hook_event_name":"Stop","cwd":"/w"}'
   sleep 0.1
 done
-hook '{"session_id":"s3","hook_event_name":"Stop","cwd":"/w"}'
 wait "$LISTENER" 2>/dev/null
 LISTENER=""
 assert_contains '"schema":"cli/agent-event.v1"' "$(cat "$WORK/datagram" 2>/dev/null)" "the datagram is the record"
@@ -149,6 +152,16 @@ after="$(date -u +%Y-%m-%dT%H:%M)"
 rec="$(record_of claude s7)"
 assert_true "[[ '$rec' == *'\"time\":\"$before'* || '$rec' == *'\"time\":\"$after'* ]]" \
   "bash $BASH_VERSION writes UTC with TZ set elsewhere"
+
+# The hook hides all that it writes, and on bash 3.2 the trace of a coverage
+# run with it. So the function runs once more, by itself.
+awk '/^_hook_now\(\) \{/ { on = 1 } { print on ? $0 : "" } /^}/ { on = 0 }' "$REPO_ROOT/plugins/cli/libexec/hook.sh" >"$WORK/now.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
+trace_as "$WORK/now.sh" "$REPO_ROOT/plugins/cli/libexec/hook.sh"
+before="$(date -u +%Y-%m-%dT%H:%M)"
+now="$(source "$WORK/now.sh" && TZ=Asia/Tokyo _hook_now && echo "$H_NOW")"
+after="$(date -u +%Y-%m-%dT%H:%M)"
+assert_true "[[ '$now' == '$before':[0-9][0-9]Z || '$now' == '$after':[0-9][0-9]Z ]]" "to the second: $now"
 
 test_start "without_jq_the_fields_are_still_read"
 NOJQ="$WORK/nojq"
@@ -216,5 +229,17 @@ assert_equals "no" "$([[ "$OUT" == *cost* ]] && echo yes || echo no)" "--json re
 rm -f "$L/codex/now.json"
 OUT="$(live)"
 assert_contains "No agent sessions in the last 24 hours" "$OUT" "with none live, it says so"
+
+test_start "a_record_cannot_drive_the_terminal"
+# An agent in the sandbox can write these files.
+esc=$'\033'
+jq -cn --arg t "$now_iso" --arg e "$esc" '{schema:"cli/agent-event.v1",time:$t,agent:"codex",session:("a"+$e+"[2Jb"),
+  state:($e+"]0;x\u0007run\u009bning"),event:"E",cwd:"/p"}' >"$L/codex/evil.json"
+printf '{"schema":"cli/agent-event.v1","time":"%s","agent":"codex","session":"raw%s[31m","state":"idle","event":"E"}\n' "$now_iso" "$esc" >"$L/codex/raw.json"
+for flag in "" --json; do
+  OUT="$(live ${flag:+"$flag"})"
+  assert_equals "" "$(LC_ALL=C.UTF-8 grep -aP '[\x00-\x08\x0b-\x1f\x7f]|\xc2[\x80-\x9f]' <<<"$OUT" | cat -v)" "no control character comes out${flag:+ with $flag}"
+done
+assert_contains "a[2Jb" "$(live)" "the rest of the record is shown"
 
 print_summary

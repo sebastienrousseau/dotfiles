@@ -2,11 +2,12 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # The deny-only floor (ADR-025 amendment). `dot cli hook check` applies it
 # when there is no ~/.config/dotfiles/ai-policy.toml: every tool is allowed
-# except reading the credentials dot manages, and the shell commands that
-# print or decrypt them. dot-policy itself adds the system guard (system.go),
-# which every policy has: no deleting, moving or changing permissions in a
-# system directory. The floor sets no budget and limits nothing else; for
-# modes and budgets, install a preset (registry module ai-policy-pack).
+# except reading the credentials dot manages, the shell commands that print
+# or decrypt them, and those by which an agent leaves the sandbox or takes
+# the freest mode. dot-policy itself adds the system guard (system.go), which
+# every policy has: no deleting, moving or changing permissions in a system
+# directory. The floor sets no budget and limits nothing else; for modes and
+# budgets, install a preset (registry module ai-policy-pack).
 # The hook always runs it in mode "floor", whatever agent mode is active.
 schema = "ai-policy.v1"
 default_mode = "floor"
@@ -22,8 +23,26 @@ paths_deny = [
   "~/.config/dotfiles/secrets/**",
   "~/.local/state/dot/ai/serve/gateway.token",
   "~/Library/Keychains/**",
+  "~/.config/dotfiles/agent-mode.env", # keeps the mode and the sandbox setting
 ]
 commands_deny = [
+  # Only a person loosens what holds an agent. Typing these is not affected.
+  "dot agent mode set apply*",
+  "dot * --no-sandbox*",
+  "*dotfiles/agent-mode.env*",
+  "DOT_AGENT_SANDBOX=off*",
+  "DOT_AGENT_SANDBOX=0*",
+  "export *DOT_AGENT_SANDBOX=off*",
+  "export *DOT_AGENT_SANDBOX=0*",
+  "declare *DOT_AGENT_SANDBOX=off*",
+  "declare *DOT_AGENT_SANDBOX=0*",
+  "typeset *DOT_AGENT_SANDBOX=off*",
+  "typeset *DOT_AGENT_SANDBOX=0*",
+  "set DOT_AGENT_SANDBOX off*",
+  "set DOT_AGENT_SANDBOX 0*",
+  # The credentials dot manages.
+  "*.netrc*",
+  "*.npmrc*",
   "*chezmoi/key.txt*",
   "*chezmoi/chezmoi.*",
   "*gh/hosts.yml*",

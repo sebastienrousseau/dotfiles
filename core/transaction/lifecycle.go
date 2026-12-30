@@ -176,9 +176,7 @@ func (e *Engine) discardDirectory(d *discardDirectory, point string) error {
 		d.root.Close()
 		return err
 	}
-	if err := d.root.Close(); err != nil {
-		return err
-	}
+	d.root.Close()
 	if err := e.hit(point + "-entries"); err != nil {
 		return err
 	}

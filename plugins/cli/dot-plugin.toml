@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "cli"
 domain = "cli"
-version = "0.2.580"
+version = "0.2.581"
 summary = "plugins, updates, completions"
 default = "list"
 
@@ -37,11 +37,13 @@ summary = "Installed plugins"
 verb = "show"
 effect = "read"
 summary = "One plugin in detail"
+usage = "<name>"
 
 [[commands]]
 verb = "install"
 effect = "write"
 summary = "Install a plugin"
+usage = "<name> [--yes | --dry-run]"
 
 [[commands.flags]]
 long = "yes"
@@ -57,6 +59,7 @@ summary = "Only preview (the default)"
 verb = "update"
 effect = "write"
 summary = "Update one installed plugin, or all of them"
+usage = "[<name>] [--yes | --dry-run]"
 
 [[commands.flags]]
 long = "yes"
@@ -72,6 +75,7 @@ summary = "Only preview (the default)"
 verb = "remove"
 effect = "write"
 summary = "Remove a plugin dot installed"
+usage = "<name> [--yes | --dry-run]"
 
 [[commands.flags]]
 long = "yes"
@@ -87,11 +91,13 @@ summary = "Only preview (the default)"
 verb = "verify"
 effect = "read"
 summary = "Check installed plugins against what was published"
+usage = "[<name>]"
 
 [[commands]]
 verb = "new"
 effect = "write"
 summary = "Create a plugin that runs, in a checkout"
+usage = "<name> [--lang bash|go|rust] [--dir <checkout>]"
 
 [[commands.flags]]
 long = "lang"
@@ -108,6 +114,7 @@ object = "completion"
 verb = "show"
 effect = "read"
 summary = "Print a completion script"
+usage = "<bash|zsh|fish|nu|pwsh>"
 
 [[commands]]
 object = "registry"
@@ -120,12 +127,14 @@ object = "registry"
 verb = "set"
 effect = "write"
 summary = "Point at another plugin registry"
+usage = "<url>"
 
 [[commands]]
 object = "hook"
 verb = "status"
 effect = "read"
 summary = "Each agent session's last state"
+output = "cli/agent-event.v1"
 
 # The receiver an agent's hook runs (`dot cli hook run`; N5 keeps the bare
 # object read-only). Agents fire hooks concurrently and must never wait on
@@ -141,6 +150,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Record an agent hook event read on stdin"
+usage = "[--agent <id>] [<payload>]"
 passes = "options"
 
 # The policy check an agent's PreToolUse (Gemini: BeforeTool) hook runs

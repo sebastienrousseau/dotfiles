@@ -8,7 +8,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 UTILS_DOC="$REPO_ROOT/docs/reference/UTILS.md"
 AI_DOC="$REPO_ROOT/docs/AI.md"
-SCRIPTS_DOC="$REPO_ROOT/docs/reference/SCRIPTS.md"
 ARCH_DOC="$REPO_ROOT/docs/ARCHITECTURE.md"
 FUNCTION_GROUPS_JSON="$REPO_ROOT/defaults/.chezmoitemplates/functions/groups.json"
 MIN_DOCS_COVERAGE="${MIN_DOCS_COVERAGE:-100}"
@@ -55,17 +54,17 @@ check_ai_provider_docs() {
   done
 }
 
-check_utility_docs() {
-  local utility=""
-
-  for utility in \
-    ai-update ai_core antigravity b64 bm cb dot dot-ai dot-bootstrap dot-launch-or-focus \
-    dot-load-benchmark dot-load-benchmark-pty dot-theme-sync dtags epoch extract gbd gd \
-    git-ai-commit git-ai-diff gl hash hashsum hex jsonv jwt kill-port lorem monitor myip \
-    notify open pw rec-start rec-stop regex start-niri tmux-sessionizer tour up uuid \
-    win yamlv; do
-    record_doc_check "$utility in SCRIPTS.md" "\`$utility\`" "$SCRIPTS_DOC"
-  done
+# Options, variables, configuration keys, installed files and installed
+# scripts: gen_settings.py finds them in the code, looks for each on its
+# page, and names the missing ones itself.
+check_settings_docs() {
+  local counts kind documented all
+  counts="$(python3 "$REPO_ROOT/tools/docs/gen_settings.py" --coverage --root "$REPO_ROOT")"
+  while read -r kind documented all; do
+    printf '  %-10s %s/%s\n' "$kind" "$documented" "$all"
+    COVERED_CHECKS=$((COVERED_CHECKS + documented))
+    TOTAL_CHECKS=$((TOTAL_CHECKS + all))
+  done <<<"$counts"
 }
 
 check_function_group_docs() {
@@ -98,8 +97,9 @@ report_coverage() {
 main() {
   check_dot_command_docs
   check_ai_provider_docs
-  check_utility_docs
   check_function_group_docs
+  printf '  %-10s %s/%s\n' "commands" "$COVERED_CHECKS" "$TOTAL_CHECKS"
+  check_settings_docs
   # Capture the coverage threshold verdict — without this the final
   # `printf PASS...` overwrites report_coverage's exit code and CI
   # never sees a coverage regression.
@@ -108,7 +108,7 @@ main() {
     return 1
   fi
 
-  printf 'PASS: public dot commands, utility entrypoints, AI providers, and function groups are documented at or above the required threshold\n'
+  printf 'PASS: public dot commands, AI providers, function groups, options, variables, keys, files and scripts are documented at or above the required threshold\n'
 }
 
 main "$@"

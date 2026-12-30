@@ -262,6 +262,9 @@ printf '{"netgroup": {}}\n' >"$fx_docs/defaults/.chezmoitemplates/functions/grou
 : >"$fx_docs/docs/AI.md"
 : >"$fx_docs/docs/reference/SCRIPTS.md"
 : >"$fx_docs/docs/ARCHITECTURE.md"
+# The settings have a test of their own (tests/unit/docs/test_gen_settings.sh).
+mkdir -p "$fx_docs/tools/docs"
+printf 'print("variables 1 1")\n' >"$fx_docs/tools/docs/gen_settings.py"
 
 test_start "qa_docs_coverage_empty_docs_fail"
 _qa_run "$fx_docs/scripts/qa/docs-coverage.sh"

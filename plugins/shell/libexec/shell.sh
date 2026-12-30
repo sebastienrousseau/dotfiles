@@ -7,20 +7,33 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=aliases.sh
 source "$SCRIPT_DIR/aliases.sh"
 
+# _shell_clear_caches: remove what the shells keep from their tools, and
+# nothing else (proofs/Dotfiles/Caches.lean): the names are those that the
+# shells' own _cached_eval_clear removes. Fails when one of them stays.
+_shell_clear_caches() {
+  local base="${XDG_CACHE_HOME:-$HOME/.cache}" file kept=0
+  ui_info "Cache" "Clearing shell initialization caches"
+  for file in "$base/zsh"/*.{zsh,zsh.bin,zwc} "$base/bash"/*.{bash,bash.bin} \
+    "$base/fish"/*-init.{fish,bin} "$base/nushell"/*.nu; do
+    # A name without a file is a pattern that found none.
+    [[ -e "$file" || -L "$file" ]] && [[ ! -d "$file" ]] || continue
+    rm -f -- "$file" 2>/dev/null || kept=$((kept + 1))
+  done
+  ((kept == 0)) && return 0
+  ui_err "Cache" "$kept file(s) in $base could not be removed: check who owns them"
+  return 1
+}
+
 cmd_clean_cache() {
   dot_check_options "dot shell clean" "" "$@"
-  ui_info "Cache" "Clearing shell initialization caches"
-  local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
-  rm -rf "$cache_dir/zsh"/*-init.zsh "$cache_dir/zsh"/*.zwc 2>/dev/null || true
-  rm -rf "$cache_dir/bash"/*-init.bash 2>/dev/null || true
-  rm -rf "$cache_dir/fish"/*-init.fish 2>/dev/null || true
-  rm -rf "$cache_dir/nushell"/*.nu 2>/dev/null || true
+  _shell_clear_caches || return 1
   ui_info "Cache" "Cleared. Restart shell to regenerate"
 }
 
@@ -30,21 +43,14 @@ cmd_history() {
 
 cmd_prewarm() {
   local src_dir
-  # Clear caches first
-  ui_info "Cache" "Clearing shell initialization caches"
-  local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
-  # `find ... -delete` instead of `rm -rf $glob` so an unmatched literal
-  # pattern can't accidentally remove a real same-named directory, and
-  # so we don't pass `-r` on what should always be files.
-  [[ -d "$cache_dir/zsh" ]] && find "$cache_dir/zsh" -maxdepth 1 -type f \( -name '*-init.zsh' -o -name '*.zwc' \) -delete 2>/dev/null
-  [[ -d "$cache_dir/bash" ]] && find "$cache_dir/bash" -maxdepth 1 -type f -name '*-init.bash' -delete 2>/dev/null
-  [[ -d "$cache_dir/fish" ]] && find "$cache_dir/fish" -maxdepth 1 -type f -name '*-init.fish' -delete 2>/dev/null
-  [[ -d "$cache_dir/nushell" ]] && find "$cache_dir/nushell" -maxdepth 1 -type f -name '*.nu' -delete 2>/dev/null
-  ui_info "Cache" "Cleared. Regenerating..."
+  _shell_clear_caches || return 1
   src_dir="$(resolve_source_dir)"
-  if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/ops/prewarm.sh" ]; then
-    bash "$src_dir/scripts/ops/prewarm.sh"
+  if [[ -z "$src_dir" || ! -f "$src_dir/scripts/ops/prewarm.sh" ]]; then
+    ui_info "Cache" "Cleared. Each shell writes its own again at its next start"
+    return 0
   fi
+  ui_info "Cache" "Cleared. Regenerating..."
+  bash "$src_dir/scripts/ops/prewarm.sh"
 }
 
 # The subcommands, each run by cmd_<name> (cache-refresh is prewarm's old

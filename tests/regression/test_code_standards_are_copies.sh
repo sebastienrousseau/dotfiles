@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi is needed to apply the files"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -29,9 +29,9 @@ for f in "$REPO_ROOT"/defaults/Code/*.md; do
 done
 ln -s "$CLONE/AGENTS.md" "$HOME_DIR/Code/AGENTS.md"
 printf 'newer release\n' >"$HOME_DIR/Code/GEMINI.md"
-: >"$WORK/chezmoi.toml"
+printf '[data.features]\nmaintainer = true\n' >"$WORK/chezmoi.toml"
 
-env -i HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
+env -i DOTFILES_EXTERNALS=0 HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
   --source "$REPO_ROOT" --destination "$HOME_DIR" --persistent-state "$WORK/state" \
   apply --force --no-tty --exclude=scripts "$HOME_DIR/Code" >"$WORK/apply.log" 2>&1
 rc=$?
@@ -56,7 +56,7 @@ assert_equals "unreleased clone text" "$(cat "$CLONE/AGENTS.md")" "the clone is 
 test_start "the_ignore_list_renders_for_a_destination_not_yet_created"
 # chezmoi's glob changes into the destination: on a fresh host it does not
 # exist yet, and the rule must not break the whole ignore list.
-missing_out="$(env -i HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
+missing_out="$(env -i DOTFILES_EXTERNALS=0 HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
   --source "$REPO_ROOT" --destination "$WORK/not-yet" execute-template \
   <"$REPO_ROOT/defaults/.chezmoiignore.tmpl" 2>&1)"
 missing_rc=$?

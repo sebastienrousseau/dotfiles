@@ -13,30 +13,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 source "$SCRIPT_DIR/../framework/mocks.sh"
+source "$SCRIPT_DIR/../framework/host_path.sh"
 
 # ═══════════════════════════════════════════════════════════════
 # 1. MISSING TOOLS — graceful degradation
 # ═══════════════════════════════════════════════════════════════
 
 test_start "edge_dot_help_without_gum"
-# dot help should work even without gum
-if (
-  export PATH="$MOCK_BIN_DIR"
-  ln -sf "$(command -v bash)" "$MOCK_BIN_DIR/bash"
-  ln -sf "$(command -v grep)" "$MOCK_BIN_DIR/grep"
-  ln -sf "$(command -v sed)" "$MOCK_BIN_DIR/sed"
-  ln -sf "$(command -v cat)" "$MOCK_BIN_DIR/cat"
-  ln -sf "$(command -v head)" "$MOCK_BIN_DIR/head"
-  ln -sf "$(command -v awk)" "$MOCK_BIN_DIR/awk"
-  ln -sf "$(command -v printf)" "$MOCK_BIN_DIR/printf" 2>/dev/null || true
-  bash "$REPO_ROOT/bin/dot" --version >/dev/null 2>&1
-); then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: dot works without gum"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (PATH isolation insufficient)"
-fi
+NO_GUM_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/no-gum.XXXXXX")"
+NO_GUM="$(host_path_without "$NO_GUM_ROOT/bin" gum)"
+no_gum_rc=0
+no_gum_out="$(PATH="$NO_GUM" bash "$REPO_ROOT/bin/dot" help 2>&1)" || no_gum_rc=$?
+rm -rf "${NO_GUM_ROOT:?}"
+assert_equals "0" "$no_gum_rc" "dot help works without gum"
+assert_contains "dot" "$no_gum_out" "and prints the help"
 
 test_start "edge_aliases_without_tools"
 # AI aliases should silently skip when tools are missing
@@ -220,8 +210,7 @@ if [[ "$xdg_refs" -ge 1 ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: zsh configs reference XDG_CONFIG_HOME"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (XDG set via templates)"
+  test_skip "XDG set via templates"
 fi
 
 test_start "edge_xdg_cache_home_referenced"
@@ -458,4 +447,4 @@ bash -n "$REPO_ROOT/defaults/dot_bashrc" >/dev/null 2>&1 || bashrc_result=1
 assert_equals "0" "$bashrc_result" "bashrc must pass syntax check"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

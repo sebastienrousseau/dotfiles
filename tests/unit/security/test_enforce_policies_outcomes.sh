@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/fake_root.sh"
 
 POLICIES="$REPO_ROOT/scripts/security/enforce-policies.sh"
@@ -20,6 +21,8 @@ FIX="$WORK/fixture-repo"
 STUBS="$WORK/stubs"
 fake_root_init "$REPO_ROOT" "$FIX" "$STUBS"
 mkdir -p "$FIX/scripts/security" "$FIX/.github/security-policies" "$FIX/docs" "$WORK/tools"
+trace_copy "$REPO_ROOT/scripts/security/policy-checks.sh" "$FIX/scripts/security/"
+trace_copy "$REPO_ROOT/scripts/security/policy-files.sh" "$FIX/scripts/security/"
 printf 'package security\n' >"$FIX/.github/security-policies/security.rego"
 printf 'echo ok\n' >"$FIX/good.sh"
 printf 'notes\n' >"$FIX/docs/notes.md"
@@ -29,7 +32,7 @@ git -C "$FIX" add .github good.sh docs
 # HOST: the commands the script needs and none of the optional tools.
 HOST="$WORK/host"
 mkdir -p "$HOST"
-for tool in bash sh git grep find cat date tee mkdir stat basename head chmod ls; do
+for tool in bash sh git grep find cat date tee mkdir mktemp rm stat basename head chmod ls; do
   ln -s "$(type -P "$tool")" "$HOST/$tool"
 done
 # Each stub logs its call and fails when $FAIL names it.
@@ -70,6 +73,27 @@ assert_equals "5" "$(grep -c '^- ✅' <<<"$REPORT")" "all five checks have a tic
 assert_contains "gitleaks detect --source=$FIX --config=$FIX/config/gitleaks.toml --redact" "$CALLS" "gitleaks scans the repository, redacted"
 assert_contains "shellcheck -S error -x $FIX/good.sh" "$CALLS" "shellcheck reads the tracked script"
 assert_contains "opa test $FIX/.github/security-policies" "$CALLS" "opa tests the policies"
+
+assert_not_contains " UTC]" "$OUT" "the screen has rows, not log lines"
+assert_contains " UTC] [INFO]" "$(cat "$LOG")" "the audit log has the times"
+
+test_start "policy_show_prints_the_policy_and_checks_nothing"
+SCANNED="$REPORT"
+: >"$WORK/calls"
+rm -rf "${WORK:?}/state" "${FIX:?}/security-report.md"
+RC=0
+OUT="$(env PATH="$ALL:$PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" NO_COLOR=1 \
+  bash "$REPO_ROOT/scripts/security/policy-show.sh" 2>&1)" || RC=$?
+assert_equals "0" "$RC" "exits 0"
+assert_empty "$(cat "$WORK/calls")" "no tool runs"
+assert_false '[[ -e "$WORK/state/dot/security" ]]' "nothing is written"
+# shellcheck source=../../../scripts/security/policy-checks.sh
+source "$REPO_ROOT/scripts/security/policy-checks.sh"
+while IFS='|' read -r _ _ name rule; do
+  assert_contains "$name" "$OUT" "shows $name"
+  assert_contains "$rule" "$OUT" "and what it asks"
+  assert_contains "- ✅ $name" "$SCANNED" "which the scan checks"
+done < <(security_policy_checks)
 
 test_start "gitleaks_findings_fail_the_gate"
 policies "$ALL" FAIL=gitleaks
@@ -172,7 +196,25 @@ printf 'xoxb-%s\n' 0123456789 | tee "$FIX/.first" "$FIX/lots/1500" >"$FIX/lots/2
 git -C "$FIX" add -f lots .first
 policies "$ALL"
 assert_equals ".first|lots/1500|lots/2099" \
-  "$(sed -nE 's/.*\[WARN\]      (.*)$/\1/p' <<<"$OUT" | paste -sd'|' -)" "one in each batch, and no other file"
+  "$(sed -nE 's/^     ([^ ].*)$/\1/p' <<<"$OUT" | paste -sd'|' -)" "one in each batch, and no other file"
+
+# Seen on macOS: only the first batch was scanned, and nothing said so.
+test_start "a_file_list_that_breaks_off_is_not_a_pass"
+mkdir -p "$WORK/broken"
+cat >"$WORK/broken/git" <<EOF2
+#!/bin/sh
+case "\$*" in *ls-files*) "$(type -P git)" "\$@" | head -c 2000; exit 128 ;; esac
+exec "$(type -P git)" "\$@"
+EOF2
+chmod +x "$WORK/broken/git"
+policies "$WORK/broken:$ALL"
+assert_equals "1" "$RC" "exits 1"
+assert_equals "5" "$(grep -c 'Cannot list every file' <<<"$OUT")" "each of the five lists says so"
+assert_not_contains "No sensitive files detected" "$OUT" "none of them passes"
+assert_not_contains "All shell scripts pass" "$OUT" "nor the scripts"
+mkdir -p "$WORK/tmp"
+policies "$WORK/broken:$ALL" TMPDIR="$WORK/tmp"
+assert_equals "" "$(ls -A "$WORK/tmp")" "and no list is left behind"
 git -C "$FIX" rm -q -r --cached lots .first
 rm -rf "${FIX:?}/lots" "$FIX/.first"
 

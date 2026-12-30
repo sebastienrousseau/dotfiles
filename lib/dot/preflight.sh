@@ -12,32 +12,19 @@
 #                                             → no: report, change nothing;
 #   - otherwise                               → ask, default No.
 #
-# ui_confirm cannot be reused here: it answers its default when it cannot ask,
-# and its default is yes, so an unattended run would install software.
-#
 # Bash 3.2 compatible (macOS /bin/bash): no associative arrays, no namerefs.
 
 [[ -n "${_DOT_PREFLIGHT_LOADED:-}" ]] && return 0
 _DOT_PREFLIGHT_LOADED=1
 
-# dot_can_ask: a person is at a terminal to answer.
+# dot_can_ask: a person is at a terminal, so dot may offer what they did not ask for.
 dot_can_ask() {
   [[ -t 0 && -t 1 && "${DOTFILES_NONINTERACTIVE:-0}" != "1" && -z "${CI:-}" ]]
 }
 
-# dot_consent <question>: 0 for yes. Never yes by default.
-dot_consent() {
-  local question="$1" answer=""
-  [[ "${DOTFILES_YES:-0}" == "1" ]] && return 0
-  dot_can_ask || return 1
-  if [[ "${UI_ENABLED:-0}" == "1" ]] && command -v gum >/dev/null 2>&1; then
-    gum confirm --default=false "$question"
-    return $?
-  fi
-  printf '  %s [y/N] ' "$question"
-  read -r answer </dev/tty || answer=""
-  [[ "$answer" =~ ^[Yy] ]]
-}
+# dot_consent <question>: ui_confirm, with No as its default and DOTFILES_YES=1
+# as an agreement.
+dot_consent() { ui_confirm "$1" n "${DOTFILES_YES:-0}"; }
 
 # dot_apply_yes_flag <args...>: -y/--yes anywhere means DOTFILES_YES=1.
 dot_apply_yes_flag() {
@@ -118,6 +105,15 @@ dot_install_mise() {
   esac || return 1
   case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac
   command -v mise >/dev/null 2>&1
+}
+
+# dot_mise_missing: the tools mise's configuration pins that are not installed,
+# as one phrase ("a, b, c and 4 more"); nothing when none is missing. Read from
+# $HOME, so a project's own pins do not count.
+dot_mise_missing() {
+  (cd "$HOME" && MISE_OFFLINE=1 mise ls --missing 2>/dev/null) | awk '
+    !seen[$1]++ { n++; if (n <= 5) out = out (n > 1 ? ", " : "") $1 }
+    END { if (n > 5) out = out " and " (n - 5) " more"; if (n) print out }'
 }
 
 # dot_ensure_mise <why>: mise present, or offered and installed with consent.

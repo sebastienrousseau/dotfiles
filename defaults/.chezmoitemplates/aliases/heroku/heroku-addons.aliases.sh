@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Add-ons aliases
-[[ -n "${_HEROKU_ADDONS_LOADED:-}" ]] && return 0
-_HEROKU_ADDONS_LOADED=1
 
 # Attach an existing add-on resource to an app.
 alias hkada='heroku addons:attach'

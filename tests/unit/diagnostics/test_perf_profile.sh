@@ -13,10 +13,11 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
 if ! command -v zsh >/dev/null 2>&1; then
-  echo "SKIP: zsh not installed"
+  echo "SKIP: zsh is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -34,7 +35,7 @@ dotfiles_probe_startup_fn
 RC
 
 test_start "profile_lists_functions_run_at_interactive_startup"
-out="$(env -i HOME="$H" PATH="$PATH" TERM=dumb NO_COLOR=1 \
+out="$(env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$PATH" TERM=dumb NO_COLOR=1 \
   XDG_CACHE_HOME="$H/.cache" XDG_STATE_HOME="$H/.state" \
   bash "$PERF" --shell zsh --runs 1 --target 100000 --no-baseline-check --profile 2>&1 </dev/null)"
 assert_contains "Top contributors (zprof)" "$out" "the profile section is rendered"

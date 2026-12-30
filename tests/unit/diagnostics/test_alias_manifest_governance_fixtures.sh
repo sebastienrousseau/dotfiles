@@ -96,6 +96,10 @@ assert_contains "$(printf 'll\t%s\t%s\t1' "'ls -l'" "$_af")" "$_out" "first alia
 assert_contains "$(printf 'gs\t%s\t%s\t3' "'git status'" "$_af")" "$_out" "line numbers follow the file"
 assert_equals 2 "$(printf '%s\n' "$_out" | wc -l | tr -d ' ')" "comments are not rows"
 
+test_start "manifest_values_end_where_the_shell_ends_them"
+printf '%s\n' "alias a1='x y' # why" 'alias a2=word   # why' 'alias a3="echo #1"' "alias a4='a # b'" >"$_af"
+assert_equals "'x y' word \"echo #1\" 'a # b'" "$(_manifest "$_root" | cut -f2 | paste -sd' ' -)" "a comment is no part of the value, a quoted # is"
+
 test_start "manifest_catches_conditionally_defined_aliases"
 _root="$(_tree m-cond)"
 printf 'command -v eza >/dev/null && alias ls="eza"\n' \
@@ -208,7 +212,7 @@ _root="$(_tree m-nogrep)"
 printf "alias gg='git grep'\n" >"$_root/.chezmoitemplates/aliases/g.aliases.sh"
 _nogrep="$DOTFILES_COV_TMPDIR/nogrep"
 mkdir -p "$_nogrep"
-for _t in bash grep sed head tr cat printf echo dirname basename; do
+for _t in bash grep sed sort head tr cat printf echo dirname basename; do
   _p="$(command -v "$_t" 2>/dev/null || true)"
   [[ -n "$_p" ]] && ln -sf "$_p" "$_nogrep/$_t"
 done

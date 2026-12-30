@@ -3,21 +3,16 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/platform.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/platform.sh"
-
-DRY_RUN=0
-for arg in "$@"; do
-  case "$arg" in --dry-run | -n) DRY_RUN=1 ;; esac
-done
-_run_cmd() {
-  if [[ "$DRY_RUN" -eq 1 ]]; then ui_info "[dry-run]" "$*"; else "$@"; fi
-}
+# shellcheck source=confirm.sh
+source "$SCRIPT_DIR/confirm.sh"
 
 lock_gnome() {
   if ! command -v gsettings >/dev/null; then
@@ -25,33 +20,33 @@ lock_gnome() {
     exit 1
   fi
   ui_info "Enabling" "screen lock and idle timeout"
-  _run_cmd gsettings set org.gnome.desktop.screensaver lock-enabled true || true
-  _run_cmd gsettings set org.gnome.desktop.session idle-delay 300 || true
-  _run_cmd gsettings set org.gnome.desktop.screensaver lock-delay 0 || true
+  security_try gsettings set org.gnome.desktop.screensaver lock-enabled true
+  security_try gsettings set org.gnome.desktop.session idle-delay 300
+  security_try gsettings set org.gnome.desktop.screensaver lock-delay 0
 }
 
 lock_macos() {
   ui_info "Enabling" "lock on sleep and screensaver (macOS)"
-  _run_cmd defaults write com.apple.screensaver askForPassword -int 1 || true
-  _run_cmd defaults write com.apple.screensaver askForPasswordDelay -int 0 || true
+  security_try defaults write com.apple.screensaver askForPassword -int 1
+  security_try defaults write com.apple.screensaver askForPasswordDelay -int 0
   # 5-minute idle timeout
-  _run_cmd defaults -currentHost write com.apple.screensaver idleTime -int 300 || true
+  security_try defaults -currentHost write com.apple.screensaver idleTime -int 300
 }
 
-ui_init
-ui_header "Lock Screen"
-
-if [[ "$DRY_RUN" -eq 1 ]]; then
-  ui_info "Mode" "dry-run (no changes will be made)"
-elif [ "${DOTFILES_LOCK:-}" != "1" ]; then
-  ui_warn "Lock screen" "disabled by default"
-  ui_info "Re-run" "DOTFILES_LOCK=1"
-  exit 1
-fi
+security_begin "Lock Screen" "Lock screen" DOTFILES_LOCK "${DOTFILES_LOCK:-}" "$@"
 
 case "$(dot_platform_id)" in
-  linux | wsl) lock_gnome ;;
-  macos) lock_macos ;;
+  linux | wsl)
+    lock_gnome
+    security_confirm lock
+    ;;
+  macos)
+    lock_macos
+    security_confirm lock || {
+      ui_info "By hand" "System Settings, Lock Screen: require the password after the screen saver begins"
+      exit 1
+    }
+    ;;
   *)
     ui_err "Unsupported OS" "lock screen hardening"
     exit 1

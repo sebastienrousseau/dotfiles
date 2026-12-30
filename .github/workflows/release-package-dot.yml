@@ -221,7 +221,7 @@ jobs:
           retention-days: 7
 
   build-helpers:
-    name: Sign and publish the Go helpers (P1.11)
+    name: Sign and publish the compiled helpers (P1.11)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15

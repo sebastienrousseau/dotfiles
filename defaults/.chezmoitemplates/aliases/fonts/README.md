@@ -12,7 +12,7 @@ These aliases are defined in `fonts.aliases.sh`. Loaded by the lazy alias layer 
 
 | Name | Definition | Notes |
 | --- | --- | --- |
-| `list-fonts` | `fc-list : family \| sort \| uniq` | List installed fonts (if fc-list available) |
+| `list-fonts` | `fc-list : family \| sort \| uniq` | List installed fonts. Only when `fc-list` is on PATH. |
 
 `update-fonts`, which refreshes the font cache, lives in the system aliases. The terminal font is `terminal_font_family` in `defaults/.chezmoidata.toml` (JetBrainsMono Nerd Font); the fontconfig and kitty configurations fall back to Symbols Nerd Font for icons.
 

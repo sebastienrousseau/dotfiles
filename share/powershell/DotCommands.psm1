@@ -124,9 +124,9 @@ function Edit-DotAiPattern {
 function Edit-DotConfig {
     <#
     .SYNOPSIS
-    Open a managed file in $EDITOR
+    Open the source, or a managed file, in $EDITOR
     .DESCRIPTION
-    Runs `dot config edit`: Open a managed file in $EDITOR. Effect: write; arguments pass through.
+    Runs `dot config edit`: Open the source, or a managed file, in $EDITOR. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -232,9 +232,9 @@ function Export-DotSecret {
 function Export-DotShellAlias {
     <#
     .SYNOPSIS
-    Write the alias cheatsheet
+    Print the alias cheatsheet
     .DESCRIPTION
-    Runs `dot shell alias export`: Write the alias cheatsheet. Effect: read; arguments pass through.
+    Runs `dot shell alias export`: Print the alias cheatsheet. Effect: read; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -443,6 +443,18 @@ function Get-DotAiPolicy {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot ai policy show @Arguments
+}
+
+function Get-DotAiStatus {
+    <#
+    .SYNOPSIS
+    Each agent session's state and cost
+    .DESCRIPTION
+    Runs `dot ai status`: Each agent session's state and cost. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ai status @Arguments
 }
 
 function Get-DotAttest {
@@ -2008,9 +2020,9 @@ function Undo-DotDoctor {
 function Uninstall-DotConfig {
     <#
     .SYNOPSIS
-    Remove the setup, keeping the source
+    Remove the setup, keeping applied files and your own work
     .DESCRIPTION
-    Runs `dot config uninstall`: Remove the setup, keeping the source. Effect: destructive; arguments pass through.
+    Runs `dot config uninstall`: Remove the setup, keeping applied files and your own work. Effect: destructive; arguments pass through.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -2139,6 +2151,7 @@ Export-ModuleMember -Function @(
     'Get-DotAiInventory'
     'Get-DotAiPattern'
     'Get-DotAiPolicy'
+    'Get-DotAiStatus'
     'Get-DotAttest'
     'Get-DotCli'
     'Get-DotCliCompletion'

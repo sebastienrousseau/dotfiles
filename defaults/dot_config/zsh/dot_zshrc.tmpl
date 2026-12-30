@@ -44,7 +44,7 @@ export DOTFILES_THEME="{{ $theme }}"
 : ${DOTFILES_STARTUP_MODE:=full}
 : ${DOTFILES_FAST:=0}
 : ${DOTFILES_ULTRA_FAST:=0}
-: ${DOTFILES_AI:=0}
+: ${DOTFILES_AI:=1}
 : ${DOTFILES_ALIAS_STRICT_MODE:={{ if $strict_mode }}1{{ else }}0{{ end }}}
 : ${DOTFILES_ULTRA_FAST_PROMPT:=1}
 : ${DOTFILES_LAYERS_LOAD:=ondemand}
@@ -84,7 +84,7 @@ if [[ "${DOTFILES_ULTRA_FAST}" == "1" ]]; then
   return
 fi
 
-# Cached eval helper â sources cached init scripts, regenerates when stale
+# Cached eval helper: sources cached init scripts, regenerates when stale
 # Debug/Trace modes — observability for shell startup
 : ${DOTFILES_DEBUG:=0}
 : ${DOTFILES_TRACE:=0}
@@ -210,7 +210,9 @@ typeset -g _CACHED_EVAL_PATH_SENTINEL=/__dotfiles_cached_path__
 # active (a tmux pane, an IDE terminal, an agent's shell), it first undoes
 # that session, unsetting the variables it manages, and builds PATH from
 # __MISE_ORIG_PATH rather than PATH, so no copy of PATH would be found to
-# unpin. It runs here without mise's session and against a sentinel PATH.
+# unpin. It runs here without mise's session and against a sentinel PATH,
+# with mise's own folder behind it: where mise does not see that one on PATH,
+# its activation puts it in front, before ~/.local/bin and all others.
 #
 # starship writes the first copy of itself on PATH into the prompt, which an
 # open shell then runs for as long as it lives. It runs here with a directory
@@ -220,7 +222,7 @@ _cached_eval_generate() {
   if [[ ${1:t} == mise ]]; then
     unset -m '__MISE_*'
     unset MISE_SHELL
-    PATH=$_CACHED_EVAL_PATH_SENTINEL
+    PATH=$_CACHED_EVAL_PATH_SENTINEL:${cmd:h}
   elif [[ ${1:t} == starship ]]; then
     out=$(_cached_eval_resolve "$1")
     dir=$(_cached_eval_stable_dir "$out")
@@ -498,7 +500,7 @@ _dotfiles_del_preexec() {
   preexec_functions=(${preexec_functions:#$fn})
 }
 
-## ðð°ðð¸ð°ðð¸ð°ð±ð»ð´ð - Core variables, plugins, and options
+## Variables - Core variables, plugins, and options
 ZSH_RC_DIR="${HOME}/.config/zsh/rc.d"
 if [[ -d "${ZSH_RC_DIR}" ]]; then
   for rc_file in "${ZSH_RC_DIR}"/**/*.zsh(N); do
@@ -781,14 +783,9 @@ if [[ "${DOTFILES_FAST}" != "1" ]]; then
   '
 fi
 
-# Essential Aliases (fallback if 90-ux-aliases.sh is unavailable)
-if command -v bat >/dev/null; then
-  alias cat="bat"
-fi
-
 
 if [[ "${DOTFILES_FAST}" != "1" ]]; then
-  ## AI / Predictive Shell (opt-in)
+  ## AI / Predictive Shell (on; DOTFILES_AI=0 turns it off)
   if [[ "${DOTFILES_AI}" == "1" ]]; then
     [[ -f "$HOME/.config/shell/custom/context_suggest.zsh" ]] && source "$HOME/.config/shell/custom/context_suggest.zsh"
     [[ -f "$HOME/.config/shell/custom/error_analysis.zsh" ]] && source "$HOME/.config/shell/custom/error_analysis.zsh"

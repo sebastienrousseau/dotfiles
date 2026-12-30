@@ -33,8 +33,7 @@
 # checkout from those:
 #
 #     dot fleet namespace set      -> <repo>/defaults/.chezmoidata.toml
-#     dot fleet enforce set        -> <repo>/defaults/dot_config/.../agent-profiles.json
-#     dot shell alias export       -> <repo>/docs/ALIASES_CHEATSHEET.md
+#     dot fleet policy set         -> <repo>/defaults/dot_config/.../agent-profiles.json
 #
 # `fm_repo_copy` exists for those: it materialises a ~1 MB subset of the repo
 # in the sandbox so the write lands there.
@@ -47,6 +46,9 @@
 # written, the checkout was not. It reaches the checkout HERE only because
 # this harness points both CHEZMOI_SOURCE_DIR and $HOME/.dotfiles at it. It
 # also drives the real OS appearance, which is why it stays a smoke row.
+
+# shellcheck source=trace_env.sh
+source "${BASH_SOURCE[0]%/*}/trace_env.sh"
 
 [[ "${_DOT_LIB_FEATURE_MATRIX_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_FEATURE_MATRIX_LOADED=1
@@ -157,18 +159,20 @@ fm_sandbox_setup() {
 # incident showed what a destructive command does through that: uninstall
 # purged the real ~/.dotfiles. Here the working tree (tracked and untracked,
 # never ignored) is copied and committed into a fresh git repo, so tests see
-# uncommitted changes and rollback still has history. `dot`, CHEZMOI_SOURCE_DIR
-# and $HOME/.dotfiles all point at the copy. Call after fm_sandbox_setup.
+# uncommitted changes and rollback still has history. The commit counts as
+# pushed: uninstall keeps a checkout with work that is on no remote. `dot`,
+# CHEZMOI_SOURCE_DIR and $HOME/.dotfiles all point at the copy. Call after fm_sandbox_setup.
 fm_sandbox_isolate() {
   local copy="$FM_SANDBOX/.dotfiles"
   rm -f "$copy"
   mkdir -p "$copy"
   (cd "$REPO_ROOT" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$REPO_ROOT" && tar --null -T - -cf -) | (cd "$copy" && tar -xf -) || return 1
+    (cd "$REPO_ROOT" && tar --null -T - -cf -) | (cd "$copy" && tar -xf - && cat >/dev/null) || return 1
   git -C "$copy" init -q &&
     git -C "$copy" add -A &&
     git -C "$copy" -c user.name=fm -c user.email=fm@example.invalid \
-      -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m "fm snapshot" || return 1
+      -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m "fm snapshot" &&
+    git -C "$copy" update-ref refs/remotes/origin/main HEAD || return 1
   export CHEZMOI_SOURCE_DIR="$copy"
   FM_DOT="$copy/bin/dot"
   fm_assert_isolated
@@ -202,6 +206,12 @@ fm_assert_isolated() {
     printf 'fm_assert_isolated: refusing to continue: %s\n' "$why" >&2
     exit 97
   fi
+}
+
+# fm_chezmoi_source DIR — chezmoi names DIR as its source, which is the checkout
+# restore and git-reset work on.
+fm_chezmoi_source() {
+  fm_stub chezmoi "[[ \$1 != source-path ]] || printf '%s\n' '$1'"
 }
 
 fm_sandbox_teardown() {
@@ -264,17 +274,17 @@ fm_repo_copy() {
     return 0
   }
   mkdir -p "$dest/defaults/dot_config" "$dest/scripts"
-  cp -R "$REPO_ROOT/bin" "$dest/bin"
-  cp -R "$REPO_ROOT/lib" "$dest/lib"
-  cp -R "$REPO_ROOT/scripts/dot" "$dest/scripts/dot"
-  cp -R "$REPO_ROOT/plugins" "$dest/plugins"
-  cp -R "$REPO_ROOT/scripts/lib" "$dest/scripts/lib" 2>/dev/null || true
-  cp -R "$REPO_ROOT/defaults/dot_config/dotfiles" "$dest/defaults/dot_config/dotfiles"
-  cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$dest/defaults/.chezmoidata.toml"
-  cp "$REPO_ROOT/.chezmoiroot" "$dest/.chezmoiroot"
-  cp "$REPO_ROOT/CLAUDE.md" "$dest/CLAUDE.md" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/bin" "$dest/bin"
+  trace_copy "$REPO_ROOT/lib" "$dest/lib"
+  trace_copy "$REPO_ROOT/scripts/dot" "$dest/scripts/dot"
+  trace_copy "$REPO_ROOT/plugins" "$dest/plugins"
+  trace_copy "$REPO_ROOT/scripts/lib" "$dest/scripts/lib" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/defaults/dot_config/dotfiles" "$dest/defaults/dot_config/dotfiles"
+  trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$dest/defaults/.chezmoidata.toml"
+  trace_copy "$REPO_ROOT/.chezmoiroot" "$dest/.chezmoiroot"
+  trace_copy "$REPO_ROOT/CLAUDE.md" "$dest/CLAUDE.md" 2>/dev/null || true
   if [[ -d "$REPO_ROOT/.well-known" ]]; then
-    cp -R "$REPO_ROOT/.well-known" "$dest/.well-known"
+    trace_copy "$REPO_ROOT/.well-known" "$dest/.well-known"
   fi
   printf '%s\n' "$dest"
 }
@@ -291,8 +301,8 @@ fm_repo_copy_aliases() {
     return 0
   }
   fm_repo_copy "$dest" >/dev/null
-  cp -R "$REPO_ROOT/scripts/diagnostics" "$dest/scripts/diagnostics" 2>/dev/null || true
-  cp -R "$REPO_ROOT/defaults/.chezmoitemplates" "$dest/defaults/.chezmoitemplates" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/scripts/diagnostics" "$dest/scripts/diagnostics" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/defaults/.chezmoitemplates" "$dest/defaults/.chezmoitemplates" 2>/dev/null || true
   printf '%s\n' "$dest"
 }
 
@@ -330,6 +340,12 @@ fm_run_route() {
 fm_run_bin() {
   local bin="$1"
   shift
+  # What moves a branch or replaces a checkout's files runs only from a copy:
+  # on 2026-12-29 a changed git-reset took CHEZMOI_SOURCE_DIR, which names the
+  # real checkout, stashed a day's work in it and reset its branch.
+  case " $* " in
+    *" git-reset "* | *" restore --git "* | *" restore -g "*) fm_assert_isolated ;;
+  esac
   local out_file err_file in_file=/dev/null
   out_file="$(mktemp)"
   err_file="$(mktemp)"
@@ -476,7 +492,7 @@ fm_expect_nonempty() {
 # rather than a regression in the CLI.
 fm_expect_json() {
   if ! command -v jq >/dev/null 2>&1; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   if printf '%s' "$FM_OUT" | jq -e . >/dev/null 2>&1; then

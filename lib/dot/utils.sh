@@ -15,34 +15,19 @@ _DOT_LIB_UTILS_LOADED=1
 # Lib-private: do NOT clobber the caller's SCRIPT_DIR. Callers in
 # scripts/dot/commands/*.sh set SCRIPT_DIR to their own directory
 # before sourcing us; reassigning it here breaks relative paths.
-_DOT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DOT_LIB_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_DOT_LIB_DIR" == /* ]] || _DOT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The plugin SDK (ui, platform, preflight and the helpers plugins use);
 # what follows is for the host and its own scripts.
 # shellcheck source=sdk.sh
 source "$_DOT_LIB_DIR/sdk.sh"
 
-## sed_in_place — Portable in-place `sed` that works on GNU + BSD sed.
-## GNU sed accepts `-i` with no argument; BSD (macOS) sed requires an
-## empty extension argument (`-i ''`). Callers pass sed args exactly
-## as they would to `sed`; the wrapper picks the right `-i` form
-## based on `sed --version`.
-## Args:  arguments passed verbatim to sed.
-## Usage: sed_in_place -e 's/foo/bar/' path/to/file
-## Note:  scripts/version-sync.sh keeps a specialised file-first
-##        variant (`sed_in_place FILE ARGS...` with `-E`) for the
-##        template-syncing pipeline; that one is intentionally distinct.
-sed_in_place() {
-  if sed --version >/dev/null 2>&1; then
-    sed -i "$@" # GNU
-  else
-    sed -i '' "$@" # BSD (macOS)
-  fi
-}
-
 ## check_cmd — Test whether a command is invocable.
 ## Checks the process PATH first, then falls back to `mise ls --installed`
 ## so mise-managed tools (aqua:foo, npm:bar, plain foo) are recognised
 ## even when their shim hasn't been added to the current shell's PATH.
+## mise is asked offline: what is installed is known here, and without a
+## connection it would wait three seconds a question for the network.
 ## Args:  $1 — command name to look up.
 ## Exit:  0 if available, 1 otherwise. Silent on stdout/stderr.
 check_cmd() {
@@ -50,17 +35,27 @@ check_cmd() {
   if command -v "$cmd" >/dev/null 2>&1; then
     return 0
   fi
-  if command -v mise >/dev/null 2>&1; then
-    # By the command's name, which is not always the tool's (rg, ripgrep).
-    [[ -z "$(mise which "$cmd" 2>/dev/null || true)" ]] || return 0
-    # Exact tool name: `go` must not match `golangci-lint`, and the name
-    # is data, not a regex. Backends prefix it (aqua:owner/name, npm:name).
-    if mise ls --installed 2>/dev/null | awk -v c="$cmd" '
-      { n = $1; if (n == c) f = 1; sub(/.*[:\/]/, "", n); if (n == c) f = 1 }
-      END { exit !f }'; then
-      return 0
-    fi
+  command -v mise >/dev/null 2>&1 || return 1
+  _dot_mise_has "$cmd" && return 0
+  # By the command's name, which is not always the tool's (rg, ripgrep).
+  [[ -n "$_DOT_MISE_TOOLS" && -n "$(MISE_OFFLINE=1 mise which "$cmd" 2>/dev/null || true)" ]]
+}
+
+# _dot_mise_has NAME: whether mise has installed the tool NAME: the exact
+# name, as `go` must not match `golangci-lint`; backends prefix it
+# (aqua:owner/name, npm:name). A script that installs nothing sets
+# _DOT_MISE_ONCE=1, and mise is asked for its list once. With no tool mise
+# cannot have a command either, so check_cmd asks no more.
+_DOT_MISE_TOOLS="" _DOT_MISE_ASKED=""
+_dot_mise_has() {
+  local name _
+  if [[ -z "$_DOT_MISE_ASKED" ]]; then
+    _DOT_MISE_ASKED="${_DOT_MISE_ONCE:-}"
+    _DOT_MISE_TOOLS="$(MISE_OFFLINE=1 mise ls --installed 2>/dev/null || true)"
   fi
+  while read -r name _; do
+    [[ "$name" != "$1" && "${name##*[:/]}" != "$1" ]] || return 0
+  done <<<"$_DOT_MISE_TOOLS"
   return 1
 }
 

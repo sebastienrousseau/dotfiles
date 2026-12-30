@@ -1,7 +1,7 @@
 {
   "cardVersion": "2026.03",
   "name": "dotfiles-mcp",
-  "version": "0.2.580",
+  "version": "0.2.581",
   "description": "Read-only MCP server over the dotfiles workstation governance surface: MCP policy audit, agent operating profiles, workstation attestation and fleet status.",
   "protocolVersions": ["2025-06-18", "2025-03-26", "2024-11-05"],
   "transport": {
@@ -20,7 +20,7 @@
     "authentication": "none",
     "policyRef": "defaults/dot_config/dotfiles/mcp-policy.json",
     "mutates": false,
-    "note": "Every tool is read-only and runs a fixed `dot` argument vector without a shell. Mutating paths (`dot mode set`, `dot attest --write`) are deliberately not exposed. The only write any tool causes is the audit-log line `dot mode` appends for every invocation, human or otherwise."
+    "note": "Every tool is read-only and runs a fixed `dot` argument vector without a shell. Mutating paths (`dot agent mode set`, `dot attest show --write`) are deliberately not exposed. The only write any tool causes is the audit-log line `dot agent mode` appends for every invocation, human or otherwise."
   },
   "tools": [
     {

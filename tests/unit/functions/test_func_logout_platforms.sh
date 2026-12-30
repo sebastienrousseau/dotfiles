@@ -13,6 +13,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 # The assertions below capture each child's stdout and stderr, which
@@ -120,6 +121,19 @@ _lo_expect "declining_confirmation_cancels" 0 \
 _run_logout $'y\n'
 _lo_expect "accepting_confirmation_proceeds" 0 \
   "Are you sure you want to log out?" "Logging out from macOS..." "osascript:"
+
+# A login shell with stopped jobs refuses to end. The desktop must not be asked
+# about then: the osascript stand-in would say that it ran.
+cat >"$TMP/refusing.sh" <<EOF
+source "$LOGOUT_FILE"
+_logout_shell() { return 0; }
+builtin() { echo "There are stopped jobs." && return 1; }
+EOF
+LOGOUT_SOURCE="$TMP/refusing.sh"
+_run_logout $'y\n'
+_lo_expect "a_login_shell_that_stays_ends_nothing_else" 1 \
+  "There are stopped jobs." "NOT:Are you sure" "NOT:osascript"
+LOGOUT_SOURCE="$LOGOUT_FILE"
 
 # =======================================================================
 # 3. macOS: AppleScript success and failure.
@@ -230,7 +244,7 @@ _lo_scenario fallback
 _lo_uname FreeBSD
 ORPHAN_DIR="$TMP/lo-orphan"
 mkdir -p "$ORPHAN_DIR"
-cp "$LOGOUT_FILE" "$ORPHAN_DIR/logout.sh"
+trace_copy "$LOGOUT_FILE" "$ORPHAN_DIR/logout.sh"
 LOGOUT_SOURCE="$ORPHAN_DIR/logout.sh"
 _run_logout "" --force
 LOGOUT_SOURCE="$LOGOUT_FILE"
@@ -247,5 +261,20 @@ _warn_out="$(
 )" || true
 assert_contains "[WARNING] disk almost full" "$_warn_out" \
   "the fallback log_warning must write a [WARNING] line to stderr"
+
+# On a console or over ssh the shell is a login shell, and logout is the
+# shell's own: it must not ask, and must not end the desktop's session.
+_lo_scenario login
+_lo_uname Linux
+printf '#!/usr/bin/env bash\necho "$0 $*" >>"%s/ended"\n' "$TMP" | _lo_shim loginctl
+printf 'log_error() { :; }\nsource "%s"\nlogout\necho still-here\n' "$LOGOUT_FILE" >"$TMP/login.sh"
+test_start "logout_leaves_a_login_shell"
+out="$(env -i "${TRACE_ENV[@]}" HOME="$TMP" PATH="$LO_BIN:$SYSBIN" "$BASH" --noprofile --login "$TMP/login.sh" 2>&1 </dev/null)"
+assert_equals "" "$out" "bash: the shell ends without a question"
+if command -v zsh >/dev/null 2>&1; then
+  out="$(env -i HOME="$TMP" PATH="$LO_BIN:$SYSBIN" "$(command -v zsh)" -f -l "$TMP/login.sh" 2>&1 </dev/null)"
+  assert_equals "" "$out" "zsh: the shell ends without a question"
+fi
+assert_file_not_exists "$TMP/ended" "the desktop session was left alone"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

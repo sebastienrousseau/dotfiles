@@ -18,7 +18,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 echo "Testing tmux.conf key bindings..."
 
 if ! command -v tmux >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: tmux and chezmoi are both required"
+  echo "SKIP: tmux or chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

@@ -23,7 +23,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -36,6 +37,8 @@ source "$SCRIPT_DIR/../../lib/dot/log.sh"
 # shellcheck source=../../lib/dot/utils.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/utils.sh" # check_cmd
+# shellcheck disable=SC2034 # check_cmd reads it
+_DOT_MISE_ONCE=1
 # shellcheck source=../../lib/dot/ai-roster.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ai-roster.sh" # AI_ROSTER_BINS
@@ -50,6 +53,8 @@ source "$SCRIPT_DIR/../../lib/dot/doctor-toolchain.sh" # the toolchain sections
 # shellcheck source=../../lib/dot/doctor-desktop.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/doctor-desktop.sh" # niri + DMS checks
+# shellcheck source=../../lib/dot/doctor-jobs.sh
+source "$SCRIPT_DIR/../../lib/dot/doctor-jobs.sh" # launchd and systemd jobs
 # shellcheck source-path=SCRIPTDIR source=doctor/platform.sh
 source "$SCRIPT_DIR/doctor/platform.sh"
 # shellcheck source-path=SCRIPTDIR source=doctor/performance.sh
@@ -161,9 +166,9 @@ _section() {
 }
 
 pretty_path() {
-  local value="${1:-}"
+  local value="${1:-}" tilde='~' # bash 3.2 keeps the backslash of \~
   if [[ -n "$value" ]]; then
-    printf '%s' "${value/#$HOME/\~}"
+    printf '%s' "${value/#$HOME/$tilde}"
   fi
 }
 
@@ -180,12 +185,12 @@ tool_source() {
 
 # check_cmd() is provided by lib/dot/utils.sh — sourced above.
 
-get_cmd_path() {
+command_path() {
   local cmd="$1"
   if command -v "$cmd" &>/dev/null; then
     command -v "$cmd"
   else
-    mise which "$cmd" 2>/dev/null || echo "$cmd"
+    MISE_OFFLINE=1 mise which "$cmd" 2>/dev/null || echo "$cmd"
   fi
 }
 
@@ -199,7 +204,7 @@ _doctor_ai_clis() {
   _section "AI CLIs"
   for cmd in "${AI_ROSTER_BINS[@]}"; do
     if check_cmd "$cmd"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "$cmd")")"
+      _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
     else
       ui_info "$cmd" "optional (not installed)"
     fi
@@ -233,15 +238,7 @@ _doctor_environment() {
 # --- State ---
 _doctor_state() {
   _section "State"
-  # --exclude=always: a run_before_/run_after_ script (the macOS iCloud hook)
-  # is "pending" on every apply by design, so plain `verify` exits 1 forever
-  # on a fully synchronised machine. Files, dirs, symlinks and run_once/
-  # run_onchange scripts still count.
-  if chezmoi verify --exclude=always &>/dev/null; then
-    _ok "chezmoi state" "synchronized"
-  else
-    _fail "chezmoi state" "drifted (run dot doctor drift show)"
-  fi
+  _doctor_chezmoi_state
 
   if [[ -f "$HOME/.zshrc" ]]; then
     _ok ".zshrc" "present"
@@ -399,7 +396,7 @@ _doctor_signing_key() {
     else
       _fail "signing key" "ssh key file not found: $(pretty_path "$file")"
     fi
-  elif command -v gpg >/dev/null 2>&1 && gpg --list-keys "$1" >/dev/null 2>&1; then
+  elif [[ -d "${GNUPGHOME:-$HOME/.gnupg}" ]] && command -v gpg >/dev/null 2>&1 && gpg --list-keys "$1" >/dev/null 2>&1; then
     _ok "signing key" "gpg $1"
   else
     _warn "signing key" "gpg key not in the keyring: $1"
@@ -580,11 +577,13 @@ _doctor_main() {
   _doctor_ai_clis
   _doctor_environment
   _doctor_path_shadow
+  _doctor_login_bash
   _doctor_platform
   _doctor_os_specific_detection
   _doctor_state
   _doctor_state_layout
   _doctor_rollback
+  _doctor_jobs
   _doctor_agent_hooks
   _doctor_ai_pins
   _doctor_pre_push_audit_bypass_log
@@ -598,4 +597,7 @@ _doctor_main() {
   _doctor_summary
 }
 
+# mise and others take Ctrl-C themselves and end as if they had failed; bash
+# would then go on to the next check.
+trap 'exit 130' INT
 _doctor_main

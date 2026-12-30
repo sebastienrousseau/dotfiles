@@ -11,7 +11,8 @@
 set -euo pipefail
 
 # Configuration
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -20,16 +21,12 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 source "$SCRIPT_DIR/../../lib/dot/log.sh"
 # shellcheck source=../../lib/dot/generations.sh
 source "$SCRIPT_DIR/../../lib/dot/generations.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 export DOT_COMMAND="rollback"
 REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
-# Resolve symlinks for consistent path handling
-if command -v realpath >/dev/null 2>&1; then
-  DOTFILES_SOURCE="$(realpath "${DOTFILES_DIR:-$HOME/.dotfiles}" 2>/dev/null || echo "${DOTFILES_DIR:-$HOME/.dotfiles}")"
-elif command -v readlink >/dev/null 2>&1; then
-  DOTFILES_SOURCE="$(readlink -f "${DOTFILES_DIR:-$HOME/.dotfiles}" 2>/dev/null || echo "${DOTFILES_DIR:-$HOME/.dotfiles}")"
-else
-  DOTFILES_SOURCE="${DOTFILES_DIR:-$HOME/.dotfiles}"
-fi
+# Only the checkout chezmoi applies: git-reset moves its branch.
+DOTFILES_SOURCE="$(dot_chezmoi_tree)" || DOTFILES_SOURCE=""
 BACKUP_DIR="$(dot_gen_root)"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/doctor"
 ROLLBACK_LOG="$STATE_DIR/rollback.log"
@@ -149,17 +146,13 @@ cleanup_old_backups() {
   if [[ "$VERBOSE" == "1" ]]; then log_info "Removed: $removed"; fi
 }
 
-# confirm QUESTION: 0 for y or Y, or with --force. No answer (30 s, or no
+# confirm QUESTION: 0 for a yes, or with --force. No answer (30 s, or no
 # terminal) is not a "no" the caller chose: it exits 1 so a script can tell.
 confirm() {
-  local response
-  [[ "$FORCE" != "1" ]] || return 0
-  if ! read -t 30 -rp "$1 [y/N] " response; then
-    echo ""
-    log_error "No answer: nothing changed. Use --force to go ahead without asking."
-    exit 1
-  fi
-  [[ "$response" =~ ^[Yy]$ ]]
+  local rc=0
+  ui_confirm "$1" n "$FORCE" "$DRY_RUN" 30 || rc=$?
+  ((rc != 2)) || ui_not_agreed 2 --force || exit 1
+  return "$rc"
 }
 
 # lock_all: no dot command may apply or record while files are put back.
@@ -191,7 +184,7 @@ _rollback_ai_analysis() {
   log_step "AI Root-Cause Analysis"
   dot ai claude --style hardener "System rollback was triggered from $1.
 Recent Git History:
-$(git -C "$DOTFILES_SOURCE" log -n 5 --oneline 2>/dev/null || true)
+$(git -C "${DOTFILES_SOURCE:-/}" log -n 5 --oneline 2>/dev/null || true)
 
 Current Drift after rollback:
 $(chezmoi status 2>/dev/null || true)
@@ -201,11 +194,15 @@ Analyze why the environment may have reached a state requiring rollback and sugg
 
 # _rollback_report NAME CHANGED: what was done, how to undo it, what stays.
 _rollback_report() {
-  local dir
+  local dir gone
   log_success "Rollback complete: $2 file(s) restored or removed, all verified"
   for dir in ${DOT_GEN_KEPT[@]+"${DOT_GEN_KEPT[@]}"}; do
     log_warn "Kept $dir: it holds files the apply did not create"
   done
+  if gone="$(dot_launcher_keep_running)"; then
+    log_warn "The release these files are from, ${gone##*/}, is not installed any more. dot goes on with the one you have."
+    log_info "To go back to that release too: Roll back, in docs/operations/OPERATIONS.md"
+  fi
   log_info "To undo this: dot doctor rollback rollback-to $(dot_gen_list | grep -nFx -- "$DOT_GEN_SAFETY" | cut -d: -f1)"
   if [[ -z "$(dot_gen_meta "$1" manifest_sha256)" ]]; then
     log_warn "$1 has no manifest: files the apply created are not known, and stay"
@@ -284,13 +281,7 @@ cmd_rollback_to() {
 _git_reset_stash_dirty() {
   [[ -n "$(git status --porcelain)" ]] || return 0
   log_warn "Uncommitted changes detected"
-  local response="N"
-  if [[ "$FORCE" == "1" ]]; then
-    response="Y"
-  else
-    read -t 30 -rp "Stash changes? [y/N] " response || response="N"
-  fi
-  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+  if ! confirm "Stash changes?"; then
     log_error "Aborting: uncommitted changes would be lost. Commit or stash them first."
     return 1
   fi
@@ -321,8 +312,8 @@ _git_reset_apply() {
 
 # Git-based rollback
 git_reset() {
-  if [[ ! -d "$DOTFILES_SOURCE/.git" ]]; then
-    log_error "Not a git repository: $DOTFILES_SOURCE"
+  if [[ -z "$DOTFILES_SOURCE" || ! -e "$DOTFILES_SOURCE/.git" ]]; then
+    log_error "$(dot_source_without_git "$DOTFILES_SOURCE")"
     return 1
   fi
 
@@ -332,7 +323,7 @@ git_reset() {
 
   # Show recent commits
   log_info "Recent commits:"
-  git log --oneline -5
+  git --no-pager log --oneline -5
   echo ""
 
   # Find last good commit (last tag or HEAD~1)
@@ -343,7 +334,7 @@ git_reset() {
 
   if [[ "$DRY_RUN" == "1" ]]; then
     log_info "[DRY-RUN] Would reset to: $target_commit"
-    git diff --stat HEAD "$target_commit"
+    git --no-pager diff --stat HEAD "$target_commit"
     return 0
   fi
 
@@ -430,8 +421,7 @@ restore_file() {
   fi
   name="$(_find_in_backups "$rel")"
   if [[ -z "$name" ]]; then
-    _restore_not_found "$rel"
-    return
+    _restore_not_found "$rel" || return
   fi
   _restore_guard "$name" "$rel" || return 1
 
@@ -443,6 +433,7 @@ restore_file() {
     return 0
   fi
   lock_all || return $?
+  dot_gen_manifest "$name" >/dev/null || return 1 # before a copy is left behind
   if [[ -f "$dest" ]]; then
     cp -p "$dest" "${dest}.rollback.$(date +%Y%m%d_%H%M%S)"
   fi
@@ -469,7 +460,7 @@ show_status() {
   fi
 
   # Git status
-  if [[ -d "$DOTFILES_SOURCE/.git" ]]; then
+  if [[ -n "$DOTFILES_SOURCE" && -e "$DOTFILES_SOURCE/.git" ]]; then
     cd "$DOTFILES_SOURCE"
     log_info "Git commit: $(git rev-parse --short HEAD)"
     log_info "Git branch: $(git branch --show-current)"

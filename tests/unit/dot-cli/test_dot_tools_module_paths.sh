@@ -123,23 +123,28 @@ rm -f "$CM_CFG"
 DATA_BEFORE="$(cat "$FX/.chezmoidata.toml")"
 
 test_start "tools_profile_set_creates_the_host_config"
-tools_run profile set demo
+tools_run profile set desktop
 assert_equals "0" "$DOT_FIXTURE_RC" "profile set should exit 0"
-assert_equals "$(printf '\n[data]\nprofile = "demo"')" "$(cat "$CM_CFG" 2>/dev/null)" \
+assert_equals "$(printf '\n[data]\nprofile = "desktop"')" "$(cat "$CM_CFG" 2>/dev/null)" \
   "a missing chezmoi.toml gets a [data] table with the profile"
 assert_equals "$DATA_BEFORE" "$(cat "$FX/.chezmoidata.toml")" "the source data is untouched"
 
 test_start "tools_profile_set_replaces_the_host_key"
-printf 'encryption = "age"\n\n[data]\nprofile = "laptop"\ntheme = "x"\n\n[data.features]\nprofile = "keep"\n' >"$CM_CFG"
-tools_run profile set other
+printf 'encryption = "age"\n\n[data]\nprofile = "mine"\ntheme = "x"\n\n[data.features]\nprofile = "keep"\n' >"$CM_CFG"
+tools_run profile set mine
+assert_equals "0" "$DOT_FIXTURE_RC" "a name of the user's own, already in use, is accepted"
+tools_run profile set theirs
+assert_equals "64" "$DOT_FIXTURE_RC" "another one is not"
+assert_contains "<laptop|desktop|server|minimal>" "$DOT_FIXTURE_OUT" "the error lists those that work"
+tools_run profile set server
 assert_equals "0" "$DOT_FIXTURE_RC" "profile set should exit 0"
-assert_equals "$(printf 'encryption = "age"\n\n[data]\nprofile = "other"\ntheme = "x"\n\n[data.features]\nprofile = "keep"')" \
+assert_equals "$(printf 'encryption = "age"\n\n[data]\nprofile = "server"\ntheme = "x"\n\n[data.features]\nprofile = "keep"')" \
   "$(cat "$CM_CFG")" "only [data]'s profile is rewritten"
 
 test_start "tools_profile_set_adds_the_key_to_data"
 printf '[data]\ntheme = "x"\n[data.features]\nai = true\n' >"$CM_CFG"
-tools_run profile set work
-assert_equals "$(printf '[data]\ntheme = "x"\nprofile = "work"\n[data.features]\nai = true')" \
+tools_run profile set minimal
+assert_equals "$(printf '[data]\ntheme = "x"\nprofile = "minimal"\n[data.features]\nai = true')" \
   "$(cat "$CM_CFG")" "the key is added inside [data]"
 
 test_start "tools_profile_show_reads_the_host_profile"
@@ -147,12 +152,12 @@ printf 'profile = "demo"\ndotfiles_version = "0.0.1"\n\n[features]\nai = true\n'
   >"$FX/.chezmoidata.toml"
 tools_run profile show
 assert_equals "0" "$DOT_FIXTURE_RC" "profile show should exit 0"
-assert_contains "work" "$DOT_FIXTURE_OUT" "the host's profile wins over the source's"
+assert_contains "minimal" "$DOT_FIXTURE_OUT" "the host's profile wins over the source's"
 assert_contains "ai" "$DOT_FIXTURE_OUT" "the feature flags should be listed"
 
 test_start "tools_profile_set_refuses_an_unsafe_name"
 tools_run profile set 'a"b'
-assert_equals "1" "$DOT_FIXTURE_RC" "a name that would break the TOML is refused"
+assert_equals "64" "$DOT_FIXTURE_RC" "a name that would break the TOML is refused"
 rm -f "$CM_CFG"
 
 # ── 6. lint delegates to its own module ────────────────────────────────────

@@ -51,6 +51,9 @@ printf 'dotfiles_version = "0.0.1"\n' >"$FX/.chezmoidata.toml"
 mkdir -p "$FX/defaults"
 printf 'dotfiles_version = "0.0.1"\n' >"$FX/defaults/.chezmoidata.toml"
 
+printf '#!/bin/sh\necho "%s"\n' "$FX/defaults" >"$FX/stubs/chezmoi"
+chmod +x "$FX/stubs/chezmoi"
+
 test_start "agents_render_requires_claude_md"
 AG_RC=0
 AG_OUT="$(
@@ -64,7 +67,7 @@ AG_OUT="$(
       ' 2>&1 </dev/null
 )" || AG_RC=$?
 assert_contains "AGENTS_RC=2" "$AG_OUT" "a missing CLAUDE.md should return 2"
-assert_contains "not found at" "$AG_OUT" \
+assert_contains "not found at $FX/CLAUDE.md" "$AG_OUT" \
   "the failure should name the path it looked in"
 
 print_summary

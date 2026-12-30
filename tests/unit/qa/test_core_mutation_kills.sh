@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/core-mut-kills.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -45,7 +46,7 @@ HOME="$WORK/rb_int" XDG_DATA_HOME="$WORK/rb_int/.local/share" XDG_STATE_HOME="$W
   NO_COLOR=1 bash "$REPO_ROOT/scripts/ops/rollback.sh" backup >/dev/null 2>&1
 printf 'broken-content\n' >"$WORK/rb_int/.zshrc"
 HOME="$WORK/rb_int" XDG_DATA_HOME="$WORK/rb_int/.local/share" XDG_STATE_HOME="$WORK/rb_int/.local/state" \
-  NO_COLOR=1 bash "$REPO_ROOT/scripts/ops/rollback.sh" rollback-to 1 <<<"y" >/dev/null 2>&1
+  NO_COLOR=1 at_terminal y bash "$REPO_ROOT/scripts/ops/rollback.sh" rollback-to 1 >/dev/null 2>&1
 assert_equals 0 $? "interactive y exits 0"
 assert_equals "restored-content" "$(cat "$WORK/rb_int/.zshrc")" "interactive y restores the backed-up file"
 

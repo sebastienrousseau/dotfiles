@@ -189,8 +189,8 @@ if command -v zip >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1 && command
   assert_equals "hi" "$("$WORK/zipdest/tool")" "with the binary that is there"
   assert_contains "[WARN] other not found in zip archive." "$ERR" "and warns about the other"
 else
-  echo "  SKIP: zip, unzip or zipinfo is not installed"
+  test_skip "zip, unzip or zipinfo is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

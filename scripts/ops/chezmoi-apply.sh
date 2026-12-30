@@ -3,7 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -23,6 +24,7 @@ source "$SCRIPT_DIR/../../lib/dot/names.sh"
 # shellcheck source=../../lib/dot/hooks.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/hooks.sh"
+_APPLY_AS="dot ${DOT_COMMAND:-config apply}" # as the user called it
 export DOT_COMMAND="apply"
 
 # Temp file cleanup. `set +u` guards the array expansion: on bash 3.2
@@ -148,6 +150,9 @@ _apply_lock() {
   fi
 }
 
+# _run_step_spins: gum is there, and the terminal may show motion.
+_run_step_spins() { [[ "$UI_ENABLED" = "1" ]] && ui_motion_ok; }
+
 # run_step <title> <cmd...>: run cmd under a gum spinner (or a plain
 # "title..." line), its output captured; show it with --verbose, or on
 # failure, which ends the apply. Each step logs an apply_step event with
@@ -158,24 +163,29 @@ run_step() {
   out="$(umask 077 && mktemp)"
   _TMPFILES+=("$out")
   t0="$(dot_now_ms)"
-  if [[ "$UI_ENABLED" = "1" ]]; then
+  if _run_step_spins; then
     gum spin --spinner dot --title "$title" -- "$@" >"$out" 2>&1 || rc=$?
   else
-    echo "$title..."
+    ui_progress_note "$title"
     "$@" >"$out" 2>&1 || rc=$?
   fi
   _run_step_log "$title" "$rc" "$t0"
-  if [[ $rc -ne 0 ]]; then
-    [[ "$UI_ENABLED" = "1" ]] && ui_err "$title"
-    cat "$out"
-    rm -f "$out"
-    exit 1
-  fi
+  [[ $rc -eq 0 ]] || _run_step_failed "$title" "$out"
   [[ "$UI_ENABLED" = "1" ]] && ui_ok "$title"
   if [[ "${DOTFILES_CHEZMOI_VERBOSE:-0}" = "1" && -s "$out" ]]; then
     cat "$out"
   fi
   rm -f "$out"
+}
+
+# _run_step_failed TITLE OUT: what the step said, and the reason when it is a
+# download. Ends the apply.
+_run_step_failed() {
+  ui_err "$1"
+  cat "$2"
+  dot_external_failed "$(cat "$2")" || true
+  rm -f "$2"
+  exit 1
 }
 
 # _run_step_log TITLE RC T0: the step's apply_step event (error when RC
@@ -201,8 +211,16 @@ _apply_check_flags() {
       grep -oE -- '(^|[ ,])--?[A-Za-z][A-Za-z-]*' | tr -d ' ,' | tr '\n' ' ' || true)"
     [[ "$known" != " " ]] || return 0
     [[ "$known" == *" ${a%%=*} "* ]] ||
-      dot_usage_error "unknown flag '$a' for 'dot config apply'" "dot config apply [chezmoi apply flags] [-- targets]"
+      dot_usage_error "unknown flag '$a' for '$_APPLY_AS'" \
+        "$_APPLY_AS [chezmoi apply flags] [-- targets]"
   done
+}
+
+# _apply_backup_failed RC: ends the apply. 2 is a download that failed: that is
+# explained already, and the backup is not the matter.
+_apply_backup_failed() {
+  (($1 == 2)) || ui_err "Backup" "nothing was applied. DOTFILES_BACKUP_ON_APPLY=0 applies without a way back"
+  exit 1
 }
 
 # _apply_backup: before chezmoi overwrites anything, save what `chezmoi
@@ -221,10 +239,7 @@ _apply_backup() {
     [[ "$arg" == --verbose || "$arg" == -v ]] || status_args+=("$arg")
   done
   dot_gen_lock || exit $?
-  if ! arg="$(dot_gen_record_apply pre_apply ${status_args[@]+"${status_args[@]}"})"; then
-    ui_err "Backup" "nothing was applied. DOTFILES_BACKUP_ON_APPLY=0 applies without a way back"
-    exit 1
-  fi
+  arg="$(dot_gen_record_apply pre_apply ${status_args[@]+"${status_args[@]}"})" || _apply_backup_failed $?
   [[ -n "$arg" ]] || return 0
   DOT_GENERATION="$arg"
   dot_log info apply_backup "files=$(dot_gen_meta "$arg" files_backed_up)" "backup=$arg"

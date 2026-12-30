@@ -1,0 +1,229 @@
+name: Rust / terminal programs
+
+# Quality gates for the helpers written in Rust: dot-ui and dot-ai-tui
+# (ADR-026). The crates they use are held by check-rust-supply-chain.py and
+# check-osv-lockfiles.py, which read every Cargo.lock on every pull request.
+# release-build.yml compiles what a release ships.
+#
+#   test: the tests on Linux and macOS, with the newest Rust and with the
+#     oldest that Cargo.toml accepts; rustfmt and clippy with the newest
+#   coverage: at least 98% of the lines of each
+#   fuzz: each target of dot-ai-tui, first its corpus, then 60 s. dot-ui has
+#     none: its tests/any_input.rs gives the parsers random input in `test`
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'defaults/dot_local/share/dot-ui/**'
+      - 'defaults/dot_local/share/dot-ai-tui/**'
+      - '.github/workflows/rust-helpers.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'defaults/dot_local/share/dot-ui/**'
+      - 'defaults/dot_local/share/dot-ai-tui/**'
+      - '.github/workflows/rust-helpers.yml'
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: 'Seconds for each fuzz target'
+        required: false
+        default: '60'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-helpers-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: -D warnings
+
+jobs:
+  test:
+    name: ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [dot-ui, dot-ai-tui]
+        os: [ubuntu-latest, macos-latest]
+        toolchain: [stable, '1.86.0']
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/${{ matrix.crate }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that Cargo.toml names the oldest Rust tested here
+        if: matrix.toolchain != 'stable'
+        env:
+          OLDEST: ${{ matrix.toolchain }}
+        run: grep -q "^rust-version = \"${OLDEST%.0}\"" Cargo.toml
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/${{ matrix.crate }}
+
+      - name: rustfmt and clippy
+        if: matrix.toolchain == 'stable'
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+  coverage:
+    name: ${{ matrix.crate }} / coverage >= 99.5%
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [dot-ui, dot-ai-tui]
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/${{ matrix.crate }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-llvm-cov
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/${{ matrix.crate }}
+
+      - name: cargo llvm-cov (gate)
+        # Every line runs in a test. llvm-cov counts the ones in a generic
+        # function once for each type and so misses a few: 99.9% there.
+        run: cargo llvm-cov --locked --fail-under-lines 99.5
+
+  bench:
+    name: ${{ matrix.crate }} / each feature within its time
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [dot-ui, dot-ai-tui]
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/${{ matrix.crate }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/${{ matrix.crate }}
+
+      - name: Time every feature
+        env:
+          DOT_BENCH_SLOWER: 4 # the limits are for a desktop, this is a shared runner
+        run: cargo bench --locked
+
+  fuzz:
+    name: dot-ai-tui / fuzz / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [fuzz_cost_index, fuzz_event, fuzz_transcript]
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/dot-ai-tui
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: nightly
+          components: rust-src
+
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-fuzz
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/dot-ai-tui/fuzz
+
+      # cargo-fuzz builds for the system it was itself built for, which is
+      # musl, where the sanitizer cannot be: name this one (see rust.yml).
+      - name: Find the name of this system
+        run: |
+          echo "HOST_TRIPLE=$(rustc -vV | awk '/^host:/ { print $2 }')" >> "$GITHUB_ENV"
+
+      # cargo fuzz has no --locked, so this holds Cargo.lock to the manifest.
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked --manifest-path fuzz/Cargo.toml
+
+      - name: Replay the corpus
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo fuzz run --target "$HOST_TRIPLE" "$TARGET" "fuzz/corpus/$TARGET" -- -runs=0
+
+      - name: Fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+          FUZZTIME: ${{ inputs.fuzztime || '60' }}
+        run: cargo fuzz run --target "$HOST_TRIPLE" "$TARGET" "fuzz/corpus/$TARGET" -- -max_total_time="$FUZZTIME"
+
+      - name: Keep the input that broke it
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-reproducer-${{ matrix.target }}
+          path: defaults/dot_local/share/dot-ai-tui/fuzz/artifacts/${{ matrix.target }}/
+          retention-days: 14

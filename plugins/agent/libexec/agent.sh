@@ -9,22 +9,19 @@ set -euo pipefail
 # Guard: only define functions, do not execute on source.
 # These functions are sourced by meta.sh for dispatch.
 
-_AGENT_MODULES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AGENT_MODULES="${BASH_SOURCE[0]%/*}"
+[[ "$_AGENT_MODULES" == /* ]] || _AGENT_MODULES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=card.sh
 source "$_AGENT_MODULES/card.sh"
 # shellcheck source-path=SCRIPTDIR source=sandbox.sh
 source "$_AGENT_MODULES/sandbox.sh"
 
+# _agent_repo_root: the folder that holds dot_config/, in REPLY.
 _agent_repo_root() {
   # Post-Phase-4b: agent profile/card JSON ships under defaults/dot_config/.
   # Prefer the chezmoi source dir so callers can append dot_config/... directly.
-  local dir
-  dir="$(resolve_chezmoi_source_dir)"
-  [[ -n "$dir" ]] && {
-    printf '%s\n' "$dir"
-    return
-  }
-  require_source_dir
+  _dot_find_chezmoi_source
+  [[ -n "$REPLY" ]] || require_source_dir
 }
 
 ## _agent_run_bounded <seconds> <command…> — run a command under a wall-clock
@@ -77,9 +74,9 @@ _agent_run_bounded() {
 }
 
 _agent_profiles_file() {
-  local repo_root
-  repo_root="$(_agent_repo_root)"
-  echo "${AGENT_PROFILE_CONFIG:-$repo_root/dot_config/dotfiles/agent-profiles.json}"
+  local REPLY
+  _agent_repo_root
+  echo "${AGENT_PROFILE_CONFIG:-$REPLY/dot_config/dotfiles/agent-profiles.json}"
 }
 
 _agent_state_file() {
@@ -110,6 +107,12 @@ _agent_profile_exists() {
   jq -e --arg name "$name" '.profiles[$name]' "$(_agent_profiles_file)" >/dev/null 2>&1
 }
 
+# _agent_known NAME: NAME is a profile, or say which there are and stop.
+_agent_known() {
+  _agent_profile_exists "$1" ||
+    die "Unknown agent profile: $1 (there are: $(jq -r '.profiles | keys | join(", ")' "$(_agent_profiles_file)"))"
+}
+
 _agent_profile_field() {
   local name="$1" field="$2"
   jq -r --arg name "$name" --arg field "$field" '.profiles[$name][$field]' "$(_agent_profiles_file)"
@@ -127,9 +130,9 @@ _agent_assert_dependencies() {
 }
 
 _agent_card_file() {
-  local repo_root
-  repo_root="$(_agent_repo_root)"
-  echo "${AGENT_CARD_CONFIG:-$repo_root/dot_config/dotfiles/agent-card.json}"
+  local REPLY
+  _agent_repo_root
+  echo "${AGENT_CARD_CONFIG:-$REPLY/dot_config/dotfiles/agent-card.json}"
 }
 
 _agent_checkpoint_file() {
@@ -218,8 +221,9 @@ _agent_mode_list() {
 
 # dot agent status
 _agent_mode_current() {
-  local current
+  local current sandbox
   current="$(_agent_current_profile)"
+  _agent_profile_exists "$current" || die "The profile in use, $current, is not in $(_agent_profiles_file)"
   dot_agent_session_log "current" "$current" "ok"
   ui_header "Agent Mode"
   ui_ok "Profile" "$current"
@@ -227,14 +231,19 @@ _agent_mode_current() {
   ui_ok "Filesystem" "$(_agent_profile_field "$current" "filesystem")"
   ui_ok "Network" "$(_agent_profile_field "$current" "network")"
   ui_ok "MCP" "$(_agent_profile_field "$current" "mcpProfile")"
-  ui_ok "Sandbox" "$(dot_sandbox_setting || echo unknown)"
+  if sandbox="$(dot_sandbox_setting)"; then
+    ui_ok "Sandbox" "$sandbox"
+  else
+    ui_fail "Sandbox" "unknown"
+    return 1
+  fi
 }
 
 # dot agent mode show
 _agent_mode_show() {
   local name="${1:-}"
   [[ -n "$name" ]] || dot_usage_error "missing argument" "dot agent mode show <profile>"
-  _agent_profile_exists "$name" || die "Unknown agent profile: $name"
+  _agent_known "$name"
   dot_agent_session_log "show" "$name" "ok"
   ui_header "Agent Mode"
   ui_ok "Profile" "$name"
@@ -250,7 +259,7 @@ _agent_mode_show() {
 _agent_mode_set() {
   local name="${1:-}" state_file role="" sandbox
   [[ -n "$name" ]] || dot_usage_error "missing argument" "dot agent mode set <profile> [--sandbox|--no-sandbox]"
-  _agent_profile_exists "$name" || die "Unknown agent profile: $name"
+  _agent_known "$name"
   _agent_enforce_rbac "$name"
   state_file="$(_agent_state_file)"
   sandbox="$(_agent_sandbox_choice "${@:2}")" || return
@@ -283,13 +292,14 @@ _agent_mode_run() {
   else
     name="$(_agent_current_profile)"
   fi
-  [[ $# -gt 0 ]] || dot_usage_error "missing argument" "dot agent mode run [profile] <command> [args...]"
+  [[ $# -gt 0 ]] || dot_usage_error "missing argument" "dot ${DOT_COMMAND:-agent mode run} [profile] <command> [args...]"
   _agent_ready "$name" "$1" || return
-  local checkpoint_file checkpoint_id
+  local checkpoint_file checkpoint_id MASKED
+  dot_masked "$@"
   checkpoint_file="$(dot_agent_checkpoint_create "$name" "ready" "$@")"
   checkpoint_id="$(basename "$checkpoint_file" .json)"
   ui_info "Agent mode" "$name"
-  dot_agent_session_log "run_start" "$name" "running" "argv=$*" "checkpoint_id=$checkpoint_id"
+  dot_agent_session_log "run_start" "$name" "running" "argv=${MASKED[*]}" "checkpoint_id=$checkpoint_id"
   # Run inside the `if` condition (errexit is suspended there) and
   # read `$?` in the else-branch: it holds the command's own status.
   # `if ! cmd; then exit_code=$?` reads the negation's status (0) and
@@ -347,13 +357,18 @@ _agent_checkpoint_save() {
 
 # dot agent mode checkpoint list
 _agent_checkpoint_list() {
-  local count="${1:-20}"
+  local count="${1:-20}" rows
   dot_agent_session_log "checkpoint_list" "$(_agent_current_profile)" "ok"
   # No jq fallback: cmd_mode refuses to run without jq.
   ui_header "Agent Checkpoints"
-  dot_agent_checkpoint_tail "$count" | jq -r '"\(.id)\t\(.profile)\t\(.status)\t\(.created_at)\t\(.argv | join(" "))"' | while IFS=$'\t' read -r id profile status created_at argv; do
+  rows="$(dot_agent_checkpoint_tail "$count" | jq -r '"\(.id)\t\(.profile)\t\(.status)\t\(.created_at)\t\(.argv | join(" "))"')"
+  if [[ -z "$rows" ]]; then
+    ui_info "Checkpoints" "none yet: dot agent checkpoint save <command> makes one"
+    return 0
+  fi
+  while IFS=$'\t' read -r id profile status created_at argv; do
     ui_ok "$id" "$profile / $status / $created_at / $argv"
-  done
+  done <<<"$rows"
 }
 
 # dot agent mode checkpoint show
@@ -378,17 +393,35 @@ _agent_checkpoint_show() {
   done
 }
 
+# _agent_is_masked WORD...: whether dot_masked took a secret out of these.
+_agent_is_masked() {
+  local word
+  for word in "$@"; do
+    case "$word" in '***' | *'=***' | *': ***') return 0 ;; esac
+  done
+  return 1
+}
+
 # dot agent mode checkpoint replay
 _agent_checkpoint_replay() {
-  local checkpoint_id="${1:-}" checkpoint_file replay_profile
+  local checkpoint_id="${1:-}" checkpoint_file replay_profile words item
   local -a replay_argv=()
   [[ -n "$checkpoint_id" ]] || dot_usage_error "missing argument" "dot agent checkpoint replay <id>"
   checkpoint_file="$(_agent_checkpoint_file "$checkpoint_id")"
   [[ -f "$checkpoint_file" ]] || die "Checkpoint not found: $checkpoint_id"
   replay_profile="$(jq -r '.profile' "$checkpoint_file")"
+  # One word a line, a backslash and a newline in it escaped and = in front, so
+  # that an empty last word stays. In a variable: never replay half a command.
+  words="$(jq -r '.argv[] | "=" + (split("\\") | join("\\\\") | split("\n") | join("\\n"))' "$checkpoint_file")" ||
+    die "Checkpoint cannot be read: $checkpoint_id"
   while IFS= read -r item; do
-    replay_argv+=("$item")
-  done < <(jq -r '.argv[]' "$checkpoint_file")
+    [[ -n "$item" ]] || continue
+    # The dot: in bash 3.2 an empty %b alone gives printf -v older text.
+    printf -v item '%b.' "${item#=}"
+    replay_argv+=("${item%.}")
+  done <<<"$words"
+  ! _agent_is_masked ${replay_argv[@]+"${replay_argv[@]}"} ||
+    die "Checkpoint $checkpoint_id had a secret that was not kept: run its command yourself"
   [[ "${#replay_argv[@]}" -gt 0 ]] || die "Checkpoint has no replayable command: $checkpoint_id"
   _agent_sandbox_replay "$checkpoint_file"
   _agent_ready "$replay_profile" "${replay_argv[0]}" || return
@@ -476,10 +509,7 @@ _agent_mode_delegate() {
   delegate_profile="$(jq -r --arg d "$delegate_name" '.delegation.allowedDelegates[$d].profile' "$profiles_file")"
   delegate_timeout="$(jq -r --arg d "$delegate_name" '.delegation.allowedDelegates[$d].timeout // 300' "$profiles_file")"
   delegate_max_steps="$(jq -r --arg d "$delegate_name" '.delegation.allowedDelegates[$d].maxSteps // 4' "$profiles_file")"
-  # A delegate runs under its own profile, so the caller's role must be
-  # allowed that profile too; otherwise delegation sidesteps RBAC.
-  _agent_enforce_rbac "$delegate_profile"
-  # Apply delegate profile env
+  # The delegate's own profile, which the caller's role must be allowed too.
   _agent_ready "$delegate_profile" "$1" || return
   export DOT_AGENT_MAX_STEPS="$delegate_max_steps"
   export DOT_AGENT_DELEGATE="$delegate_name"

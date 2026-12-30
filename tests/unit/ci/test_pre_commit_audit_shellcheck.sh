@@ -28,7 +28,7 @@ audit_shellcheck() {
 }
 
 if ! command -v shellcheck >/dev/null 2>&1; then
-  echo "  (skip) shellcheck not available"
+  test_skip "shellcheck is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -58,5 +58,5 @@ test_start "no_shell_file_skips"
 assert_equals "SKIPPED" "$(audit_shellcheck notes.txt 'plain text\n')" "nothing to check"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

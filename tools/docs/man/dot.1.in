@@ -34,7 +34,15 @@ A domain or an object alone does its read-only default.
 Every command accepts
 .B \-\-help
 and
-.BR \-h .
+.BR \-h ,
+and
+.BR \-\-quiet ,
+.BR \-\-plain ,
+.B \-\-no\-color
+and
+.BR \-\-no\-motion .
+They stand after the command, as in
+.BR "dot doctor \-\-plain" .
 Run
 .B dot help all
 for every command,
@@ -65,8 +73,8 @@ Skip heavy layers (zinit, completions) for fast startup.
 .B DOTFILES_ULTRA_FAST=1
 Bare minimum shell (aliases + prompt only).
 .TP
-.B DOTFILES_AI=1
-Enable AI helper scripts.
+.B DOTFILES_AI=0
+Leave out the AI shell helpers and do not build the cockpit (default: 1).
 .TP
 .B DOTFILES_NONINTERACTIVE=1
 Force non-interactive mode (for CI/scripts).
@@ -75,12 +83,18 @@ Force non-interactive mode (for CI/scripts).
 Auto-prewarm caches after dot apply (default: enabled).
 .TP
 .B CHEZMOI_SOURCE_DIR
-Override the resolved source tree. Used by packaged installs that keep
-the framework outside
-.IR ~/.dotfiles .
+The source tree, for a
+.B dot
+that is not inside one: the tree
+.B dot
+itself is in comes first, then this, then
+.IR ~/.dotfiles ,
+then
+.IR ~/.local/share/chezmoi .
 .TP
 .B NO_COLOR=1
-Disable ANSI colour in every command.
+Print no colour, in every command. The same as
+.BR \-\-no\-color .
 .SH FILES
 .TP
 .I ~/.dotfiles/
@@ -90,7 +104,11 @@ Repository root (chezmoi source).
 Per-machine overrides.
 .TP
 .I ~/.config/dotfiles/commands/
-User-provided custom dot commands.
+Your own commands,
+.IR <word>.sh .
+Off unless
+.B DOT_ALLOW_PATH_PLUGINS=1
+is set.
 .TP
 .I ~/.config/dotfiles/modules.d/
 User-provided aliases and functions.

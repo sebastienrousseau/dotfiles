@@ -46,6 +46,17 @@ which does:
 4. **Runs PSScriptAnalyzer** at `Error` severity. Warnings surface
    but don't fail the gate (tightenable later).
 
+Then `tools/ci/powershell-profile-start.ps1` starts PowerShell 7 and Windows
+PowerShell 5.1 twice each with the profile and a real mise. No start may print
+an error, each must find a program by its ending (`just.cmd`) and be active in
+mise, and the second must keep its own `PATH` although it reads what the first
+one cached.
+
+PowerShell 7.5 and later are supported
+([support matrix](../reference/SUPPORT_MATRIX.md),
+[minimum toolchain](../MINIMUM-TOOLCHAIN.md)). On an older one the profile is
+only kept from failing: it finds programs with `Get-Command`, which is slower.
+
 Exit non-zero on any failure. The job is in the `reliability-summary`
 required-checks list so a broken PowerShell profile blocks merge.
 

@@ -6,7 +6,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/log.sh
@@ -27,25 +28,31 @@ _fleet_enabled() {
   return 1
 }
 
+# _fleet_setting KEY: the first text setting KEY in the dotfiles' data, in
+# REPLY; empty when it has none.
+_fleet_setting() {
+  local line data
+  _dot_find_chezmoi_source
+  data="$REPLY/.chezmoidata.toml" REPLY=""
+  [[ -f "$data" ]] || return 0
+  while IFS= read -r line; do
+    [[ "$line" == "$1 = \""*\"* ]] || continue
+    line="${line#*\"}" REPLY="${line%\"*}"
+    return 0
+  done <"$data"
+}
+
 _fleet_node_id() {
-  local data_file node_id=""
-  data_file="$(resolve_chezmoi_source_dir)/.chezmoidata.toml"
-  if [[ -f "$data_file" ]]; then
-    node_id="$(sed -n 's/^node_id = "\(.*\)"/\1/p' "$data_file" | head -1)"
-  fi
-  if [[ -z "$node_id" ]]; then
-    node_id="$(hostname -s 2>/dev/null || echo "unknown")"
-  fi
-  printf '%s\n' "$node_id"
+  local REPLY
+  _fleet_setting node_id
+  [[ -n "$REPLY" ]] || REPLY="$(hostname -s 2>/dev/null || echo "unknown")"
+  printf '%s\n' "$REPLY"
 }
 
 _fleet_namespace() {
-  local data_file ns=""
-  data_file="$(resolve_chezmoi_source_dir)/.chezmoidata.toml"
-  if [[ -f "$data_file" ]]; then
-    ns="$(sed -n 's/^namespace = "\(.*\)"/\1/p' "$data_file" | head -1)"
-  fi
-  printf '%s\n' "${ns:-default}"
+  local REPLY
+  _fleet_setting namespace
+  printf '%s\n' "${REPLY:-default}"
 }
 
 _fleet_emit_event() {
@@ -70,13 +77,10 @@ _fleet_emit_event() {
   payload+='}'
 
   # Forward to endpoint if configured
-  local endpoint=""
-  local data_file
-  data_file="$(resolve_chezmoi_source_dir)/.chezmoidata.toml"
-  if [[ -f "$data_file" ]]; then
-    endpoint="$(sed -n 's/^endpoint = "\(.*\)"/\1/p' "$data_file" | head -1)"
-  fi
-  if [[ -n "$endpoint" ]] && [[ "$endpoint" == https://* ]]; then
+  local endpoint REPLY
+  _fleet_setting endpoint
+  endpoint="$REPLY"
+  if [[ "$endpoint" == https://* ]]; then
     curl --proto '=https' --tlsv1.2 -fsSL -X POST -H "Content-Type: application/json" \
       -d "$payload" "$endpoint" >/dev/null 2>&1 || true
   fi
@@ -138,11 +142,12 @@ cmd_fleet_status() {
   if [[ "$json_mode" -eq 1 ]]; then
     printf '{"node_id":"%s","namespace":"%s","version":"%s","os":"%s","kernel":"%s","shell":"%s","drift":"%s","last_apply":"%s"}\n' \
       "$node_id" "$namespace" "$version" "$os_type" "$kernel" "$shell_type" "$drift_status" "$last_apply"
-    return 0
+  else
+    _fleet_status_print
+    _fleet_emit_event "status" "ok" "version=$version" "drift=$drift_status"
   fi
-
-  _fleet_status_print
-  _fleet_emit_event "status" "ok" "version=$version" "drift=$drift_status"
+  # chezmoi gave no answer: the row says so, and so does the status.
+  [[ "$drift_status" != unknown ]]
 }
 
 cmd_fleet_events() {
@@ -180,9 +185,12 @@ _fleet_namespace_show() {
   [[ -f "$data_file" ]] || return 0
   echo ""
   ui_section "Available Namespaces"
-  # No [namespaces.*] table is the shipped default: grep's 1 must not
-  # become the command's exit status under pipefail.
-  { grep '^\[namespaces\.' "$data_file" || true; } | sed 's/\[namespaces\.\(.*\)\]/\1/' | while IFS= read -r name; do
+  # No [namespaces.*] table is the shipped default.
+  if ! grep -q '^\[namespaces\.' "$data_file"; then
+    ui_info "None" "add a [namespaces.<name>] table to $data_file"
+    return 0
+  fi
+  grep '^\[namespaces\.' "$data_file" | sed 's/\[namespaces\.\(.*\)\]/\1/' | while IFS= read -r name; do
     if [[ "$name" == "$ns" ]]; then
       ui_ok "$name" "[active]"
     else
@@ -242,8 +250,26 @@ cmd_fleet_namespace() {
   case "$subcommand" in
     show) _fleet_namespace_show ;;
     set) _fleet_namespace_set "$@" ;;
-    *) dot_usage_error "unknown subcommand" "dot fleet namespace [show|set <name>]" ;;
+    *) dot_usage_error "unknown subcommand" "dot fleet namespace list | set <name>" ;;
   esac
+}
+
+# _fleet_policy_write FILE MODE: MODE as the enforcement in FILE. Written beside
+# it and moved over it when whole: a policy that is half there, or empty, would
+# be read as the weaker one. When it cannot be written, dot ends here with the
+# old one in place. Modelled in proofs/Dotfiles/Fleet.lean.
+_fleet_policy_write() {
+  local file="$1" new="" failed="The policy was not changed: $1"
+  # A link stays one: the file it leads to is what changes.
+  [[ ! -L "$file" ]] || file="$(readlink -f "$file")" || die "$failed"
+  new="$(mktemp "$file.XXXXXX")" || die "$failed"
+  if cp -p "$file" "$new" &&
+    jq --arg mode "$2" 'if type == "object" then .rbac.enforcement = $mode else error("no policy") end' "$file" >"$new" &&
+    [[ -s "$new" ]] && mv -f "$new" "$file"; then
+    return 0
+  fi
+  rm -f "${new:?}"
+  die "$failed"
 }
 
 cmd_fleet_enforce() {
@@ -274,20 +300,18 @@ cmd_fleet_enforce() {
     set)
       local mode="${1:-}"
       dot_check_options "dot fleet policy set" "" "$@"
-      [[ -n "$mode" ]] || dot_usage_error "missing argument" "dot fleet enforce set <advisory|strict>"
+      [[ -n "$mode" ]] || dot_usage_error "missing argument" "dot fleet policy set <advisory|strict>"
       case "$mode" in
         advisory | strict) ;;
         *) die "Invalid enforcement mode: $mode (use advisory or strict)" ;;
       esac
       [[ -f "$profiles_file" ]] || die "agent-profiles.json not found"
-      local tmp
-      tmp="$(jq --arg mode "$mode" '.rbac.enforcement = $mode' "$profiles_file")"
-      printf '%s\n' "$tmp" >"$profiles_file"
+      _fleet_policy_write "$profiles_file" "$mode"
       ui_ok "Enforcement" "set to '$mode'"
       _fleet_emit_event "enforcement_set" "ok" "mode=$mode"
       ;;
     *)
-      dot_usage_error "missing or unknown argument" "dot fleet enforce [status|set <advisory|strict>]"
+      dot_usage_error "missing or unknown argument" "dot fleet policy show | set <advisory|strict>"
       ;;
   esac
 }
@@ -297,9 +321,9 @@ cmd_fleet_enforce() {
 cmd_fleet_push() {
   if [[ "${1:-}" == *@* ]]; then
     run_script "scripts/ops/teleport.sh" "Teleport script" "$@"
-    return
+  else
+    cmd_fleet_apply "$@"
   fi
-  cmd_fleet_apply "$@"
 }
 
 # `dot fleet <subcommand>` → the function that takes the remaining args.

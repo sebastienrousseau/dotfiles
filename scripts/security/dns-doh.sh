@@ -6,21 +6,16 @@
 # so the setting goes in a file of its own that resolved reads at each start.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/platform.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/platform.sh"
-
-DRY_RUN=0
-for arg in "$@"; do
-  case "$arg" in --dry-run | -n) DRY_RUN=1 ;; esac
-done
-_run_cmd() {
-  if [[ "$DRY_RUN" -eq 1 ]]; then ui_info "[dry-run]" "$*"; else "$@"; fi
-}
+# shellcheck source=confirm.sh
+source "$SCRIPT_DIR/confirm.sh"
 
 CONF=/etc/systemd/resolved.conf.d/99-dotfiles-dns.conf
 
@@ -38,34 +33,35 @@ dns_undo() {
   exit 1
 }
 
+# dns_by_hand: what is left to do when programs ask another server than
+# systemd-resolved: who writes that file is yours to say.
+dns_by_hand() {
+  [[ "$SEC_DETAIL" != "programs ask "* ]] ||
+    ui_info "By hand" "send programs to systemd-resolved: sudo ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf"
+}
+
 apply_resolved() {
   if ! systemctl is-active --quiet systemd-resolved 2>/dev/null; then
     ui_err "systemd-resolved" "not running, so it answers no program here"
     exit 1
   fi
   ui_info "Enabling" "DNS over TLS in systemd-resolved (Cloudflare)"
-  _run_cmd sudo mkdir -p "${CONF%/*}"
-  if [[ "$DRY_RUN" -eq 1 ]]; then
+  security_need sudo mkdir -p "${CONF%/*}"
+  if ((SECURITY_DRY_RUN)); then
     ui_info "[dry-run]" "write $CONF"
     dns_conf
   else
-    sudo tee "$CONF" >/dev/null <<<"$(dns_conf)"
+    sudo tee "$CONF" >/dev/null <<<"$(dns_conf)" || dns_undo
   fi
-  _run_cmd sudo systemctl restart systemd-resolved || dns_undo
-  ui_info "Check" "dot security dns show"
+  security_run sudo systemctl restart systemd-resolved || dns_undo
   ui_info "Undo" "sudo rm $CONF && sudo systemctl restart systemd-resolved"
+  security_confirm dns || {
+    dns_by_hand
+    exit 1
+  }
 }
 
-ui_init
-ui_header "Encrypted DNS"
-
-if [[ "$DRY_RUN" -eq 1 ]]; then
-  ui_info "Mode" "dry-run (no changes will be made)"
-elif [ "${DOTFILES_DOH:-}" != "1" ]; then
-  ui_warn "Encrypted DNS" "disabled by default"
-  ui_info "Re-run" "DOTFILES_DOH=1"
-  exit 1
-fi
+security_begin "Encrypted DNS" "Encrypted DNS" DOTFILES_DOH "${DOTFILES_DOH:-}" "$@"
 
 case "$(dot_platform_id)" in
   linux | wsl)

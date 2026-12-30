@@ -63,8 +63,8 @@ PY
 
 if ! command -v ruff >/dev/null 2>&1; then
   test_start "complexity_polyglot_needs_ruff"
-  assert_true "true" "ruff not installed; skipped"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "ruff is not installed"
+  print_summary
   exit 0
 fi
 setup_repo
@@ -153,7 +153,7 @@ if command -v golangci-lint >/dev/null 2>&1 && command -v go >/dev/null 2>&1; th
   assert_contains "mod/demo.go:3: //nolint hides a complexity linter" "$out" "the directive is located"
 else
   test_start "complexity_polyglot_go_needs_golangci_lint"
-  assert_true "true" "go or golangci-lint not installed; Go cases skipped"
+  test_skip "go or golangci-lint is not installed"
 fi
 
 # ── the shrink guard ───────────────────────────────────────────────────
@@ -196,4 +196,4 @@ shrink
 assert_equals "1" "$rc" "a new row fails"
 assert_contains "new row py/code.py::other" "$out" "the added row is named"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

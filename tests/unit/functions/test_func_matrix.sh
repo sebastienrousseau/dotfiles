@@ -76,7 +76,7 @@ matrix --blink
 assert_equals "1:Unknown option: '--blink'" "$RC:$OUT" "anything else is refused"
 
 if [[ -z "$PY3" ]]; then
-  echo "  (skip) the effect: python3 not available for a pseudo-terminal"
+  test_skip "no python3 for a pseudo-terminal"
   print_summary
   exit
 fi

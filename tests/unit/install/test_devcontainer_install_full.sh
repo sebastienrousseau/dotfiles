@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/config_query.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/devcontainer.XXXXXX")" && pwd)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -30,6 +31,7 @@ stub() {
 SPACE="$WORK/workspaces/my-dotfiles"
 mkdir -p "$SPACE/.devcontainer"
 cp "$REPO_ROOT/.devcontainer/install-full.sh" "$SPACE/.devcontainer/"
+trace_as "$SPACE/.devcontainer/install-full.sh" "$REPO_ROOT/.devcontainer/install-full.sh"
 echo defaults >"$SPACE/.chezmoiroot"
 
 STUBS="$WORK/stubs"
@@ -78,7 +80,7 @@ if command -v zsh >/dev/null 2>&1; then
     'source "$HOME/.zshrc.local"; echo $DOTFILES_CONTAINER $aliases[fd] $aliases[bat]' 2>&1)" \
     "zsh finds fd and bat under the names Debian gives them"
 else
-  assert_true "true" "zsh not installed; skipped"
+  test_skip "zsh is not installed"
 fi
 
 test_start "devcontainer_survives_a_file_or_tool_that_fails"
@@ -90,6 +92,7 @@ assert_contains "Some mise tools failed to install" "$OUT" "and that tools did"
 test_start "devcontainer_clones_when_the_script_came_alone"
 mkdir -p "$WORK/alone/bin"
 cp "$SCRIPT" "$WORK/alone/bin/"
+trace_as "$WORK/alone/bin/install-full.sh" "$REPO_ROOT/.devcontainer/install-full.sh"
 SCRIPT="$WORK/alone/bin/install-full.sh"
 start cloned
 assert_contains "git clone --depth 1 https://github.com/sebastienrousseau/dotfiles.git $H/.dotfiles" "$(calls)" "it fetches the repository"

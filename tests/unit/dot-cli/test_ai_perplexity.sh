@@ -94,9 +94,10 @@ assert_contains "update failed" "$OUT" "the failed update is reported"
 
 test_start "codex_and_perplexity_are_sent_to_the_standards"
 if command -v chezmoi >/dev/null 2>&1; then
-  : >"$WORK/chezmoi.toml"
+  # The maintainer's own files: see tests/unit/misc/test_maintainer_only.sh.
+  printf '[data.features]\nmaintainer = true\n' >"$WORK/chezmoi.toml"
   rc=0
-  env -i HOME="$WORK/home" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
+  env -i HOME="$WORK/home" PATH="$PATH" DOTFILES_EXTERNALS=0 chezmoi --config "$WORK/chezmoi.toml" \
     --source "$REPO_ROOT" --destination "$WORK/home" --persistent-state "$WORK/state" \
     apply --force --no-tty --exclude=scripts \
     "$WORK/home/.codex" "$WORK/home/.perplexity" >"$WORK/apply.log" 2>&1 || rc=$?
@@ -114,7 +115,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   assert_equals "drwx------" "$(ls -ld "$WORK/home/.perplexity" | cut -c1-10)" \
     "the .perplexity folder, which can hold a sign-in, is private"
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} skipped: chezmoi is not installed"
+  test_skip "chezmoi is not installed"
 fi
 
 test_summary

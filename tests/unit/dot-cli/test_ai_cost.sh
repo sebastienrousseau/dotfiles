@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# test-needs: go
+# test-needs: cargo network
 # shellcheck disable=SC1090,SC1091,SC2016
 # dot ai cost show (plan P1.3): the cockpit binary's cost report, built from
 # defaults/dot_local/share/dot-ai-tui and run through bin/dot in a sandboxed
@@ -14,8 +14,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-if ! command -v go >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: go and jq are needed"
+if ! cargo --version >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+  echo "SKIP: cargo or jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -24,7 +24,8 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-cost.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 H="$WORK/home"
 mkdir -p "$H/bin"
-if ! (cd "$REPO_ROOT/defaults/dot_local/share/dot-ai-tui" && GOFLAGS=-mod=mod go build -o "$H/bin/dot-ai-tui" .) >"$WORK/build.log" 2>&1; then
+if ! (cd "$REPO_ROOT/defaults/dot_local/share/dot-ai-tui" && CARGO_TARGET_DIR="$WORK/target" cargo build --quiet --locked) >"$WORK/build.log" 2>&1 ||
+  ! cp "$WORK/target/debug/dot-ai-tui" "$H/bin/"; then
   echo "SKIP: dot-ai-tui does not build here: $(tail -1 "$WORK/build.log")"
   echo "RESULTS:0:0:0"
   exit 0

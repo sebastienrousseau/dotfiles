@@ -50,6 +50,7 @@ _open() {
   shift
   (
     function /usr/bin/open { echo "usr-bin-open:$*"; }
+    unset DOT_OPENER
     PATH="$path"
     source "$OPEN" "$@"
   ) 2>&1
@@ -125,10 +126,10 @@ sys.stdout.write(out.decode("utf-8", "replace").replace("\r", ""))
 sys.exit(os.WEXITSTATUS(st) if os.WIFEXITED(st) else 1)
 ' "$(command -v bash)" "$OPEN" doc.md)"
   assert_equals "0" "$?" "exits 0"
-  assert_contains "gum:style --foreground 39" "$out" "gum styles the message"
+  assert_contains "gum:style --bold" "$out" "gum styles the message"
   assert_contains "Opening: doc.md" "$out" "names the target"
 else
-  assert_true "true" "skipped: python3 needed for a pseudo-terminal"
+  test_skip "no python3 for a pseudo-terminal"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

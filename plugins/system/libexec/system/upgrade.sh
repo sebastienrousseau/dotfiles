@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # The toolchain side of `dot system update`: prerequisites and consent up front,
-# then mise, system-package and Nix phases, used by cmd_upgrade in
+# then mise and system-package phases, used by cmd_upgrade in
 # plugins/system/libexec/system.sh.
 # Sourced by plugins/system/libexec/system.sh after utils.sh; inherits
 # set -euo pipefail
@@ -41,12 +41,15 @@ _dot_upgrade_sudo_ready() {
 # _dot_upgrade_consent_system: ask whether to include system packages and
 # record the answer in DOT_UPGRADE_SYSTEM (the package manager, or empty).
 _dot_upgrade_consent_system() {
-  local pm
+  local pm what aur
   DOT_UPGRADE_SYSTEM=""
   pm="$(dot_upgrade_system_pm)" || return 0
-  dot_consent "Also upgrade system packages ($pm)?" || return 0
+  what="$pm"
+  [[ "$pm" != pacman ]] || ! aur="$(_dot_upgrade_aur_helper)" || what="pacman, and the AUR with $aur"
+  dot_consent "Also upgrade system packages ($what)?" || return 0
   if [[ "$pm" == "brew" ]]; then
     _dot_upgrade_brew_sudo
+    _dot_upgrade_mas_sudo
   elif ! _dot_upgrade_sudo_ready; then
     ui_warn "System packages" "skipped — sudo is needed and could not be confirmed"
     return 0
@@ -65,6 +68,15 @@ _dot_upgrade_brew_sudo() {
   [[ -n "$casks" ]] || return 0
   _dot_upgrade_sudo_ready && return 0
   ui_warn "Casks" "$casks may need sudo — run dot system update in a terminal to upgrade them"
+}
+
+# _dot_upgrade_mas_sudo: the same for the App Store: `mas upgrade` needs root
+# (seen with mas 7.0.0), which matters only when an app is outdated.
+_dot_upgrade_mas_sudo() {
+  has_command mas && [[ "${DOTFILES_APP_STORES:-1}" != 0 ]] || return 0
+  [[ -n "$(mas outdated 2>/dev/null)" ]] || return 0
+  _dot_upgrade_sudo_ready && return 0
+  ui_warn "App Store" "updates need sudo — run dot system update in a terminal to install them"
 }
 
 # _dot_upgrade_brew_left: after a failed `brew upgrade`, name the casks still
@@ -114,15 +126,23 @@ _dot_upgrade_consent_hooks() {
 # _dot_upgrade_mise: missing tools installed, then everything upgraded, from
 # $HOME so the global config applies rather than a project's pins. mise
 # itself self-updates only when dot installed it from the release (brew and
-# distro packages update mise with the system).
+# distro packages update mise with the system). A failure in one step fails the
+# phase, but the others still run, and the last line names what is missing.
 _dot_upgrade_mise() (
   cd "$HOME" || exit 1
   export MISE_YES=1
+  rc=0
   if [[ "$(command -v mise)" == "$HOME/.local/bin/mise" ]]; then
-    mise self-update --yes
+    mise self-update --yes || rc=1
   fi
-  mise install
-  mise upgrade
+  mise install || rc=1
+  mise upgrade || rc=1
+  missing="$(dot_mise_missing)"
+  [[ -z "$missing" ]] || {
+    printf 'Not installed: %s. Try again with: cd ~ && mise install\n' "$missing" >&2
+    rc=1
+  }
+  exit "$rc"
 )
 
 # _dot_upgrade_system <pm>: the consented system-package upgrade.
@@ -135,6 +155,79 @@ _dot_upgrade_system() {
     zypper) sudo -n zypper --non-interactive refresh && sudo -n zypper --non-interactive update ;;
     *) return 1 ;;
   esac
+}
+
+# _dot_upgrade_aur_helper: the AUR helper on this machine, if any. pacman
+# upgrades only what its own repositories have.
+_dot_upgrade_aur_helper() {
+  local helper
+  for helper in paru yay; do
+    if has_command "$helper"; then
+      printf '%s' "$helper"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# _dot_upgrade_aur <helper>: every AUR package rebuilt that has a newer
+# version. Nobody can answer in a phase, so the build files are not shown for
+# review; sudo keeps the password of the system phase through a long build.
+_dot_upgrade_aur() {
+  local -a args=(-Sua --noconfirm)
+  [[ "$1" != paru ]] || args+=(--skipreview)
+  "$1" "${args[@]}" --sudoloop --sudoflags=-n
+}
+
+# dot_upgrade_aur_step: the AUR phase, where pacman was consented to.
+dot_upgrade_aur_step() {
+  local helper
+  [[ "${DOT_UPGRADE_SYSTEM:-}" == pacman ]] || return 0
+  helper="$(_dot_upgrade_aur_helper)" || return 0
+  _upgrade_step aur "AUR packages" "${helper}…" -- _dot_upgrade_aur "$helper"
+}
+
+# _dot_upgrade_keeps: say why no old version may go; false when they may. A
+# missing tool's new version did not install, so the old one may be all there
+# is. When the dotfiles phase failed, `dot` itself still runs from the old one.
+# No answer from mise is a reason too, and never a "none".
+_dot_upgrade_keeps() {
+  local missing version rc=0
+  if ! missing="$(mise ls --missing 2>/dev/null)"; then
+    rc=2
+  elif [[ -n "$missing" ]]; then
+    echo "kept: a tool did not install (mise ls --missing)"
+    return 0
+  else
+    version="$(dot_mise_launcher_unpinned)" || rc=$?
+  fi
+  case "$rc" in
+    0) echo "kept: dot still runs from release $version" ;;
+    2) echo "kept: mise could not say which versions are still needed" ;;
+    *) return 1 ;;
+  esac
+}
+
+# _dot_upgrade_prune: uninstall the tool versions that no configuration asks
+# for, last of all, when nothing that has just been upgraded runs from one of
+# them. 75 is cmd_upgrade's EX_TEMPFAIL, a skip.
+_dot_upgrade_prune() (
+  cd "$HOME" || exit 1
+  export MISE_YES=1
+  ! _dot_upgrade_keeps || exit 75
+  n="$(mise ls --prunable 2>/dev/null | grep -c . || true)"
+  if [[ "$n" -eq 0 ]]; then
+    echo "no old versions"
+    exit 0
+  fi
+  mise prune || exit 1
+  echo "removed $n old version(s)"
+)
+
+# dot_upgrade_prune_step: the prune phase, where there is a mise.
+dot_upgrade_prune_step() {
+  has_command mise || return 0
+  _upgrade_step prune "Old tool versions" "removing…" -- _dot_upgrade_prune
 }
 
 # _dot_upgrade_app_managers: the installed app stores the consented system
@@ -178,14 +271,6 @@ _dot_upgrade_pipx() {
   ((rc == 0)) && return 0
   [[ "$log" == *"invalid python interpreter"* ]] || return "$rc"
   pipx reinstall-all && pipx upgrade-all
-}
-
-# dot_upgrade_nix_steps <src_dir>: the Nix phases, when a flake is present.
-dot_upgrade_nix_steps() {
-  [[ -f "$1/nix/flake.nix" ]] && has_command nix || return 0
-  # shellcheck disable=SC2016 # $1 is the sh -c positional, passed after _
-  _upgrade_step nix-flake "Nix flake" "updating…" -- sh -c 'cd "$1" && nix flake update' _ "$1"
-  _upgrade_step nix-gc "Nix GC" "collecting…" -- nix-collect-garbage -d
 }
 
 # dot_upgrade_hook_steps <src_dir>: dot cli hook install, when consented.
@@ -232,7 +317,11 @@ dot_upgrade_pin_report() {
   while IFS= read -r line; do
     ui_info "Pin bump" "$line"
   done <"$1"
-  ui_info "Pins" "dot ai update moves them and installs the new releases"
+  if dot_source_is_mise "$(chezmoi source-path 2>/dev/null)"; then
+    ui_info "Pins" "the next release of the dotfiles can bring them; dot ai update installs what is pinned now"
+  else
+    ui_info "Pins" "dot ai update moves them and installs the new releases"
+  fi
 }
 
 # dot_upgrade_toolchain_steps [pin-list]: mise and system-package phases,
@@ -251,6 +340,7 @@ dot_upgrade_toolchain_steps() {
   fi
   if [[ -n "${DOT_UPGRADE_SYSTEM:-}" ]]; then
     _upgrade_step system "System packages" "$DOT_UPGRADE_SYSTEM upgrade…" -- _dot_upgrade_system "$DOT_UPGRADE_SYSTEM"
+    dot_upgrade_aur_step
     dot_upgrade_app_steps
   elif dot_upgrade_system_pm >/dev/null; then
     ui_step system "System packages" skip "not requested — answer yes, or dot update --yes"

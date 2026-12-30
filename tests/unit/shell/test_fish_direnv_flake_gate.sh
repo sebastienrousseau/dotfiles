@@ -16,7 +16,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v fish >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: fish and chezmoi are both required"
+  echo "SKIP: fish or chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

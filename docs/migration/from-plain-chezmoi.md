@@ -76,7 +76,7 @@ Path A continues below.
 old_source="$(chezmoi source-path)"
 mv "$old_source" ~/chezmoi-source-old
 
-# Download and verify the release installer per docs/guides/INSTALL.md first.
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 
 # chezmoi refuses two sources for one file (dot_gitconfig beside
@@ -148,7 +148,8 @@ The gentlest rollback of any of these guides, because chezmoi is still
 the engine. `uninstall.sh` removes `~/.local/share/chezmoi` and
 `chezmoi.toml`, so your source goes back after it, and `chezmoi init`
 writes the config again from your own `.chezmoi.toml.tmpl`, if you have
-one:
+one. When it says that it kept `~/.local/share/chezmoi`, move that folder
+away before the `mv` below:
 
 ```sh
 bash ~/.dotfiles/scripts/uninstall.sh --force

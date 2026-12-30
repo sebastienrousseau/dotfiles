@@ -24,7 +24,7 @@ mkdir -p "$HOME/.config/git"
 
 _va_chezmoi="$(command -v chezmoi 2>/dev/null || true)"
 if [[ -z "$_va_chezmoi" ]]; then
-  echo "  (skip) chezmoi not available"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -73,5 +73,5 @@ test_start "vattr_own_repos_keep_lf_policy"
 assert_not_empty "$(_va_dirty "$_va_other")" "global eol=lf policy still applies outside plugin checkouts"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

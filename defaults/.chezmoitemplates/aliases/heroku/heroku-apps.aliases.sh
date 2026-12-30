@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Apps aliases
-[[ -n "${_HEROKU_APPS_LOADED:-}" ]] && return 0
-_HEROKU_APPS_LOADED=1
 
 # hkapc: Creates a new app.
 alias hkapc='heroku apps:create'

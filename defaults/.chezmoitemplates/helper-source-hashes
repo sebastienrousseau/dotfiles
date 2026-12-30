@@ -1,0 +1,24 @@
+{{- /* The lines that make chezmoi run the script of a compiled helper again.
+Call it with (dict "chezmoi" .chezmoi "name" "dot-ui"). */ -}}
+# SHA-256 of all that the helper is built from, taken when this was rendered: a
+# change of any of them changes this script, and chezmoi runs it again. Tests
+# are left out.
+{{- $dir := joinPath .chezmoi.sourceDir "dot_local/share" .name }}
+{{- range glob (joinPath $dir "{*.go,go.mod,go.sum,Cargo.toml,Cargo.lock,src/**/*.*}") }}
+{{-   $file := trimPrefix (print $dir "/") . }}
+{{-   if not (regexMatch `_test\.go$|/tests/|/(tests|\w+_tests|testing|test_folder|fuzzing)\.rs$` $file) }}
+# {{ $file }}: {{ include . | sha256sum }}
+{{-   end }}
+{{- end }}
+
+# What chezmoi saw when it rendered this script. Without mise or cosign to check
+# the release binary, and without a compiler, the helper is left out (exit 0)
+# and chezmoi records the script as run; these lines change once one of them is
+# installed, so the next apply tries again.
+# release check: {{ if lookPath "mise" }}mise{{ else if lookPath "cosign" }}cosign{{ else }}absent{{ end }}
+{{- if stat (joinPath $dir "go.mod") }}
+# go: {{ if lookPath "go" }}present{{ else }}absent{{ end }}
+{{- end }}
+{{- if stat (joinPath $dir "Cargo.toml") }}
+# cargo: {{ if or (lookPath "cargo") (stat (joinPath .chezmoi.homeDir ".cargo/bin/cargo")) }}present{{ else }}absent{{ end }}
+{{- end -}}

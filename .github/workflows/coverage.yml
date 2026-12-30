@@ -29,10 +29,45 @@ env:
   CHEZMOI_VERSION: "2.75.0"
 
 jobs:
+  # A few lines run only in the bash 3.2 of macOS. The tests of those lines run
+  # here, and the job below adds what they ran to its own count.
+  old-bash:
+    name: Coverage / bash 3.2
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the tests of the lines for bash 3.2
+        env:
+          # bash 3.2 cuts a trace record at 100 characters: a short folder.
+          TMPDIR: /tmp
+        run: |
+          set -euo pipefail
+          PATH="/bin:$PATH" bash tools/ci/run-coverage.sh \
+            tests/unit/theme/test_rebuild_themes_old_bash.sh \
+            tests/unit/dot-cli/test_dot_cli_hook.sh
+          sed "s|^SF:$PWD/|SF:|" coverage/lcov.info >coverage/old-bash.info
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-old-bash
+          path: coverage/old-bash.info
+          if-no-files-found: error
+          retention-days: 1
+
   coverage:
     name: Coverage / kcov
+    needs: old-bash
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -48,12 +83,44 @@ jobs:
         uses: ./.github/actions/setup-chezmoi
 
       - name: Install the tools the tests use
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          bash tools/ci/install-tools.sh shellcheck ripgrep:rg shfmt zsh
+          bash tools/ci/install-tools.sh shellcheck zsh bubblewrap:bwrap
+          bash tools/ci/install-test-tools.sh fish
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      # The complexity check of Go, as in reusable-test-suite.yml.
+      - name: Setup Go (toolchain from core/go.mod)
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - name: Install pinned golangci-lint
+        run: |
+          set -euo pipefail
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+          echo "$(go env GOPATH)/bin" >>"$GITHUB_PATH"
+
+      # The tests below also run our Python. The tracer goes into the
+      # interpreter's own folder, since many tests start python3 with an empty
+      # environment. It is ours, with no package: tools/ci/python_coverage.py.
+      - name: Record the Python lines that run
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/python-lines"
+          sudo python3 tools/ci/python_coverage.py install "$RUNNER_TEMP/python-lines"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-old-bash
+          path: old-bash
 
       - name: Run coverage
         env:
+          COV_MERGE_LCOV: old-bash/old-bash.info
           # Floor ratcheted after each slice of #883.
           #   Slice 1: 2.72% baseline measured, floor=0
           #   Slice 2: 12.01% measured (59 deep-test conversions), floor=10
@@ -152,7 +219,8 @@ jobs:
           #             runs with --help, no arguments and a bad flag, which
           #             asserted nothing, are gone, and with them the second
           #             lane that measured without them. floor=98.
-          # Bump in lockstep with the slice that lands the bump.
+          # Bump in lockstep with the slice that lands the bump. The lines
+          # themselves are held by "Every line is run or listed" below.
           MIN_COVERAGE_PCT: '98'
         run: bash tools/ci/run-coverage.sh
 
@@ -176,13 +244,22 @@ jobs:
           fail_ci_if_error: false
           verbose: false
 
-      - name: Coverage delta gate
-        # Codecov posts a PR status check on its own (Codecov GitHub
-        # App). This step is a local belt-and-suspenders that fails
-        # the build when measured coverage drops below MIN_COVERAGE_PCT.
-        # The script already exits non-zero on threshold failure; this
-        # job-level step is redundant on purpose so the gate is
-        # visible in the workflow's own status column.
+      # The floor only rises. The step after this one holds each line.
+      - name: Python coverage gate
+        if: success() || failure()
+        run: python3 tools/ci/python_coverage.py report "$RUNNER_TEMP/python-lines" --min 98
+
+      # A line that no test runs must be in tools/ci/unrun-lines.toml with its
+      # reason, and a line that is in it must not be run.
+      - name: Every line is run or listed
+        if: success() || failure()
+        run: >-
+          python3 tools/ci/check-unrun-lines.py
+          --shell coverage/lcov.info --python "$RUNNER_TEMP/python-lines"
+
+      - name: Print the coverage figure
+        # Prints only. The gate is run-coverage.sh, above, which fails below
+        # MIN_COVERAGE_PCT.
         if: success() || failure()
         run: |
           set -euo pipefail

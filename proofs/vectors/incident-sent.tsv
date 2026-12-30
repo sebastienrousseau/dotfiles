@@ -1,0 +1,24 @@
+0			no
+0		a	no
+0	a		no
+0	a	a	no
+0	b		no
+0	b	a	no
+1			no
+1		a	no
+1	a		no
+1	a	a	no
+1	b		no
+1	b	a	no
+2			no
+2		a	no
+2	a		no
+2	a	a	yes
+2	b		no
+2	b	a	no
+77			no
+77		a	no
+77	a		no
+77	a	a	yes
+77	b		no
+77	b	a	no

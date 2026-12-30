@@ -33,9 +33,8 @@ _nvim_too_old() {
 
 if ! command -v nvim >/dev/null 2>&1 || _nvim_too_old; then
   test_start "nvim_functional_load_skipped"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW:-}⚠${NC:-} $CURRENT_TEST: nvim missing or < 0.11.2 — functional load skipped"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "nvim 0.11.2 or later is not installed"
+  print_summary
   exit 0
 fi
 
@@ -69,7 +68,7 @@ for _, f in ipairs(files) do
 end
 local fh = assert(io.open(vim.env.NVIM_TEST_OUT, "w"))
 fh:write(table.concat(lines, "\n") .. "\n")
-fh:close()
+fh:close() -- Name asked for by Lua
 vim.cmd("qa!")
 LUA
 
@@ -83,7 +82,7 @@ if [[ -s "$out" ]]; then
 else
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: headless nvim produced no results"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  print_summary
   exit 1
 fi
 
@@ -109,4 +108,4 @@ expected="$(find "$CFG/plugins" -maxdepth 1 -name '*.lua' | wc -l | tr -d ' ')"
 checked="$(grep -c 'plugins\.' "$out" || true)"
 assert_equals "$expected" "$checked" "all $expected plugin specs functionally loaded"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

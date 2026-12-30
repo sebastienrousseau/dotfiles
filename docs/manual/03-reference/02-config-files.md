@@ -11,6 +11,8 @@ Every config file read or written by `.dotfiles`, with its schema and purpose.
 
 `.chezmoiroot` is `defaults`, so chezmoi's source state (data, templates, ignore rules) lives under `~/.dotfiles/defaults/`. Repo tooling (`mise.toml`, `scripts/`, `lib/`) stays at the root.
 
+The pages of this manual write `~/.dotfiles` for the source. After an install with mise or a package manager it is the installed release instead, which the next update replaces: `dot config path show` prints the folder you have, and your own changes belong in a checkout (see [install methods](../02-tutorials/07-install-methods.md)).
+
 | File | Purpose |
 |:---|:---|
 | `~/.dotfiles/defaults/.chezmoidata.toml` | Global defaults: theme, profile, version, features, install pins |
@@ -40,7 +42,7 @@ Every config file read or written by `.dotfiles`, with its schema and purpose.
 An excerpt of `defaults/.chezmoidata.toml`:
 
 ```toml
-dotfiles_version = "0.2.580"
+dotfiles_version = "0.2.581"
 profile = "laptop"
 
 machine = ""
@@ -68,7 +70,7 @@ zellij = false
 ai_theme_sync = true
 linux_desktop = false
 niri = false
-# ... waybar, fuzzel, mako, foot, kanshi, touch, t2, surface, corral_gitea_mirror
+# ... fuzzel, foot, kanshi, corral_gitea_mirror
 
 [features.ai_theme_providers]
 codex = true
@@ -77,6 +79,67 @@ claude = true
 ```
 
 `dotfiles_version` is bumped by `version-sync.sh` at release time. The file also carries the install pins (`[tools]`, `[go_tools]`, `[rust_tools]`, `[tmux_plugins]`, `[ai_tools]`) and the alias settings (`[aliases.buckets]`, `[aliases.policy]`). There is no `[profiles]` table: `profile` is a name that templates read as `.profile`.
+
+### Every key
+
+To change a key for one machine, put it under `[data]` in the per-host file below: `features.niri` goes under `[data.features]`. Then run `dot sync`.
+
+<!-- BEGIN GENERATED: tools/docs/gen_settings.py -->
+<!-- Do not edit: change docs/settings.toml or the code, then run `make generate`. -->
+
+| Key | Default | What it does |
+|:---|:---|:---|
+| `dotfiles_version` | `0.2.581` | Version of these dotfiles. A release sets it; do not change it. |
+| `previous_dotfiles_version` | `0.2.580` | The version before it. A release sets it; do not change it. |
+| `profile` | `laptop` | Kind of machine: `laptop`, `desktop`, `server` or `minimal`. See [Profiles](../../reference/PROFILES.md). |
+| `machine` | empty | Name of a hardware preset in `defaults/.chezmoidata/hardware.toml`, for the screen settings of Niri and Kanshi. |
+| `theme` | `maui-dark` | The palette in use. `dot theme set` writes it. |
+| `theme_family` | `maui` | The wallpaper and palette family. `dot theme set` writes it. |
+| `theme_mode` | `auto` | `auto` follows the light or dark setting of the system. `dark` and `light` stay. |
+| `terminal_font_family` | `JetBrainsMono Nerd Font` | Font of every terminal and of VS Code. Install it with `dot theme font install`. |
+| `terminal_font_size` | `20` | Its size in points. |
+| `default_shell` | `fish` | Shell that Ghostty and Zellij start: `zsh`, `fish` or `nu`. |
+| `name` | empty | Your name in Git commits. The installer asks for it. |
+| `email` | empty | Your email address in Git commits. The installer asks for it. |
+| `signingkey` | empty | Key that signs your Git commits. |
+| `features.alias_wrapper` | `false` | In zsh, `alias` prints its list as a table. |
+| `features.maintainer` | `false` | Only for the maintainer of dotfiles: installs their own rules for AI agents, the shared standards in `~/Code` and, on macOS, a nightly copy of their repositories. |
+| `features.dms` | `true` | Linux desktop: installs the settings of Dank Material Shell and matugen. |
+| `features.zellij` | `false` | Installs Zellij's settings, and Zellij on Linux. |
+| `features.rust_dev_tools` | `false` | Also builds the Rust development tools. About 16 minutes. |
+| `features.static_sites` | `false` | Also installs the tool that builds the static websites. About 8 minutes. |
+| `features.extra_runtimes` | `false` | Also installs Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc. |
+| `features.go_dev_tools` | `false` | Also builds the Go development tools. Up to 4 minutes. |
+| `features.infra_tools` | `false` | Also installs podman, terraform, ansible and their scanners. |
+| `features.gui_apps` | `false` | macOS: also installs the desktop apps of `Brewfile.cask`. Several GB. |
+| `features.ai_theme_sync` | `true` | Gives the AI tools the colours of the theme. |
+| `features.linux_desktop` | `false` | Installs the settings of a Linux desktop: Wayland, Mako and the systemd user services. |
+| `features.niri` | `false` | Installs the settings and the session of the Niri window manager. |
+| `features.fuzzel` | `false` | Linux: installs Fuzzel's settings. |
+| `features.foot` | `false` | Linux: installs foot's settings. |
+| `features.kanshi` | `false` | Linux: installs Kanshi's settings. |
+| `features.corral_gitea_mirror` | `false` | Linux: copies your GitHub repositories to a Gitea server every night. For one machine. |
+| `features.ai_theme_providers` | one for each | Which AI tools get those colours, one key for each tool. |
+| `ollama.server` | `true` | macOS: keeps the Ollama server running. |
+| `ollama.flash_attention` | `true` | Turns flash attention on, which needs less memory. |
+| `ollama.kv_cache_type` | `q8_0` | Size of the numbers in the model's cache. |
+| `ollama.max_loaded_models` | `1` | Models kept in memory together. |
+| `ollama.num_parallel` | `1` | Requests one model answers together. |
+| `ollama.context_length` | `32768` | Longest text, in tokens, that a model reads. |
+| `ollama.keep_alive` | `30m` | How long a model stays in memory after its last answer. |
+| `ollama.low_memory_gb` | `8` | A Mac with this much memory, in GB, or less gets the two values below. |
+| `ollama.low_memory_context_length` | `8192` | The longest text on such a Mac. |
+| `ollama.low_memory_keep_alive` | `2m` | How long a model stays in memory on such a Mac. |
+| `tools.node_manager` | `mise` | Program that manages Node.js: `mise`, `fnm` or `nvm`. |
+| `tmux_plugins.tpm_commit` | `7bdb7ca33c9cc6440a600202b50142f401b6fe21` | Exact version of the tmux plugin manager. |
+| `aliases.buckets.system` | `true` | `false` leaves out the aliases for the system. |
+| `aliases.buckets.svn` | `true` | `false` leaves out the aliases for Subversion. |
+| `aliases.policy.strict_mode` | `false` | `true` asks before a dangerous alias runs. |
+| `go_tools` | one for each | Exact versions of the Go tools. |
+| `rust_tools` | one for each | Exact versions of the Rust tools. |
+| `ai_tools` | one for each | Exact versions of the AI tools. |
+
+<!-- END GENERATED -->
 
 ## `.chezmoidata/hardware.toml` Schema
 
@@ -109,7 +172,7 @@ Presets shipped: `macbook-t2`, `surface-pro`, `geekom-a9`. A preset replaces `[h
 
 ## `.theme-manifest/themes.toml` Schema
 
-**Generated by `dot theme rebuild` (`scripts/theme/rebuild-themes.sh`). Do not edit manually.**
+**Generated: the shipped set by a maintainer (`scripts/theme/rebuild-themes.sh --shipped`), and your own, `~/.local/share/dotfiles/themes.toml`, by `dot theme rebuild`. Both have this shape. Do not edit them by hand.**
 
 ```toml
 [themes.<name>]
@@ -183,7 +246,7 @@ lockfile = true
 [tools]
 node = "26.15.1"
 go = "1.26.12"
-bun = "1.3.10"
+bun = "1.4.5"
 starship = "1.28.1"
 sops = "3.13.3"
 wasmtime = "51.0.2"

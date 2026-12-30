@@ -46,6 +46,10 @@ px XDG_STATE_HOME="$H/.local/state" NO_COLOR=1 ANTHROPIC_BASE_URL= \
 assert_equals 0 "$RC" "local status exits 0 when ANTHROPIC_BASE_URL is unset"
 assert_contains "local routing: OFF" "$OUT" "routing state reported"
 
+test_start "ai_proxy_speaks_words_to_a_screen_reader"
+px XDG_STATE_HOME="$H/.local/state" DOTFILES_ACCESSIBILITY=1 "${BASH:-bash}" "$PROXY" local status
+assert_contains "[INFO] local routing: OFF" "$OUT" "a word stands for the symbol"
+
 test_start "ai_proxy_uses_colour_on_a_tty"
 if command -v python3 >/dev/null 2>&1; then
   px XDG_STATE_HOME="$H/.local/state" python3 -c '

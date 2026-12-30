@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 DELEGATE="$REPO_ROOT/defaults/dot_claude/skills/vibe/tools/executable_vibe-delegate"
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "SKIP: python3 not installed"
+  echo "SKIP: python3 is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

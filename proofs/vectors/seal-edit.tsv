@@ -1,0 +1,8 @@
+yes	yes	yes	encrypted_secrets.env.age
+yes	yes	no	encrypted_secrets.env.age
+yes	no	yes	encrypted_secrets.age
+yes	no	no	no file
+no	yes	yes	no key
+no	yes	no	no key
+no	no	yes	no key
+no	no	no	no key

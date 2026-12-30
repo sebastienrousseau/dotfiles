@@ -89,9 +89,8 @@ source the framework inherit it.
 
 ### 4. Explicit opt-outs
 
-Init fragments and completion scripts that must NOT carry their own
-preamble (e.g., `defaults/dot_local/bin/executable_dot_completion`, a zsh
-completion sourced into the interactive shell) can carry an
+Init fragments and completion scripts that are sourced into the
+interactive shell must NOT carry their own preamble. They can carry an
 explicit marker:
 
 ```bash

@@ -12,8 +12,8 @@
 ##  Status:   ui_ok, ui_err (stderr), ui_fail (failed result row), ui_warn,
 ##            ui_info, ui_meta
 ##  Layout:   ui_header, ui_section, ui_cmd, ui_kv, ui_bullet, ui_logo_dot
-##  Animated: ui_spinner_start, ui_spinner_stop, ui_progress, ui_run_cmd
-##  Interact: ui_confirm, ui_toast
+##  Animated: ui_spinner_start/stop, ui_progress, ui_run_cmd (ui-progress.sh)
+##  Interact: ui_confirm, ui_can_ask, ui_not_agreed (ui-ask.sh), ui_toast
 ##  Cursor:   ui_clear_line, ui_hide_cursor, ui_show_cursor
 ##  Steps:    ui_steps_begin, ui_step, ui_steps_end (ui-steps.sh)
 ##  Tables:   ui_table_header/row/sep, ui_table_begin/add/end (ui-table.sh)
@@ -49,7 +49,7 @@ UI_COLOR=0   # tput colors available
 UI_UTF8=0    # terminal supports UTF-8
 
 BOLD="" NORMAL="" GRAY=""
-RED="" GREEN="" YELLOW="" BLUE="" MAGENTA="" CYAN=""
+RED="" GREEN="" YELLOW="" BLUE=""
 
 # Glyph set — overridden to ASCII by DOTFILES_ACCESSIBILITY
 _GL_OK="✓"
@@ -61,12 +61,13 @@ _GL_LOGO="◈"
 _GL_SPINNER=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
 _GL_BAR_FILL="￭"
 _GL_BAR_EMPTY="･"
+_GL_RULE="─"
 
 # ═══════════════════════════════════════════════════════════════════════
 # Initialisation (called once, guard-protected)
 # ═══════════════════════════════════════════════════════════════════════
 ui_init() {
-  [[ "$UI_INITED" = "1" ]] && return
+  [[ "$UI_INITED" = "1" ]] && return 0
 
   # --- Accessibility: disable gum + UTF-8 glyphs ---
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
@@ -81,9 +82,10 @@ ui_init() {
     _GL_SPINNER=('-' '\\' '|' '/')
     _GL_BAR_FILL="#"
     _GL_BAR_EMPTY="-"
+    _GL_RULE="-"
   else
-    # gum detection (interactive TTY only)
-    if command -v gum >/dev/null 2>&1 && [[ -t 1 ]]; then
+    # gum detection (interactive TTY only; it draws, so not on a dumb one)
+    if [[ -t 1 && "${TERM:-}" != dumb && "${DOTFILES_NO_TUI:-0}" != 1 ]] && command -v gum >/dev/null 2>&1; then
       UI_ENABLED=1
     fi
     # UTF-8 detection from the locale variables: no `locale` fork (P13)
@@ -92,40 +94,59 @@ ui_init() {
     esac
   fi
 
-  # --- Color palette (hardcoded ANSI; no tput forks) ---
-  # This previously forked ~10 `tput` processes on every ui_init, and because
-  # the dispatched command module re-sources ui.sh and re-inits, that doubled
-  # to ~20 forks per invocation on a TTY. The escapes below are exactly what
-  # `tput bold/sgr0/setaf` emit on a standard terminal (the bin/dot fallback
-  # already hardcodes the same idea), so appearance is unchanged with zero forks.
-  if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]]; then
-    UI_COLOR=1
-    BOLD=$'\033[1m'
-    NORMAL=$'\033[0m'
-    RED=$'\033[31m'
-    GREEN=$'\033[32m'
-    YELLOW=$'\033[33m'
-    BLUE=$'\033[34m'
-    MAGENTA=$'\033[35m'
-    CYAN=$'\033[36m'
-    GRAY=$'\033[90m'
-  fi
-
+  _ui_colours
   UI_INITED=1
+}
+
+# _ui_colours: the palette, where colour is wanted (ANSI, no tput). ui_init forked
+# about 10 `tput` on a terminal, twice for a dispatched command. These are what
+# `tput bold/sgr0/setaf` print on a standard terminal.
+_ui_colours() {
+  [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]] || return 0
+  UI_COLOR=1
+  BOLD=$'\033[1m'
+  NORMAL=$'\033[0m'
+  RED=$'\033[31m'
+  GREEN=$'\033[32m'
+  YELLOW=$'\033[33m'
+  BLUE=$'\033[34m'
+  GRAY=$'\033[90m'
 }
 
 # ═══════════════════════════════════════════════════════════════════════
 # Layout primitives
 # ═══════════════════════════════════════════════════════════════════════
 
-## ui_header <text> — print a main heading.
-ui_header() {
-  local text="$1"
+# _ui_words TEXT: TEXT in REPLY, in the accessible mode without the characters
+# a screen reader spells out.
+_ui_words() {
+  REPLY="$1"
+  [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]] || return 0
+  REPLY="${REPLY//•/-}"
+  REPLY="${REPLY//—/-}"
+  REPLY="${REPLY//–/-}"
+  REPLY="${REPLY//…/...}"
+  REPLY="${REPLY//→/->}"
+  REPLY="${REPLY//·/-}"
+}
+
+## ui_rule [width] — print a line as wide as width (47) columns.
+ui_rule() {
+  local i line=""
   ui_init
-  if [[ "$UI_ENABLED" = "1" ]]; then
-    gum style --foreground 212 --bold "$text"
-  elif [[ "$UI_COLOR" = "1" ]]; then
-    printf "%s%s%s\n" "${BOLD}${BLUE}" "$text" "$NORMAL"
+  for ((i = 0; i < ${1:-47}; i++)); do line+="$_GL_RULE"; done
+  printf '%s\n' "$line"
+}
+
+## ui_header <text> — print a main heading.
+# Bold in the terminal's own colour: a colour that reads well on a dark
+# background is too pale on a light one.
+ui_header() {
+  local text REPLY
+  ui_init
+  _ui_words "$1" && text="$REPLY"
+  if [[ "$UI_COLOR" = "1" ]]; then
+    printf '%s%s%s\n' "$BOLD" "$text" "$NORMAL"
   else
     echo "--- $text ---"
   fi
@@ -133,12 +154,11 @@ ui_header() {
 
 ## ui_section <text> — print a heading one level below ui_header.
 ui_section() {
-  local text="$1"
+  local text REPLY
   ui_init
-  if [[ "$UI_ENABLED" = "1" ]]; then
-    gum style --foreground 212 --bold "$text"
-  elif [[ "$UI_COLOR" = "1" ]]; then
-    printf "%s%s%s\n" "${BOLD}${CYAN}" "$text" "$NORMAL"
+  _ui_words "$1" && text="$REPLY"
+  if [[ "$UI_COLOR" = "1" ]]; then
+    printf '%s%s%s\n' "$BOLD" "$text" "$NORMAL"
   else
     echo "== $text =="
   fi
@@ -156,7 +176,10 @@ ui_status() {
   local detail="${4:-}"
   local color="${5:-}"
   local width="${6:-35}"
+  local REPLY
   ui_init
+  _ui_words "$label" && label="$REPLY"
+  _ui_words "$detail" && detail="$REPLY"
 
   local disp_symbol="$symbol"
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
@@ -165,28 +188,32 @@ ui_status() {
     disp_symbol="${color}${symbol}${NORMAL}"
   fi
 
+  # One space after a symbol, whatever its colour or its bytes; the words of
+  # the accessible mode differ in length, so those are padded.
+  [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] || printf -v disp_symbol '%-6s' "$disp_symbol"
   if [[ -n "$detail" ]]; then
-    printf "  %-6b %-*s %s\n" "$disp_symbol" "$width" "$label" "$detail"
+    printf "  %s %-*s %s\n" "$disp_symbol" "$width" "$label" "$detail"
   else
-    printf "  %-6b %s\n" "$disp_symbol" "$label"
+    printf "  %s %s\n" "$disp_symbol" "$label"
   fi
 }
 
+# ui_init first: the colours and symbols given to ui_status are its.
 ## ui_ok <label> [detail] — print a line that says it went well.
-ui_ok() { ui_status "$_GL_OK" "[OK]" "$1" "${2:-}" "$GREEN"; }
+ui_ok() { ui_init && ui_status "$_GL_OK" "[OK]" "$1" "${2:-}" "$GREEN"; }
 ## ui_warn <label> [detail] — print a warning line.
-ui_warn() { ui_status "$_GL_WARN" "[WARN]" "$1" "${2:-}" "$YELLOW"; }
+ui_warn() { ui_init && ui_status "$_GL_WARN" "[WARN]" "$1" "${2:-}" "$YELLOW"; }
 # Errors are diagnostics, so they go to stderr (ADR-020 N14: results on
 # stdout, logs on stderr), coloured only when stderr is a terminal.
-ui_err() { ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$([[ ! -t 2 ]] || printf %s "$RED")" >&2; }
+ui_err() { ui_init && ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$([[ ! -t 2 ]] || printf %s "$RED")" >&2; }
 # A failed row of a report or step list is a result, not a diagnostic: it
 # stays on stdout with the rows around it, so `dot doctor >file` or
 # `| grep ✗` still sees every failure and its summary line.
-ui_fail() { ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$RED"; }
+ui_fail() { ui_init && ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$RED"; }
 ## ui_info <label> [detail] — print a line of plain information.
-ui_info() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY"; }
+ui_info() { ui_init && ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY"; }
 ## ui_meta <label> [detail] — ui_info with a narrow label column.
-ui_meta() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY" 14; }
+ui_meta() { ui_init && ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY" 14; }
 
 # ═══════════════════════════════════════════════════════════════════════
 # Help / key-value primitives
@@ -195,9 +222,10 @@ ui_meta() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY" 14; }
 ## ui_cmd <command> <description> [width] — print one line of a command list.
 ui_cmd() {
   local cmd="$1"
-  local desc="$2"
+  local desc REPLY
   local width="${3:-16}"
   ui_init
+  _ui_words "$2" && desc="$REPLY"
 
   local glyph="$_GL_INFO"
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
@@ -207,16 +235,17 @@ ui_cmd() {
   fi
 
   if [[ "$UI_COLOR" = "1" ]]; then
-    printf "  %-4b %s%-*s%s %s\n" "$glyph" "$GREEN" "$width" "$cmd" "$NORMAL" "$desc"
+    printf "  %s %s%-*s%s %s\n" "$glyph" "$GREEN" "$width" "$cmd" "$NORMAL" "$desc"
   else
-    printf "  %-4b %-*s %s\n" "$glyph" "$width" "$cmd" "$desc"
+    printf "  %s %-*s %s\n" "$glyph" "$width" "$cmd" "$desc"
   fi
 }
 
 ## ui_bullet <text> — print one bullet point.
 ui_bullet() {
-  local text="$1"
+  local text REPLY
   ui_init
+  _ui_words "$1" && text="$REPLY"
   if [[ "$UI_COLOR" = "1" ]]; then
     printf "  %s%s%s %s\n" "$GRAY" "$_GL_BULLET" "$NORMAL" "$text"
   else
@@ -228,8 +257,9 @@ ui_bullet() {
 ui_kv() {
   local key="$1"
   local val="$2"
-  local width="${3:-14}"
+  local width="${3:-14}" REPLY
   ui_init
+  _ui_words "$val" && val="$REPLY"
   if [[ "$UI_COLOR" = "1" ]]; then
     printf "  %s%-*s%s %s\n" "$BOLD" "$width" "$key" "$NORMAL" "$val"
   else
@@ -252,169 +282,15 @@ ui_hide_cursor() { [[ -t 1 ]] && printf '\033[?25l'; }
 ui_show_cursor() { [[ -t 1 ]] && printf '\033[?25h'; }
 
 # ═══════════════════════════════════════════════════════════════════════
-# Spinner — non-blocking, runs in background
-#
-#   ui_spinner_start "Loading"
-#   some_work ...
-#   ui_spinner_stop
-# ═══════════════════════════════════════════════════════════════════════
-_UI_SPINNER_PID=""
-
-## ui_spinner_start [label] — start a spinner in the background; without a terminal, print the label once.
-ui_spinner_start() {
-  local label="${1:-Working}"
-  ui_init
-  # No animation when non-interactive
-  [[ ! -t 1 ]] && {
-    printf "  %s %s..." "$_GL_INFO" "$label"
-    return
-  }
-
-  ui_hide_cursor
-  (
-    local i=0
-    while true; do
-      if [[ "$UI_COLOR" = "1" ]]; then
-        printf '\r  %s%s%s %s ' "$BLUE" "${_GL_SPINNER[$i]}" "$NORMAL" "$label"
-      else
-        printf '\r  %s %s ' "${_GL_SPINNER[$i]}" "$label"
-      fi
-      i=$(((i + 1) % ${#_GL_SPINNER[@]}))
-      sleep 0.08
-    done
-  ) &
-  _UI_SPINNER_PID=$!
-}
-
-## ui_spinner_stop — stop it, clear its line and show the cursor.
-ui_spinner_stop() {
-  if [[ -n "$_UI_SPINNER_PID" ]]; then
-    kill "$_UI_SPINNER_PID" 2>/dev/null
-    wait "$_UI_SPINNER_PID" 2>/dev/null || true
-    _UI_SPINNER_PID=""
-  fi
-  ui_clear_line
-  ui_show_cursor
-  # The newline is only needed when stdout is NOT a TTY. We must return
-  # 0 either way — without the explicit `return 0`, the function's exit
-  # status comes from the trailing `[[ ! -t 1 ]] && printf` chain, which
-  # is rc=1 on a TTY and breaks every caller running under `set -e`.
-  [[ ! -t 1 ]] && printf "\n"
-  return 0
-}
-
-# ═══════════════════════════════════════════════════════════════════════
-# Progress bar
-#
-#   ui_progress 3 10          # 3/10 complete
-#   ui_progress 10 10         # done
+# What may move, and what may be said meanwhile (--no-motion, --quiet)
 # ═══════════════════════════════════════════════════════════════════════
 
-## ui_progress <current> <total> [width] — print a progress bar, WIDTH characters wide (20).
-ui_progress() {
-  local current="${1:?}" total="${2:?}" width="${3:-20}"
-  [[ "$total" -eq 0 ]] && return
-  ui_init
+## ui_motion_ok — true on a terminal, unless --no-motion or --quiet was given.
+ui_motion_ok() { [[ -t 1 && "${DOTFILES_NO_MOTION:-0}" != "1" && "${DOT_QUIET:-0}" != "1" ]]; }
+[[ "${DOTFILES_NO_MOTION:-0}" != "1" ]] || export CLX_NO_PROGRESS=1 # what mise reads
 
-  local filled=$((current * width / total))
-  local empty=$((width - filled))
-
-  local bar=""
-  local i
-  for ((i = 0; i < filled; i++)); do bar+="$_GL_BAR_FILL"; done
-  for ((i = 0; i < empty; i++)); do bar+="$_GL_BAR_EMPTY"; done
-
-  if [[ "$UI_COLOR" = "1" ]]; then
-    printf '%s%s%s' "$BLUE" "${bar:0:$filled}" "$NORMAL"
-    printf '%s%s%s' "$GRAY" "${bar:$filled}" "$NORMAL"
-  else
-    printf '%s' "$bar"
-  fi
-}
-
-# ═══════════════════════════════════════════════════════════════════════
-# Run a command with spinner + progress + result line
-#
-#   ui_run_cmd "Installing rg" 3 10 mise install ripgrep
-#   # Shows:  ⠙ Installing rg  ██████░░░░ 4/10
-#   # Then:   ✓ Installing rg          (or ✗ on failure)
-# ═══════════════════════════════════════════════════════════════════════
-
-# _ui_run_plain <label> <command...>: no terminal, so a pass or fail line.
-_ui_run_plain() {
-  local label="$1"
-  shift
-  if "$@" >/dev/null 2>&1; then
-    ui_ok "$label"
-  else
-    ui_fail "$label"
-    return 1
-  fi
-}
-
-# _ui_run_frame <label> <completed> <total> <frame>: one frame of the
-# spinner line, with the progress bar and the step counter.
-_ui_run_frame() {
-  local glyph="${_GL_SPINNER[$4]}"
-  if [[ "$UI_COLOR" = "1" ]]; then
-    printf '\r  %s%s%s Installing %s%s%s  ' "$BLUE" "$glyph" "$NORMAL" "$MAGENTA" "$1" "$NORMAL"
-  else
-    printf '\r  %s Installing %s  ' "$glyph" "$1"
-  fi
-  ui_progress "$2" "$3"
-  printf ' %*d/%d ' "${#3}" "$(($2 + 1))" "$3"
-}
-
-# _ui_run_animate <pid> <label> <completed> <total>: spin until <pid> ends.
-_ui_run_animate() {
-  local frame=0
-  ui_hide_cursor
-  while kill -0 "$1" 2>/dev/null; do
-    _ui_run_frame "$2" "$3" "$4" "$frame"
-    frame=$(((frame + 1) % ${#_GL_SPINNER[@]}))
-    sleep 0.08
-  done
-}
-
-## ui_run_cmd <label> <completed> <total> <command...> — run the command with its output hidden behind a progress line.
-ui_run_cmd() {
-  local label="$1" completed="$2" total="$3"
-  shift 3
-  ui_init
-
-  if [[ ! -t 1 ]]; then
-    _ui_run_plain "$label" "$@"
-    return
-  fi
-
-  # Run command in background; its status comes back through a file.
-  local rc_file pid rc=""
-  rc_file=$(mktemp)
-  (
-    "$@" >/dev/null 2>&1
-    echo $? >"$rc_file"
-  ) &
-  pid=$!
-
-  _ui_run_animate "$pid" "$label" "$completed" "$total"
-  wait "$pid" 2>/dev/null
-
-  # Guard against the rc_file being empty (race between subshell exit
-  # and parent read): an unset rc would default to non-numeric "" and
-  # fail the `[[ == "0" ]]` check confusingly. Treat empty as failure.
-  [[ -s "$rc_file" ]] && rc="$(<"$rc_file")"
-  rm -f "$rc_file"
-  rc="${rc:-1}"
-
-  ui_clear_line
-  ui_show_cursor
-  if [[ "$rc" == "0" ]]; then
-    ui_ok "$label"
-  else
-    ui_fail "$label"
-  fi
-  return "$rc"
-}
+## ui_progress_note <text> — "text...", what is being done now; not with --quiet.
+ui_progress_note() { [[ "${DOT_QUIET:-0}" = "1" ]] || printf '%s...\n' "$1"; }
 
 # ═══════════════════════════════════════════════════════════════════════
 # Theme colour export — dogfood the active wallpaper theme in dot-ui
@@ -499,10 +375,13 @@ ui_pick() {
 }
 
 # _ui_pick_plain <input> <header> <prompt> <preview command>: fzf, else gum;
-# prints nothing when no interactive selector is available.
+# prints nothing when no interactive selector is available. With --plain no
+# list opens: the choices are shown, and none is picked.
 _ui_pick_plain() {
   [[ -t 2 ]] || return 0
-  if command -v fzf >/dev/null 2>&1; then
+  if [[ "${DOTFILES_NO_TUI:-0}" == "1" ]]; then
+    printf '%s\n' ${2:+"$2"} "$1" >&2
+  elif command -v fzf >/dev/null 2>&1; then
     _ui_pick_fzf "$@"
   elif command -v gum >/dev/null 2>&1; then
     printf '%s\n' "$1" | gum choose || true
@@ -536,40 +415,6 @@ _ui_pick_fzf() {
 }
 
 # ═══════════════════════════════════════════════════════════════════════
-# Interactive confirm prompt
-#
-#   if ui_confirm "Apply changes?"; then ... fi
-#   ui_confirm "Destroy?" "n"          # default No
-# ═══════════════════════════════════════════════════════════════════════
-
-## ui_confirm <question> [y|n] — ask yes or no; the default (y) answers where nobody can.
-ui_confirm() {
-  local prompt="${1:?}" default="${2:-y}"
-  ui_init
-
-  # Non-interactive: use default
-  if [[ ! -t 0 ]] || [[ "${DOTFILES_NONINTERACTIVE:-0}" = "1" ]]; then
-    [[ "$default" =~ ^[Yy] ]]
-    return $?
-  fi
-
-  # gum confirm if available
-  if [[ "$UI_ENABLED" = "1" ]]; then
-    gum confirm "$prompt"
-    return $?
-  fi
-
-  local hint="Y/n"
-  [[ "$default" =~ ^[Nn] ]] && hint="y/N"
-
-  local answer
-  printf "  %s [%s] " "$prompt" "$hint"
-  read -r answer </dev/tty
-  answer="${answer:-$default}"
-  [[ "$answer" =~ ^[Yy] ]]
-}
-
-# ═══════════════════════════════════════════════════════════════════════
 # Toast — ephemeral status message (error / success / info)
 #
 #   ui_toast "success" "Config applied"
@@ -595,8 +440,9 @@ ui_toast() {
 
 ## ui_logo_dot [title] — print the logo, with the title below it.
 ui_logo_dot() {
-  local title="${1:-}"
+  local title REPLY
   ui_init
+  _ui_words "${1:-}" && title="$REPLY"
   printf "\n"
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
     printf "DOTFILES\n"
@@ -637,10 +483,10 @@ ui_dot_banner() {
   ui_product_banner "Dot • $section"
 }
 
-# The step-runner and the tables, beside this file, loaded on first use: most
-# commands show neither, and reading them cost each start 4% of its work. Each
-# stand-in sources the file, which replaces it, then calls the real one. An
-# absolute path: the caller may have changed directory by then.
+# The question, the step-runner and the tables, beside this file, loaded on
+# first use: most commands show none, and reading the last two cost each start
+# 4% of its work. Each stand-in sources the file, which replaces it, then calls
+# the real one. An absolute path: the caller may have changed directory by then.
 _UI_LIB_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_UI_LIB_DIR" == /* ]] || _UI_LIB_DIR="$PWD/$_UI_LIB_DIR"
 _ui_load_later() {
@@ -653,6 +499,10 @@ _ui_load_later() {
     }"
   done
 }
+_ui_load_later ui-progress.sh ui_spinner_start ui_spinner_stop ui_progress ui_run_cmd
+# _ui_has_gum: ui-ask.sh asks here whether gum may draw its question.
+_ui_has_gum() { [[ "$UI_ENABLED" = "1" ]]; }
+_ui_load_later ui-ask.sh ui_can_ask ui_confirm ui_gum_menu_ok ui_not_agreed
 _ui_load_later ui-steps.sh ui_steps_begin ui_step ui_step_progress ui_step_wait ui_steps_end
 _ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end
 unset -f _ui_load_later

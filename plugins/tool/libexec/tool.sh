@@ -7,9 +7,12 @@
 
 set -euo pipefail
 
-_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_TOOLS_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_TOOLS_DIR" == /* ]] || _TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_TOOLS_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=../../../lib/dot/mise-source.sh
+source "${DOT_SDK:-$_TOOLS_DIR/../../../lib/dot}/mise-source.sh"
 
 dot_ui_command_banner "Tools" "${1:-}"
 
@@ -233,12 +236,14 @@ cmd_new() {
   fi
 
   local dest="$PWD/$project_name"
-  if [ -e "$dest" ]; then
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
     die "Destination exists: $dest"
   fi
 
   mkdir -p "$dest"
   cp -R "$template_dir/." "$dest"
+  # Not a part of it: what Python left where the template was tried.
+  find "$dest" -name __pycache__ -type d -prune -exec rm -rf {} +
 
   # Rename directories
   find "$dest" -depth -name "__PROJECT_NAME__" -print0 | while IFS= read -r -d '' path; do
@@ -290,11 +295,11 @@ _validate_tool_spec() {
 
 # _tool_table: every version mise lists, as a table.
 _tool_table() {
-  local tool ver source req
+  local tool ver source req tilde='~' # bash 3.2 keeps the backslash of \~
   ui_table_begin "Tool" "Version" "Source" "Requested"
   while IFS=$'\t' read -r tool ver source req; do
-    ui_table_add "$tool" "$ver" "${source/$HOME/\~}" "$req"
-  done < <(mise ls --json 2>/dev/null | jq -r '
+    ui_table_add "$tool" "$ver" "${source/#$HOME/$tilde}" "$req"
+  done < <(MISE_OFFLINE=1 mise ls --json 2>/dev/null | jq -r '
     to_entries[] as $t
     | $t.value[]
     | [
@@ -317,24 +322,45 @@ _tool_list() {
   # Surface orphan installs (tool versions on disk that no active config
   # claims). `--dry-run-code` exits 1 iff there is something to prune;
   # the call is fast (no I/O beyond reading the tracked-configs index).
-  if ! mise prune --dry-run-code --quiet >/dev/null 2>&1; then
+  if ! MISE_OFFLINE=1 mise prune --dry-run-code --quiet >/dev/null 2>&1; then
     echo ""
     ui_warn "orphan installs" "tool versions on disk are not requested by any config"
     ui_info "to clean" "run 'dot tool remove' (dry-run) or 'dot tool remove --yes' to commit"
   fi
 }
 
-# _tool_prune [--yes] [--dry-run]: uninstall what no config asks for; a dry
-# run without --yes, or with --dry-run.
-_tool_prune() {
-  dot_check_options "dot tool remove" "--yes -y --dry-run -n" "$@"
-  case " $* " in
-    *" --dry-run "* | *" -n "*) ;;
-    *" --yes "* | *" -y "*)
+# _tool_prune_yes: uninstall, unless `dot` itself would go, or mise does not
+# say whether it would.
+_tool_prune_yes() {
+  local version rc=0
+  version="$(dot_mise_launcher_unpinned)" || rc=$?
+  case "$rc" in
+    0) ui_err "Kept" "dot still runs from release $version, which this would remove; run 'dot system update' first" ;;
+    1)
       mise prune
       return
       ;;
+    *) ui_err "Kept" "mise could not say which versions are no longer used; update mise the way you installed it, then try again" ;;
   esac
+  return 1
+}
+
+# _tool_prune [--yes] [--dry-run]: uninstall what no config asks for; a dry
+# run without --yes, or with --dry-run (proofs/Dotfiles/Tools.lean).
+_tool_prune() {
+  local arg yes=0 dry=0
+  dot_check_options "dot tool remove" "--yes -y --dry-run -n" "$@"
+  for arg in "$@"; do
+    case "$arg" in
+      --yes | -y) yes=1 ;;
+      --dry-run | -n) dry=1 ;;
+      *) dot_usage_error "it removes every version that no configuration asks for, and takes no tool: '$arg'" "dot tool remove [--yes|--dry-run]" ;;
+    esac
+  done
+  if ((yes == 1 && dry == 0)); then
+    _tool_prune_yes
+    return
+  fi
   ui_info "dry-run" "showing what 'mise prune' would remove (pass --yes to commit)"
   echo ""
   mise prune --dry-run
@@ -342,10 +368,12 @@ _tool_prune() {
   ui_info "next" "re-run with 'dot tool remove --yes' to actually uninstall"
 }
 
-# _tool_with_specs install|use <args>: mise, after every tool spec in the
-# arguments is checked.
+# _tool_with_specs install|upgrade|use <args>: mise, after every tool spec in
+# the arguments is checked. With no tool, mise opens a list: not with --plain.
 _tool_with_specs() {
   local arg
+  [[ "$*" != use || "${DOTFILES_NO_TUI:-0}" != "1" ]] ||
+    dot_usage_error "name the tool to set" "dot tool set TOOL@VERSION"
   for arg in "${@:2}"; do
     [[ "$arg" == -* ]] || _validate_tool_spec "$arg"
   done
@@ -367,7 +395,7 @@ cmd_env_mise() {
   case "${1:-list}" in
     list | ls) _tool_list ;;
     prune) _tool_prune "${@:2}" ;;
-    install | use) _tool_with_specs "$@" ;;
+    install | upgrade | use) _tool_with_specs "$@" ;;
     *) mise "$@" ;;
   esac
 }
@@ -377,7 +405,7 @@ cmd_env_mise() {
 cmd_tool_list_json() {
   dot_need_tool mise "dot tool"
   has_command jq || die "jq is required for --json"
-  mise ls --json 2>/dev/null | jq -c '{schema: "tool/list.v1", tools: [to_entries[] as $t | $t.value[]
+  MISE_OFFLINE=1 mise ls --json 2>/dev/null | jq -c '{schema: "tool/list.v1", tools: [to_entries[] as $t | $t.value[]
     | {name: $t.key, version: (.version // ""), requested: (.requested_version // null),
        source: (.source.path // null), installed: (.installed // false), active: (.active // false)}]}'
 }

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# round	function	what stands there	a fault that the proof must notice
+1	list_rows	LEAST_ROWS, MOST_ROWS	OTHER_ROWS, MOST_ROWS
+1	cursor_after	count.saturating_sub(1)	count.saturating_sub(0)
+1	first_shown	cursor.saturating_add(1)	cursor.saturating_add(0)
+1	filled	{ BAR - 1 }	{ BAR - 0 }
+1	is_shown	state != HIDDEN	state != UNKNOWN
+1	state_at_the_end	{ SKIPPED }	{ SUCCEEDED }
+2	within	value < least	value < most
+2	filled	current >= total	current > total

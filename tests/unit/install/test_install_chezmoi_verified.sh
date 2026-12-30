@@ -37,8 +37,8 @@ assert_exit_code 0 "test -x '$INSTALLER'"
 # -----------------------------------------------------------------------------
 
 if ! command -v shasum >/dev/null 2>&1 && ! command -v sha256sum >/dev/null 2>&1; then
-  echo "::warning::neither shasum nor sha256sum on PATH; skipping behavioural tests" >&2
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "no shasum or sha256sum here"
+  print_summary
   exit 0
 fi
 
@@ -226,7 +226,7 @@ if real_bsdtar="$(command -v bsdtar)" && command -v python3 >/dev/null 2>&1; the
   ) 2>&1)"
   assert_equals "sourced" "$out" "sourcing defines the functions and installs nothing"
 else
-  echo "::warning::bsdtar or python3 missing; skipping the Windows zip tests" >&2
+  test_skip "bsdtar or python3 is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

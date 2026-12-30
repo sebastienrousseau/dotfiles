@@ -37,16 +37,22 @@ export HOME="$sandbox" \
 
 printf '=== Shell lint and formatting ===\n\n'
 
-# The commands this group provides. Each is shown with the one-line summary
-# the CLI itself carries, so this example cannot drift from the registry.
-group_commands=(lint)
+# The commands of this group, each with the line `dot help` has for it. One
+# that is not there ends the example, so it cannot show an old spelling.
+group_commands=(
+  "config check"
+)
 for cmd in "${group_commands[@]}"; do
-  summary="$( (bash "$dot" help "$cmd" 2>/dev/null || true) |
-    sed -n 's/.*Summary *//p' | sed -n '1,1p' || true)"
-  printf '  dot %-22s %s\n' "$cmd" "${summary:-(see dot help all)}"
+  # shellcheck disable=SC2086 # the words of one command
+  summary="$(bash "$dot" help $cmd | sed -n "s/^dot $cmd · //p")"
+  [[ -n "$summary" ]] || {
+    printf 'dot help has no command "%s"\n' "$cmd" >&2
+    exit 1
+  }
+  printf '  dot %-22s %s\n' "$cmd" "$summary"
 done
 
 printf '\n--- live output ---\n\n'
-printf "  dot lint          # report\n  dot lint --check  # CI gate\n  dot lint --fix    # rewrite with shfmt\n"
+printf "  dot config check          # report\n  dot config check --check  # for CI: stop at a finding\n  dot config check --fix    # rewrite with shfmt\n"
 
 printf '\nShell lint and formatting example complete.\n'

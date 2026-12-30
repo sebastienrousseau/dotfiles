@@ -17,7 +17,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-bundle-key.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v zstd >/dev/null 2>&1 || ! tar --zstd --version >/dev/null 2>&1; then
-  echo "  tar --zstd unavailable: skipped"
+  test_skip "tar --zstd is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -35,7 +35,7 @@ bundle_of() {
   RC=0
   OUT="$(env -i ${BASH_ENV:+BASH_ENV="$BASH_ENV"} ${PS4:+PS4="$PS4"} ${COV_TRACE_FILE:+COV_TRACE_FILE="$COV_TRACE_FILE"} ${COV_ROOT:+COV_ROOT="$COV_ROOT"} \
     HOME="$home" XDG_RUNTIME_DIR="$WORK" XDG_STATE_HOME="$home/.local/state" \
-    PATH="$TOOLS_PATH" TERM=dumb NO_COLOR=1 bash "$BUNDLE" "$home/out" 2>&1)" || RC=$?
+    PATH="${STUBS:+$STUBS:}$TOOLS_PATH" TERM=dumb NO_COLOR=1 bash "$BUNDLE" "$home/out" 2>&1)" || RC=$?
   LIST="$(tar --zstd -tf "$home"/out/*.tar.zst -P 2>/dev/null)"
 }
 
@@ -75,4 +75,18 @@ assert_equals "0" "$RC" "the bundle is built"
 assert_contains "$WORK/keyless/.config/chezmoi/chezmoi.toml" "$LIST" "the config is in it"
 assert_equals "0" "$(grep -c 'Not in the bundle' <<<"$OUT")" "and no key is mentioned"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+# A find that is interrupted, or meets a folder it cannot read, prints part of
+# the list and fails. The key it did not print went into the archive.
+test_start "no_bundle_when_the_keys_cannot_all_be_found"
+mkdir "$WORK/stubs"
+printf '#!/bin/sh\nprintf "%%s\\000" "$1/chezmoi.toml"\nexit 1\n' >"$WORK/stubs/find"
+chmod +x "$WORK/stubs/find"
+home unsure
+printf 'AGE-SECRET-KEY-1PLANTED\n' >"$WORK/unsure/.config/chezmoi/key.txt"
+STUBS="$WORK/stubs" bundle_of unsure
+assert_equals "1" "$RC" "exits 1"
+assert_equals "0" "$(grep -c 'key.txt$' <<<"$LIST")" "the key is in no archive"
+assert_equals "" "$(ls "$WORK/unsure/out"/*.tar.zst 2>/dev/null)" "there is none at all"
+assert_contains "Cannot look for your age keys" "$OUT" "and it says why"
+
+print_summary

@@ -11,7 +11,7 @@
     { "long": "plain", "meaning": "Print plain text without tables, colour or boxes", "scope": "all" },
     { "long": "no-color", "meaning": "Never print colour", "scope": "all" },
     { "long": "force", "meaning": "Proceed past a safety check that would stop the command", "scope": "write" },
-    { "long": "no-motion", "meaning": "Disable animation in a TUI", "scope": "tui" }
+    { "long": "no-motion", "meaning": "Show nothing that moves", "scope": "all" }
   ],
   "exit_codes": [
     { "code": 0, "name": "ok", "meaning": "Success" },

@@ -22,7 +22,7 @@ machine = "macbook-t2"    # optional: a key under [machines.*] in defaults/.chez
 
 ### What the Profile Changes
 
-The profile is a free-form name, not a bundle of features. Features are switched by the `[features]` flags (see [FEATURES.md](FEATURES.md)). Today the profile name is read in these places:
+The profile is a name, not a bundle of features. The setup and `dot config profile set` offer `laptop`, `desktop`, `server` and `minimal`; to use a name of your own, write it in the file yourself. Features are switched by the `[features]` flags (see [FEATURES.md](FEATURES.md)). Today the profile name is read in these places:
 
 | Where | Effect |
 |-------|--------|
@@ -30,7 +30,7 @@ The profile is a free-form name, not a bundle of features. Features are switched
 | `scripts/tuning/linux.sh`, `scripts/tuning/macos.sh` | Accept `laptop`, `desktop` or `server` from `DOTFILES_PROFILE`. |
 | niri config header | Printed as a comment. |
 
-`dot config profile show` prints the profile (from `~/.config/chezmoi/chezmoi.toml`, else the source `.chezmoidata.toml`) and the `[features]` block from the source. `dot config profile set <name>` writes `profile` under `[data]` in `~/.config/chezmoi/chezmoi.toml`, which takes precedence over the source file (`chezmoi init` always writes one).
+`dot config profile show` prints the profile (from `~/.config/chezmoi/chezmoi.toml`, else the source `.chezmoidata.toml`) and the `[features]` block from the source. `dot config profile set <laptop|desktop|server|minimal>` writes `profile` under `[data]` in `~/.config/chezmoi/chezmoi.toml`, which takes precedence over the source file (`chezmoi init` always writes one).
 
 ### Per-Machine Overrides
 
@@ -57,7 +57,7 @@ zellij = true
 
 When `machine` names one of these, the niri config uses that preset in place of `[hardware]`. You can also override single values with `[data.hardware]` in `chezmoi.toml`.
 
-The kanshi config picks a display profile for each preset (`macbook-t2`, `surface-pro`, `geekom-a9`), and also accepts the older names the example files below use (`surface-pro-7p`, `mac-t2-linux`).
+The kanshi config picks a display profile for each preset (`macbook-t2`, `surface-pro`, `geekom-a9`), and also accepts two older names, `surface-pro-7p` and `mac-t2-linux`.
 
 ### Starter Feature Sets
 
@@ -68,7 +68,7 @@ The kanshi config picks a display profile for each preset (`macbook-t2`, `surfac
 - `surface-pro-7p.toml.example`: Microsoft Surface (Linux)
 - `mac-t2-linux.toml.example`: Intel Mac running Linux
 
-Each holds a `profile` line and a `[features]` table. They are not complete config files: do not copy one over `~/.config/chezmoi/chezmoi.toml`, which would discard your age identity, git identity and theme settings. Copy the values into your existing config instead, `profile` under `[data]` and the `[features]` entries under `[data.features]`, then preview and apply:
+Each holds a `profile` line, the `machine` preset when there is one, and a `[features]` table. They are not complete config files: do not copy one over `~/.config/chezmoi/chezmoi.toml`, which would discard your age identity, git identity and theme settings. Copy the values into your existing config instead, `profile` and `machine` under `[data]` and the `[features]` entries under `[data.features]`, then preview and apply:
 
 ```bash
 chezmoi diff
@@ -83,7 +83,7 @@ You can change zsh startup for a single session without editing any files:
 |----------|---------|--------|
 | `DOTFILES_FAST=1` | 0 | Skip heavy startup work (plugins, completions, prompt tooling, AI helpers) |
 | `DOTFILES_ULTRA_FAST=1` | 0 | Minimal init: no `rc.d`, plugins, completions or prompt tooling |
-| `DOTFILES_AI=1` | 0 | Source the opt-in AI shell helpers (context suggestions, error analysis) |
+| `DOTFILES_AI=0` | 1 | Leave out the AI shell helpers (context suggestions, error analysis) and do not build the cockpit |
 | `DOTFILES_STARTUP_MODE=fast` or `ultra` | full | Same as setting `DOTFILES_FAST=1` or `DOTFILES_ULTRA_FAST=1` |
 
 `DOTFILES_PROFILE` is exported by `~/.zshrc` from the chezmoi data, so setting it before starting a shell does not change the profile.

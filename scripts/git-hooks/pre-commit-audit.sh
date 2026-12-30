@@ -15,6 +15,7 @@ GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
 BOLD='\033[1m'
 NC='\033[0m'
+[ -z "${NO_COLOR:-}" ] || RED='' GREEN='' YELLOW='' BOLD='' NC=''
 
 # passed / failed <reason>: the result of the check announced last.
 passed() { printf '%b\n' "${GREEN}PASSED${NC}"; }
@@ -203,6 +204,6 @@ if [[ $FAILED -eq 1 ]]; then
   printf '%b\n' "   (Use --no-verify to bypass if absolutely necessary)"
   exit 1
 else
-  printf '%b\n' "${GREEN}${BOLD}✅ Audit passed.${NC} v0.2.580 standards maintained."
+  printf '%b\n' "${GREEN}${BOLD}✅ Audit passed.${NC} v0.2.581 standards maintained."
   exit 0
 fi

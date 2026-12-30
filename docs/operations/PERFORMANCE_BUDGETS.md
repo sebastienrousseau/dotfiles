@@ -36,6 +36,47 @@ starship and mise run in the background and complete the prompt when they
 answer (`defaults/dot_config/zsh/rc.d/25-async-prompt.zsh`). A command typed
 before mise has answered waits for it. `DOTFILES_PROMPT_ASYNC=0` turns this off.
 
+The same job starts bash, fish, Nushell and PowerShell, each with its profile,
+and holds them to the targets of [Performance](PERFORMANCE.md#targets), scaled
+in the same way. The run's summary lists the median of each shell, in time or
+not, and next to it the start of PowerShell without our profile
+(`pwsh -NoProfile`): the difference is what the profile costs.
+
+## Every command
+
+`benches/run-cases.txt` lists every `dot` command, with the exit status it must
+end with and its budget in milliseconds on Linux and on macOS, or the reason
+why it is not timed. `tests/regression/test_bench_cases.sh` fails when a
+command has neither. One row, `help:*`, is the budget of `--help`, which is timed for every
+command. `benches/dot_command_bench.sh --full` runs the list, and the `sweep`
+job of `dot-cli-bench.yml` does so on both systems for each pull request.
+
+- A command that changes something has a `do-` case. Each run of it starts in
+  a new home, writes to a copy of this repository, and finds stand-ins that do
+  nothing in place of the programs that reach the network, the system or an
+  agent (`benches/changing-cases.sh`). So its time is that of `dot`, not of a
+  download or an upgrade.
+- A budget is 2.5 times the median, and never under 50 ms: below that, noise
+  alone would break it.
+- The fastest run of a case counts. A case over its budget is measured again,
+  with the budget multiplied by the [runner factor](#runner-calibration), and
+  fails only when it is over that too.
+- The first budgets are estimates. They start from the medians of a sweep on
+  GitHub's runners on 29 December 2026, made before the commands became faster,
+  and are lowered by what the change saved on a workstation. Commands that
+  sweep had no time for use the workstation's, times 2.3 on Linux and 2.9 on
+  macOS, the median ratio of the others. On macOS most estimates were too low:
+  since the job's first run, of 0.2.581, a budget there is 2.5 times what it
+  measured, for each command that changes nothing. The first run of the job
+  after a release gives the others.
+- The runner factor here is measured against GitHub's own runners: 1.8 ms to
+  start a bash on Linux and 4.4 ms on macOS, the medians of nine runs in
+  December 2026.
+
+The job keeps its figures as the artifacts `dot-command-bench-ubuntu-latest`
+and `dot-command-bench-macos-latest`. Take a new budget from `median_ms` there,
+in the pull request that needs it.
+
 ## Reference baselines (2026-08-30, `rousseau-my-workstation`, Ryzen AI 9 HX 370)
 
 All medians in milliseconds. Budget = 2× median (or the tier ceiling, whichever is larger).
@@ -89,7 +130,9 @@ that only ever fired on other people's hardware.
 
 `dot doctor` and `bench.sh --quick` are diagnostics that report findings through
 their exit status — `dot doctor` exits 1 whenever it finds issues, and `bench.sh` exits 1
-when a shell breaches its own startup threshold. They are gated with
+when a shell breaches its own startup threshold. The 1.3× of `dot doctor` is
+less than the 2× asked for above: that baseline is the reference machine, and
+the hosted macOS runner measured 1746 ms, 2.9× below the budget. Both are gated with
 `_gate_diag`, which permits exit 1 but still fails on 2+ (not-found,
 permission, signal, syntax error). That is far narrower than the blanket
 `|| true` it replaced.
@@ -166,6 +209,8 @@ When you add a new script that runs at a shell prompt:
 ## Where the enforcement lives
 
 - **Per-op budget test**: `benches/test_perf_budgets.sh`
+- **Every command**: `benches/run-cases.txt`, run by
+  `benches/dot_command_bench.sh` in the `sweep` job of `dot-cli-bench.yml`
 - **Suite-level wall-clock ratchet**: `benches/test_help_gates_wall_clock.sh`
 - **CI wiring**: `.github/workflows/ci.yml`, job `quality-performance` — runs on
   ubuntu-latest and macos-latest for every PR, with no `|| true` and no

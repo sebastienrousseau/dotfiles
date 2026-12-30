@@ -154,7 +154,7 @@ ERR="$WORK/err.txt"
 # coverage runner's xtrace records, which must not be swallowed.
 run() {
   local rc=0
-  cmd_registry "$@" </dev/null >"$OUT" 2>"$ERR" || rc=$?
+  (cmd_registry "$@") </dev/null >"$OUT" 2>"$ERR" || rc=$? # a usage error exits
   cat "$ERR" >&2
   printf '%s' "$rc"
 }
@@ -177,7 +177,7 @@ assert_file_contains "$ERR" "must use https://" "set-url explains the requiremen
 
 test_start "set_url_requires_an_argument"
 rc="$(run set-url)"
-assert_equals "1" "$rc" "set-url with no URL fails"
+assert_equals "64" "$rc" "set-url with no URL is a usage error"
 assert_file_contains "$ERR" "missing URL" "the error names the missing argument"
 
 test_start "set_url_reports_a_config_it_cannot_write"

@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 CD_ALIASES="$REPO_ROOT/defaults/.chezmoitemplates/aliases/cd"
 SANDBOX="$(cd "$(mktemp -d)" && pwd -P)"
@@ -33,7 +34,7 @@ in_cd() {
   echo "mark:$SANDBOX/b" >"$home/.dir_bookmarks"
   echo "$SANDBOX/c" >"$home/.last_working_dir"
   # shellcheck disable=SC2016
-  env -i HOME="$home" PATH="$SANDBOX:/usr/bin:/bin" AUTO_LIST_AFTER_CD=false "$@" "$(command -v "$sh")" -c '
+  env -i "${TRACE_ENV[@]}" HOME="$home" PATH="$SANDBOX:/usr/bin:/bin" AUTO_LIST_AFTER_CD=false "$@" "$(command -v "$sh")" -c '
     [ -n "${ZSH_VERSION:-}" ] || shopt -s expand_aliases
     cd "$2"
     for f in "$1"/cd-*.aliases.sh; do . "$f"; done

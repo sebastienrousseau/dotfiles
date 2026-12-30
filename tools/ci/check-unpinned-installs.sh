@@ -60,14 +60,29 @@ check_line() {
   fi
 }
 
+# run_scripts: every run_* script of the tree, which may have only one of the
+# two folders. Not 0 when they could not all be listed.
+run_scripts() {
+  local dir dirs=()
+  for dir in "$repo_root/install" "$repo_root/defaults"; do
+    [[ ! -d "$dir" ]] || dirs+=("$dir")
+  done
+  [[ "${#dirs[@]}" -gt 0 ]] && find "${dirs[@]}" -type f -name 'run_*' | LC_ALL=C sort
+}
+
+scripts="$(run_scripts)" || {
+  printf 'check-unpinned-installs: the run_* scripts could not be listed, so the check is not complete\n' >&2
+  exit 2
+}
 while IFS= read -r file; do
+  [[ -n "$file" ]] || continue
   n=0
   while IFS= read -r line || [[ -n "$line" ]]; do
     n=$((n + 1))
     [[ "$line" =~ ^[[:space:]]*# ]] && continue
     check_line "$file" "$n" "$line"
   done <"$file"
-done < <(find "$repo_root/install" "$repo_root/defaults" -type f -name 'run_*' 2>/dev/null | LC_ALL=C sort)
+done <<<"$scripts"
 
 if [[ "$failed" -ne 0 ]]; then
   printf 'Unpinned installs in run_* scripts (see above).\n' >&2

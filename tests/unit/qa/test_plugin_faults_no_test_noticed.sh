@@ -40,7 +40,7 @@ test_start "agent_context_compares_all_of_the_text"
 printf '# CLAUDE.md\n\none\n---\n\ntwo\n---\n\n**Need richer context?** See AGENTS.md\n' >"$WORK/plain.md"
 assert_equals $'\none\ntwo' "$(agents _agents_body "$WORK/plain.md")" "what follows a rule counts, the footer does not"
 printf '<!-- made\n     by hand -->\nnot yet\n\none\n' >"$WORK/header.md"
-assert_equals "one" "$(agents _agents_body "$WORK/header.md")" "the header ends at the first empty line"
+assert_equals $'not yet\n\none' "$(agents _agents_body "$WORK/header.md")" "the header ends with its comment: a rule right below it counts"
 
 # ── dot agent delegate: the time limit ──────────────────────────────────────
 # bounded PATH SECONDS COMMAND...
@@ -135,6 +135,22 @@ out="$(CONSENT=1 lib cmd_ai_install 2>&1)"
 assert_equals "0" "$?" "install"
 assert_contains "nothing installed" "$out" "which says so"
 
+test_start "a_tool_that_is_there_is_not_installed_again"
+# again WHAT: dot ai install WHAT, with every tool installed.
+again() {
+  has_command() { :; }
+  _ai_tool_present() { :; }
+  _ai_install_batch() { echo "installs $*"; }
+  cmd_ai_install "$@"
+}
+for tool in claude all; do
+  out="$(ai_fn again "$tool" 2>&1)"
+  assert_equals "0" "$?" "$tool: it is no failure"
+  assert_contains "already installed" "$out" "$tool: it says so"
+  assert_not_contains "nothing installed" "$out" "$tool: and asks for no consent"
+  assert_not_contains "installs" "$out" "$tool: and does nothing"
+done
+
 test_start "the_cockpit_stays_out_of_a_pipe"
 standin "$WORK/tui/dot-ai-tui" 'echo cockpit'
 assert_equals "plain" "$(PATH="$WORK/tui:$PATH" lib _ai_cockpit echo plain)" "the plain list is printed"
@@ -168,7 +184,7 @@ assert_equals "1" "$?" "but not none"
 
 test_start "wait_refuses_an_option_it_does_not_know"
 (ulimit -t 5 && ai_fn cmd_ai_wait --no-such-option) >/dev/null 2>&1
-assert_equals "1" "$?" "and does not read it for ever"
+assert_equals "64" "$?" "and does not read it for ever"
 
 # native GUM TOOL: install TOOL, with an installer that prints what it was
 # given and ends with STATUS, and gum installed or not.
@@ -287,10 +303,21 @@ test_start "init_takes_one_repository"
 out="$(source "$REPO_ROOT/plugins/config/libexec/init.sh" && set +e && user_arg="" && _init_parse one two 2>&1)"
 assert_equals "1" "$?" "a second one is an error"
 
+# age_key FILE: what dot secret status calls that age key.
+age_key() {
+  (SCRIPT_DIR="$REPO_ROOT/plugins/secret/libexec" && source "$SCRIPT_DIR/secret/inventory.sh" &&
+    DOT_SECRETS_AGE_KEY="$1" && _inv_age_key)
+}
 test_start "no_age_key_is_an_answer"
-out="$(SCRIPT_DIR="$REPO_ROOT/plugins/secret/libexec" && source "$SCRIPT_DIR/secret/inventory.sh" &&
-  DOT_SECRETS_AGE_KEY="$WORK/no-such-key" && _inv_age_key)"
+out="$(age_key "$WORK/no-such-key")"
 assert_equals "0:absent" "$?:$out" "and not a failure"
+
+test_start "an_age_key_that_others_can_read_is_exposed"
+: >"$WORK/age-key"
+chmod 600 "$WORK/age-key"
+assert_equals "private" "$(age_key "$WORK/age-key")" "one only you can read is not"
+chmod 640 "$WORK/age-key"
+assert_equals "exposed" "$(age_key "$WORK/age-key")" "one your group can read is"
 
 HOOK="run_before_macos-icloud-symlinks.sh.tmpl"
 mkdir -p "$WORK/mac/empty" "$WORK/mac/src"
@@ -305,9 +332,20 @@ for verb in status apply; do
 done
 
 test_start "icloud_status_fails_with_its_hook"
-echo 'exit 4' >"$WORK/mac/src/$HOOK"
-SRC="$WORK/mac/src" icloud status >/dev/null
+echo 'echo "no iCloud Drive" >&2; exit 4' >"$WORK/mac/src/$HOOK"
+out="$(SRC="$WORK/mac/src" icloud status)"
 assert_equals "4" "$?" "with the hook's own status"
+assert_contains "no iCloud Drive" "$out" "and its reason"
+
+test_start "icloud_apply_runs_its_hook"
+out="$(SRC="$WORK/mac/src" icloud apply)"
+assert_equals "4" "$?" "and fails with its status"
+echo 'echo linked' >"$WORK/mac/src/$HOOK"
+out="$(SRC="$WORK/mac/src" icloud apply)"
+assert_equals "0:linked" "$?:$out" "or succeeds with it"
+: >"$WORK/mac/src/$HOOK"
+out="$(SRC="$WORK/mac/src" icloud apply)"
+assert_equals "0:iCloud links: macOS only" "$?:$out" "a hook that renders to nothing is not for this machine"
 
 test_start "icloud_status_counts_errors_only_when_there_are_some"
 echo "echo \"[icloud-symlinks] OK 'Music': linked\"" >"$WORK/mac/src/$HOOK"
@@ -334,6 +372,7 @@ if command -v jq >/dev/null 2>&1; then
       _registry_data_dir() { echo "$WORK/modules"; }
       _registry_verify_expected() { echo reached >&2 && return 9; }
       _registry_installed_record() { return 5; }
+      _registry_require_jq() { :; }
       shift
       "$@"
     ) 2>&1
@@ -366,6 +405,27 @@ if command -v jq >/dev/null 2>&1; then
   registry change swap >/dev/null
   assert_equals "1" "$?" "it fails"
   assert_dir_exists "$WORK/modules/one/1.0" "and the old version stays"
+
+  test_start "an_update_that_is_stopped_between_two_steps_is_no_success"
+  # stopped: what the EXIT trap does when the step before the signal worked.
+  stopped() {
+    _CHANGE_NAME=one _CHANGE_VERSION=1.0 _CHANGE_STATE=changing
+    _CHANGE_NEW="$WORK/new" _CHANGE_OLD="$WORK/old"
+    _registry_update_undo() { :; }
+    true
+    _registry_update_end "$WORK/scratch"
+  }
+  out="$(registry change stopped)"
+  assert_equals "1" "$?" "it fails"
+  assert_contains "back as it was" "$out" "and says that it is undone"
+
+  test_start "a_word_no_module_brings_is_left_to_dot"
+  out="$(registry run _registry_command no-such-word)"
+  assert_equals "127:" "$?:$out" "it is no module's, and nothing is said"
+  jq -n --arg f "$HOME/.local/bin/dot-hello" '{version: "1.0", files: [$f]}' >"$WORK/modules/one/installed.json"
+  out="$(registry run _registry_command hello)"
+  assert_equals "1" "$?" "one whose module cannot be checked does not run"
+  assert_contains "dot hello not run" "$(tr -s ' ' <<<"$out")" "and dot says why"
 fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

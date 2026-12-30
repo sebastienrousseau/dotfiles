@@ -11,9 +11,13 @@ into a temporary directory per test.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import importlib.util
+import io
+import json
 import os
+import socket
 import sys
 import tempfile
 import threading
@@ -109,7 +113,7 @@ class Config(unittest.TestCase):
         srv.METER.roll_day()
         self.assertEqual(0.0, srv.METER.budget["spent"])
 
-    def test_allowed_hosts(self):
+    def test_allowed_hosts_include_the_named_ones(self):
         srv = load({"DOT_AI_PORT": "4000", "DOT_AI_ALLOWED_HOSTS": "Proxy.Local:443, "})
         self.assertEqual(
             {"127.0.0.1:4000", "localhost:4000", "[::1]:4000", "proxy.local:443"},
@@ -176,7 +180,7 @@ class Engine(unittest.TestCase):
         with mock.patch.dict(os.environ, env):  # DOT_AI_TIMEOUT is read per call
             return srv, list(srv.stream_claude("sonnet", "sys", "hi"))
 
-    def test_missing_engine(self):
+    def test_a_missing_engine_is_named(self):
         srv = load({"DOT_AI_CLAUDE_BIN": str(self.tmp / "absent")})
         self.assertEqual([("done", {}, f"claude CLI not found ({self.tmp / 'absent'})")],
                          list(srv.stream_claude("sonnet", "", "hi")))
@@ -185,11 +189,11 @@ class Engine(unittest.TestCase):
         _, events = self.run_engine("cat >/dev/null; echo; echo 'not json'; echo 'boom detail' >&2")
         self.assertEqual(("done", {}, "boom detail"), events[-1])
 
-    def test_silent_engine(self):
+    def test_a_silent_engine_is_an_error(self):
         _, events = self.run_engine("cat >/dev/null")
         self.assertEqual(("done", {}, "no output from claude"), events[-1])
 
-    def test_timeout(self):
+    def test_a_slow_engine_times_out(self):
         _, events = self.run_engine("cat >/dev/null; exec sleep 5", {"DOT_AI_TIMEOUT": "1"})
         self.assertEqual("claude CLI timed out", events[-1][2])
 
@@ -216,7 +220,7 @@ class Http(unittest.TestCase):
         )
         self.srv = load({"DOT_AI_CLAUDE_BIN": engine})
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -235,17 +239,71 @@ class Http(unittest.TestCase):
         resp = conn.getresponse()
         return resp.status, resp.read()
 
-    def test_get_routes(self):
+    def test_each_get_route_has_its_status(self):
         self.assertEqual(200, self.req("GET", "/")[0])
         self.assertEqual(404, self.req("GET", "/nope")[0])
         self.assertEqual(401, self.req("GET", "/v1/usage", key=None)[0])
         self.assertEqual(200, self.req("GET", "/v1/usage")[0])
         self.assertEqual(200, self.req("GET", "/metrics")[0])
 
-    def test_post_errors(self):
+    def test_what_a_client_asks_first_is_answered(self):
+        status, body = self.req("GET", "/v1/models", key=None)
+        self.assertEqual((200, list(self.srv.MODELS)), (status, [m["id"] for m in json.loads(body)["data"]]))
+        self.assertEqual(401, self.req("GET", "/metrics", key=None)[0])
+        conn = http.client.HTTPConnection("127.0.0.1", self.srv.PORT, timeout=10)
+        conn.request("GET", "/v1/usage", headers={"Authorization": "Bearer k"})
+        self.assertEqual(200, conn.getresponse().status)
+
+    def test_a_spent_budget_and_a_failed_engine_are_told(self):
+        said = '{"messages":[{"role":"user","content":"hi"}]}'
+        with mock.patch.object(self.srv, "budget_exceeded", return_value=True):
+            status, body = self.req("POST", "/v1/messages", body=said)
+        self.assertEqual(429, status)
+        self.assertIn(b"daily budget", body)
+        with mock.patch.object(self.srv, "run_claude", return_value=("", {}, "it broke", [])):
+            status, body = self.req("POST", "/v1/messages", body=said)
+        self.assertEqual(502, status)
+        self.assertIn(b"it broke", body)
+
+    def test_the_place_of_the_token_is_told_and_not_the_token(self):
+        place = self.tmp / "state" / "token"
+        said = io.StringIO()
+        with mock.patch.multiple(self.srv, API_KEY="", TOKEN_FILE=str(place)), \
+                mock.patch.object(sys, "argv", ["serve", "--token-path"]), contextlib.redirect_stdout(said), \
+                mock.patch.object(self.srv, "load_or_create_token") as made:
+            self.srv.main()
+        made.assert_called_once_with()
+        self.assertEqual(f"{place}\n", said.getvalue())
+
+    def test_a_bad_post_is_refused(self):
         self.assertEqual(400, self.req("POST", "/v1/messages", body="{bad")[0])
         self.assertEqual(404, self.req("POST", "/v1/other", body="{}")[0])
         self.assertEqual(400, self.req("POST", "/v1/messages", body='{"messages":[]}')[0])
+
+    def test_a_body_of_the_wrong_shape_is_answered(self):
+        said = '"messages":[{"role":"user","content":"hi"}]'
+        bodies = ["[]", "5", '"x"', "null", '{"messages":5}', '{"messages":["x"]}', '{"messages":[{"content":5}]}',
+                  "{%s,\"tools\":5}" % said,
+                  '{%s,"tools":[{"type":"function","function":"x"}]}' % said, '{%s,"tool_choice":[1]}' % said,
+                  "[" * 100000]
+        for body in bodies:
+            with self.subTest(body=body[:60]):
+                self.assertEqual(400, self.req("POST", "/v1/messages", body=body)[0])
+
+    def test_a_log_line_holds_no_escape_and_no_query(self):
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            with socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock:
+                sock.sendall(b"GET /nope?key=made-up\x1b[2J HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n" % self.srv.PORT)
+                sock.recv(4096)
+        self.assertIn("GET /nope", said.getvalue())
+        self.assertNotIn("made-up", said.getvalue())
+        self.assertNotIn("\x1b", said.getvalue())
+
+    def test_two_host_headers_are_refused(self):
+        with socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock:
+            sock.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nHost: evil.example\r\n\r\n" % self.srv.PORT)
+            self.assertIn(b" 403 ", sock.recv(4096).split(b"\r\n")[0])
 
     def test_no_key_configured_fails_closed(self):
         self.srv.API_KEY = ""
@@ -343,6 +401,15 @@ class EngineHardening(unittest.TestCase):
         self.assertEqual(("done", {}, "last line"), events[-1])
 
 
+class OddSurroundings(unittest.TestCase):
+    def test_a_timeout_that_is_no_number_is_the_usual_one(self):
+        self.assertEqual(30.0, load({"DOT_AI_REQUEST_TIMEOUT": "soon"}).REQUEST_TIMEOUT)
+
+    def test_a_service_without_a_terminal_asks_nobody(self):
+        with mock.patch.object(sys, "stdin", None):
+            self.assertIs(False, load()._interactive())
+
+
 class HttpHardening(unittest.TestCase):
     """Request bounds: body size, Content-Length sanity, header timeout and
     the number of concurrent claude processes."""
@@ -352,7 +419,7 @@ class HttpHardening(unittest.TestCase):
         engine = mock_engine(self.tmp, engine_body)
         self.srv = load({"DOT_AI_CLAUDE_BIN": engine, **(env or {})})
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -380,6 +447,26 @@ class HttpHardening(unittest.TestCase):
     def test_non_numeric_content_length_is_rejected(self):
         self.start("cat >/dev/null")
         self.assertTrue(self.raw(self.post_head("abc")).startswith(b"HTTP/1.1 400"))
+
+    def test_a_request_line_that_is_none_is_answered(self):
+        self.start("cat >/dev/null")
+        with (mock.patch.object(self.httpd, "handle_error") as failed,
+              socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock):
+            sock.sendall(b"a b c d\r\n\r\n")
+            answer = b"".join(iter(lambda: sock.recv(4096), b""))
+        self.assertTrue(answer.startswith(b"HTTP/1.1 400"), answer)
+        failed.assert_not_called()
+
+    def test_an_error_has_a_status_line_in_any_version(self):
+        """Python 3.12 leaves an unreadable request at HTTP/0.9, which has none."""
+        self.start("cat >/dev/null")
+        handler = self.srv.Handler.__new__(self.srv.Handler)
+        for version, answered in (("HTTP/0.9", "HTTP/1.1"), ("HTTP/1.0", "HTTP/1.0")):
+            handler.request_version = version
+            with mock.patch("http.server.BaseHTTPRequestHandler.send_error") as answer:
+                handler.send_error(400, "what?")
+            answer.assert_called_once_with(400, "what?")
+            self.assertEqual(handler.request_version, answered)
 
     def test_oversized_body_is_rejected_before_reading(self):
         self.start("cat >/dev/null")
@@ -428,6 +515,16 @@ class HttpHardening(unittest.TestCase):
         self.assertLessEqual(max(int(x) for x in peak.read_text().split()), 2)
 
 
+class Start(unittest.TestCase):
+    def test_no_name_is_looked_up(self):
+        # A Mac may take 30 seconds over it, and the server is not there before.
+        mod = load()
+        with mock.patch("socket.getfqdn", side_effect=AssertionError("asked DNS")):
+            server = mod._Server(("127.0.0.1", 0), mod.Handler)
+        self.addCleanup(server.server_close)
+        self.assertEqual((server.server_name, server.server_port), server.server_address)
+
+
 class Main(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -440,7 +537,7 @@ class Main(unittest.TestCase):
         printed.assert_called_once_with(srv.TOKEN_FILE)
         self.assertFalse(Path(srv.TOKEN_FILE).exists(), "no token is created when a key is given")
 
-    def test_unknown_arguments(self):
+    def test_an_unknown_argument_is_refused(self):
         srv = load()
         with mock.patch.object(sys, "argv", ["dot-ai-serve", "--bogus"]):
             with self.assertRaises(SystemExit) as exit_:
@@ -459,7 +556,7 @@ class Main(unittest.TestCase):
         fake = mock.MagicMock()
         fake.return_value.serve_forever.side_effect = KeyboardInterrupt
         # A fake upstream key: the default (API-key) mode needs one.
-        with mock.patch.object(sys, "argv", ["dot-ai-serve"]), mock.patch.object(srv, "ThreadingHTTPServer", fake), \
+        with mock.patch.object(sys, "argv", ["dot-ai-serve"]), mock.patch.object(srv, "_Server", fake), \
                 mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-ant-fake-upstream"}):
             srv.main()
         self.assertEqual("api-key", srv.AUTH_MODE)

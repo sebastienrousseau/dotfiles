@@ -49,6 +49,14 @@ _parse_args() {
   done
 }
 
+# _check_files: no file of a plugin of this name is there yet.
+_check_files() {
+  local file
+  for file in "schemas/cli/$NAME-status.v1.schema.json" "tests/unit/$NAME/test_dot_$NAME.sh"; do
+    [[ ! -e "$ROOT/$file" && ! -L "$ROOT/$file" ]] || _refuse 1 "$file is there already; move it away first"
+  done
+}
+
 # _check: everything that can be refused is refused before the first write.
 _check() {
   [[ "$NAME" =~ ^[a-z]{2,8}$ ]] || _refuse 64 "invalid plugin name '$NAME': 2 to 8 lower-case letters (ADR-020 N1)"
@@ -62,6 +70,7 @@ _check() {
   if [[ -e "$ROOT/plugins/$NAME" ]] || _name_taken; then
     _refuse 1 "'$NAME' is already a dot command"
   fi
+  _check_files
 }
 
 # _name_taken: a domain, a built-in or an alias of a plugin has the name.
@@ -133,4 +142,5 @@ main() {
   printf 'Then set its summary in dot-plugin.toml and schemas/cli/domains.json, and run make generate.\n'
 }
 
-main "$@"
+# The proofs' tests call the functions above by themselves.
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || main "$@"

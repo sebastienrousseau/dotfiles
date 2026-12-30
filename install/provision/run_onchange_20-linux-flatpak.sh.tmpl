@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-{{- if eq .chezmoi.os "linux" -}}
+{{- if eq .chezmoi.os "linux" }}
 set -euo pipefail
 
 log_info() { printf '\n[INFO] %s\n' "$*"; }

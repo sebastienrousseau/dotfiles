@@ -27,4 +27,9 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: unexpected value '$platform_id'"
 fi
 
+test_start "the_kernel_names_its_release"
+release="$(bash -c 'source "$1"; _dot_kernel_release; printf %s "$REPLY"' _ "$PLATFORM_FILE")"
+[[ -r /proc/sys/kernel/osrelease ]] && want="$(uname -r)" || want=""
+assert_equals "$want" "$release" "as uname does, and nothing where there is no /proc"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -86,6 +86,7 @@ heal() {
       log_info() { printf 'log_info %s\n' \"\$*\"; }
       log_dry() { printf 'log_dry %s\n' \"\$*\"; }
       persist_log() { printf 'persist_log %s\n' \"\$*\"; }
+      source '${HEAL_CHEZMOI%/scripts/*}/lib/dot/ui.sh'
       source '$HEAL_CHEZMOI'
       $snippet
     " </dev/null >"$OUT" 2>"$ERR" || rc=$?
@@ -146,7 +147,7 @@ test_start "source_only_drift_is_reported_without_applying"
 : >"$CALLS"
 rc="$(FAKE_STATUS="M  scripts/x.sh" heal 'heal_chezmoi_drift')"
 assert_equals "0" "$rc" "source-only drift exits 0"
-assert_file_contains "$OUT" "modified in source only" "the user is told to commit or revert"
+assert_file_contains "$OUT" "changed in the source only; commit or revert" "the user is told to commit or revert"
 assert_output_not_contains "chezmoi apply" "cat '$CALLS'"
 
 test_start "applicable_drift_is_applied_and_verified"
@@ -163,8 +164,8 @@ test_start "drift_remaining_after_apply_is_reported"
 : >"$CALLS"
 rc="$(FAKE_STATUS=$' M a\n M b' FAKE_STATUS_AFTER=" M b" heal 'heal_chezmoi_drift')"
 assert_equals "0" "$rc" "a partial apply exits 0"
-assert_file_contains "$OUT" "still drifted" "the leftover drift is reported"
-assert_file_contains "$OUT" "chezmoi diff" "the user is pointed at the inspection command"
+assert_file_contains "$OUT" "still differ" "the leftover drift is reported"
+assert_file_contains "$OUT" "dot config diff" "the user is pointed at the inspection command"
 
 test_start "a_failed_apply_surfaces_the_log_tail"
 : >"$CALLS"

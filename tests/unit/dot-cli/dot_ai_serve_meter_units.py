@@ -10,6 +10,7 @@ real model is called.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import sys
@@ -47,7 +48,7 @@ class Server(unittest.TestCase):
         self.srv = load({"DOT_AI_CLAUDE_BIN": str(engine), "XDG_STATE_HOME": str(self.state),
                          "DOT_AI_POLICY": str(self.tmp / "no-policy.toml")})
         self.srv.API_KEY = "k"
-        self.httpd = self.srv.ThreadingHTTPServer(("127.0.0.1", 0), self.srv.Handler)
+        self.httpd = self.srv._Server(("127.0.0.1", 0), self.srv.Handler)
         self.srv.PORT = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -85,7 +86,7 @@ class Cost(Server):
 
 class UsageLog(Server):
     """$XDG_STATE_HOME/dot/ai/serve/usage.jsonl: a line per request, which
-    dot ai cost show reads (dot-ai-tui, costparse.go)."""
+    dot ai cost show reads (dot-ai-tui, src/cost/index.rs)."""
 
     def lines(self):
         log = self.state / "dot" / "ai" / "serve" / "usage.jsonl"
@@ -154,6 +155,13 @@ class MeterUnits(unittest.TestCase):
         self.assertFalse(m.budget_exceeded(), "a new day starts at 0")
         self.assertEqual(time.strftime("%Y-%m-%d"), m.budget["day"])
 
+    def test_without_a_log_a_request_still_counts(self):
+        self.m.log_path = None
+        with contextlib.chdir(self.tmp):
+            self.assertEqual(0.1, self.m.record("haiku", 100_000, 0, False, None))
+        self.assertEqual(1, self.m.metrics["requests"])
+        self.assertEqual([], list(self.tmp.iterdir()))
+
     def test_the_log_splits_the_cache_writes(self):
         self.log.parent.mkdir()  # the directory is there, the log not yet
         usage = {"input_tokens": 1, "cache_creation_input_tokens": 50, "cache_read_input_tokens": 7,
@@ -178,7 +186,7 @@ class MeterUnits(unittest.TestCase):
         self.m.record("haiku", 1, 1, False, None)
         self.assertEqual(2, len(list(self.log.parent.glob("usage*.jsonl"))))
 
-    def test_prometheus_text(self):
+    def test_metrics_escape_the_model_name(self):
         self.m.record('a"b\\c', 1, 1, False, None)
         text = self.m.prometheus()
         self.assertRegex(text, r"^dot_ai_uptime_seconds \d+\n")

@@ -20,7 +20,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/log-argv.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq not installed; argv is only captured in the jq form"
+  echo "SKIP: jq is not installed"
   echo ""
   echo "RESULTS:0:0:0"
   exit 0

@@ -42,8 +42,8 @@ source ~/.config/nushell/functions.nu
 #
 #     DOTFILES_NU_PUEUE_AUTOSTART=1
 #
-# The daemon will otherwise be started on first `pueue` invocation
-# (pueue's own client already lazy-spawns the daemon).
+# Otherwise silent-run, notify-run and bg-upgrade start it (_pueue_up):
+# pueue's own client does not.
 if ($env | get -o DOTFILES_NU_PUEUE_AUTOSTART | default "") == "1" {
     if (which pueued | length) > 0 {
         let status = (do -i { pueue status } | complete)
@@ -73,11 +73,23 @@ def --env yy [...args] {
 }
 
 # Pueue Background Task Wrappers (Nushell Style)
+def _pueue_up [] {
+    if (do -i { pueue status } | complete).exit_code == 0 { return }
+    do -i { pueued -d } | complete | ignore
+    for i in 1..20 {
+        if (do -i { pueue status } | complete).exit_code == 0 { return }
+        sleep 100ms
+    }
+    error make --unspanned { msg: "pueue: its daemon did not start; run pueued to see why" }
+}
+
 def silent-run [cmd: string] {
+    _pueue_up
     pueue add -- $cmd
 }
 
 def notify-run [cmd: string] {
+    _pueue_up
     let task_id = (pueue add --print-id -- $cmd)
     echo $"Task ($task_id) submitted: ($cmd)"
     # Nu doesn't have background shells like bash, but we can call bash
@@ -87,7 +99,6 @@ def notify-run [cmd: string] {
 def bg-upgrade [] {
     echo "🚀 Starting background upgrades..."
     if (which brew | length) > 0 { silent-run "brew upgrade" }
-    if (which nix | length) > 0 { silent-run "nix flake update" }
     silent-run "dot config update"
     echo "Check status with 'pueue status'"
 }

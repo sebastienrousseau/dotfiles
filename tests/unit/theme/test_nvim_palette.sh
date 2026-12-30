@@ -64,8 +64,7 @@ render() {
 for theme in maui-dark maui-light berlin-dark berlin-light fallback-dark fallback-light; do
   test_start "nvim_palette_is_aaa ($theme)"
   if ! command -v nvim >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-    ((TESTS_PASSED++))
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: nvim or chezmoi unavailable; render goldens still cover the output)"
+    test_skip "nvim or chezmoi is not installed"
     continue
   fi
   render "$theme" dot_config/nvim/colors/dotfiles.lua.tmpl "$WORK/rt/colors/dotfiles.lua"
@@ -76,5 +75,5 @@ for theme in maui-dark maui-light berlin-dark berlin-light fallback-dark fallbac
   assert_equals "none" "$(awk '{print $3}' <<<"$out")" "no text pair below 7:1 (checked $(awk '{print $2}' <<<"$out"))"
 done
 
-printf 'RESULTS:%s:%s:%s\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

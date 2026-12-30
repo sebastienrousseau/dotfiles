@@ -261,8 +261,7 @@ for doc in "${USER_DOCS[@]}"; do
   prose=$(_extract_prose "$filepath")
   total_sentences=$(_sentence_count "$prose")
   if [[ "$total_sentences" -eq 0 ]]; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (no prose sentences)"
+    test_skip "no prose sentences"
     continue
   fi
   passive_count=$(echo "$prose" | grep -ciE "$passive_patterns" || true)
@@ -665,4 +664,4 @@ test_start "flesch_install_no_leverage"
 assert_output_not_contains "leverage" "cat '$REPO_ROOT/docs/guides/INSTALL.md'"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -84,13 +84,10 @@ func (d keyChecker) value(depth int) error {
 	if !ok {
 		return nil
 	}
-	switch delim {
-	case '{':
+	if delim == '{' {
 		err = d.members(depth + 1)
-	case '[':
+	} else { // '[': the decoder itself refuses a closing one here
 		err = d.elements(depth + 1)
-	default:
-		err = fmt.Errorf("DOT_E_PROTOCOL: delimiter")
 	}
 	if err != nil {
 		return err

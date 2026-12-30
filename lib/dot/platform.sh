@@ -11,16 +11,24 @@ set -euo pipefail
 # calls dot_platform_id + dot_is_wsl), each forking `uname`/`grep`. Memoise per
 # process — the platform can't change mid-run. Caches are process-local (not
 # exported), so child processes still resolve fresh.
+# _dot_kernel_release: sets REPLY to the kernel's release, empty where there is
+# no /proc.
+_dot_kernel_release() {
+  REPLY=""
+  [[ ! -r /proc/sys/kernel/osrelease ]] || read -r REPLY </proc/sys/kernel/osrelease || true
+}
+
 if ! declare -F dot_is_wsl >/dev/null; then
   dot_is_wsl() {
     if [[ -n "${_DOT_IS_WSL:-}" ]]; then
       return "$_DOT_IS_WSL"
     fi
-    if [[ -f /proc/sys/kernel/osrelease ]] && grep -qiE '(microsoft|wsl)' /proc/sys/kernel/osrelease; then
-      _DOT_IS_WSL=0
-    else
-      _DOT_IS_WSL=1
-    fi
+    local REPLY=""
+    _dot_kernel_release
+    case "$REPLY" in
+      *[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]* | *[Ww][Ss][Ll]*) _DOT_IS_WSL=0 ;;
+      *) _DOT_IS_WSL=1 ;;
+    esac
     return "$_DOT_IS_WSL"
   }
 fi

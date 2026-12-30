@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 SAFETY="$REPO_ROOT/defaults/dot_config/shell/05-core-safety.sh"
 ALIASES="$REPO_ROOT/defaults/.chezmoitemplates/aliases"
@@ -30,7 +31,7 @@ stub chezmoi
 
 # in_bash <script>: run bash with the sandbox HOME, stub PATH and no TTY.
 in_bash() {
-  env -i HOME="$SB/home" PATH="$SB/bin:/usr/bin:/bin" USER=tester "$BASH" --norc --noprofile \
+  env -i "${TRACE_ENV[@]}" HOME="$SB/home" PATH="$SB/bin:/usr/bin:/bin" USER=tester "$BASH" --norc --noprofile \
     -c "$1" </dev/null 2>"$SB/err"
 }
 
@@ -119,7 +120,7 @@ apply_script() {
   # TMPDIR in the sandbox: chezmoi-apply.sh takes its single-instance lock
   # there, and the shared /tmp lock, held by another file in the parallel
   # suite, made it exit 0 before governance ran.
-  env -i HOME="$SB/home" TMPDIR="$SB" PATH="$SB/bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
+  env -i "${TRACE_ENV[@]}" HOME="$SB/home" TMPDIR="$SB" PATH="$SB/bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
     DOTFILES_ALIAS_STRICT_MODE="$1" DOTFILES_SNAPSHOT_ON_APPLY=0 DOTFILES_POST_APPLY_REPAIR=0 \
     DOTFILES_CHEZMOI_STATUS=0 "$BASH" "$FX/scripts/ops/chezmoi-apply.sh" >/dev/null 2>&1 </dev/null || true
 }

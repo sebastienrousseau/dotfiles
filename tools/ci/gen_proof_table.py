@@ -67,7 +67,7 @@ def table_row(row: list[str]) -> str:
 
 
 def topics(data: pathlib.Path) -> list[str]:
-    """The words `dot help <word>` has a summary for (_dot_help_summary)."""
+    """The words `dot help <word>` has a summary for (_dot_help_about)."""
     found = {r[0] for r in rows(data / "help-details.txt") if len(r) > 1 and r[1]}
     found |= {r[1] for r in rows(data / "help-specs.txt") if len(r) > 2 and r[2]}
     return sorted(found)

@@ -76,61 +76,130 @@ dot_log_path() {
   printf '%s/dot/%s/log.jsonl\n' "${XDG_STATE_HOME:-$HOME/.local/state}" "$1"
 }
 
-# _dot_log_domain: the domain this process logs to.
+# _dot_log_domain: the domain this process logs to, in REPLY.
 _dot_log_domain() {
-  local d="${DOT_LOG_DOMAIN:-${DOT_DOMAIN:-cli}}"
-  [[ "$d" =~ ^[a-z][a-z0-9-]*$ ]] || d=cli
-  printf '%s' "$d"
+  REPLY="${DOT_LOG_DOMAIN:-${DOT_DOMAIN:-cli}}"
+  [[ "$REPLY" =~ ^[a-z][a-z0-9-]*$ ]] || REPLY=cli
 }
 
-# _dot_log_rank LEVEL: debug 0, info 1, warn 2, error 3; 1 for anything else.
+# _dot_log_rank LEVEL: debug 0, info 1, warn 2, error 3; 1 for anything else;
+# in REPLY, as every helper below that a log line needs: a line costs no
+# process on bash 5.
 _dot_log_rank() {
-  case "$1" in debug) echo 0 ;; warn) echo 2 ;; error) echo 3 ;; *) echo 1 ;; esac
+  case "$1" in debug) REPLY=0 ;; warn) REPLY=2 ;; error) REPLY=3 ;; *) REPLY=1 ;; esac
 }
 
 # _dot_log_wanted LEVEL: true when LEVEL is at or above the threshold.
 _dot_log_wanted() {
-  local min="${DOT_LOG_LEVEL:-info}"
+  local min="${DOT_LOG_LEVEL:-info}" REPLY rank
   [[ -n "${DOT_LOG_LEVEL:-}" || "${DOT_VERBOSE:-0}" != 1 ]] || min=debug
-  (($(_dot_log_rank "$1") >= $(_dot_log_rank "$min")))
+  _dot_log_rank "$1" && rank="$REPLY"
+  _dot_log_rank "$min"
+  ((rank >= REPLY))
 }
 
 # _dot_json_str TEXT: TEXT as a JSON string, quotes included. Control
 # characters other than tab, newline and return are dropped.
 _dot_json_str() {
+  local REPLY
+  _dot_json_quote "$1"
+  printf '%s' "$REPLY"
+}
+
+# _dot_json_quote TEXT: _dot_json_str in REPLY.
+_dot_json_quote() {
   local s="$1"
   s="${s//\\/\\\\}" s="${s//\"/\\\"}"
   s="${s//$'\n'/\\n}" s="${s//$'\r'/\\r}" s="${s//$'\t'/\\t}"
   [[ "$s" != *[[:cntrl:]]* ]] || s="$(printf '%s' "$s" | LC_ALL=C tr -d '\000-\037\177')"
-  printf '"%s"' "$s"
+  REPLY="\"$s\""
 }
 
 # _dot_log_secret_key KEY: true when KEY names a secret (token, secret,
 # password, api key, credential, auth), whatever its case.
 _dot_log_secret_key() {
-  local restore rc=1
-  restore="$(shopt -p nocasematch)"
+  local was=-s rc=1
+  shopt -q nocasematch || was=-u
   shopt -s nocasematch
   [[ "$1" =~ (token|secret|passw|api_?key|credential|auth) ]] && rc=0
-  eval "$restore"
+  shopt "$was" nocasematch
   return "$rc"
+}
+
+# dot_masked ARGS...: ARGS in MASKED, with *** in the place of each secret
+# that can be told by its name: --password=X, --api-key X, TOKEN=X and an
+# Authorization header.
+dot_masked() {
+  local word next="" name
+  MASKED=()
+  for word in "$@"; do
+    name="${word%%=*}"
+    if [[ -n "$next" && "$word" != -* ]]; then
+      word="***"
+    elif [[ "$word" == [Aa]uthorization:* ]]; then
+      word="${word%%:*}: ***"
+    elif [[ "$word" == *=* ]] && _dot_names_a_secret "$name"; then
+      word="$name=***"
+    fi
+    next=""
+    [[ "$word" != -* || "$word" == *=* ]] || ! _dot_names_a_secret "$word" || next=1
+    MASKED+=("$word")
+  done
+}
+
+# _dot_names_a_secret NAME: whether an option or a variable of this name holds
+# one. By its end: --max-tokens and --author hold none.
+_dot_names_a_secret() {
+  local was=-s rc=1
+  shopt -q nocasematch || was=-u
+  shopt -s nocasematch
+  [[ "$1" =~ (^|[-_])(token|secret|password|passwd|passphrase|pwd|api[-_]?key|(access|secret|private)[-_]key|credentials?|auth)$ ]] && rc=0
+  shopt "$was" nocasematch
+  return "$rc"
+}
+
+# _dot_log_time: the time now, as a log.v1 line writes it, in REPLY.
+_dot_log_time() {
+  if ((BASH_VERSINFO[0] >= 5)); then
+    TZ=UTC printf -v REPLY '%(%Y-%m-%dT%H:%M:%SZ)T' -1
+  else
+    REPLY="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  fi
 }
 
 # dot_log_record LEVEL EVENT [KEY=VALUE...]: one log.v1 line on stdout. The
 # value of a key that names a secret is written as *** (metadata only).
 dot_log_record() {
-  local level="$1" event="$2" data="" kv value
-  shift 2
+  local REPLY
+  _dot_log_line "$@"
+  printf '%s\n' "$REPLY"
+}
+
+# _dot_log_data [KEY=VALUE...]: the fields of a record, in REPLY.
+_dot_log_data() {
+  local data="" kv value
   for kv in "$@"; do
     [[ "$kv" == *=* ]] || kv="$kv="
     value="${kv#*=}"
     ! _dot_log_secret_key "${kv%%=*}" || value="***"
-    data+="${data:+,}$(_dot_json_str "${kv%%=*}"):$(_dot_json_str "$value")"
+    _dot_json_quote "${kv%%=*}" && data+="${data:+,}$REPLY:"
+    _dot_json_quote "$value" && data+="$REPLY"
   done
-  printf '{"schema":"cli/log.v1","time":"%s","level":%s,"domain":%s,"event":%s,"command":%s,"trace_id":%s,"pid":%d,"data":{%s}}\n' \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(_dot_json_str "$level")" "$(_dot_json_str "$(_dot_log_domain)")" \
-    "$(_dot_json_str "$event")" "$(_dot_json_str "${DOT_COMMAND:-unknown}")" "$(_dot_json_str "$DOT_TRACE_ID")" \
-    "$$" "$data"
+  REPLY="$data"
+}
+
+# _dot_log_line LEVEL EVENT [KEY=VALUE...]: dot_log_record in REPLY.
+_dot_log_line() {
+  local data now level domain event command
+  _dot_log_time && now="$REPLY"
+  _dot_json_quote "$1" && level="$REPLY"
+  _dot_json_quote "$2" && event="$REPLY"
+  _dot_log_domain && _dot_json_quote "$REPLY" && domain="$REPLY"
+  _dot_json_quote "${DOT_COMMAND:-unknown}" && command="$REPLY"
+  _dot_log_data "${@:3}" && data="$REPLY"
+  _dot_json_quote "$DOT_TRACE_ID"
+  printf -v REPLY '{"schema":"cli/log.v1","time":"%s","level":%s,"domain":%s,"event":%s,"command":%s,"trace_id":%s,"pid":%d,"data":{%s}}' \
+    "$now" "$level" "$domain" "$event" "$command" "$REPLY" "$$" "$data"
 }
 
 # dot_log LEVEL EVENT [KEY=VALUE...]: append a log.v1 event to the domain's
@@ -139,15 +208,14 @@ dot_log_record() {
 # dirs, 0600 files): they name working directories and commands.
 dot_log() {
   _dot_log_wanted "$1" || return 0
-  local record file mask
-  record="$(dot_log_record "$@")"
-  file="$(dot_log_path "$(_dot_log_domain)")"
-  mask="$(umask)"
-  umask 077
-  if mkdir -p "${file%/*}" 2>/dev/null; then
-    { printf '%s\n' "$record"; } 2>/dev/null >>"$file" || true
-  fi
-  umask "$mask"
+  local REPLY record dir
+  _dot_log_line "$@" && record="$REPLY"
+  _dot_log_domain && dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/$REPLY"
+  (
+    umask 077
+    [[ -d "$dir" ]] || mkdir -p "$dir" || exit 0
+    printf '%s\n' "$record" >>"$dir/log.jsonl"
+  ) 2>/dev/null || true
   [[ "${DOTFILES_JSON_LOG:-0}" != 1 ]] || printf '%s\n' "$record"
 }
 
@@ -271,7 +339,7 @@ dot_log_prune() {
 #   dot/doctor/rollback.log       scripts/ops/rollback.sh
 #   dot/doctor/heal.log           scripts/ops/heal.sh
 #   dot/system/last-run.log       dot system schedule run
-#   dot/ai/watch.log              the dot ai watch service (launchd output)
+#   dot/ai/watch.log              the watcher's service (launchd output)
 # Not yet pointed at (their writers are outside lib/dot, plugins and
 # scripts/ops, or their top level is over the complexity baseline):
 #   dot/config/update/last.log    scripts/ops/chezmoi-update.sh --async
@@ -330,14 +398,9 @@ dot_agent_session_tail() {
 
 # dot_agent_checkpoint_create PROFILE [STATUS] [ARGV...]: write a checkpoint
 # and print its path. Private, like the logs: it records cwd, argv and the
-# agent settings.
+# agent settings; a secret in argv is masked.
 dot_agent_checkpoint_create() {
-  local mask rc=0
-  mask="$(umask)"
-  umask 077
-  _dot_agent_checkpoint_write "$@" || rc=$?
-  umask "$mask"
-  return "$rc"
+  (umask 077 && _dot_agent_checkpoint_write "$@")
 }
 
 _dot_agent_checkpoint_write() {
@@ -345,7 +408,8 @@ _dot_agent_checkpoint_write() {
   shift 2 || true
 
   local checkpoint_dir checkpoint_id checkpoint_file created_at
-  local argv_json='[]'
+  local argv_json='[]' MASKED
+  dot_masked "$@"
   checkpoint_dir="$(dot_agent_checkpoint_dir)"
   checkpoint_id="${DOT_AGENT_CHECKPOINT_ID:-$(date -u +%Y%m%dT%H%M%SZ)-${DOT_TRACE_ID}}"
   checkpoint_file="$checkpoint_dir/${checkpoint_id}.json"
@@ -354,7 +418,8 @@ _dot_agent_checkpoint_write() {
   mkdir -p "$checkpoint_dir" 2>/dev/null || return 0
 
   if [[ "$#" -gt 0 ]] && command -v jq >/dev/null 2>&1; then
-    argv_json="$(printf '%s\n' "$@" | jq -R . | jq -s .)"
+    # Each word as it is: one can hold a newline.
+    argv_json="$(jq -cn '$ARGS.positional' --args -- "${MASKED[@]}")"
   fi
 
   if command -v jq >/dev/null 2>&1; then

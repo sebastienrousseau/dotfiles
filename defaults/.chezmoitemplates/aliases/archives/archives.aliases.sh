@@ -40,8 +40,10 @@ _extract_archive() {
 }
 
 # _extract_into <flag> <dir>: with `-d <dir>`, create <dir> and cd into it.
+# extract's $filename is then named from the folder we leave.
 _extract_into() {
   [[ "$1" = "-d" ]] && [[ -n "$2" ]] || return 0
+  [[ "$filename" == /* ]] || filename="$PWD/$filename"
   mkdir -p "$2"
   cd "$2" || return 1
 }
@@ -79,6 +81,7 @@ extract() {
     echo "Successfully extracted $filename" | tee -a "$LOG_FILE"
   else
     echo "Failed to extract $filename" | tee -a "$LOG_FILE"
+    return 1
   fi
 }
 
@@ -163,7 +166,7 @@ _compress_tar() {
         tar -czf "$output" "$@"
       fi
       ;;
-    tbz2) tar -cjf "$output" -C "$(dirname "$1")" "$@" ;;
+    tbz2) tar -cjf "$output" "$@" ;;
     txz) XZ_OPT="-$level" tar -cJf "$output" "$@" ;;
     *) ZSTD_CLEVEL="$level" tar --zstd -cf "$output" "$@" ;;
   esac
@@ -284,6 +287,18 @@ compress() {
 #-----------------------------------------------------------------------------
 # Compress Large Files Function (Preserved for backward compatibility)
 #-----------------------------------------------------------------------------
+# _compress_large_to <format> <input> <output>
+_compress_large_to() {
+  case "$1" in
+    gz) gzip -c "$2" >"$3" ;;
+    bz2) bzip2 -c "$2" >"$3" ;;
+    xz) xz -c "$2" >"$3" ;;
+    zst) zstd -c "$2" >"$3" ;;
+    lz4) lz4 -c "$2" >"$3" ;;
+    *) echo "Error: Unsupported format '$1'" && return 1 ;;
+  esac
+}
+
 compress_large() {
   if [[ -z "$1" ]] || [[ -z "$2" ]]; then
     echo "Usage: compress_large <format> <input_file> [output_file]"
@@ -300,14 +315,7 @@ compress_large() {
     return 1
   fi
 
-  case "$format" in
-    gz) gzip -c "$input" >"$output" ;;
-    bz2) bzip2 -c "$input" >"$output" ;;
-    xz) xz -c "$input" >"$output" ;;
-    zst) zstd -c "$input" >"$output" ;;
-    lz4) lz4 -c "$input" >"$output" ;;
-    *) echo "Error: Unsupported format '$format'" && return 1 ;;
-  esac
+  _compress_large_to "$format" "$input" "$output" || return 1
   echo "Compressed '$input' to '$output'"
 }
 
@@ -344,12 +352,8 @@ backup() {
     zip | 7z) ext="$format" ;;
     *) echo "Error: Unsupported backup format '$format'" && return 1 ;;
   esac
-  compress "$format" "$target" "$output.$ext"
-
-  # shellcheck disable=SC2181
-  if [[ $? -eq 0 ]]; then
-    echo "Backup created: $output"
-  fi
+  compress "$format" "$target" "$output.$ext" || return 1
+  echo "Backup created: $output.$ext"
 }
 
 #-----------------------------------------------------------------------------
@@ -364,7 +368,6 @@ fi
 alias x='extract' # Extract any supported archive (using universal extract script)
 
 # List Content Aliases
-alias l7z='7z l'              # List 7z archive contents
 alias ltar='tar -tvf'         # List tar archive contents
 alias ltgz='tar -tzvf'        # List tar.gz archive contents
 alias ltbz='tar -tjvf'        # List tar.bz2 archive contents
@@ -377,8 +380,11 @@ fi
 alias lar='list_archive' # Generic list archive contents
 
 # 7-Zip Aliases
-alias c7z='7z a' # Create 7z archive
-alias x7z='7z x' # Extract 7z archive
+if command -v 7z >/dev/null 2>&1; then
+  alias l7z='7z l' # List 7z archive contents
+  alias c7z='7z a' # Create 7z archive
+  alias x7z='7z x' # Extract 7z archive
+fi
 
 # Tar Aliases
 alias ctar='tar -cvf'         # Create tar archive
@@ -417,12 +423,16 @@ alias cxz='xz -z' # Compress with xz
 alias xxz='xz -d' # Extract xz
 
 # Zstd Aliases
-alias czst='zstd -z' # Compress with zstd
-alias xzst='zstd -d' # Extract zstd
+if command -v zstd >/dev/null 2>&1; then
+  alias czst='zstd -z' # Compress with zstd
+  alias xzst='zstd -d' # Extract zstd
+fi
 
 # LZ4 Aliases
-alias clz4='lz4 -zc' # Compress with lz4
-alias xlz4='lz4 -dc' # Extract lz4
+if command -v lz4 >/dev/null 2>&1; then
+  alias clz4='lz4 -zc' # Compress with lz4
+  alias xlz4='lz4 -dc' # Extract lz4
+fi
 
 # Combined Aliases
 alias ac='compress'        # Generic compression (Archive Create)

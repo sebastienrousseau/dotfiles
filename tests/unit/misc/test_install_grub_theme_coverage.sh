@@ -8,13 +8,9 @@
 # The script hard-codes /boot/grub/themes and /etc/default/grub and only
 # writes after an EUID==0 check, so it is sourced in a subshell where
 # every tool it touches is a recording shell function (uname, mkdir, cp,
-# grep, sed, update-grub, grub-mkconfig) and PATH points at an empty
-# directory — nothing real can run. The one write that is a shell
-# redirection (`echo … >>/etc/default/grub`) is neutralised by the grep
-# stub lowering the soft fd limit to 3 first: the open() then fails with
-# EMFILE before the file can be created. A probe checks that guarantee
-# before that case runs. Without root, the root-only cases run in a user
-# namespace where the host allows one.
+# grep, sed, tee, update-grub, grub-mkconfig) and PATH points at an empty
+# directory — nothing real can run. Without root, the root-only cases run in a
+# user namespace where the host allows one.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -42,10 +38,9 @@ _grub() {
     cp() { echo "cp $*" >>"$LOG"; }
     grep() {
       echo "grep $*" >>"$LOG"
-      # Before the append-redirect arm, make any new open() fail.
-      [[ "$grep_rc" == 0 ]] || ulimit -Sn 3
       return "$grep_rc"
     }
+    tee() { echo "tee $*: $(</dev/stdin)" >>"$LOG"; }
     sed() {
       if [[ "${1:-}" == "--version" ]]; then
         [[ "$sed_gnu" == 1 ]]
@@ -103,7 +98,7 @@ if [[ $EUID -ne 0 ]]; then
     assert_equals "0" "$?" "every root-only case passes: $(printf '%s\n' "$out" | grep -F '✗')"
     assert_contains "apply_replaces_theme_line" "$out" "and they did run"
   else
-    printf '  · skipped: no unprivileged user namespaces here\n'
+    test_skip "no user namespaces here"
   fi
 else
   test_start "apply_replaces_theme_line_gnu_sed_update_grub"
@@ -125,22 +120,12 @@ else
   assert_contains "sed -i  s|^GRUB_THEME=" "$log" "BSD in-place edit with empty suffix"
   assert_contains "grub-mkconfig -o /boot/grub/grub.cfg" "$log" "grub-mkconfig fallback"
 
-  test_start "apply_appends_theme_line_without_writing"
-  probe="$SANDBOX/fd-probe"
-  (
-    ulimit -Sn 3
-    echo x >>"$probe"
-  ) 2>/dev/null
-  if [[ -e "$probe" || -e /etc/default/grub ]]; then
-    assert_true "true" "skipped: cannot guarantee the append is blocked here"
-  else
-    : >"$LOG"
-    out="$(_grub Linux 1 1 none --apply)"
-    assert_equals "1" "$?" "append attempt fails under the fd limit"
-    assert_contains "Too many open files" "$out" "redirect refused before open"
-    assert_contains "grep -q ^GRUB_THEME= /etc/default/grub" "$(cat "$LOG")" "probed for an existing line"
-    assert_false "[[ -e /etc/default/grub ]]" "/etc/default/grub was not created"
-  fi
+  test_start "apply_appends_a_theme_line_where_there_is_none"
+  : >"$LOG"
+  out="$(_grub Linux 1 1 update-grub --apply)"
+  assert_equals "0" "$?" "exits 0"
+  assert_contains "grep -q ^GRUB_THEME= /etc/default/grub" "$(cat "$LOG")" "probed for an existing line"
+  assert_contains 'tee -a /etc/default/grub: GRUB_THEME="/boot/grub/themes/' "$(cat "$LOG")" "and added its own (stub)"
 fi
 
 # The non-root refusal. Unprivileged hosts hit it above; as root it is
@@ -157,9 +142,9 @@ if [[ $EUID -eq 0 && -z "${IN_USER_NS:-}" ]]; then
     assert_equals "1" "$?" "exits 1 when not root"
     assert_contains "Please run with sudo for GRUB theme install." "$out" "asks for sudo"
   else
-    assert_true "true" "skipped: setpriv unavailable"
+    test_skip "setpriv is not installed"
   fi
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -52,10 +52,10 @@ for root in "${fpath_roots[@]}"; do
       skipped=$((skipped + 1))
       continue
     fi
-    if zsh -c "zcompile '$f'" 2>/dev/null; then
+    if zsh -c 'zcompile "$1"' _ "$f" 2>/dev/null; then
       compiled=$((compiled + 1))
     fi
-  done < <(find "$root" -type f \( -name "_*" -o -name "*.zsh" \) -print0 2>/dev/null)
+  done < <(find "$root" -type f \( -name "_*" -o -name "*.zsh" \) ! -name "*.zwc" -print0 2>/dev/null)
 done
 
 echo "[zcompile] compiled=$compiled skipped=$skipped" >&2

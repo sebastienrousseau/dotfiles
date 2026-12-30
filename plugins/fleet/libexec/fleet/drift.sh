@@ -70,14 +70,12 @@ _fleet_drift_check() {
 
 # One history record as a clean/drifted row; unparsable lines show `?`.
 _fleet_drift_history_line() {
-  local line="$1" time status file_count
+  local line="$1" fields time status file_count
   # One jq per line (was three: .time, .status, .files|length).
-  # `|| true`: on an unparsable line jq prints nothing, `read`
-  # hits EOF and returns 1, and `set -e` would otherwise abort the
-  # whole listing instead of rendering the `?` placeholders below.
-  IFS=$'\t' read -r time status file_count < <(
-    printf '%s' "$line" | jq -r '[.time, .status, (.files | length)] | @tsv' 2>/dev/null
-  ) || true
+  # `|| true`: an unparsable line shows the `?` below and does not end the
+  # listing. Not < <( ): its end interrupts the printed row in bash 3.2.
+  fields="$(jq -r '[.time, .status, (.files | length)] | @tsv' 2>/dev/null <<<"$line")" || true
+  IFS=$'\t' read -r time status file_count <<<"$fields"
   [[ -n "$time" ]] || time="?"
   [[ -n "$status" ]] || status="?"
   [[ -n "$file_count" ]] || file_count=0
@@ -155,6 +153,9 @@ _fleet_drift_host() {
   out="$(cat "$dir/$n.out" 2>/dev/null || true)"
   if [[ "$rc" == refused || "$rc" == 255 ]]; then
     ui_fail "$name" "no answer ($(head -1 "$dir/$n.err"))"
+    return 1
+  elif [[ "$rc" == 127 && "$(head -1 "$dir/$n.err")" == "dot is not installed"* ]]; then
+    ui_fail "$name" "$(head -1 "$dir/$n.err")"
     return 1
   elif [[ "$out" != *'"schema":"ai/inventory.v1"'* ]]; then
     ui_fail "$name" "no inventory (dot config update there)"

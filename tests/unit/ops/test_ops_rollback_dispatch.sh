@@ -12,9 +12,8 @@
 # by whatever happens to be installed on the host.
 #
 # The mutating helpers (create_backup, perform_rollback, restore_file,
-# git_reset, cleanup_old_backups) already carry LCOV_EXCL_START/STOP in
-# the script; these tests drive the dispatcher arms that reach them,
-# not their bodies.
+# git_reset, cleanup_old_backups) have tests of their own; these tests
+# drive the dispatcher arms that reach them, not their bodies.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -156,6 +155,7 @@ _rb_shim chezmoi <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in
   --version) echo "chezmoi version 2.47.1" ;;
+  source-path) echo "$HOME/.dotfiles" ;;
   status) : ;;
 esac
 exit 0
@@ -193,6 +193,7 @@ _rb_shim chezmoi <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in
   --version) echo "chezmoi version 2.47.1" ;;
+  source-path) echo "$HOME/.dotfiles" ;;
   status) printf '%s\n' " M .zshrc" " M .bashrc" ;;
 esac
 exit 0
@@ -233,7 +234,7 @@ _rb_expect "rollback_dry_run_uses_latest_backup" 0 \
 # `read` sees EOF on a non-tty stdin. Nothing may be touched, and exit 0
 # would tell a script that the rollback ran.
 _run_rb rollback
-_rb_expect "rollback_without_an_answer_exits_1" 1 "No answer: nothing changed" "NOT:Rollback from:"
+_rb_expect "rollback_without_an_answer_exits_1" 1 "No answer: nothing was changed" "NOT:Rollback from:"
 
 # A bare `dot doctor rollback` is the rollback: one command after a bad apply.
 _run_rb --dry-run
@@ -259,7 +260,7 @@ _rb_expect "rollback_to_index_resolves_backup" 0 \
   "Rollback from: backup_20260102_120000_manual" "[DRY-RUN] Would restore: .zshrc"
 
 _run_rb rollback-to 1
-_rb_expect "rollback_to_without_an_answer_exits_1" 1 "No answer: nothing changed" "NOT:Rollback from:"
+_rb_expect "rollback_to_without_an_answer_exits_1" 1 "No answer: nothing was changed" "NOT:Rollback from:"
 
 # =======================================================================
 # 8. restore / git-reset / clean / unknown, plus flag parsing
@@ -268,7 +269,7 @@ _run_rb restore
 _rb_expect "restore_without_file_fails" 1 "Please specify a file to restore"
 
 _run_rb git-reset
-_rb_expect "git_reset_without_an_answer_exits_1" 1 "No answer: nothing changed" "NOT:Git Reset"
+_rb_expect "git_reset_without_an_answer_exits_1" 1 "No answer: nothing was changed" "NOT:Git Reset"
 
 _run_rb clean --force --verbose
 _rb_expect "clean_reports_completion" 0 \
@@ -291,6 +292,7 @@ printf 'export A=1\n' >"$R_HOME/.zshrc"
 printf 'export B=2\n' >"$R_HOME/.config/shell/env.sh"
 _rb_shim chezmoi <<'EOF'
 #!/usr/bin/env bash
+[[ "${1:-}" != source-path ]] || { echo "$HOME/.dotfiles"; exit 0; }
 echo "chezmoi version 2.47.1"
 exit 0
 EOF

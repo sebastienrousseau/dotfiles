@@ -83,6 +83,37 @@ assert_true '[[ -f "$staged/etc/bash_completion.d/dot" ]]' "which the package ha
 size="$(sed -n 's/^Installed-Size: //p' "$staged/DEBIAN/control")"
 assert_equals "$((($(find "$staged/usr" -type f -exec cat {} + | wc -c) + 1023) / 1024))" "$size" "its size is that of its files, on any file system"
 
+test_start "a_distribution_gets_a_source_package"
+debian="$(SOURCE_DATE_EPOCH=1700000000 bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK/src" --version 0.2.570 --output "$WORK/source" --debian-dir)"
+assert_equals "$WORK/source/debian" "$debian" "the folder is named"
+assert_equals "changelog control copyright rules source watch" "$(LC_ALL=C ls "$debian" | paste -sd' ' -)" "with what Debian asks for"
+assert_equals "dotfiles-cli (0.2.570-1) unstable; urgency=medium" "$(head -n 1 "$debian/changelog")" "a revision of the package"
+assert_equals "$(sed -n '/^Recommends/,$p' "$staged/DEBIAN/control")" "$(sed -n '/^Recommends/,$p' "$debian/control")" "it needs what our own package needs"
+assert_contains 'git (>= 2.34), ${misc:Depends}' "$(cat "$debian/control")" "the helper's needs are left to the helper"
+# make reads the rules; dh and dpkg, which a Mac or an Arch does not have, are
+# stand-ins, and the install is the archive's own.
+mkdir -p "$WORK/debhelper" "$WORK/build/debian"
+printf '#!/bin/sh\necho "dh $*"\n' >"$WORK/debhelper/dh"
+printf '#!/bin/sh\necho 0.2.570-1\n' >"$WORK/debhelper/dpkg-parsechangelog"
+chmod +x "${WORK:?}/debhelper/dh" "${WORK:?}/debhelper/dpkg-parsechangelog"
+cp -R "$WORK/src/." "$debian" "$WORK/build/" 2>/dev/null
+assert_equals "dh binary" "$(cd "$WORK/build" && PATH="$WORK/debhelper:$PATH" make -s -f debian/rules binary)" "every target goes to dh"
+assert_exit_code 0 "cd '$WORK/build' && PATH='$WORK/debhelper:$PATH' make -s -f debian/rules override_dh_auto_install"
+assert_equals "" "$(find "$WORK/build/debian/dotfiles-cli" -name 'LICENSE-*')" "Debian has the licences already"
+assert_dir_exists "$WORK/build/debian/dotfiles-cli/etc/bash_completion.d" "the completion is out of the way of Debian's own"
+
+test_start "a_distribution_gets_a_spec_that_names_the_release"
+: >"$WORK/dot-0.2.570.tar.gz"
+spec="$(SOURCE_DATE_EPOCH=1700000000 bash "$REPO_ROOT/tools/ci/render-route.sh" rpm "$REPO_ROOT/pkg/rpm/dot.spec" "$WORK/dot-0.2.570.tar.gz")"
+assert_contains "Version:        0.2.570" "$spec" "its version"
+assert_not_contains "pkg_version" "$spec" "with nothing to pass in"
+assert_contains "%changelog
+* Tue Nov 14 2023 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com> - 0.2.570-1" "$spec" "and an entry for it first"
+rc=0
+echo "Name: x" >"$WORK/other.spec"
+bash "$REPO_ROOT/tools/ci/render-route.sh" rpm "$WORK/other.spec" "$WORK/dot-0.2.570.tar.gz" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "another spec is refused"
+
 test_start "build_deb_fails_when_dpkg_deb_missing"
 nodpkg="$WORK/nodpkg"
 mkdir -p "$nodpkg"

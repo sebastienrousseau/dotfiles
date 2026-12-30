@@ -14,9 +14,9 @@
 # in sync, plus stubs the Cursor/Codex tool-specific formats.
 #
 # Subcommands:
-#   render   Regenerate AGENTS.md and tool-specific stubs from CLAUDE.md.
+#   apply    Regenerate AGENTS.md and tool-specific stubs from CLAUDE.md.
 #   check    Verify AGENTS.md tracks CLAUDE.md (exit 0 in sync, 1 drifted).
-#   list     Show which harnesses are recognised + their target paths.
+#   show     Show which harnesses are recognised + their target paths.
 #
 # Reads:  CLAUDE.md (repo root) — the canonical agent context.
 # Writes: AGENTS.md, .cursor/rules/dotfiles.mdc, .codex/config.toml
@@ -25,7 +25,8 @@
 set -euo pipefail
 
 # shellcheck disable=SC1091
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
@@ -63,6 +64,13 @@ _agents_repo_root() {
   printf '%s\n' "$candidate"
 }
 
+# _agents_need_root: the source is there, or say so and what to do; 2.
+_agents_need_root() {
+  _agents_repo_root >/dev/null && return 0
+  ui_err "Dotfiles source" "not found: 'dot config init <github-user>' sets it up, or run this in your checkout" >&2
+  return 2
+}
+
 _agents_canonical() {
   printf "%s/CLAUDE.md" "$(_agents_repo_root)"
 }
@@ -89,20 +97,19 @@ agy	$root/.agy/AGY.md
 EOF
 }
 
-# Strip the leading HTML comment header (everything up to the first blank
-# line after the `-->`), the H1 title line (which differs by design
+# Strip the leading HTML comment header (of one line or more, with the blank
+# line below it), the H1 title line (which differs by design
 # between CLAUDE.md / AGENTS.md), and the trailing cross-reference
 # block. Leaves the comparable content body.
 _agents_body() {
   local file="$1"
   awk '
     BEGIN { in_header = 0; saw_close = 0; emit = 0 }
-    /^<!--/ && NR <= 5 { in_header = 1; next }
+    /^<!--/ && NR <= 5 { in_header = ($0 !~ /-->/); if (!in_header) saw_close = 1; next }
     in_header && /-->/ { in_header = 0; saw_close = 1; next }
     in_header { next }
     saw_close && /^$/ && !emit { emit = 1; next }
-    saw_close && emit { print }
-    !saw_close { emit = 1; print }
+    { emit = 1; print }
   ' "$file" |
     # Drop the H1 (`# CLAUDE.md ...` or `# AGENTS.md ...`) and the
     # trailing "Need richer context?" footer if present.
@@ -116,15 +123,15 @@ _agents_body() {
 }
 
 _agents_list() {
-  local harness path
+  local harness path tilde='~'
   ui_header "Agent harness targets"
   echo ""
   ui_table_begin "Harness" "Target Path" "Status"
   while IFS=$'\t' read -r harness path; do
     if [[ -f "$path" ]]; then
-      ui_table_add "$harness" "$path" "rendered"
+      ui_table_add "$harness" "${path/#$HOME/$tilde}" "rendered"
     else
-      ui_table_add "$harness" "$path" "not yet rendered"
+      ui_table_add "$harness" "${path/#$HOME/$tilde}" "not yet rendered"
     fi
   done < <(_agents_targets)
   ui_table_end
@@ -152,8 +159,8 @@ _agents_check() {
   # ignore flags, which made `check` report drift on a tree it had
   # just rendered. Stripping the blank lines here is implementation-
   # independent.
-  claude_body="$(_agents_body "$claude_md" | grep -v '^[[:space:]]*$')"
-  agents_body="$(_agents_body "$agents_md" | grep -v '^[[:space:]]*$')"
+  claude_body="$(_agents_body "$claude_md" | sed '/^[[:space:]]*$/d')"
+  agents_body="$(_agents_body "$agents_md" | sed '/^[[:space:]]*$/d')"
   if [[ "$claude_body" == "$agents_body" ]]; then
     ui_ok "AGENTS.md" "in sync with CLAUDE.md"
     return 0
@@ -325,14 +332,14 @@ _agents_usage() {
 Usage: dot agent context <subcommand>
 
 Subcommands:
-  list     Show which agent harnesses are recognised and their target paths
+  show     Show which agent harnesses are recognised and their target paths
   check    Verify AGENTS.md tracks CLAUDE.md (exit 0 in sync, 1 drifted)
-  render   Regenerate AGENTS.md + 10 harness-specific files from CLAUDE.md
+  apply    Regenerate AGENTS.md + 10 harness-specific files from CLAUDE.md
 
 CLAUDE.md is the canonical source. AGENTS.md follows the cross-harness
 standard read by Codex, Copilot, Cursor, Windsurf, Amp, and Devin.
 
-Harnesses covered by 'render':
+Harnesses covered by 'apply':
   agents-md, cursor, codex, windsurf, zed, roo, cline,
   aider, continue, jules, agy.
 EOF
@@ -343,6 +350,9 @@ cmd_agents() {
   shift || true
 
   case "$subcommand" in
+    list | check | render) _agents_need_root || return ;;
+  esac
+  case "$subcommand" in
     list) _agents_list ;;
     check) _agents_check ;;
     render) _agents_render ;;
@@ -352,8 +362,5 @@ cmd_agents() {
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-  if [[ "${1:-}" == "agents" ]]; then
-    shift
-  fi
   cmd_agents "$@"
 fi

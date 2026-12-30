@@ -1,0 +1,85 @@
+	no
+ok	yes
+ok ok	yes
+ok ok ok	yes
+ok ok warn	yes
+ok ok fail	no
+ok ok unknown	no
+ok warn	yes
+ok warn ok	yes
+ok warn warn	yes
+ok warn fail	no
+ok warn unknown	no
+ok fail	no
+ok fail ok	no
+ok fail warn	no
+ok fail fail	no
+ok fail unknown	no
+ok unknown	no
+ok unknown ok	no
+ok unknown warn	no
+ok unknown fail	no
+ok unknown unknown	no
+warn	yes
+warn ok	yes
+warn ok ok	yes
+warn ok warn	yes
+warn ok fail	no
+warn ok unknown	no
+warn warn	yes
+warn warn ok	yes
+warn warn warn	yes
+warn warn fail	no
+warn warn unknown	no
+warn fail	no
+warn fail ok	no
+warn fail warn	no
+warn fail fail	no
+warn fail unknown	no
+warn unknown	no
+warn unknown ok	no
+warn unknown warn	no
+warn unknown fail	no
+warn unknown unknown	no
+fail	no
+fail ok	no
+fail ok ok	no
+fail ok warn	no
+fail ok fail	no
+fail ok unknown	no
+fail warn	no
+fail warn ok	no
+fail warn warn	no
+fail warn fail	no
+fail warn unknown	no
+fail fail	no
+fail fail ok	no
+fail fail warn	no
+fail fail fail	no
+fail fail unknown	no
+fail unknown	no
+fail unknown ok	no
+fail unknown warn	no
+fail unknown fail	no
+fail unknown unknown	no
+unknown	no
+unknown ok	no
+unknown ok ok	no
+unknown ok warn	no
+unknown ok fail	no
+unknown ok unknown	no
+unknown warn	no
+unknown warn ok	no
+unknown warn warn	no
+unknown warn fail	no
+unknown warn unknown	no
+unknown fail	no
+unknown fail ok	no
+unknown fail warn	no
+unknown fail fail	no
+unknown fail unknown	no
+unknown unknown	no
+unknown unknown ok	no
+unknown unknown warn	no
+unknown unknown fail	no
+unknown unknown unknown	no

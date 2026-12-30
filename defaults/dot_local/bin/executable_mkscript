@@ -31,11 +31,6 @@ case "$file" in
     ;;
 esac
 
-if [[ -z "${file}" ]]; then
-  usage
-  exit 1
-fi
-
 if [[ -f "${file}" ]]; then
   echo "${file} already exists, aborting." >&2
   exit 1

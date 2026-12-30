@@ -27,7 +27,8 @@ OUTF="$DOTFILES_COV_TMPDIR/ai-out.txt"
 ERRF="$DOTFILES_COV_TMPDIR/ai-err.txt"
 export AI_CALLS="$DOTFILES_COV_TMPDIR/ai-calls.txt"
 
-# stub <name> — a recording stub that also echoes any stdin it is given.
+# stub <name> — a recording stub that also echoes any stdin it is given, and
+# has a version.
 stub() {
   cat >"$BIN/$1" <<STUB
 #!$REAL_BASH
@@ -35,6 +36,7 @@ printf '$1 %s\\n' "\$*" >>"\$AI_CALLS"
 if [[ ! -t 0 ]]; then
   while IFS= read -r _l || [[ -n "\$_l" ]]; do printf '$1-stdin %s\\n' "\$_l" >>"\$AI_CALLS"; done
 fi
+[[ "\$*" != --version ]] || echo 1.0
 exit 0
 STUB
   chmod +x "$BIN/$1"
@@ -56,6 +58,8 @@ ai() {
       printf 'run_ai_with_context %s\n' "$*" >>"$AI_CALLS"
     }
     source "$AI_COMMANDS"
+    source "${AI_COMMANDS%/*}/watch-service.sh"
+    source "${AI_COMMANDS%/*}/doctor.sh"
     "$@"
   ) >"$OUTF" 2>"$ERRF" </dev/null
   RC=$?
@@ -242,18 +246,26 @@ called "dot-ai-proxy setup"
 
 test_start "serve_rejects_an_unknown_subcommand"
 ai _ai_serve nonsense
-assert_equals 1 "$RC" "rc"
-err_has "dot ai serve [stop|status|logs|setup]" "usage"
+assert_equals 64 "$RC" "rc"
+err_has "dot ai gateway serve [stop|status|logs|setup]" "usage"
 
 test_start "serve_requires_the_proxy_helper"
 rm -f "$BIN/dot-ai-proxy"
 ai_min _ai_serve
 assert_equals 1 "$RC" "rc"
-out_has "not found — run: chezmoi apply" "hint"
+out_has "not found — run: dot apply" "hint"
 stub dot-ai-proxy
 
 # ── doctor ──────────────────────────────────────────────────────────────
+test_start "doctor_says_when_claude_gives_no_answer"
+printf '#!%s\n' "$REAL_BASH" >"$BIN/claude"
+ai cmd_ai_doctor
+assert_equals 1 "$RC" "a claude that says nothing is no healthy one"
+err_has "claude --version gives no answer" "and the row says so"
+
 test_start "doctor_reports_the_roster_and_the_gateway"
+stub claude
+export DOT_AGENT_SANDBOX=off # whether one works here is not what this tests
 ai cmd_ai_doctor
 assert_equals 0 "$RC" "rc"
 out_has "AI doctor" "header"
@@ -272,7 +284,7 @@ for c in printf cat sed grep tr cut awk dirname basename head tty locale uname d
 done
 PATH="$NONE" ai cmd_ai_doctor
 assert_equals 0 "$RC" "rc"
-err_has "not installed (the gateway engine needs it)" "engine missing"
+out_has "not installed (the gateway engine needs it)" "engine missing"
 out_has "dot-ai-serve not deployed" "gateway missing"
 # The roster's own size, so adding or removing a tool needs no edit here.
 roster_size="$(source "$REPO_ROOT/lib/dot/data/ai-roster.sh" && echo "${#AI_ROSTER_NAMES[@]}")"
@@ -368,7 +380,7 @@ test_start "cost_without_the_cockpit_binary_says_how_to_build_it"
 ai_min cmd_ai_cost
 assert_equals 1 "$RC" "rc"
 err_has "dot-ai-tui" "names the binary"
-err_has "DOTFILES_AI=1 chezmoi apply" "and how to build it"
+err_has "DOTFILES_AI=1 dot apply" "and how to build it"
 
 test_start "cost_runs_the_cost_report_with_its_flags"
 stub dot-ai-tui
@@ -415,7 +427,7 @@ ai cmd_ai_mcp graph --json
 assert_equals 0 "$RC" "rc"
 called "passmcp-graph --json"
 ai cmd_ai_mcp bogus
-assert_equals 1 "$RC" "unknown mcp subcommand exits 1"
+assert_equals 64 "$RC" "unknown mcp subcommand is wrong usage"
 err_has "dot ai mcp" "mcp usage shown"
 rm -f "$BIN/passmcp" "$BIN/passmcp-graph"
 ai_min cmd_ai_mcp check
@@ -427,7 +439,7 @@ stub passmcp-graph
 
 test_start "draft_dispatches_standard_and_green_split_stage"
 ai cmd_ai_draft
-assert_equals 1 "$RC" "empty draft args exits 1"
+assert_equals 64 "$RC" "empty draft args are wrong usage"
 err_has "dot ai draft [--green]" "draft usage"
 ai cmd_ai_draft "topic.md"
 assert_equals 0 "$RC" "rc"
@@ -440,24 +452,21 @@ ai_min cmd_ai_draft "topic.md"
 assert_equals 1 "$RC" "missing draft exits 1"
 stub draft
 
-test_start "eco_runs_snapshot_or_falls_back_to_doctor"
+test_start "eco_prints_the_check_of_the_tools"
 ai cmd_ai_eco --snapshot
 assert_equals 0 "$RC" "rc"
-called "dot-ai-tui"
-rm -f "$BIN/dot-ai-tui"
-ai_min cmd_ai_eco
-assert_equals 0 "$RC" "fallback to doctor exits 0"
-out_has "AI Ecosystem & Green Compute" "eco fallback header"
-stub dot-ai-tui
+out_has "AI Ecosystem & Green Compute" "its header"
+if grep -q "dot-ai-tui" "$AI_CALLS" 2>/dev/null; then seen=yes; else seen=no; fi
+assert_equals no "$seen" "and it starts no screen"
 
 test_start "watch_runs_the_cockpit_binary_or_says_how_to_build_it"
-ai cmd_ai_watch
+ai cmd_ai_agent_status --watch
 assert_equals 0 "$RC" "with the binary it exits as the binary does"
 called "dot-ai-tui watch"
 rm -f "$BIN/dot-ai-tui"
-ai_min cmd_ai_watch
+ai_min cmd_ai_agent_status --watch
 assert_equals 1 "$RC" "without the binary it exits 1"
-err_has "DOTFILES_AI=1 chezmoi apply" "and says how to build it"
+err_has "DOTFILES_AI=1 dot apply" "and says how to build it"
 stub dot-ai-tui
 
 test_start "status_lists_live_sessions_from_the_state_files"

@@ -48,6 +48,20 @@ __DOTFILES_EOF__
 # Pueue Background Task Wrappers (2026 Strategy)
 # Use these for long-running blocking tasks.
 if command -v pueue >/dev/null 2>&1; then
+    # _pueue_up: start pueue's daemon when it does not run. Its client does
+    # not, and a shell start never does.
+    _pueue_up() {
+        local i
+        pueue status >/dev/null 2>&1 && return
+        pueued -d >/dev/null 2>&1
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+            pueue status >/dev/null 2>&1 && return
+            sleep 0.1
+        done
+        echo "pueue: its daemon did not start; run pueued to see why" >&2
+        return 1
+    }
+
     # silent-run: Submit a command to pueue and forget about it.
     silent-run() {
         local cmd="$*"
@@ -55,7 +69,7 @@ if command -v pueue >/dev/null 2>&1; then
             echo "Usage: silent-run <command>"
             return 1
         fi
-        pueue add -- "$cmd"
+        _pueue_up && pueue add -- "$cmd"
     }
 
     # notify-run: Submit a command and notify when done.
@@ -66,6 +80,7 @@ if command -v pueue >/dev/null 2>&1; then
             return 1
         fi
         local task_id
+        _pueue_up || return
         task_id=$(pueue add --print-id -- "$cmd")
         echo "Task $task_id submitted: $cmd"
         # In a subshell of its own, so that no shell reports it as a job.
@@ -74,9 +89,8 @@ if command -v pueue >/dev/null 2>&1; then
 
     # bg-upgrade: Background upgrade of all package managers.
     bg-upgrade() {
-        echo "🚀 Starting background upgrades (Homebrew, Nix, Chezmoi)..."
+        echo "🚀 Starting background upgrades (Homebrew and the dotfiles)..."
         if command -v brew >/dev/null; then silent-run "brew upgrade"; fi
-        if command -v nix >/dev/null; then silent-run "nix flake update"; fi
         silent-run "dot config update"
         echo "Check status with 'pueue status'"
     }

@@ -15,6 +15,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 UFW_ALIASES="$REPO_ROOT/defaults/.chezmoitemplates/aliases/security/ufw-rules.aliases.sh"
@@ -45,7 +46,7 @@ done
 # run_in <tools-dir> <layer> <script>: source the layer in a clean bash
 # whose PATH holds only <tools-dir> and the system dirs, then run <script>.
 run_in() {
-  env -i HOME="$SANDBOX/home" PATH="$1:$SYS" CALL_LOG="$SANDBOX/calls.log" \
+  env -i "${TRACE_ENV[@]}" HOME="$SANDBOX/home" PATH="$1:$SYS" CALL_LOG="$SANDBOX/calls.log" \
     "$BASH" --norc --noprofile -c 'shopt -s expand_aliases; source "$1"; eval "$2"' _ "$2" "$3"
 }
 
@@ -77,10 +78,11 @@ test_start "nmap_present_defines_function"
 out="$(run_in "$SANDBOX/tools" "$SANDBOX/nmap-layer.sh" 'type -t nmscript; echo "${NEXT_FILE_LOADED:-no}"')"
 assert_equals "function"$'\n'"yes" "$out" "with nmap, nmscript is defined and the layer continues"
 
-test_start "ufw_loaded_guard_skips_second_source"
-out="$(env -i HOME="$SANDBOX/home" PATH="$SANDBOX/tools:/usr/bin:/bin" CALL_LOG="$SANDBOX/calls.log" \
-  "$BASH" --norc --noprofile -c 'source "$1"; unalias fws; source "$1"; alias fws 2>/dev/null || echo skipped' _ "$UFW_ALIASES")"
-assert_equals "skipped" "$out" "a second source is a no-op once _UFW_RULES_LOADED is set"
+# A file that returned early the second time ended the whole layer there.
+test_start "ufw_can_be_read_a_second_time"
+out="$(env -i "${TRACE_ENV[@]}" HOME="$SANDBOX/home" PATH="$SANDBOX/tools:/usr/bin:/bin" CALL_LOG="$SANDBOX/calls.log" \
+  "$BASH" --norc --noprofile -c 'source "$1"; unalias fws; source "$1"; alias fws' _ "$UFW_ALIASES")"
+assert_equals "alias fws='sudo ufw status'" "$out" "and defines its aliases again"
 
 # --- Functions: usage errors and the command they run ---
 

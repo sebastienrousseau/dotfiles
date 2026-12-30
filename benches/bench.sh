@@ -15,6 +15,9 @@
 
 set -euo pipefail
 
+red='' green='' off=''
+if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; then red='\033[38;5;196m' green='\033[38;5;42m' off='\033[0m'; fi
+
 # Regression thresholds (ms). Measured 2026-07 medians: zsh ~66, bash ~51,
 # fish ~129, nu ~25 — thresholds sit above those with headroom for noise.
 THRESHOLD_MS_BASH=75
@@ -107,7 +110,7 @@ run_bench() {
 
   # No reading is not 0ms: printf would turn an empty result into a pass.
   if [[ ! "$result" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-    printf '  \033[38;5;196m✗\033[0m %-12s could not measure\n' "$label"
+    printf "  ${red}✗${off} %-12s could not measure\n" "$label"
     UNMEASURED=1
     return 0
   fi
@@ -116,9 +119,9 @@ run_bench() {
   min_ms=$(printf "%.0f" "$result")
 
   if [[ $min_ms -le $threshold ]]; then
-    printf '  \033[38;5;42m✓\033[0m %-12s %dms\n' "$label" "$min_ms"
+    printf "  ${green}✓${off} %-12s %dms\n" "$label" "$min_ms"
   else
-    printf '  \033[38;5;196m✗\033[0m %-12s %dms (> %dms)\n' "$label" "$min_ms" "$threshold"
+    printf "  ${red}✗${off} %-12s %dms (> %dms)\n" "$label" "$min_ms" "$threshold"
     FAILED=1
   fi
 }
@@ -136,24 +139,18 @@ shell_bin() {
   fi
 }
 
-if command -v zsh >/dev/null 2>&1; then
-  run_bench "$(shell_bin zsh) -i -c exit" "zsh" "$THRESHOLD_MS_ZSH"
-fi
+# bench_shell NAME WORDS THRESHOLD: time NAME with WORDS, where NAME is there.
+bench_shell() {
+  ! command -v "$1" >/dev/null 2>&1 || run_bench "$(shell_bin "$1") $2" "$1" "$3"
+}
 
-if command -v fish >/dev/null 2>&1; then
-  # -i so fish actually loads config.fish/conf.d (a fresh terminal is
-  # interactive); `fish -c exit` skips all of it and is not representative.
-  run_bench "$(shell_bin fish) -i -c exit" "fish" "$THRESHOLD_MS_FISH"
-fi
-
-if command -v bash >/dev/null 2>&1; then
-  run_bench "$(shell_bin bash) -i -c exit" "bash" "$THRESHOLD_MS_BASH"
-fi
-
-if command -v nu >/dev/null 2>&1; then
-  # nushell loads env.nu/config.nu on `-c`; there is no separate -i flag.
-  run_bench "$(shell_bin nu) -c exit" "nu" "$THRESHOLD_MS_NU"
-fi
+bench_shell zsh "-i -c exit" "$THRESHOLD_MS_ZSH"
+# -i so fish actually loads config.fish/conf.d (a fresh terminal is
+# interactive); `fish -c exit` skips all of it and is not representative.
+bench_shell fish "-i -c exit" "$THRESHOLD_MS_FISH"
+bench_shell bash "-i -c exit" "$THRESHOLD_MS_BASH"
+# nushell loads env.nu/config.nu on `-c`; there is no separate -i flag.
+bench_shell nu "-c exit" "$THRESHOLD_MS_NU"
 
 [[ $UNMEASURED -eq 0 ]] || exit 2
 [[ $FAILED -eq 0 ]] || exit 1

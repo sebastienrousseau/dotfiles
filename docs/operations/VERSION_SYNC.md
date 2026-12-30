@@ -125,6 +125,15 @@ canonical manifest and regenerates `package.json` in the same operation:
 ./scripts/release-preflight --require-untagged
 ```
 
+The release before it becomes `previous_dotfiles_version`, which the upgrade
+drill starts from and downloads only by its SHA-256. Note the digests of that
+public release, here 0.2.521, in `tools/ci/upgrade-from.sha256`; until then
+`tests/unit/ci/test_drill_upgrade.sh` fails and names this command:
+
+```bash
+bash tools/ci/drill-upgrade.sh --pin 0.2.521
+```
+
 ## Workflow Examples
 
 ### Scenario 1: Version Bump
@@ -186,9 +195,9 @@ The discovery cards (`.well-known/agent-card.json`,
 `.well-known/mcp/server-card.json`, `defaults/dot_config/dotfiles/agent-card.json`)
 get their top-level `version`, and each plugin manifest
 (`plugins/*/dot-plugin.toml`) its `version =` line, never an alias's
-`until`. The Go binaries (`dot-ui`, `dot-mcp`) keep no version in their
-source: the build injects `dotfiles_version` with
-`-ldflags "-X main.version=..."`, so `--version` and the MCP handshake report
+`until`. The compiled helpers keep no version in their source: the
+build gives them `dotfiles_version`, Go with `-ldflags "-X main.version=..."`
+and Rust with the variable `DOT_VERSION`, so `--version` and the MCP handshake report
 the framework version without a sync.
 
 ### Exclusions

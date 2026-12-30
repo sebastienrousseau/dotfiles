@@ -49,10 +49,12 @@ flag|doctor restore|latest|L||Restore the latest backup
 flag|doctor restore|git|g|ref|Restore from a git ref
 flag|doctor restore|diff|d|ref|Show a diff for a git ref
 flag|doctor restore|dry-run|n||Preview the restore
+usage|doctor restore|[<backup>] [options]
 flag|doctor rollback|force|f||Do not ask first
 flag|doctor rollback|dry-run|n||Show what would change, and change nothing
 flag|doctor rollback|verbose|v||Show each path
 arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
+usage|doctor rollback|[<command>] [options]
 flag|doctor score show|json|j||Print the score as JSON
 flag|doctor snapshot list|json|||Print the result as JSON with a versioned schema
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
@@ -72,6 +74,7 @@ flag|doctor perf measure|compare|c||Compare the shells
 flag|doctor perf measure|waterfall|w||Show the steps over time
 flag|doctor drift show|json|j||Print the drift as JSON
 flag|doctor drift show|diff|d||Show the changed lines too
+usage|doctor metric list|[<count>]
 flag|doctor report show|json|||Print the result as JSON with a versioned schema
 opt|doctor|check||
 alias|health|removed|doctor|0.2.538

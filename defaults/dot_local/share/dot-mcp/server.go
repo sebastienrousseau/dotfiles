@@ -193,7 +193,7 @@ type initializeParams struct {
 // and logging — and matches capabilities in the server card.
 func (s *Server) handleInitialize(raw json.RawMessage) (any, *rpcError) {
 	var p initializeParams
-	if err := decodeParams(raw, &p); err != nil {
+	if err := decodeParameters(raw, &p); err != nil {
 		return nil, err
 	}
 	negotiated := latestProtocolVersion
@@ -253,7 +253,7 @@ type callParams struct {
 // the call itself succeeded, the audit is what came back unhappy.
 func (s *Server) handleToolsCall(raw json.RawMessage) (any, *rpcError) {
 	var p callParams
-	if err := decodeParams(raw, &p); err != nil {
+	if err := decodeParameters(raw, &p); err != nil {
 		return nil, err
 	}
 	t, ok := s.lookupTool(p.Name)
@@ -324,7 +324,7 @@ type readParams struct {
 // handleResourcesRead serves one resource by URI.
 func (s *Server) handleResourcesRead(raw json.RawMessage) (any, *rpcError) {
 	var p readParams
-	if err := decodeParams(raw, &p); err != nil {
+	if err := decodeParameters(raw, &p); err != nil {
 		return nil, err
 	}
 	for _, r := range s.resources {
@@ -348,7 +348,7 @@ type levelParams struct {
 // handleSetLevel changes the minimum severity of emitted log notifications.
 func (s *Server) handleSetLevel(raw json.RawMessage) (any, *rpcError) {
 	var p levelParams
-	if err := decodeParams(raw, &p); err != nil {
+	if err := decodeParameters(raw, &p); err != nil {
 		return nil, err
 	}
 	if !containsString(logLevels, p.Level) {
@@ -387,9 +387,9 @@ func levelIndex(level string) int {
 	return 1
 }
 
-// decodeParams unmarshals a params object, tolerating an absent params member
+// decodeParameters unmarshals a params object, tolerating an absent params member
 // (which is legal for a request whose arguments are all optional).
-func decodeParams(raw json.RawMessage, dst any) *rpcError {
+func decodeParameters(raw json.RawMessage, dst any) *rpcError {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil
 	}

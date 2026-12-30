@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku CI aliases
-[[ -n "${_HEROKU_CI_LOADED:-}" ]] && return 0
-_HEROKU_CI_LOADED=1
 
 # hkcicg: Get a CI config var.
 alias hkcicg='heroku ci:config:get'

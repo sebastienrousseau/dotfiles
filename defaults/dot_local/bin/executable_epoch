@@ -21,16 +21,20 @@
 set -euo pipefail
 
 # --- UI Theme ---
-PURPLE='\033[38;5;141m'
-CYAN='\033[38;5;86m'
-GRAY='\033[38;5;244m'
-NC='\033[0m'
+# Colours on a terminal; a file or a dumb terminal gets plain text.
+theme() {
+  BOLD='' GRAY='' NC=''
+  if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]]; then
+    BOLD='\033[1m' GRAY='\033[90m' NC='\033[0m'
+  fi
+}
+theme
 
 REVERSE=false
 MILLIS=false
 
 usage() {
-  printf '%b\n' "${PURPLE}epoch${NC} ${GRAY}convert to/from unix time${NC}"
+  printf '%b\n' "${BOLD}epoch${NC} ${GRAY}convert to/from unix time${NC}"
   echo "Usage: epoch [options] [value]"
   echo "  -r, --reverse   Convert date string to epoch"
   echo "  -m, --millis    Use milliseconds"

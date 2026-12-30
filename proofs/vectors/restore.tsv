@@ -1,0 +1,182 @@
+		go	
+	committed:a	go	gone
+	committed:a/x	go	gone
+	committed:a/x/y	go	gone
+	committed:a.txt	go	there
+	committed:b	go	gone
+	committed:b/c	go	gone
+	committed:b/c/z	go	gone
+	committed:b/d	go	there
+	committed:bc	go	there
+	committed:with space	go	gone
+	committed:with space/d	go	gone
+	committed:with	go	there
+	committed:*	go	there
+	committed:-a	go	there
+	marked:a	go	gone
+	marked:a/x	go	gone
+	marked:a/x/y	go	gone
+	marked:a.txt	go	there
+	marked:b	go	gone
+	marked:b/c	go	gone
+	marked:b/c/z	go	gone
+	marked:b/d	go	there
+	marked:bc	go	there
+	marked:with space	go	gone
+	marked:with space/d	go	gone
+	marked:with	go	there
+	marked:*	go	there
+	marked:-a	go	there
+	changed:a	go	stash
+	changed:a/x	go	stash
+	changed:a/x/y	go	stash
+	changed:a.txt	go	there
+	changed:b	go	stash
+	changed:b/c	go	stash
+	changed:b/c/z	go	stash
+	changed:b/d	go	there
+	changed:bc	go	there
+	changed:with space	go	stash
+	changed:with space/d	go	stash
+	changed:with	go	there
+	changed:*	go	there
+	changed:-a	go	there
+	staged:a	go	stash
+	staged:a/x	go	stash
+	staged:a/x/y	go	stash
+	staged:a.txt	go	there
+	staged:b	go	stash
+	staged:b/c	go	stash
+	staged:b/c/z	go	stash
+	staged:b/d	go	there
+	staged:bc	go	there
+	staged:with space	go	stash
+	staged:with space/d	go	stash
+	staged:with	go	there
+	staged:*	go	there
+	staged:-a	go	there
+	deleted:a	go	gone
+	deleted:a/x	go	gone
+	deleted:a/x/y	go	gone
+	deleted:a.txt	go	gone
+	deleted:b	go	gone
+	deleted:b/c	go	gone
+	deleted:b/c/z	go	gone
+	deleted:b/d	go	gone
+	deleted:bc	go	gone
+	deleted:with space	go	gone
+	deleted:with space/d	go	gone
+	deleted:with	go	gone
+	deleted:*	go	gone
+	deleted:-a	go	gone
+	untracked:a	in-the-way:a	
+	untracked:a/x	in-the-way:a/x	
+	untracked:a/x/y	in-the-way:a/x/y	
+	untracked:a.txt	go	there
+	untracked:b	in-the-way:b	
+	untracked:b/c	in-the-way:b/c	
+	untracked:b/c/z	in-the-way:b/c/z	
+	untracked:b/d	go	there
+	untracked:bc	go	there
+	untracked:with space	in-the-way:with space	
+	untracked:with space/d	in-the-way:with space/d	
+	untracked:with	go	there
+	untracked:*	go	there
+	untracked:-a	go	there
+	ignored:a	in-the-way:a	
+	ignored:a/x	in-the-way:a/x	
+	ignored:a/x/y	in-the-way:a/x/y	
+	ignored:a.txt	go	there
+	ignored:b	in-the-way:b	
+	ignored:b/c	in-the-way:b/c	
+	ignored:b/c/z	in-the-way:b/c/z	
+	ignored:b/d	go	there
+	ignored:bc	go	there
+	ignored:with space	in-the-way:with space	
+	ignored:with space/d	in-the-way:with space/d	
+	ignored:with	go	there
+	ignored:*	go	there
+	ignored:-a	go	there
+	hidden:a	in-the-way:a	
+	hidden:a/x	in-the-way:a/x	
+	hidden:a/x/y	in-the-way:a/x/y	
+	hidden:a.txt	go	there
+	hidden:b	in-the-way:b	
+	hidden:b/c	in-the-way:b/c	
+	hidden:b/c/z	in-the-way:b/c/z	
+	hidden:b/d	go	there
+	hidden:bc	go	there
+	hidden:with space	in-the-way:with space	
+	hidden:with space/d	in-the-way:with space/d	
+	hidden:with	go	there
+	hidden:*	go	there
+	hidden:-a	go	there
+	skipped:a	in-the-way:a	
+	skipped:a/x	in-the-way:a/x	
+	skipped:a/x/y	in-the-way:a/x/y	
+	skipped:a.txt	go	there
+	skipped:b	in-the-way:b	
+	skipped:b/c	in-the-way:b/c	
+	skipped:b/c/z	in-the-way:b/c/z	
+	skipped:b/d	go	there
+	skipped:bc	go	there
+	skipped:with space	in-the-way:with space	
+	skipped:with space/d	in-the-way:with space/d	
+	skipped:with	go	there
+	skipped:*	go	there
+	skipped:-a	go	there
+	changed:a;untracked:b	in-the-way:b	
+	changed:a;untracked:b/d	go	stash there
+	changed:a;hidden:z	go	stash there
+	changed:z;hidden:a	in-the-way:a	
+	deleted:a;marked:z	go	gone there
+	deleted:a;hidden:z	go	gone there
+	marked:b/c;ignored:with	go	gone there
+	untracked:a;untracked:b	in-the-way:a	
+	untracked:b;hidden:a	in-the-way:b	
+any-case	untracked:A	in-the-way:A	
+any-case	hidden:A	in-the-way:A	
+any-case	untracked:a	in-the-way:a	
+any-case	hidden:a	in-the-way:a	
+any-case	untracked:A/x	in-the-way:A/x	
+any-case	hidden:A/x	in-the-way:A/x	
+any-case	untracked:A.txt	go	there
+any-case	hidden:A.txt	go	there
+any-case	untracked:B	in-the-way:B	
+any-case	hidden:B	in-the-way:B	
+any-case	untracked:B/C	in-the-way:B/C	
+any-case	hidden:B/C	in-the-way:B/C	
+any-case	untracked:b/C/z	in-the-way:b/C/z	
+any-case	hidden:b/C/z	in-the-way:b/C/z	
+any-case	untracked:b/D	go	there
+any-case	hidden:b/D	go	there
+any-case	untracked:With Space	in-the-way:With Space	
+any-case	hidden:With Space	in-the-way:With Space	
+any-case	untracked:z	go	there
+any-case	hidden:z	go	there
+any-case	untracked:Z/y	go	there
+any-case	hidden:Z/y	go	there
+any-case	untracked:é	in-the-way:é	
+any-case	hidden:é	in-the-way:é	
+any-case	untracked:É/x	in-the-way:É/x	
+any-case	hidden:É/x	in-the-way:É/x	
+any-case	untracked:b/é	in-the-way:b/é	
+any-case	hidden:b/é	in-the-way:b/é	
+any-case	untracked:b/é/x	in-the-way:b/é/x	
+any-case	hidden:b/é/x	in-the-way:b/é/x	
+any-case	untracked:z/é	go	there
+any-case	hidden:z/é	go	there
+any-case	untracked:b/ç	in-the-way:b/ç	
+any-case	hidden:b/ç	in-the-way:b/ç	
+any-case	untracked:with/é	go	there
+any-case	hidden:with/é	go	there
+any-case	untracked:K	go	there
+any-case	hidden:K	go	there
+any-case	untracked:aé	in-the-way:aé	
+any-case	hidden:aé	in-the-way:aé	
+broken-index	changed:a	no-answer	
+broken-index	untracked:b	no-answer	
+broken-index	changed:z	no-answer	
+no-stash	changed:a	unsaved	
+no-stash	untracked:b	in-the-way:b	
+no-stash	changed:z	unsaved	

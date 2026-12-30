@@ -48,13 +48,13 @@ ui() {
 
 test_start "section_colour_without_gum"
 out="$(ui 'UI_INITED=1; UI_COLOR=1; UI_ENABLED=0; BOLD=B; CYAN=C; NORMAL=N; ui_section Title')"
-assert_equals "BCTitleN" "$out" "colour escape wraps the section title"
+assert_equals "BTitleN" "$out" "the section title is bold, in the terminal's own colour"
 
 test_start "colour_arms_without_a_tty"
 # ui_init already ran (UI_INITED=1) on a colour terminal without gum.
 COLOUR='UI_INITED=1; UI_COLOR=1; UI_ENABLED=0; BOLD=B; BLUE=L; GRAY=G; NORMAL=N'
 out="$(ui "$COLOUR; ui_header Head")"
-assert_equals "BLHeadN" "$out" "header colour arm"
+assert_equals "BHeadN" "$out" "the header too"
 out="$(ui "$COLOUR; _GL_BAR_FILL=#; _GL_BAR_EMPTY=-; ui_progress 1 2 4")"
 assert_equals "L##NG--N" "$out" "progress bar colour arm"
 out="$(ui "$COLOUR; ui_table_begin Q B; ui_table_add x y; ui_table_end")"
@@ -113,8 +113,7 @@ if _rich_capable; then
   assert_equals "0" "$(find "$XDG_RUNTIME_DIR" -name 'dot-ui.*' | wc -l | tr -d ' ')" "fifo dir removed"
 else
   test_start "steps_rich_mode_cases_need_bash_4_1"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $("$REAL_BASH" -c 'echo "bash $BASH_VERSION"') has no {fd}> redirection)"
+  test_skip "this bash is older than 4.1"
 fi
 
 test_start "pty_pick_fzf_preview_and_colour_spinners"
@@ -123,16 +122,16 @@ if command -v script >/dev/null 2>&1; then
   rcfile="$WORK/pick.rc"
   cat >"$inner" <<EOF
 PATH="$WORK/bin:$BASE_PATH"
-DOTFILES_NO_TUI=1
 source '$UI'
 source '${UI%.sh}-steps.sh'
+_ui_dot_ui_ok() { return 1; }
 printf 'alpha\nbeta\n' | ui_pick --header "Head" --prompt "P>" --preview "cat {}" --bogus
 # Colour spinner and run-command animation (need a TTY on stdout).
 UI_INITED=1 UI_COLOR=1 UI_ENABLED=0
 ui_spinner_start "spinning"
 sleep 0.5
 ui_spinner_stop
-ui_run_cmd "slow step" 0 1 sleep 0.5
+ui_run_cmd "slow step" 0 2 sleep 0.5
 echo \$? >'$rcfile'
 EOF
   {
@@ -153,10 +152,10 @@ EOF
   assert_file_contains "$WORK/pick.out" "--preview cat {} --preview-window right:50%:wrap" "preview passed to fzf"
   assert_file_contains "$WORK/pick.out" "--header Head --prompt P> " "header and prompt passed"
   assert_file_contains "$WORK/pick.out" "spinning" "spinner animated"
-  assert_file_contains "$WORK/pick.out" "Installing" "run-command spinner animated"
+  assert_file_contains "$WORK/pick.out" "1/2" "run-command spinner animated"
   assert_file_contains "$WORK/pick.out" "slow step" "run-command result line"
 else
-  echo "  script(1) missing — pty case skipped"
+  test_skip "script(1) is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -168,5 +168,9 @@ assert_contains "Usage: tmux-sessionizer [path | --kill | --list | --help]" "$OU
 sess "PATH=$HOST" --
 assert_equals "1" "$RC" "without fzf it exits 1"
 assert_contains "fzf required" "$OUT" "and names it"
+sess "PATH=$HOST" NO_COLOR= TERM=xterm --
+assert_equals $'\033[31mError:\033[0m fzf required' "$OUT" "in red"
+sess "PATH=$HOST" NO_COLOR=1 TERM=xterm --
+assert_equals "Error: fzf required" "$OUT" "but without colour for one who wants none"
 
 print_summary

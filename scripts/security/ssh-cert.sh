@@ -27,7 +27,8 @@ CA_PROVISIONER="${SSH_CERT_CA_PROVISIONER:-}"
 
 # ---------- helpers -------------------------------------------------------- #
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -73,6 +74,54 @@ To use short-lived SSH certificates, choose one of:
 EOF
 }
 
+# cert_signer: who signs and revokes here. "step" is the CA at $CA_URL, "local"
+# the CA key in ~/.ssh, "none" neither. A CA that is named and cannot be asked
+# ("no-step") is never replaced by the local key.
+# Modelled in proofs/Dotfiles/Cert.lean.
+cert_signer() {
+  if [[ -n "$CA_URL" ]]; then
+    if command -v step >/dev/null 2>&1; then echo step; else echo no-step; fi
+  elif [[ -f "${SSH_DIR}/ca_key" ]]; then
+    echo local
+  else
+    echo none
+  fi
+}
+
+# _issue_with_step TTL PRINCIPAL: step-ca (Smallstep), preferred for production.
+_issue_with_step() {
+  info "Requesting certificate from step-ca ($CA_URL)..."
+  local step_args=(ssh certificate "$2" "$KEY_FILE"
+    --sign
+    --not-after "$1"
+    --ca-url "$CA_URL"
+    --force
+  )
+  if [[ -n "$CA_PROVISIONER" ]]; then
+    step_args+=(--provisioner "$CA_PROVISIONER")
+  fi
+  step "${step_args[@]}"
+  info "Certificate issued:"
+  step ssh inspect "$CERT_FILE"
+}
+
+# _issue_with_local_key TTL PRINCIPAL: a CA key in ~/.ssh, for dev and testing.
+_issue_with_local_key() {
+  local ca_key="${SSH_DIR}/ca_key"
+  info "Signing with local CA key ($ca_key)..."
+  info "TTL: $1, Principal: $2"
+  ssh-keygen \
+    -s "$ca_key" \
+    -I "${2}@$(hostname)-$(date +%s)" \
+    -n "$2" \
+    -V "-${1}:+${1}" \
+    "${KEY_FILE}.pub"
+
+  info "Certificate issued:"
+  ssh-keygen -L -f "$CERT_FILE"
+  info "Expires automatically after $1"
+}
+
 cmd_issue() {
   local ttl="$DEFAULT_TTL"
   local principal="$DEFAULT_PRINCIPAL"
@@ -93,47 +142,15 @@ cmd_issue() {
 
   check_key
 
-  # Method 1: step-ca (Smallstep) — preferred for production
-  if command -v step >/dev/null 2>&1 && [[ -n "$CA_URL" ]]; then
-    info "Requesting certificate from step-ca ($CA_URL)..."
-    local step_args=(ssh certificate "$principal" "$KEY_FILE"
-      --sign
-      --not-after "$ttl"
-      --ca-url "$CA_URL"
-      --force
-    )
-    if [[ -n "$CA_PROVISIONER" ]]; then
-      step_args+=(--provisioner "$CA_PROVISIONER")
-    fi
-    step "${step_args[@]}"
-    info "Certificate issued:"
-    step ssh inspect "$CERT_FILE"
-    return 0
-  fi
-
-  # Method 2: ssh-keygen with a local CA (for dev/testing)
-  local ca_key="${SSH_DIR}/ca_key"
-  if [[ ! -f "$ca_key" ]]; then
-    _ssh_cert_ca_help
-    return 1
-  fi
-
-  info "Signing with local CA key ($ca_key)..."
-  info "TTL: $ttl, Principal: $principal"
-
-  # Parse TTL to seconds for validity
-  local validity="-${ttl}:+${ttl}"
-
-  ssh-keygen \
-    -s "$ca_key" \
-    -I "${principal}@$(hostname)-$(date +%s)" \
-    -n "$principal" \
-    -V "$validity" \
-    "${KEY_FILE}.pub"
-
-  info "Certificate issued:"
-  ssh-keygen -L -f "$CERT_FILE"
-  info "Expires automatically after $ttl"
+  case "$(cert_signer)" in
+    step) _issue_with_step "$ttl" "$principal" ;;
+    local) _issue_with_local_key "$ttl" "$principal" ;;
+    no-step) error "SSH_CERT_CA_URL is set, and step is not installed: nothing was signed. Install step, or unset it to use a local CA key" ;;
+    *)
+      _ssh_cert_ca_help
+      return 1
+      ;;
+  esac
 }
 
 # ---------- status --------------------------------------------------------- #
@@ -183,15 +200,18 @@ cmd_revoke() {
     return 0
   fi
 
-  # Step-ca revocation
-  if command -v step >/dev/null 2>&1 && [[ -n "$CA_URL" ]]; then
+  # A CA that does not revoke it does not keep the file here, but it is said
+  # and it is the exit status: the certificate stays good until it ends.
+  local revoked=0
+  if [[ -n "$CA_URL" ]]; then
     info "Revoking certificate via step-ca..."
-    step ssh revoke "$CERT_FILE" --ca-url "$CA_URL" || true
+    { [[ "$(cert_signer)" == step ]] && step ssh revoke "$CERT_FILE" --ca-url "$CA_URL"; } || revoked=1
   fi
 
   # Local removal
   rm -f "$CERT_FILE"
   info "Certificate removed: $CERT_FILE"
+  ((revoked == 0)) || error "The CA did not revoke it: it is valid until it expires. Revoke it at $CA_URL"
 }
 
 # ---------- main ----------------------------------------------------------- #

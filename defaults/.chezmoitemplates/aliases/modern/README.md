@@ -8,13 +8,13 @@ Aliases for modern replacements (eza, bat, zoxide and friends) and listing. Part
 
 These aliases are defined in `modern.aliases.sh`. Loaded by the eager alias layer `~/.config/shell/90-ux-aliases.sh` (a core category).
 
-The listing aliases call `dot_*` functions that use `eza` when it is installed and fall back to `ls`; `cat` uses `bat` (or `batcat`) the same way. `grep` is deliberately not aliased to `rg`.
+The listing aliases call `dot_*` functions that use `eza` when it is installed and fall back to `ls`; `cat` uses `bat` (or `batcat`) the same way. A standard name keeps its standard behaviour: `ls -ltr` and `cat -A` run the real tool, and so does anything in a pipe. `grep` is deliberately not aliased to `rg`.
 
 ## Aliases
 
 | Name | Definition | Notes |
 | --- | --- | --- |
-| `ls` | `dot_ls` | List with `eza`, or `ls`. |
+| `ls` | `dot_ls` | `eza` on a terminal, for the options that mean the same to both (`-l -a -A -1 -d -R -F -h`); `ls` in a pipe or with any other option. |
 | `l` | `dot_ls` | Same as `ls`. |
 | `ll` | `dot_ll` | Long listing, including dotfiles. |
 | `la` | `dot_la` | Listing including dotfiles. |
@@ -24,8 +24,7 @@ The listing aliases call `dot_*` functions that use `eza` when it is installed a
 | `lta` | `dot_lta` | Tree listing, including dotfiles. |
 | `llm` | `command ls -ltA` |  |
 | `lx` | `command ls -la` |  |
-| `tree` | `ls -R` | Only when `tree` is not on PATH. |
-| `cat` | `dot_cat` | `bat`, `batcat` or `cat`, the first one installed. |
+| `cat` | `dot_cat` | `bat` or `batcat` on a terminal, without a pager; `cat` in a pipe or with any option. |
 | `zz` | `zoxide` | Only when `zoxide` is on PATH. |
 | `zq` | `zoxide query` | Only when `zoxide` is on PATH. |
 | `ms` | `mise` | Only when `mise` is on PATH. |

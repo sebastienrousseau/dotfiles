@@ -15,14 +15,15 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/governance.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 REPO="$WORK/repo"
 git init -q "$REPO"
 mkdir -p "$REPO/scripts/diagnostics" "$REPO/plugins/secret/libexec/secret"
-cp "$REPO_ROOT/scripts/diagnostics/secret-governance.sh" "$REPO/scripts/diagnostics/"
-cp "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$REPO/plugins/secret/libexec/secret/"
+trace_copy "$REPO_ROOT/scripts/diagnostics/secret-governance.sh" "$REPO/scripts/diagnostics/"
+trace_copy "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$REPO/plugins/secret/libexec/secret/"
 
 # commit FILE CONTENT: commit FILE with CONTENT (hooks off, unsigned).
 commit() {

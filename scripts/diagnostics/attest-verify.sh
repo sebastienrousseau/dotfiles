@@ -18,7 +18,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 export REPO_ROOT
 
@@ -130,8 +131,13 @@ require_module() {
     exit 2
   fi
   echo "attest-verify: building the verifier for $WASM_TARGET ..." >&2
-  cargo build --quiet --release --target "$WASM_TARGET" \
-    --manifest-path "$CRATE_DIR/Cargo.toml" --bin dot-sys >&2
+  if ! cargo build --quiet --release --target "$WASM_TARGET" \
+    --manifest-path "$CRATE_DIR/Cargo.toml" --bin dot-sys >&2; then
+    echo "attest-verify: the verifier could not be built, so nothing was verified." >&2
+    echo "attest-verify: it needs Rust and its $WASM_TARGET target:" >&2
+    echo "  rustup default stable && rustup target add $WASM_TARGET" >&2
+    exit 2
+  fi
 }
 
 # print_verdict <verdict> <status>

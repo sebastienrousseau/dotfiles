@@ -1,0 +1,126 @@
+	usage
+fix	claude		-	yes	fix
+fix|the|bug	claude		-	yes	fix the bug
+fix the bug	claude		-	yes	fix the bug
+|fix	claude		-	yes	fix
+	usage
+fix||it	claude		-	yes	fix it
+--style|p|fix	claude	p	-	yes	fix
+fix|-p|p	claude	p	-	yes	fix
+fix|--pattern	usage
+--style|--sandbox|fix	usage
+fix|--sandbox	claude		on	yes	fix
+--no-network|fix|it	claude		-	no	fix it
+fix|--no-sandbox	claude		off	yes	fix
+--sandbox|fix|--no-sandbox	claude		off	yes	fix
+--bg|fix	claude		-	yes	--bg fix
+-x	claude		-	yes	-x
+--style|p	usage
+codex	usage
+codex|fix	codex		-	yes	fix
+codex|fix|the|bug	codex		-	yes	fix the bug
+codex|fix the bug	codex		-	yes	fix the bug
+codex||fix	codex		-	yes	fix
+codex|	usage
+codex|fix||it	codex		-	yes	fix it
+codex|--style|p|fix	codex	p	-	yes	fix
+codex|fix|-p|p	codex	p	-	yes	fix
+codex|fix|--pattern	usage
+codex|--style|--sandbox|fix	usage
+codex|fix|--sandbox	codex		on	yes	fix
+codex|--no-network|fix|it	codex		-	no	fix it
+codex|fix|--no-sandbox	codex		off	yes	fix
+codex|--sandbox|fix|--no-sandbox	codex		off	yes	fix
+codex|--bg|fix	codex		-	yes	--bg fix
+codex|-x	codex		-	yes	-x
+codex|--style|p	usage
+claude	usage
+claude|fix	claude		-	yes	fix
+claude|fix|the|bug	claude		-	yes	fix the bug
+claude|fix the bug	claude		-	yes	fix the bug
+claude||fix	claude		-	yes	fix
+claude|	usage
+claude|fix||it	claude		-	yes	fix it
+claude|--style|p|fix	claude	p	-	yes	fix
+claude|fix|-p|p	claude	p	-	yes	fix
+claude|fix|--pattern	usage
+claude|--style|--sandbox|fix	usage
+claude|fix|--sandbox	claude		on	yes	fix
+claude|--no-network|fix|it	claude		-	no	fix it
+claude|fix|--no-sandbox	claude		off	yes	fix
+claude|--sandbox|fix|--no-sandbox	claude		off	yes	fix
+claude|--bg|fix	claude		-	yes	--bg fix
+claude|-x	claude		-	yes	-x
+claude|--style|p	usage
+nobody	claude		-	yes	nobody
+nobody|fix	claude		-	yes	nobody fix
+nobody|fix|the|bug	claude		-	yes	nobody fix the bug
+nobody|fix the bug	claude		-	yes	nobody fix the bug
+nobody||fix	claude		-	yes	nobody fix
+nobody|	claude		-	yes	nobody
+nobody|fix||it	claude		-	yes	nobody fix it
+nobody|--style|p|fix	claude	p	-	yes	nobody fix
+nobody|fix|-p|p	claude	p	-	yes	nobody fix
+nobody|fix|--pattern	usage
+nobody|--style|--sandbox|fix	usage
+nobody|fix|--sandbox	claude		on	yes	nobody fix
+nobody|--no-network|fix|it	claude		-	no	nobody fix it
+nobody|fix|--no-sandbox	claude		off	yes	nobody fix
+nobody|--sandbox|fix|--no-sandbox	claude		off	yes	nobody fix
+nobody|--bg|fix	claude		-	yes	nobody --bg fix
+nobody|-x	claude		-	yes	nobody -x
+nobody|--style|p	claude	p	-	yes	nobody
+--sandbox|codex	usage
+--sandbox|codex|fix	codex		on	yes	fix
+--sandbox|codex|fix|the|bug	codex		on	yes	fix the bug
+--sandbox|codex|fix the bug	codex		on	yes	fix the bug
+--sandbox|codex||fix	codex		on	yes	fix
+--sandbox|codex|	usage
+--sandbox|codex|fix||it	codex		on	yes	fix it
+--sandbox|codex|--style|p|fix	codex	p	on	yes	fix
+--sandbox|codex|fix|-p|p	codex	p	on	yes	fix
+--sandbox|codex|fix|--pattern	usage
+--sandbox|codex|--style|--sandbox|fix	usage
+--sandbox|codex|fix|--sandbox	codex		on	yes	fix
+--sandbox|codex|--no-network|fix|it	codex		on	no	fix it
+--sandbox|codex|fix|--no-sandbox	codex		off	yes	fix
+--sandbox|codex|--sandbox|fix|--no-sandbox	codex		off	yes	fix
+--sandbox|codex|--bg|fix	codex		on	yes	--bg fix
+--sandbox|codex|-x	codex		on	yes	-x
+--sandbox|codex|--style|p	usage
+--no-network|--no-sandbox|codex	usage
+--no-network|--no-sandbox|codex|fix	codex		off	no	fix
+--no-network|--no-sandbox|codex|fix|the|bug	codex		off	no	fix the bug
+--no-network|--no-sandbox|codex|fix the bug	codex		off	no	fix the bug
+--no-network|--no-sandbox|codex||fix	codex		off	no	fix
+--no-network|--no-sandbox|codex|	usage
+--no-network|--no-sandbox|codex|fix||it	codex		off	no	fix it
+--no-network|--no-sandbox|codex|--style|p|fix	codex	p	off	no	fix
+--no-network|--no-sandbox|codex|fix|-p|p	codex	p	off	no	fix
+--no-network|--no-sandbox|codex|fix|--pattern	usage
+--no-network|--no-sandbox|codex|--style|--sandbox|fix	usage
+--no-network|--no-sandbox|codex|fix|--sandbox	codex		on	no	fix
+--no-network|--no-sandbox|codex|--no-network|fix|it	codex		off	no	fix it
+--no-network|--no-sandbox|codex|fix|--no-sandbox	codex		off	no	fix
+--no-network|--no-sandbox|codex|--sandbox|fix|--no-sandbox	codex		off	no	fix
+--no-network|--no-sandbox|codex|--bg|fix	codex		off	no	--bg fix
+--no-network|--no-sandbox|codex|-x	codex		off	no	-x
+--no-network|--no-sandbox|codex|--style|p	usage
+fix|codex	claude		-	yes	fix codex
+fix|codex|fix	claude		-	yes	fix codex fix
+fix|codex|fix|the|bug	claude		-	yes	fix codex fix the bug
+fix|codex|fix the bug	claude		-	yes	fix codex fix the bug
+fix|codex||fix	claude		-	yes	fix codex fix
+fix|codex|	claude		-	yes	fix codex
+fix|codex|fix||it	claude		-	yes	fix codex fix it
+fix|codex|--style|p|fix	claude	p	-	yes	fix codex fix
+fix|codex|fix|-p|p	claude	p	-	yes	fix codex fix
+fix|codex|fix|--pattern	usage
+fix|codex|--style|--sandbox|fix	usage
+fix|codex|fix|--sandbox	claude		on	yes	fix codex fix
+fix|codex|--no-network|fix|it	claude		-	no	fix codex fix it
+fix|codex|fix|--no-sandbox	claude		off	yes	fix codex fix
+fix|codex|--sandbox|fix|--no-sandbox	claude		off	yes	fix codex fix
+fix|codex|--bg|fix	claude		-	yes	fix codex --bg fix
+fix|codex|-x	claude		-	yes	fix codex -x
+fix|codex|--style|p	claude	p	-	yes	fix codex

@@ -41,9 +41,7 @@ func Init(path string) error {
 	}
 	defer r.Close()
 	var nonce [32]byte
-	if _, err = rand.Read(nonce[:]); err != nil {
-		return err
-	}
+	_, _ = rand.Read(nonce[:]) // never fails: Go ends the program instead
 	if err = write(r, ".dot-root", []byte("dot-hello-profile-v1:"+hex.EncodeToString(nonce[:])+"\n"), 0600); err != nil {
 		return err
 	}

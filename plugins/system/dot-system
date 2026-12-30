@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-_SYSTEM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SYSTEM_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SYSTEM_DIR" == /* ]] || _SYSTEM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # system_module SUBCOMMAND... — run the system module.
 system_module() {

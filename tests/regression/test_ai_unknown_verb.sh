@@ -61,6 +61,21 @@ run_ai claude "hello world"
 assert_equals 0 "$rc" "explicit agent prompt exits 0"
 assert_contains "hello world" "$(cat "$CALLS")" "claude receives explicit agent prompt"
 
+test_start "a_mistyped_agent_is_not_sent_to_claude_as_a_prompt"
+for words in "claudx" "codx|fix the bug"; do
+  IFS='|' read -ra args <<<"$words"
+  run_ai run "${args[@]}"
+  assert_equals 2 "$rc" "dot ai run ${args[0]} exits 2"
+  assert_contains "there is no agent '${args[0]}'; did you mean 'c" "$err" "names the agent it looks like"
+  assert_equals "" "$(cat "$CALLS")" "no agent was started"
+done
+
+test_start "a_word_that_is_near_no_agent_is_a_prompt"
+run_ai run explain
+assert_equals 0 "$rc" "one word can be a prompt"
+run_ai run code review this
+assert_contains "code review this" "$(cat "$CALLS")" "words without quotes stay a prompt"
+
 test_start "ls_synonym_suggests_list_without_invoking_model"
 run_ai ls
 assert_equals 2 "$rc" "dot ai ls exits 2"

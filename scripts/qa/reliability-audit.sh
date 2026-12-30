@@ -9,6 +9,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 mode="full"
 run_integration=0
 min_coverage="${MIN_COVERAGE:-100}"
+half=""
 
 platform_name() {
   case "$(uname -s)" in
@@ -29,13 +30,15 @@ usage() {
 Reliability Audit
 
 Usage:
-  reliability-audit.sh [--quick] [--unit-only] [--with-integration]
+  reliability-audit.sh [--quick] [--unit-only] [--with-integration] [--half 1|2]
 
 Options:
   --quick             The same with the tests of what you changed, or those of
                       the dot command when nothing did
   --unit-only         Run syntax, unit, coverage, and examples
   --with-integration  Include integration tests
+  --half 1|2          Every other unit and regression test, for two machines
+                      side by side; 2 runs these tests and nothing else
 EOF
 }
 
@@ -48,15 +51,19 @@ run_step() {
 
 shell_syntax() {
   local failed=0
-  local file
+  local file files
 
-  while IFS= read -r -d '' file; do
+  if ! files="$(find "$REPO_ROOT" \
+    \( -path "$REPO_ROOT/.git" -o -path "$REPO_ROOT/.coverage" \) -prune \
+    -o -type f \( -name "*.sh" -o -name "*.bash" \) -print)"; then
+    printf 'The scripts could not all be listed, so the syntax check is not complete.\n' >&2
+    return 1
+  fi
+  while IFS= read -r file; do
     if ! bash -n "$file"; then
       failed=$((failed + 1))
     fi
-  done < <(find "$REPO_ROOT" \
-    \( -path "$REPO_ROOT/.git" -o -path "$REPO_ROOT/.coverage" \) -prune \
-    -o -type f \( -name "*.sh" -o -name "*.bash" \) -print0)
+  done <<<"$files"
 
   if [ "$failed" -ne 0 ]; then
     printf 'Syntax failures: %s\n' "$failed" >&2
@@ -66,7 +73,22 @@ shell_syntax() {
 
 unit_tests() {
   cd "$REPO_ROOT"
-  ./tests/framework/test_runner.sh --jobs auto
+  if [[ -z "$half" ]]; then
+    ./tests/framework/test_runner.sh --jobs auto
+    return
+  fi
+  local list
+  list="$(mktemp)"
+  find tests/unit tests/regression -name 'test_*.sh' -type f | LC_ALL=C sort | awk -v half="$half" 'NR % 2 == half % 2' >"$list"
+  run_listed "$list"
+}
+
+# run_listed LIST: the test files that LIST names, which is removed.
+run_listed() {
+  local rc=0
+  TEST_FILES_FROM="$1" ./tests/framework/test_runner.sh --jobs auto || rc=$?
+  rm -f "$1"
+  return "$rc"
 }
 
 # changed_files: what differs from origin/main, committed or not.
@@ -98,10 +120,7 @@ quick_tests() {
   tests_of ${files[@]+"${files[@]}"} >"$list"
   [[ -s "$list" ]] || find tests/unit/dot-cli -name 'test_*.sh' | sort >"$list"
   printf '%s test files for %s changed files; make test-unit runs them all\n' "$(grep -c . "$list")" "${#files[@]}"
-  local rc=0
-  TEST_FILES_FROM="$list" ./tests/framework/test_runner.sh --jobs auto || rc=$?
-  rm -f "$list"
-  return "$rc"
+  run_listed "$list"
 }
 
 integration_tests() {
@@ -129,7 +148,7 @@ traceability_gate() {
   bash ./scripts/qa/traceability-coverage.sh
 }
 
-test_step() {
+run_test_step() {
   if [ "$mode" = "quick" ]; then
     run_step "Tests of what changed" quick_tests
   else
@@ -137,29 +156,39 @@ test_step() {
   fi
 }
 
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --quick)
-      mode="quick"
-      ;;
-    --unit-only)
-      mode="unit"
-      ;;
-    --with-integration)
-      run_integration=1
-      ;;
-    -h | --help)
-      usage
-      exit 0
-      ;;
-    *)
-      printf 'Unknown option: %s\n' "$1" >&2
-      usage >&2
-      exit 1
-      ;;
-  esac
-  shift
-done
+take_half() {
+  half="$1"
+  [[ "$half" == [12] ]] || {
+    echo "--half takes 1 or 2" >&2
+    exit 1
+  }
+}
+
+parse_options() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --quick) mode="quick" ;;
+      --unit-only) mode="unit" ;;
+      --with-integration) run_integration=1 ;;
+      --half)
+        take_half "${2:-}"
+        shift
+        ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      *)
+        printf 'Unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
+
+parse_options "$@"
 
 if [ "$mode" = "full" ]; then
   run_integration=1
@@ -169,8 +198,13 @@ printf 'Reliability Audit\n'
 printf 'Platform: %s\n' "$(platform_name)"
 printf 'Executable module-mapping floor: %s%%\n' "$min_coverage"
 
+if [ "$half" = 2 ]; then
+  run_step "Unit suite, second half" unit_tests
+  exit
+fi
+
 run_step "Shell syntax" shell_syntax
-test_step
+run_test_step
 run_step "Executable module mapping" coverage_gate
 run_step "Docs coverage" docs_coverage_gate
 run_step "Traceability coverage" traceability_gate

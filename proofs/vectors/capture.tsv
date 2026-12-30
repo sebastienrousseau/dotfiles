@@ -1,0 +1,105 @@
+a=absent a/b=absent a/b/c=absent d=absent				0
+a=absent a/b=absent a/b/c=absent d=absent		 M a	a=absent	1
+a=absent a/b=absent a/b/c=absent d=absent	a	 M a	a=absent	1
+a=absent a/b=absent a/b/c=absent d=absent		 D a	a=absent	1
+a=absent a/b=absent a/b/c=absent d=absent	a	 D a	a=absent	1
+a=absent a/b=absent a/b/c=absent d=absent	a	 M a; A a/b	a/b=absent a=absent	2
+a=absent a/b=absent a/b/c=absent d=absent		 D a; D a/b; D a/b/c	a/b/c=absent a/b=absent a=absent	3
+a=absent a/b=absent a/b/c=absent d=absent		 M a/b; M d	a/b=absent d=absent	2
+a=absent a/b=absent a/b/c=absent d=absent	a a/b	 M a/b; A a/b/c	a/b/c=absent a/b=absent	2
+a=absent a/b=absent a/b/c=absent d=absent	a a/b	MM a/b/c;DA d	a/b/c=absent d=absent	2
+a=absent a/b=absent a/b/c=absent d=absent		A  a;M  a/b; R d		0
+a=absent a/b=absent a/b/c=absent d=absent		 R a; D d	d=absent	1
+a=absent a/b=absent a/b/c=absent d=absent		 M d; M d	d=absent	2
+a=absent a/b=absent a/b/c=absent d=absent		 M a/b/c;; M a	a/b/c=absent a=absent	2
+a=absent a/b=absent a/b/c=absent d=absent		 M d;c	refused	0
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2				0
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 M a	a/b=file:644:1 a=dir:755	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2	a	 M a	a=dir:755	1
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 D a	a/b=file:644:1 a=dir:755	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2	a	 D a	a/b=file:644:1 a=dir:755	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2	a	 M a; A a/b	a/b=file:644:1 a=dir:755	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 D a; D a/b; D a/b/c	a/b/c=absent a/b=file:644:1 a=dir:755	4
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 M a/b; M d	a/b=file:644:1 d=file:600:2	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2	a a/b	 M a/b; A a/b/c	a/b/c=absent a/b=file:644:1	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2	a a/b	MM a/b/c;DA d	a/b/c=absent d=file:600:2	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		A  a;M  a/b; R d		0
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 R a; D d	d=file:600:2	1
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 M d; M d	d=file:600:2	2
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 M a/b/c;; M a	a/b/c=absent a/b=file:644:1 a=dir:755	3
+a=dir:755 a/b=file:644:1 a/b/c=absent d=file:600:2		 M d;c	refused	0
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1				0
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 M a	a/b/c=file:755:3 a/b=dir:755 a=dir:700	3
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1	a	 M a	a=dir:700	1
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 D a	a/b/c=file:755:3 a/b=dir:755 a=dir:700	3
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1	a	 D a	a/b/c=file:755:3 a/b=dir:755 a=dir:700	3
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1	a	 M a; A a/b	a/b=dir:755 a=dir:700	2
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 D a; D a/b; D a/b/c	a/b/c=file:755:3 a/b=dir:755 a=dir:700	6
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 M a/b; M d	a/b/c=file:755:3 a/b=dir:755 d=link:1	3
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1	a a/b	 M a/b; A a/b/c	a/b/c=file:755:3 a/b=dir:755	2
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1	a a/b	MM a/b/c;DA d	a/b/c=file:755:3 d=link:1	2
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		A  a;M  a/b; R d		0
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 R a; D d	d=link:1	1
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 M d; M d	d=link:1	2
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 M a/b/c;; M a	a/b/c=file:755:3 a/b=dir:755 a=dir:700	4
+a=dir:700 a/b=dir:755 a/b/c=file:755:3 d=link:1		 M d;c	refused	0
+a=file:644:4 a/b=absent a/b/c=absent d=absent				0
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 M a	a=file:644:4	1
+a=file:644:4 a/b=absent a/b/c=absent d=absent	a	 M a	a=file:644:4	1
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 D a	a=file:644:4	1
+a=file:644:4 a/b=absent a/b/c=absent d=absent	a	 D a	a=file:644:4	1
+a=file:644:4 a/b=absent a/b/c=absent d=absent	a	 M a; A a/b	a/b=absent a=file:644:4	2
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 D a; D a/b; D a/b/c	a/b/c=absent a/b=absent a=file:644:4	3
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 M a/b; M d	a/b=absent d=absent	2
+a=file:644:4 a/b=absent a/b/c=absent d=absent	a a/b	 M a/b; A a/b/c	a/b/c=absent a/b=absent	2
+a=file:644:4 a/b=absent a/b/c=absent d=absent	a a/b	MM a/b/c;DA d	a/b/c=absent d=absent	2
+a=file:644:4 a/b=absent a/b/c=absent d=absent		A  a;M  a/b; R d		0
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 R a; D d	d=absent	1
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 M d; M d	d=absent	2
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 M a/b/c;; M a	a/b/c=absent a=file:644:4	2
+a=file:644:4 a/b=absent a/b/c=absent d=absent		 M d;c	refused	0
+a=link:2 a/b=absent a/b/c=absent d=dir:755				0
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 M a	a=link:2	1
+a=link:2 a/b=absent a/b/c=absent d=dir:755	a	 M a	a=link:2	1
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 D a	a=link:2	1
+a=link:2 a/b=absent a/b/c=absent d=dir:755	a	 D a	a=link:2	1
+a=link:2 a/b=absent a/b/c=absent d=dir:755	a	 M a; A a/b	a=link:2	1
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 D a; D a/b; D a/b/c	a=link:2	1
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 M a/b; M d	a/b=absent d=dir:755	2
+a=link:2 a/b=absent a/b/c=absent d=dir:755	a a/b	 M a/b; A a/b/c	a/b/c=absent a/b=absent	2
+a=link:2 a/b=absent a/b/c=absent d=dir:755	a a/b	MM a/b/c;DA d	a/b/c=absent d=dir:755	2
+a=link:2 a/b=absent a/b/c=absent d=dir:755		A  a;M  a/b; R d		0
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 R a; D d	d=dir:755	1
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 M d; M d	d=dir:755	2
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 M a/b/c;; M a	a/b/c=absent a=link:2	2
+a=link:2 a/b=absent a/b/c=absent d=dir:755		 M d;c	refused	0
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2				0
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 M a	a/b=link:3 a=dir:755	2
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2	a	 M a	a=dir:755	1
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 D a	a/b=link:3 a=dir:755	2
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2	a	 D a	a/b=link:3 a=dir:755	2
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2	a	 M a; A a/b	a/b=link:3 a=dir:755	2
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 D a; D a/b; D a/b/c	a/b=link:3 a=dir:755	3
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 M a/b; M d	a/b=link:3 d=file:644:2	2
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2	a a/b	 M a/b; A a/b/c	a/b=link:3	1
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2	a a/b	MM a/b/c;DA d	a/b/c=absent d=file:644:2	2
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		A  a;M  a/b; R d		0
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 R a; D d	d=file:644:2	1
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 M d; M d	d=file:644:2	2
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 M a/b/c;; M a	a/b/c=absent a/b=link:3 a=dir:755	3
+a=dir:755 a/b=link:3 a/b/c=absent d=file:644:2		 M d;c	refused	0
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5				0
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 M a	a/b=dir:700 a=dir:755	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5	a	 M a	a=dir:755	1
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 D a	a/b=dir:700 a=dir:755	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5	a	 D a	a/b=dir:700 a=dir:755	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5	a	 M a; A a/b	a/b=dir:700 a=dir:755	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 D a; D a/b; D a/b/c	a/b/c=absent a/b=dir:700 a=dir:755	4
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 M a/b; M d	a/b=dir:700 d=file:600:5	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5	a a/b	 M a/b; A a/b/c	a/b/c=absent a/b=dir:700	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5	a a/b	MM a/b/c;DA d	a/b/c=absent d=file:600:5	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		A  a;M  a/b; R d		0
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 R a; D d	d=file:600:5	1
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 M d; M d	d=file:600:5	2
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 M a/b/c;; M a	a/b/c=absent a/b=dir:700 a=dir:755	3
+a=dir:755 a/b=dir:700 a/b/c=absent d=file:600:5		 M d;c	refused	0

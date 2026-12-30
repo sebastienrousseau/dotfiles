@@ -272,9 +272,9 @@ func TestLoggingSetLevelRejections(t *testing.T) {
 	}
 }
 
-// TestLevelIndex covers the ranking, including the unknown level that must not
+// TestAnUnknownLogLevelSilencesNothing covers the ranking, including the unknown level that must not
 // silence logging.
-func TestLevelIndex(t *testing.T) {
+func TestAnUnknownLogLevelSilencesNothing(t *testing.T) {
 	if levelIndex("debug") != 0 {
 		t.Error("debug is not the lowest level")
 	}
@@ -298,8 +298,8 @@ func TestNotifyLogSurvivesAWriteFailure(t *testing.T) {
 	}
 }
 
-// TestUnknownMethod covers the JSON-RPC method-not-found path.
-func TestUnknownMethod(t *testing.T) {
+// TestAnUnknownMethodIsNotFound covers the JSON-RPC method-not-found path.
+func TestAnUnknownMethodIsNotFound(t *testing.T) {
 	msgs := runSession(t, []string{initFrame, `{"jsonrpc":"2.0","id":2,"method":"prompts/list"}`}, nil)
 	e := rpcErrorOf(t, msgs, 1)
 	if e["code"] != float64(codeMethodNotFound) || e["data"] != "prompts/list" {
@@ -439,16 +439,16 @@ func TestWriteToolManifestPropagatesWriteErrors(t *testing.T) {
 // TestDecodeParamsToleratesAbsentParams covers both empty forms.
 func TestDecodeParamsToleratesAbsentParams(t *testing.T) {
 	var p callParams
-	if rerr := decodeParams(nil, &p); rerr != nil {
+	if rerr := decodeParameters(nil, &p); rerr != nil {
 		t.Fatalf("absent params rejected: %v", rerr)
 	}
-	if rerr := decodeParams(json.RawMessage("null"), &p); rerr != nil {
+	if rerr := decodeParameters(json.RawMessage("null"), &p); rerr != nil {
 		t.Fatalf("null params rejected: %v", rerr)
 	}
 }
 
-// TestOrUnknown covers the client-identity placeholder.
-func TestOrUnknown(t *testing.T) {
+// TestAnEmptyClientNameIsUnknown covers the client-identity placeholder.
+func TestAnEmptyClientNameIsUnknown(t *testing.T) {
 	if orUnknown("") != "unknown" || orUnknown("x") != "x" {
 		t.Fatal("orUnknown misbehaves")
 	}

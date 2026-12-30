@@ -55,10 +55,10 @@ def xyz_to_lab(x: float, y: float, z: float) -> Tuple[float, float, float]:
     """Convert CIE XYZ to CIELAB (D65 reference white)."""
     xn, yn, zn = 0.95047, 1.00000, 1.08883
 
-    def f(t):
+    def lab_curve(t):
         return t ** (1.0 / 3.0) if t > 0.008856 else 7.787 * t + 16.0 / 116.0
 
-    fx, fy, fz = f(x / xn), f(y / yn), f(z / zn)
+    fx, fy, fz = lab_curve(x / xn), lab_curve(y / yn), lab_curve(z / zn)
     L = 116.0 * fy - 16.0
     a = 500.0 * (fx - fy)
     b = 200.0 * (fy - fz)
@@ -214,10 +214,6 @@ def kmeans_lab(
     runs: int = 3,
 ) -> List[Tuple[Tuple[float, float, float], int]]:
     """Run K-Means clustering in CIELAB space with best-of-N initialization."""
-    n = len(pixels)
-    if n == 0:
-        return []
-
     best_centroids = None
     best_labels = None
     best_inertia = float("inf")
@@ -429,15 +425,6 @@ def _hig_semantic_lab(lab, is_dark):
     chroma = min(chroma, reference_chroma * 1.12)
     radians = math.radians(hue)
     return (lab[0], math.cos(radians) * chroma, math.sin(radians) * chroma)
-
-
-def adjust_lightness(lab: Tuple[float, float, float], target_L: float) -> Tuple[float, float, float]:
-    """Adjust L* while preserving hue and chroma."""
-    L, a, b = lab
-    if L == 0:
-        return (target_L, a, b)
-    scale = target_L / L
-    return (target_L, a * min(scale, 1.5), b * min(scale, 1.5))
 
 
 def ensure_contrast(
@@ -786,13 +773,10 @@ def _compute_panel_border(bg_lab, bg_rgb, is_dark):
         border_lab = (max(bg_lab[0] - 12, 0), bg_lab[1] * 0.65, bg_lab[2] * 0.65)
     panel_rgb = lab_to_rgb(*panel_lab)
     for _ in range(20):
-        pr = contrast_ratio(panel_rgb, bg_rgb)
-        if 1.08 <= pr <= 2.0:
+        # The offset alone gives 1.4 at most, so it can only be too little.
+        if contrast_ratio(panel_rgb, bg_rgb) >= 1.08:
             break
-        if pr < 1.08:
-            panel_lab = (panel_lab[0] + (2 if is_dark else -2), panel_lab[1], panel_lab[2])
-        else:
-            panel_lab = (panel_lab[0] + (-1 if is_dark else 1), panel_lab[1], panel_lab[2])
+        panel_lab = (panel_lab[0] + (2 if is_dark else -2), panel_lab[1], panel_lab[2])
         panel_lab = (max(0, min(100, panel_lab[0])), panel_lab[1], panel_lab[2])
         panel_rgb = lab_to_rgb(*panel_lab)
     return panel_rgb, lab_to_rgb(*border_lab)
@@ -1051,8 +1035,6 @@ def theme_to_toml(theme: Dict) -> str:
 
 def determine_mode(pixels: List[Tuple[int, int, int]]) -> bool:
     """Determine if image is dark (True) or light (False) from average luminance."""
-    if not pixels:
-        return True
     avg_lum = sum(relative_luminance(*p) for p in pixels) / len(pixels)
     return avg_lum < 0.35
 
@@ -1085,7 +1067,7 @@ def main():
     # Extract pixels
     try:
         pixels = extract_pixels(args.image)
-    except FileNotFoundError as exc:
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
     if not pixels:

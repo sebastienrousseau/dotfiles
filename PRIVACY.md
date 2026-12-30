@@ -23,10 +23,11 @@ All operational state stays on your machine, under `$XDG_STATE_HOME/dot` (`~/.lo
 | `fleet/drift-history.jsonl` | The result of each drift check | 90 days |
 | `agent/checkpoints/` | The command, folder and settings of an agent run | 90 days |
 | `~/.local/share/dotfiles/backups/` | The files an apply changed, for `dot doctor rollback` | the last 10 (`DOTFILES_MAX_BACKUPS`) |
+| `~/Library/Logs/dot-theme-auto.log`, `~/Library/Logs/ollama.launchd.log` | What these two background jobs print (macOS) | the last 1 MB at most |
 
 `dot config apply` and `dot sync` drop what is past its time once a day, and so do `dot system clean --logs` and the maintenance job (`dot system schedule`). To delete everything now, delete those folders. `dot` makes no recordings of your sessions.
 
 ## Transcripts and Secrets
 
-- `dot-ai-tui` reads local agent transcripts on disk solely to render your local dashboard; nothing is transmitted off-host.
+- `dot-ai-tui` reads local agent transcripts on disk solely to report cost and sessions, and keeps your threads in `~/.local/state/dot-ai`. It sends nothing itself: the agents you talk to contact their own services.
 - Secrets managed through `dot secret` are encrypted locally (macOS Keychain, `pass`, or `age`) and redacted from `dot` logs and shell history filters.

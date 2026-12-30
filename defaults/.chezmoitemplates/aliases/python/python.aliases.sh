@@ -32,13 +32,6 @@ if command -v uv &>/dev/null; then
   alias uvv='uv venv'
 fi
 
-# Add Python 3.12 or the Homebrew Python to PATH
-if command -v /opt/homebrew/bin/python3 >/dev/null; then
-  export PATH="/opt/homebrew/bin:${PATH}"
-elif command -v /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 >/dev/null; then
-  export PATH="/Library/Frameworks/Python.framework/Versions/3.12/bin:${PATH}"
-fi
-
 if command -v 'python3' >/dev/null; then
   # Python Version Management
   python() {
@@ -50,10 +43,10 @@ if command -v 'python3' >/dev/null; then
   }
 
   # Basic Python Commands
-  alias py='python'             # Quick Python access
-  alias ipy='ipython'           # Interactive Python shell
-  alias pyv='python --version'  # Show Python version
-  alias pydoc='python -m pydoc' # Python documentation
+  alias py='python'                                      # Quick Python access
+  ! command -v ipython >/dev/null || alias ipy='ipython' # Interactive Python shell
+  alias pyv='python --version'                           # Show Python version
+  alias pydoc='python -m pydoc'                          # Python documentation
 
   # Package Management
   alias pipi='pip install'                     # Install packages
@@ -65,16 +58,19 @@ if command -v 'python3' >/dev/null; then
   alias pipout='pip freeze > requirements.txt' # Save requirements
 
   # Development Tools
-  alias pep8='autopep8'         # Code formatting
-  alias lint='pylint'           # Code linting
-  alias black='python -m black' # Code formatting with black
-  alias mypy='python -m mypy'   # Static type checking
-  alias ruff='python -m ruff'   # Fast Python linter
-  alias rf='ruff check --fix'   # Ruff auto-fix lint pass
-  alias rfmt='ruff format'      # Ruff formatter
+  ! command -v autopep8 >/dev/null || alias pep8='autopep8' # Code formatting
+  ! command -v pylint >/dev/null || alias lint='pylint'     # Code linting
+  # As a module of the Python in use, unless the program itself is there: mise,
+  # uv and pipx install it without a module that python could run.
+  for _py_tool in black mypy pytest ruff; do
+    # shellcheck disable=SC2139 # the name is filled in now, before it is unset
+    command -v "$_py_tool" >/dev/null || alias "$_py_tool=python -m $_py_tool"
+  done
+  unset _py_tool
+  alias rf='ruff check --fix' # Ruff auto-fix lint pass
+  alias rfmt='ruff format'    # Ruff formatter
 
   # Testing
-  alias pytest='python -m pytest'     # Run tests
   alias pytestv='pytest -v'           # Verbose test output
   alias pytestc='pytest --cov'        # Test coverage
   alias unittest='python -m unittest' # Run unittest
@@ -118,9 +114,29 @@ if command -v 'python3' >/dev/null; then
     python -m pdb "$1"
   }
 
+  # python_serve [PORT] [--network]: this folder as a web page, for this
+  # computer only. --network lets every computer on the network read it.
   python_serve() {
-    local port="${1:-8000}"
-    python -m http.server "$port"
+    local port=8000 address=127.0.0.1 word
+    for word in "$@"; do
+      case "$word" in
+        --network) address=0.0.0.0 ;;
+        "" | *[!0-9]*)
+          echo "Usage: python_serve [PORT] [--network]"
+          return 1
+          ;;
+        *) port="$word" ;;
+      esac
+    done
+    if [[ "$address" == 0.0.0.0 ]]; then
+      # The address others reach this computer at; asking sends nothing.
+      word="$(python3 -c 'import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.connect(("192.0.2.1", 9))
+print(s.getsockname()[0])' 2>/dev/null)" || word="$(uname -n)"
+      echo "http://$word:$port: everybody on this network can read the files in $PWD. Press Ctrl-C to stop."
+    fi
+    python3 -m http.server --bind "$address" "$port"
   }
 
   # Project Templates

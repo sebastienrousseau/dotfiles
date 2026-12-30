@@ -5,7 +5,7 @@
   align="right"
 />
 
-# Dotfiles Aliases (v0.2.580)
+# Dotfiles Aliases (v0.2.581)
 
 Modular alias definitions managed by Chezmoi
 
@@ -104,7 +104,7 @@ made conditional:
 | `interactive` | eager | Opt-in interactive `cp`, `mv`, `rm` and friends. | [View README](interactive/README.md) |
 | `kubernetes` | lazy | kubectl, Helm, minikube, stern and k9s. | [View README](kubernetes/README.md) |
 | `legal` | lazy | License scanning, headers and attribution. | [View README](legal/README.md) |
-| `lua` | lazy | Lua REPL shortcuts. | [`lua.aliases.sh`](lua/lua.aliases.sh) |
+| `lua` | lazy | Lua REPL shortcuts. | [View README](lua/README.md) |
 | `macOS` | eager (macOS only) | macOS Finder, network and maintenance helpers. | [View README](macOS/README.md) |
 | `make` | lazy | Make targets. | [View README](make/README.md) |
 | `mkdir` | eager | Create directories, including dated ones. | [View README](mkdir/README.md) |

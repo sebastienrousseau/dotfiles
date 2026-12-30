@@ -34,7 +34,7 @@ if FISH_BIN="$(command -v fish)"; then
   assert_equals "$PC_TMP/a:$PC_TMP/b:/usr/bin:/bin" "$got" "exported PATH is deduplicated, pruned and ordered"
   rm -rf "$PC_TMP"
 else
-  assert_true "true" "fish not installed; skipped"
+  test_skip "fish is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

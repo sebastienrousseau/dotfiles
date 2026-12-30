@@ -55,7 +55,7 @@ jobs:
   rerun:
     name: Flakes / ${{ matrix.os }} / run ${{ matrix.pass }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +90,13 @@ jobs:
           brew install bash shellcheck
           echo "$(brew --prefix)/bin" >>"$GITHUB_PATH"
 
+      # Neovim, Nushell, bat, delta and the others that dot configures, and
+      # fish, for which Linux has its own step in reusable-test-suite.yml.
+      - name: Install the programs dot configures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/install-test-tools.sh fish gnupg:gpg golangci-lint
+
       - name: Run the unit suite
         env:
           LOG: run-${{ matrix.os }}-${{ matrix.pass }}.log
@@ -101,6 +108,13 @@ jobs:
           ./tests/framework/test_runner.sh --jobs auto >"$LOG" 2>&1 || rc=$?
           echo "exit=$rc" >>"$LOG"
           grep -a -E 'Total (tests run|failed)' "$LOG" || true
+
+      # Linux has this check in reusable-test-suite.yml, with more installed.
+      - name: No test skipped itself unseen
+        if: runner.os == 'macOS'
+        env:
+          LOG: run-${{ matrix.os }}-${{ matrix.pass }}.log
+        run: bash tools/ci/check-test-skips.sh "$LOG" macos
 
       - name: Keep the log
         if: always()

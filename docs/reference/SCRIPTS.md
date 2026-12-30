@@ -12,7 +12,6 @@ Catalog of the executables chezmoi installs into `~/.local/bin/` from `defaults/
 |---------|-------------|
 | `dot` | Primary dotfiles command-line interface |
 | `dot.ps1` | PowerShell entry point for the `dot` CLI |
-| `dot_completion` | Load (in zsh) or print the zsh completion for `dot` |
 | `dot-ai` | Legacy AI query wrapper for local dotfiles context |
 | `dot-bootstrap` | Deterministic bootstrap entrypoint for fresh machines |
 | `dot-launch-or-focus` | Launch or focus desktop applications and sessions |
@@ -71,6 +70,7 @@ Catalog of the executables chezmoi installs into `~/.local/bin/` from `defaults/
 | `pw` | Password and secret helper utility |
 | `rec-start` | Start shell session recording |
 | `rec-stop` | Stop shell session recording |
+| `niri-dynamic-rules` | Float and centre popups whose title Niri learns too late (Linux, `features.niri` only) |
 | `start-niri` | Launch a Niri compositor session |
 | `tmux-ai` | Show active AI providers in tmux and launch provider sessions |
 | `tmux-sessionizer` | Fuzzy tmux session and project switcher |
@@ -82,9 +82,9 @@ Catalog of the executables chezmoi installs into `~/.local/bin/` from `defaults/
 
 | Command | Description |
 |---------|-------------|
-| `standards-sync` | Keep the standards repository, `~/Code` and the dotfiles in sync. Installed by mise from PyPI (`pipx:standards-sync`), not shipped in this repository |
-| `corralctl-sync.sh` | Scheduled `corralctl` sync into `~/Code` (macOS launchd agent). Fetches over HTTPS while `gh` is signed in, over SSH otherwise. `CORRAL_SYNC_ORGS="org1 org2"` in `~/.config/corral-sync.env` adds organisations, each in `~/Code/<org>` |
+| `standards-sync` | Keep the standards repository, `~/Code` and the dotfiles in sync (with `features.maintainer` only). Installed by mise from PyPI (`pipx:standards-sync`), not shipped in this repository |
+| `corralctl-sync.sh` | Scheduled `corralctl` sync into `~/Code` (macOS launchd agent, `maintainer` only). Fetches over HTTPS while `gh` is signed in, over SSH otherwise. `CORRAL_SYNC_ORGS="org1 org2"` in `~/.config/corral-sync.env` adds organisations, each in `~/Code/<org>` |
 | `corralctl-daily-run.sh` | Daily `corralctl` run started by `corralctl.timer` (Linux, `corral_gitea_mirror` only) |
 | `corralctl-gitea-mirror.sh` | Mirror GitHub to a NAS Gitea (Linux, `corral_gitea_mirror` only) |
 
-`defaults/dot_local/bin/remove_update` is not a command: it tells chezmoi to delete a stale `~/.local/bin/update`. Use `dot update` instead.
+`remove_update` and `remove_dot_completion` in `defaults/dot_local/bin/` are not commands: they tell chezmoi to delete a stale `~/.local/bin/update` and `~/.local/bin/.completion`. Use `dot update` and `dot cli completion show zsh` instead.

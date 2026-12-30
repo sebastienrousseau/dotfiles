@@ -19,6 +19,23 @@
 
 set -euo pipefail
 
+# It acts at once, so a word that it does not know must not start it.
+only_without_words() {
+  case "${1:-}" in
+    "") ;;
+    -h | --help)
+      echo "Usage: ai-update"
+      echo "Updates mise, npm and pipx tools, Ollama and LM Studio, with sudo on Linux. It takes no options."
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1 (usage: ai-update)" >&2
+      exit 1
+      ;;
+  esac
+}
+only_without_words "$@"
+
 source_root="$(chezmoi source-path 2>/dev/null || true)"
 verifier="${source_root%/defaults}/lib/dot/verified-download.sh"
 if [[ -r "$verifier" ]]; then
@@ -30,23 +47,25 @@ else
 fi
 
 # --- Configuration & Theme ---
-CYAN='[38;5;86m'
-PURPLE='[38;5;141m'
-GREEN='[38;5;84m'
-YELLOW='[38;5;227m'
-RED='[38;5;203m'
-GRAY='[38;5;244m'
+GREEN='[32m'
+YELLOW='[33m'
+RED='[31m'
+GRAY='[90m'
 NC='[0m'
 BOLD='[1m'
+# A file or a dumb terminal gets plain text.
+if [[ ! -t 1 || -n "${NO_COLOR:-}" || "${TERM:-}" == dumb ]]; then
+  GREEN='' YELLOW='' RED='' GRAY='' NC='' BOLD=''
+fi
 
 # --- UI Components ---
 log_header() {
   printf '%b\n' "
-${BOLD}${PURPLE}Updating AI Environment${NC}"
+${BOLD}Updating AI Environment${NC}"
   printf '%b\n' "${GRAY}-----------------------------------------------------------${NC}"
 }
 
-step() { echo -ne "${CYAN}->${NC} ${BOLD}$1...${NC} "; }
+step() { echo -ne "-> ${BOLD}$1...${NC} "; }
 ok() { printf '%b\n' "${GREEN}done${NC}"; }
 skip() { printf '%b\n' "${YELLOW}skipped${NC} ${GRAY}($1)${NC}"; }
 err() { printf '%b\n' "${RED}error${NC}

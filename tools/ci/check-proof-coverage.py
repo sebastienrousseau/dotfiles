@@ -12,14 +12,19 @@ AREAS that are not commands. proofs/FEATURES.tsv has one line for each:
 
 with theorems and vectors separated by commas. It fails when a feature has
 no line; when a line names no such feature, vectors or test, or a test that
-does not replay those vectors; when an area has only a routing theorem; and
-when Lean does not know a theorem, or it rests on `sorry` or on an axiom
-beyond Lean's own three.
+does not replay those vectors; when an area has only a routing theorem;
+when a command has neither a theorem about what it decides nor, if it only
+reads, a contract that is replayed against the real command; and when Lean does not know a theorem,
+or it rests on `sorry` or on an axiom beyond Lean's own three.
+
+proofs/OPEN.txt names the commands whose theorem is still to be written. It
+only shrinks: no release while it has a line.
 
     tools/ci/check-proof-coverage.py               # needs the built proofs
     tools/ci/check-proof-coverage.py --no-lean     # all but asking Lean
     tools/ci/check-proof-coverage.py --add         # a routing line for each
-                                                   # command and flag without one
+                                                   # command and flag without one,
+                                                   # and the counts in the pages
 """
 
 from __future__ import annotations
@@ -41,6 +46,9 @@ AREAS = (
 # Theorems about which code a word reaches and what a flag's value is, not
 # about what that code decides or that flag turns on.
 ROUTING = ("Dotfiles.Dispatch.", "Dotfiles.Listing.", "Dotfiles.Flags.")
+# What holds for each command that only reads: it changes nothing, and its
+# status says whether it worked. proofs/vectors/reads.tsv has its rows.
+CONTRACT = "Dotfiles.Reads."
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 Line = collections.namedtuple("Line", "feature theorems vectors test")
 
@@ -66,6 +74,47 @@ def command_features(root: pathlib.Path) -> dict[str, str]:
             removed = rest[0] == "removed"
             found[f"old name: {key}"] = "removed_name_runs_nothing" if removed else "shortcut_is_its_target"
     return found
+
+
+def effects(root: pathlib.Path) -> dict[str, str]:
+    """What each command does, by the command table: "planned" without a handler."""
+    rows = [line.split("|") for line in (root / "lib/dot/data/commands.txt").read_text().splitlines()]
+    return {f"command: {row[1]}": row[3] if row[2] else "planned" for row in rows if row[0] == "cmd"}
+
+
+def open_list(root: pathlib.Path) -> list[str]:
+    path = root / "proofs/OPEN.txt"
+    text = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    return [line for line in text if line and not line.startswith("#")]
+
+
+def proof_of(line: Line, effect: str) -> str:
+    """How a command is proved: "own", "contract", "planned" or "" for not."""
+    if decides(line):
+        return "own"
+    if effect == "planned" or (effect == "read" and has_contract(line)):
+        return "planned" if effect == "planned" else "contract"
+    return ""
+
+
+def command_proofs(root: pathlib.Path, lines: list[Line]) -> dict[str, str]:
+    known = effects(root)
+    return {x.feature: proof_of(x, known[x.feature]) for x in lines if x.feature in known}
+
+
+def unproved(root: pathlib.Path, lines: list[Line]) -> set[str]:
+    return {feature for feature, proof in command_proofs(root, lines).items() if not proof}
+
+
+def without_rows(root: pathlib.Path, lines: list[Line]) -> list[str]:
+    """Contracts that the replay does not show both to work and to fail."""
+    path, seen = root / "proofs/vectors/reads.tsv", collections.defaultdict(set)
+    for row in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        cells = row.split("\t")
+        seen[f"command: {cells[0]}"].add(cells[-1])
+    return [f"{feature}: no row of reads.tsv in which it {'succeeds' if answer == 'yes' else 'fails'}"
+            for feature, proof in command_proofs(root, lines).items() if proof == "contract"
+            for answer in ("yes", "no") if answer not in seen[feature]]
 
 
 def matrix_features(root: pathlib.Path) -> list[str]:
@@ -114,7 +163,11 @@ def is_routing(theorem: str) -> bool:
 
 
 def decides(line: Line) -> bool:
-    return not all(is_routing(t) for t in line.theorems)
+    return not all(is_routing(t) or t.startswith(CONTRACT) for t in line.theorems)
+
+
+def has_contract(line: Line) -> bool:
+    return any(t.startswith(CONTRACT) for t in line.theorems)
 
 
 def evidence(root: pathlib.Path, vectors: str, test: str) -> str | None:
@@ -129,6 +182,21 @@ def evidence(root: pathlib.Path, vectors: str, test: str) -> str | None:
     return None
 
 
+def wrong_routing(root: pathlib.Path, lines: list[Line]) -> list[str]:
+    """Lines whose routing theorem is about something else than the feature: a
+    command that got its handler after its line was written, for example. An
+    option may name the stronger theorem that every declared option is taken."""
+    commands, problems = command_features(root), []
+    for line in lines:
+        want = {f"Dotfiles.Dispatch.{commands.get(line.feature)}"}
+        if line.feature.startswith("option: "):
+            want.add("Dotfiles.Dispatch.declared_options_are_taken")
+        got = {t for t in line.theorems if t.startswith("Dotfiles.Dispatch.")}
+        if line.feature in commands and got and not got & want:
+            problems.append(f"{line.feature}: the table says {' or '.join(sorted(want))}, the line {', '.join(sorted(got))}")
+    return problems
+
+
 def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> list[str]:
     known, named = set(features), {line.feature for line in lines}
     problems = repeated(features, "the product names a feature") + repeated([x.feature for x in lines], "a line is there")
@@ -136,6 +204,13 @@ def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> l
     problems += [f"no such feature: {x.feature}" for x in lines if x.feature not in known]
     problems += [f"only routing is proved for {x.feature}" for x in lines
                  if x.feature.startswith("area: ") and not decides(x)]
+    needed, still_open, known_effects = unproved(root, lines), open_list(root), effects(root)
+    problems += [f"{f} only reads, and has neither a theorem about what it decides nor a contract"
+                 if known_effects[f] == "read" else f"{f} changes something, and no theorem says what it decides"
+                 for f in sorted(needed - set(still_open))]
+    problems += without_rows(root, lines)
+    problems += [f"proofs/OPEN.txt: {f} is not open: take the line out" for f in still_open if f not in needed]
+    problems += wrong_routing(root, lines)
     pairs = {(v, x.test): x.feature for x in lines for v in x.vectors}
     return problems + [f"{f}: {bad}" for (v, t), f in pairs.items() if (bad := evidence(root, v, t))]
 
@@ -145,8 +220,11 @@ def ask_lean(root: pathlib.Path, theorems: list[str]) -> list[str]:
     source = "import Dotfiles\nimport Lean\nopen Lean Elab Command\nelab \"#only_theorem \" n:ident : command => do\n" \
         "  unless wasOriginallyTheorem (← getEnv) n.getId do throwError \"not a theorem\"\n"
     source += "".join(f"#only_theorem {t}\n#print axioms {t}\n" for t in theorems)
-    run = subprocess.run(["lake", "env", "lean", "--stdin"], cwd=root / "proofs", input=source, text=True,
-                         capture_output=True, check=False)
+    try:
+        run = subprocess.run(["lake", "env", "lean", "--stdin"], cwd=root / "proofs", input=source, text=True,
+                             capture_output=True, check=False)
+    except FileNotFoundError:
+        return ["Lean is not installed: install it with elan (https://lean-lang.org), or use --no-lean to skip this part"]
     # One answer is a line, or several when the list of axioms is long.
     said = re.sub(r"\s+", " ", run.stdout)
     problems = [] if run.returncode == 0 else [f"Lean: {x}" for x in run.stdout.splitlines() if "error" in x][:20]
@@ -196,16 +274,43 @@ def add(root: pathlib.Path, path: pathlib.Path) -> None:
                 out.write("\t".join([feature, ",".join(line.theorems), ",".join(line.vectors), line.test]) + "\n")
 
 
-def report(features: list[str], lines: list[Line], theorems: list[str]) -> None:
+def numbers(root: pathlib.Path, lines: list[Line], write: bool) -> list[str]:
+    """The counts that proofs/README.md gives, when they are other ones; or, to write, correct them."""
+    own = sum(decides(x) for x in lines)
+    contracts = sum(has_contract(x) and not decides(x) for x in lines)
+    problems = []
+    for page, pattern, right in (
+        ("proofs/README.md", r"\*\*\d+ features have a theorem", f"**{own} features have a theorem"),
+        ("proofs/README.md", r"\*\*\d+ commands have a contract", f"**{contracts} commands have a contract"),
+        ("proofs/README.md", r"\*\*\d+ have one only", f"**{len(lines) - own - contracts} have one only"),
+    ):
+        path = root / page
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        found = re.search(pattern, text)
+        if write and found:
+            path.write_text(text.replace(found[0], right), encoding="utf-8")
+        elif not found or found[0] != right:
+            problems.append(f"{page}: says \"{found[0] if found else 'nothing'}\", want \"{right}\": run this with --add")
+    return problems
+
+
+def report(root: pathlib.Path, features: list[str], lines: list[Line], theorems: list[str]) -> None:
     covered = [x for x in lines if x.feature in set(features)]
     own = sum(decides(x) for x in covered)
     print(f"proof coverage: {len(covered)} of {len(features)} features ({100 * len(covered) / len(features):.1f}%), "
           f"by {len(theorems)} theorems")
     print(f"  {own} have a theorem about a decision of their own")
-    print(f"  {len(covered) - own} only about being routed, parsed, refused or set correctly")
-    by_kind = collections.Counter((x.feature.split(":")[0], decides(x)) for x in covered)
+    contracts = sum(has_contract(x) and not decides(x) for x in covered)
+    print(f"  {contracts} have a contract that is replayed: they only read")
+    print(f"  {len(covered) - own - contracts} only about being routed, parsed, refused or set correctly")
+    how = collections.Counter(command_proofs(root, lines).values())
+    print(f"  of the commands, {how['own']} have a theorem about what they decide, {how['contract']} a contract, "
+          f"{how['planned']} no code yet and {how['']} nothing: proofs/OPEN.txt")
+    by_kind = collections.Counter((x.feature.split(":")[0], decides(x) or 2 * has_contract(x)) for x in covered)
     for kind in dict.fromkeys(f.split(":")[0] for f in features):
-        print(f"  {kind:<13} {by_kind[kind, True]:>4} own {by_kind[kind, False]:>4} routing")
+        print(f"  {kind:<13} {by_kind[kind, True]:>4} own {by_kind[kind, 2]:>4} contract {by_kind[kind, 0]:>4} routing")
 
 
 def main() -> int:
@@ -220,12 +325,12 @@ def main() -> int:
     features = product(args.root)
     lines, problems = read_lines(path)
     theorems = sorted({t for line in lines for t in line.theorems})
-    problems += check_lines(args.root, features, lines)
+    problems += check_lines(args.root, features, lines) + numbers(args.root, lines, args.add)
     if not args.no_lean:
         problems += ask_lean(args.root, theorems)
     for problem in problems:
         print(f"proof coverage: {problem}", file=sys.stderr)
-    report(features, lines, theorems)
+    report(args.root, features, lines, theorems)
     return 1 if problems else 0
 
 

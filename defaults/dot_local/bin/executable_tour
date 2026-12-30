@@ -36,7 +36,7 @@ intro() {
 '"${tour_version:+v$tour_version · }"'Infrastructure‑grade shell environment'
 
   gum style \
-    --foreground 212 --border-foreground 212 --border double \
+    --bold --border-foreground 212 --border double \
     --align center --margin "1 2" --padding "1 2" \
     "$banner"
 
@@ -53,7 +53,7 @@ slide() {
   question="$3"
   shift 3
   gum style \
-    --foreground "$color" --border "$border" --padding "1 2" --margin "1 2" \
+    --border-foreground "$color" --border "$border" --padding "1 2" --margin "1 2" \
     "$@"
 
   echo ""
@@ -136,7 +136,7 @@ workflow_slides() {
 
 finish() {
   gum style \
-    --foreground 212 --border double --padding "1 2" --margin "1 2" \
+    --bold --border-foreground 212 --border double --padding "1 2" --margin "1 2" \
     "You’re all set!" \
     " " \
     "Tip: run ‘dot update’ weekly to stay current."

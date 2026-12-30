@@ -6,17 +6,17 @@
 # Regression for: d0052cd6
 # Symmetry ratchet between bin/dot's three static registries:
 #   * _dot_command_routes()  — every command the dispatcher can route
-#   * _dot_help_specs()      — every command shown in the compact overview
-#   * _dot_help_details()    — every command with a detailed body
+#   * help-specs.txt         — every command shown in the compact overview
+#   * help-details.txt       — every command with a detailed body
 #
-# `_dot_help_summary()` reads details first, then falls back to specs.
+# `_dot_help_about` reads details first, then falls back to specs.
 # So a command with only a specs entry still works — this test does
 # NOT require details entries for every spec.
 #
 # What this test catches (that test_dot_subcommand_smoke.sh doesn't):
 #
-#   1. Phantom help topics: entries in _dot_help_specs or
-#      _dot_help_details that don't map to any real route (leftover
+#   1. Phantom help topics: entries in help-specs.txt or
+#      help-details.txt that don't map to any real route (leftover
 #      after a route was renamed/removed).
 #   2. Functional drift: `dot help <cmd>` actually invoked for every
 #      routed command; must not return "Unknown help topic" (soft —
@@ -101,9 +101,9 @@ else
 fi
 
 test_start "help_tables_nonempty"
-# The tables back the old names' help, so they shrink as P2.1 moves each
-# domain to its plugin's entry; the floor only guards against an empty read.
-if [[ ${#specs[@]} -ge 5 && ${#details[@]} -ge 5 ]]; then
+# They describe `help` and `version`; every other command has its line in its
+# manifest. The floor only guards against an empty read.
+if [[ ${#specs[@]} -ge 1 && ${#details[@]} -ge 1 ]]; then
   TESTS_PASSED=$((TESTS_PASSED + 1))
   printf '  \033[0;32m✓\033[0m %s: %d specs + %d details\n' "$CURRENT_TEST" "${#specs[@]}" "${#details[@]}"
 else
@@ -153,7 +153,7 @@ HIDDEN_FROM_HELP="apply update scorecard attestation security-score health healt
 
 test_start "dot_help_cmd_works_for_every_visible_command"
 broken=()
-skipped=0
+skipped=0 visible_count=0
 for cmd in "${routes[@]}"; do
   # Meta routes never take `dot help`
   case " help --help -h version --version -v " in
@@ -161,8 +161,11 @@ for cmd in "${routes[@]}"; do
   esac
   # Hidden-from-help exemption
   case " $HIDDEN_FROM_HELP " in
-    *" $cmd "*) skipped=$((skipped + 1)); continue ;;
+    *" $cmd "*)
+      skipped=$((skipped + 1)); continue
+      ;;
   esac
+  visible_count=$((visible_count + 1))
   # run_with_timeout bounds the help call on every host, with or without
   # GNU timeout(1).
   out="$(run_with_timeout 5 bash "$DOT_CLI" help "$cmd" 2>&1 || true)"
@@ -174,7 +177,6 @@ for cmd in "${routes[@]}"; do
 done
 if [[ ${#broken[@]} -eq 0 ]]; then
   TESTS_PASSED=$((TESTS_PASSED + 1))
-  visible_count=$((${#routes[@]} - skipped - 6))
   printf '  \033[0;32m✓\033[0m %s: %d visible commands answered, %d hidden skipped\n' \
     "$CURRENT_TEST" "$visible_count" "$skipped"
 else

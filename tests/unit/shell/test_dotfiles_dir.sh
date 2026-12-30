@@ -31,8 +31,12 @@ if command -v chezmoi >/dev/null 2>&1; then
   render "$REPO_ROOT/defaults/dot_config/shell/00-core-paths.sh.tmpl" >"$WORK/00-core-paths.sh"
   got="$(env -u DOTFILES_DIR HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTFILES_DIR"' _ "$WORK/00-core-paths.sh")"
   assert_equals "$REPO_ROOT" "$got" "DOTFILES_DIR is chezmoi's working tree, the checkout"
-  got="$(DOTFILES_DIR=/srv/mine HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTFILES_DIR"' _ "$WORK/00-core-paths.sh")"
-  assert_equals "/srv/mine" "$got" "a DOTFILES_DIR already set is kept"
+  old="$WORK/installs/github-sebastienrousseau-dotfiles/0.0.1"
+  mkdir -p "$WORK/mine" "$old"
+  sets() { DOTFILES_DIR="$1" HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTFILES_DIR"' _ "$WORK/00-core-paths.sh"; }
+  assert_equals "$WORK/mine" "$(sets "$WORK/mine")" "a DOTFILES_DIR already set is kept"
+  assert_equals "$REPO_ROOT" "$(sets "$WORK/gone")" "unless its folder is gone"
+  assert_equals "$REPO_ROOT" "$(sets "$old")" "or it is a release from before an update"
   got="$(env -u DOTFILES_DIR HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; env | grep -c "^DOTFILES_DIR="' _ "$WORK/00-core-paths.sh")"
   assert_equals "1" "$got" "and exported to the commands the shell runs"
 
@@ -62,6 +66,11 @@ if command -v chezmoi >/dev/null 2>&1; then
     assert_equals "$REPO_ROOT" "$got" "fish still sets the checkout"
   fi
 
+  test_start "powershell_writes_the_checkout_from_HOME_too"
+  root_line() { render "$REPO_ROOT/defaults/dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl" "$@" | tr -d '\r' | grep '^\$DotfilesRoot = '; }
+  assert_equals "\$DotfilesRoot = \"\$HOME\" + '$rel'" "$(root_line "$home")" "for one under the home directory"
+  assert_equals "\$DotfilesRoot = \"\" + '$REPO_ROOT'" "$(root_line)" "any other is written as it is"
+
   if command -v zsh >/dev/null 2>&1; then
     test_start "zsh_no_longer_exports_a_dead_lib_path"
     render "$REPO_ROOT/defaults/dot_config/zsh/rc.d/10-env.zsh.tmpl" >"$WORK/10-env.zsh"
@@ -79,7 +88,7 @@ if command -v chezmoi >/dev/null 2>&1; then
     assert_file_exists "$script" "$tmpl runs the checkout's bento.sh"
   done
 else
-  echo "  (skip) chezmoi not available: env renders"
+  test_skip "chezmoi is not installed"
 fi
 
 # A checkout off ~/.dotfiles (with a space in its path), holding stand-ins
@@ -140,4 +149,4 @@ assert_contains "dotdoc" "$OUT" "and lists the checkout's aliases"
 fresh scripts/diagnostics/version-locks.sh
 assert_equals "0" "$RC" "and so does version-locks.sh"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

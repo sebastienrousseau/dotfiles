@@ -26,15 +26,24 @@ run|cli list --available|@cli list --available||
 run|help --manual|manual||
 run|help --readme|docs||
 run|help tour|learn||
+usage|cli show|<name>
 flag|cli install|yes|y||Install it (without it, only preview)
 flag|cli install|dry-run|n||Only preview (the default)
+usage|cli install|<name> [--yes | --dry-run]
 flag|cli update|yes|y||Update (without it, only preview)
 flag|cli update|dry-run|n||Only preview (the default)
+usage|cli update|[<name>] [--yes | --dry-run]
 flag|cli remove|yes|y||Remove it (without it, only preview)
 flag|cli remove|dry-run|n||Only preview (the default)
+usage|cli remove|<name> [--yes | --dry-run]
+usage|cli verify|[<name>]
 flag|cli new|lang||language|bash (the default), go or rust
 flag|cli new|dir||checkout|The dotfiles checkout it joins
+usage|cli new|<name> [--lang bash|go|rust] [--dir <checkout>]
+usage|cli completion show|<bash|zsh|fish|nu|pwsh>
+usage|cli registry set|<url>
 flag|cli hook status|json|||Print the sessions as cli/agent-event.v1
+usage|cli hook run|[--agent <id>] [<payload>]
 pass|cli hook run|options||
 pass|cli hook check|options||
 flag|cli hook install|agent||name|Only for this agent

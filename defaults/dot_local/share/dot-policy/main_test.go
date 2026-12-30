@@ -112,6 +112,11 @@ func TestCheckModeSources(t *testing.T) {
 	if _, out, _ := f.run(writeCall, "check"); out != "" {
 		t.Fatalf("the state file's last mode (apply) denied: %q", out)
 	}
+	f.env["XDG_CONFIG_HOME"] = filepath.Dir(f.write("elsewhere/dotfiles/ai-policy.toml", samplePolicy)) + "/.."
+	if _, out, _ := f.run(writeCall, "check"); out != "" {
+		t.Fatalf("with $XDG_CONFIG_HOME set, the mode that dot agent mode set wrote (apply) denied: %q", out)
+	}
+	delete(f.env, "XDG_CONFIG_HOME")
 	f.env["AGENT_STATE_FILE"] = f.write("state.env", "DOT_AGENT_PROFILE=ask\n")
 	if _, out, _ := f.run(writeCall, "check"); out == "" {
 		t.Fatal("$AGENT_STATE_FILE (ask) allowed a write")
@@ -167,7 +172,7 @@ func TestPolicyPathSources(t *testing.T) {
 	}
 }
 
-func TestValidate(t *testing.T) {
+func TestValidateReportsAnInvalidPolicy(t *testing.T) {
 	f := newFixture(t, "")
 	if code, out, _ := f.run("", "validate"); code != 0 || !strings.Contains(out, "none, so nothing is enforced") {
 		t.Fatalf("no policy: %d %q", code, out)
@@ -185,7 +190,7 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-func TestRunDispatch(t *testing.T) {
+func TestAnUnknownPolicyCommandIsAUsageError(t *testing.T) {
 	f := newFixture(t, "")
 	if code, _, errw := f.run(""); code != 2 || !strings.Contains(errw, "usage") {
 		t.Fatalf("no command: %d %q", code, errw)
@@ -198,7 +203,7 @@ func TestRunDispatch(t *testing.T) {
 	}
 }
 
-func TestMain_UsesTheExitSeam(t *testing.T) {
+func TestThePolicyProgramExitsWithItsCode(t *testing.T) {
 	got := -1
 	exit = func(c int) { got = c }
 	defer func() { exit = os.Exit }()

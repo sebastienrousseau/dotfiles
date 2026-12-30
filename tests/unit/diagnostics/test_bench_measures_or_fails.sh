@@ -11,12 +11,13 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 BENCH="$REPO_ROOT/benches/bench.sh"
 BASH_BIN="$(command -v bash)"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is needed to parse the hyperfine shim's export"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -61,7 +62,7 @@ make_path() {
 run_bench() {
   local path="$1" out rc
   shift
-  out="$(env -i HOME="$WORK" PATH="$path" "$@" "$BASH_BIN" "$BENCH" --quick 2>&1 </dev/null)"
+  out="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$path" "$@" "$BASH_BIN" "$BENCH" --quick 2>&1 </dev/null)"
   rc=$?
   printf '%s|%s' "$rc" "$out"
 }
@@ -96,6 +97,13 @@ test_start "over_threshold_exits_1"
 res="$(run_bench "$FULL" BENCH_HF_MIN=9.000)"
 assert_equals 1 "${res%%|*}" "9000ms breaches the bash threshold"
 assert_contains "9000ms" "${res#*|}" "and reports the reading"
+
+# `dot doctor` prints these lines into its own report, which may go to a file.
+test_start "a_report_in_a_file_has_no_colours"
+for min in 0.010 9.000; do
+  res="$(run_bench "$FULL" TERM=xterm-256color BENCH_HF_MIN=$min)"
+  assert_not_contains $'\033' "$res" "no escape code at $min s"
+done
 
 # A shell that resolves to a mise shim is timed as the binary mise runs:
 # timing the shim measured mise re-executing itself (nu: 121 ms against

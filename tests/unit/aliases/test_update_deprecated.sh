@@ -34,9 +34,9 @@ if command -v chezmoi >/dev/null 2>&1; then
   assert_file_not_exists "$WORK/home/.local/bin/update" "the old update script is deleted"
   assert_file_not_exists "$WORK/home/.config/topgrade.toml" "the topgrade config is deleted"
 else
-  printf "  - skipped: chezmoi not installed\n"
+  test_skip "chezmoi is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

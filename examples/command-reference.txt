@@ -47,6 +47,7 @@ dot — one command for this machine. Built commands, by domain:
   dot ai policy show — The AI policy rules in force for an agent
   dot ai policy check — Validate the AI policy and name the active mode
   dot ai pattern export — Write patterns as herdr-core templates
+  dot ai status — Each agent session's state and cost
   dot ai send — Give a background agent text and submit it
   dot ai wait — Wait until a background agent stops working
 
@@ -78,13 +79,13 @@ dot — one command for this machine. Built commands, by domain:
   dot config apply — Write the dotfiles to this machine
   dot config sync — Apply the dotfiles; --pull pulls first
   dot config update — Pull and apply the dotfiles only
-  dot config edit — Open a managed file in $EDITOR
+  dot config edit — Open the source, or a managed file, in $EDITOR
   dot config add — Start managing an existing file
   dot config save — Commit source changes
   dot config init — First-time setup of the dotfiles
   dot config check — Lint the source and templates
   dot config export — Write a portable bundle
-  dot config uninstall — Remove the setup, keeping the source
+  dot config uninstall — Remove the setup, keeping applied files and your own work
   dot config path show — Print the source directory
   dot config profile show — Show the active profile
   dot config profile set — Switch profile
@@ -175,7 +176,7 @@ dot — one command for this machine. Built commands, by domain:
   dot shell alias check — Find shadowed or broken aliases
   dot shell alias show — Where one alias comes from
   dot shell alias status — Alias counts; --tiers for the ecosystem tiers
-  dot shell alias export — Write the alias cheatsheet
+  dot shell alias export — Print the alias cheatsheet
 
 [system] updates, cleanup, scheduled maintenance
   dot system status — OS, disk, schedule and last run

@@ -12,10 +12,11 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 if ! chezmoi --version >/dev/null 2>&1; then
-  echo "  (skip) chezmoi not available: the routes cannot be run"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -35,18 +36,18 @@ umask 022
 
 # --- The source: release 1, then release 2 on its upstream --------------------
 UP="$WORK/upstream"
-g() { git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c tag.gpgsign=false "${@:2}"; }
+fixture_git() { git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c tag.gpgsign=false "${@:2}"; }
 mkdir -p "$UP/defaults/dot_config/app" "$UP/lib"
 echo defaults >"$UP/.chezmoiroot"
-cp "$REPO_ROOT/defaults/run_before_00-generation.sh.tmpl" "$UP/defaults/"
-cp -R "$REPO_ROOT/lib/dot" "$UP/lib/dot"
+trace_copy "$REPO_ROOT/defaults/run_before_00-generation.sh.tmpl" "$UP/defaults/"
+trace_copy "$REPO_ROOT/lib/dot" "$UP/lib/dot"
 echo v1 >"$UP/defaults/dot_bashrc"
 echo v1 >"$UP/defaults/dot_config/app/conf"
 echo v1 >"$UP/defaults/dot_gone"
 git init -q -b main "$UP"
-g "$UP" add -A
-g "$UP" commit -qm one
-g "$UP" tag v1
+fixture_git "$UP" add -A
+fixture_git "$UP" commit -qm one
+fixture_git "$UP" tag v1
 git clone -q "$UP" "$WORK/source1" # knows release 1 only
 echo v2 >"$UP/defaults/dot_bashrc"
 git -C "$UP" rm -q --cached defaults/dot_gone
@@ -54,8 +55,8 @@ rm "$UP/defaults/dot_gone"
 echo .gone >"$UP/defaults/.chezmoiremove"
 mv "$UP/defaults/dot_config/app/conf" "$UP/defaults/dot_config/app/private_conf"
 echo added >"$UP/defaults/dot_config/app/added"
-g "$UP" add -A
-g "$UP" commit -qm two
+fixture_git "$UP" add -A
+fixture_git "$UP" commit -qm two
 git clone -q "$UP" "$WORK/source2"
 
 # in_home COMMAND...: run it in the sandbox; sets RC and OUT.
@@ -127,13 +128,13 @@ route "chezmoi_init_apply" chezmoi init --apply --force
 # Older and foreign sources have no hook, so these two save the files themselves.
 new_home 1
 rm "$H/.local/share/chezmoi/defaults/run_before_00-generation.sh.tmpl"
-g "$H/.local/share/chezmoi" commit -qam "a source without the hook"
-g "$H/.local/share/chezmoi" tag old
+fixture_git "$H/.local/share/chezmoi" commit -qam "a source without the hook"
+fixture_git "$H/.local/share/chezmoi" tag old
 printf 'mine\n' >"$H/.bashrc"
 BEFORE="$(home_is)"
 test_start "restore_from_a_git_ref_without_the_hook"
 echo later >"$H/.local/share/chezmoi/defaults/dot_config/app/conf"
-g "$H/.local/share/chezmoi" commit -qam later
+fixture_git "$H/.local/share/chezmoi" commit -qam later
 EXTRA=(DOTFILES_CHEZMOI_APPLY_FLAGS=)
 in_home bash "$ROLLBACK" git-reset --force
 assert_equals "0 v1" "$RC $(cat "$H/.bashrc")" "git-reset applies the older source"
@@ -146,8 +147,8 @@ test_start "nothing_is_applied_when_it_cannot_be_saved"
 printf '#!/bin/sh\necho "No space left on device" >&2\nexit 1\n' >"$WORK/bin/cp"
 chmod +x "${WORK:?}/bin/cp"
 # The branch the first reset kept is named after the second it ran in.
-g "$H/.local/share/chezmoi" for-each-ref --format='delete %(refname)' refs/heads/rollback-backup |
-  g "$H/.local/share/chezmoi" update-ref --stdin
+fixture_git "$H/.local/share/chezmoi" for-each-ref --format='delete %(refname)' refs/heads/rollback-backup |
+  fixture_git "$H/.local/share/chezmoi" update-ref --stdin
 in_home bash "$ROLLBACK" git-reset --force
 assert_equals "1" "$RC" "git-reset fails"
 assert_contains "could not be saved" "$OUT" "and says why"
@@ -223,4 +224,4 @@ assert_equals "0 v2" "$RC $(cat "$WORK/elsewhere/.bashrc")" "it applies"
 assert_contains "nothing saved for a rollback: this apply writes to $WORK/elsewhere" "$OUT" "and says so"
 assert_equals "0 $BEFORE" "$(generations) $(home_is)" "the home and its backups are untouched"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

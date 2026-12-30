@@ -44,7 +44,8 @@ set -euo pipefail
 _cleanup_files=()
 trap 'set +u; rm -f "${_cleanup_files[@]}" 2>/dev/null; set -u' EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -54,7 +55,6 @@ source "$SCRIPT_DIR/../../lib/dot/log.sh"
 export DOT_COMMAND="benchmark"
 
 BENCHMARK_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/benchmarks"
-mkdir -p "$BENCHMARK_DIR"
 
 usage() {
   cat <<'EOF'
@@ -111,7 +111,6 @@ ui_init
 GREEN="${GREEN:-}"
 YELLOW="${YELLOW:-}"
 RED="${RED:-}"
-CYAN="${CYAN:-}"
 NC="${NC:-}"
 
 print_header() {
@@ -330,7 +329,10 @@ run_hyperfine() {
   echo ""
   ui_header "Running hyperfine benchmark"
   echo ""
-  hyperfine --warmup 3 --runs 10 --shell=none \
+  mkdir -p "$BENCHMARK_DIR"
+  local -a style=()
+  ui_motion_ok || style=(--style basic)
+  hyperfine --warmup 3 --runs 10 --shell=none ${style[@]+"${style[@]}"} \
     --export-json "$latest" \
     "zsh -i -c 'exit 0'"
 
@@ -345,7 +347,7 @@ compare_benchmarks() {
   echo ""
 
   local files
-  files=$(find "$BENCHMARK_DIR" -name "*.json" -type f | sort -r | head -10)
+  files=$(find "$BENCHMARK_DIR" -name "*.json" -type f 2>/dev/null | sort -r | head -10) || files=""
 
   if [[ -z "$files" ]]; then
     echo "No benchmark history found."
@@ -393,10 +395,10 @@ print_tips() {
     ui_info "Tip" "dot doctor perf measure --profile"
     ui_info "Tip" "dot doctor perf measure --waterfall"
   else
-    printf '%b\n' "\n${CYAN}Tip: Run 'dot doctor perf measure --detailed' for per-component timing${NC}"
-    printf '%b\n' "${CYAN}     Run 'dot doctor perf measure --profile' for zprof analysis${NC}"
-    printf '%b\n' "${CYAN}     Run 'dot doctor perf measure --waterfall' for ASCII waterfall chart${NC}"
+    printf '%b\n' "\nTip: Run 'dot doctor perf measure --detailed' for per-component timing"
+    printf '%b\n' "     Run 'dot doctor perf measure --profile' for zprof analysis"
+    printf '%b\n' "     Run 'dot doctor perf measure --waterfall' for ASCII waterfall chart"
   fi
-  printf '%b\n' "${CYAN}     Run 'dot doctor perf measure --compare' for history${NC}\n"
+  printf '%b\n' "     Run 'dot doctor perf measure --compare' for history\n"
 }
 print_tips

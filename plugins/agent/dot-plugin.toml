@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "agent"
 domain = "agent"
-version = "0.2.580"
+version = "0.2.581"
 summary = "modes, policy, sandbox, budgets"
 default = "status"
 
@@ -78,6 +78,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run an agent task"
+usage = "[<profile>] <command> [args...]"
 passes = "words"
 
 [[commands.flags]]
@@ -96,6 +97,7 @@ summary = "In the sandbox, with the network cut"
 verb = "suspend"
 effect = "write"
 summary = "Pause running agents and what they started"
+usage = "--all | <pid|agent>... [--dry-run]"
 
 [[commands.flags]]
 long = "all"
@@ -110,6 +112,7 @@ summary = "List the agents and pause none"
 verb = "resume"
 effect = "write"
 summary = "Resume the agents that suspend paused"
+usage = "[<pid|agent>...] [--dry-run]"
 
 [[commands.flags]]
 long = "dry-run"
@@ -132,12 +135,14 @@ object = "mode"
 verb = "show"
 effect = "read"
 summary = "One mode in detail"
+usage = "<profile>"
 
 [[commands]]
 object = "mode"
 verb = "set"
 effect = "write"
 summary = "Switch mode"
+usage = "<profile> [--sandbox | --no-sandbox]"
 
 [[commands.flags]]
 long = "sandbox"
@@ -164,23 +169,30 @@ long = "json"
 short = "j"
 summary = "Print the card as JSON"
 
+[[commands.flags]]
+long = "a2a"
+summary = "The published A2A card (.well-known/agent-card.json) instead"
+
 [[commands]]
 object = "log"
 verb = "show"
 effect = "read"
 summary = "The agent log"
+usage = "[<count>]"
 
 [[commands]]
 object = "checkpoint"
 verb = "list"
 effect = "read"
 summary = "Saved checkpoints"
+usage = "[<count>]"
 
 [[commands]]
 object = "checkpoint"
 verb = "save"
 effect = "write"
 summary = "Save a checkpoint"
+usage = "[<profile>] <command> [args...]"
 passes = "words"
 
 [[commands]]
@@ -188,6 +200,7 @@ object = "policy"
 verb = "show"
 effect = "read"
 summary = "What the sandbox lets an agent do here"
+usage = "[<agent>] [--no-network]"
 
 [[commands.flags]]
 long = "no-network"
@@ -235,6 +248,7 @@ object = "skill"
 verb = "install"
 effect = "write"
 summary = "Install one skill folder for every agent"
+usage = "<folder> [--force] [--dry-run]"
 
 [commands.args]
 complete = "files"
@@ -260,6 +274,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run a command as a delegate"
+usage = "<name> <command> [args...]"
 passes = "words"
 
 [[commands]]
@@ -280,6 +295,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run a command under a mode"
+usage = "[<profile>] <command> [args...]"
 passes = "words"
 
 [[commands.flags]]
@@ -309,6 +325,12 @@ summary = "Print the result as JSON"
 long = "strict"
 short = "s"
 summary = "Fail on a warning too"
+
+[[aliases]]
+name = "agent a2a-card"
+target = "agent card show --a2a"
+kind = "deprecated"
+until = "0.2.582"
 
 [[aliases]]
 name = "mode"

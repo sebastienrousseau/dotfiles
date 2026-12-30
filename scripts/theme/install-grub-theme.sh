@@ -50,7 +50,7 @@ cp -R "$THEME_SRC/." "$THEME_DST"
 if grep -q '^GRUB_THEME=' /etc/default/grub; then
   sed_in_place "s|^GRUB_THEME=.*|GRUB_THEME=\"$THEME_DST/theme.txt\"|" /etc/default/grub
 else
-  echo "GRUB_THEME=\"$THEME_DST/theme.txt\"" >>/etc/default/grub
+  echo "GRUB_THEME=\"$THEME_DST/theme.txt\"" | tee -a /etc/default/grub >/dev/null
 fi
 
 if command -v update-grub >/dev/null; then

@@ -27,7 +27,7 @@
 # Exit codes:
 #   0  every harness file type-checks in isolation
 #   1  at least one harness file depends on a sibling test file
-#   2  invalid invocation / missing toolchain
+#   2  invalid invocation / missing toolchain / files that cannot be read
 
 set -euo pipefail
 
@@ -46,17 +46,29 @@ fi
 
 cd "$FUZZ_DIR"
 
+# incomplete <tool>: files were left unread, and that is never a pass.
+incomplete() {
+  echo "::error::check-fuzz-harness-self-contained: $1 failed, so the check is not complete" >&2
+  exit 2
+}
+
 # list_files: fill `shared_files` and `harnesses`. Non-test .go files stay in
 # the package when a harness is converted, so they are copied alongside each
 # candidate.
 list_files() {
-  local f
+  local f found
+  found="$(find . -maxdepth 1 -name '*.go' ! -name '*_test.go' -print)" || incomplete find
   while IFS= read -r f; do
-    shared_files+=("$f")
-  done < <(find . -maxdepth 1 -name '*.go' ! -name '*_test.go' -print | sed 's|^\./||')
+    [[ -z "$f" ]] || shared_files+=("${f#./}")
+  done <<<"$found"
+  local tests=(./*_test.go)
+  [[ -e "${tests[0]}" ]] || return 0
+  # grep exits 1 when no file holds a harness.
+  found="$(grep -l -E '^func Fuzz[A-Za-z0-9_]*\(f \*testing\.F\)' "${tests[@]}")" ||
+    [[ $? -eq 1 ]] || incomplete grep
   while IFS= read -r f; do
-    harnesses+=("$f")
-  done < <(grep -l -E '^func Fuzz[A-Za-z0-9_]*\(f \*testing\.F\)' ./*_test.go 2>/dev/null | sed 's|^\./||' | sort)
+    [[ -z "$f" ]] || harnesses+=("${f#./}")
+  done <<<"$found"
 }
 shared_files=()
 harnesses=()

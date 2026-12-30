@@ -22,8 +22,9 @@ REAL_BASH="${BASH:-$(command -v bash)}"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
-# Colour and picker scenarios control NO_COLOR explicitly.
-unset NO_COLOR
+# Colour and picker scenarios control NO_COLOR explicitly, and a question is
+# asked nowhere in CI.
+unset NO_COLOR CI
 STUB_BIN="$DOTFILES_COV_TMPDIR/bin"
 WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"
@@ -252,12 +253,13 @@ else
   _fail "pty run failed"
 fi
 
-test_start "tty_gum_enabled_uses_gum_style"
+test_start "tty_headings_are_bold_in_the_terminal_colour"
 rm -f "$WORK/gum.calls"
 if tty_run 'ui_header "Head"; ui_section "Sect"; echo "enabled=$UI_ENABLED"'; then
   assert_file_contains "$TTY_OUT" "enabled=1" "gum on PATH + TTY → UI_ENABLED=1"
-  assert_file_contains "$WORK/gum.calls" "style --foreground 212 --bold Head" "header delegated to gum style"
-  assert_file_contains "$WORK/gum.calls" "style --foreground 212 --bold Sect" "section delegated to gum style"
+  assert_file_contains "$TTY_OUT" $'\033[1mHead' "a bold header, with no colour of ours"
+  assert_file_contains "$TTY_OUT" $'\033[1mSect' "a bold section, with no colour of ours"
+  assert_file_not_exists "$WORK/gum.calls" "and gum is not asked"
 else
   _fail "pty run failed"
 fi
@@ -269,6 +271,38 @@ if tty_run 'ui_spinner_start "Load"; sleep 0.3; ui_spinner_stop; echo "pid=[$_UI
 else
   _fail "pty run failed"
 fi
+
+# What --no-motion, --quiet and --plain ask of ui.sh (lib/dot/options.sh).
+test_start "tty_nothing_moves_without_motion"
+moves='ui_spinner_start "Load"; sleep 0.3; ui_spinner_stop; ui_run_cmd "Step" 0 1 true; ui_motion_ok; echo "rc=$?"'
+if DOTFILES_NO_MOTION=1 tty_run "$moves"; then
+  assert_file_contains "$TTY_OUT" "Load..." "the label is shown once"
+  assert_file_contains "$TTY_OUT" "Step" "and the result"
+  assert_equals "1 0" "$(grep -c Load "$TTY_OUT") $(grep -c $'\033\\[K\|Installing' "$TTY_OUT")" "no frame is drawn"
+  assert_file_contains "$TTY_OUT" "rc=1" "ui_motion_ok says so"
+else
+  _fail "pty run failed"
+fi
+
+test_start "tty_quiet_shows_results_only"
+if DOT_QUIET=1 tty_run "$moves"; then
+  assert_equals "0" "$(grep -c "Load\|Installing" "$TTY_OUT")" "no progress"
+  assert_file_contains "$TTY_OUT" "Step" "the result stays"
+else
+  _fail "pty run failed"
+fi
+
+test_start "tty_plain_uses_no_gum"
+rm -f "$WORK/gum.calls"
+if DOTFILES_NO_TUI=1 NO_COLOR=1 tty_run 'ui_header "Head"; echo "enabled=$UI_ENABLED"'; then
+  assert_file_contains "$TTY_OUT" "enabled=0" "gum stays unused"
+  assert_file_contains "$TTY_OUT" "--- Head ---" "the plain heading"
+else
+  _fail "pty run failed"
+fi
+
+test_start "spinner_writes_no_escape_into_a_pipe"
+assert_equals "  • Load..." "$(in_ui 'ui_spinner_start "Load"; ui_spinner_stop' 2>/dev/null | tr '\033' E)" "one line, no escape"
 
 test_start "tty_spinner_no_color_branch"
 if NO_COLOR=1 tty_run 'ui_spinner_start "Mono"; sleep 0.3; ui_spinner_stop'; then
@@ -282,9 +316,7 @@ if tty_run 'ui_run_cmd "good" 0 2 sleep 0.3; echo "rc1=$?"; ui_run_cmd "bad" 1 2
   assert_file_contains "$TTY_OUT" "rc1=0" "successful command → rc 0"
   assert_file_contains "$TTY_OUT" "rc2=1" "failing command → rc 1"
   assert_file_contains "$TTY_OUT" "rc3=0" "monochrome spinner branch → rc 0"
-  # The colour branch injects an SGR escape between "Installing " and the
-  # label, so match the fixed prefix rather than the joined string.
-  assert_file_contains "$TTY_OUT" "Installing " "spinner frame drawn while the command runs"
+  assert_file_contains "$TTY_OUT" "1/2" "spinner frame drawn while the command runs"
 else
   _fail "pty run failed"
 fi

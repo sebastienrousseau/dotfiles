@@ -1,7 +1,7 @@
 {
   "specVersion": "0.3",
   "name": "dotfiles-agent",
-  "version": "0.2.580",
+  "version": "0.2.581",
   "description": "Trusted workstation agent surface for local shell automation.",
   "defaultProfile": "ask",
   "protocols": ["mcp", "a2a"],
@@ -13,7 +13,7 @@
     "mcp": "dot mcp check --strict --json",
     "conformance": "dot agent card check --strict --json",
     "checkpoint": "dot agent checkpoint list",
-    "a2aCard": "dot agent card show --json"
+    "a2aCard": "dot agent card show --a2a --json"
   },
   "profiles": ["ask", "plan", "apply", "audit"],
   "security": {

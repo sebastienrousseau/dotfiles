@@ -25,8 +25,7 @@ _preamble_path_exempt() {
   case "$1" in
     tests/* | \
       .chezmoitemplates/aliases/* | .chezmoitemplates/functions/* | .chezmoitemplates/paths/* | \
-      defaults/.chezmoitemplates/aliases/* | defaults/.chezmoitemplates/functions/* | defaults/.chezmoitemplates/paths/* | \
-      dot_local/bin/executable_dot_completion | defaults/dot_local/bin/executable_dot_completion)
+      defaults/.chezmoitemplates/aliases/* | defaults/.chezmoitemplates/functions/* | defaults/.chezmoitemplates/paths/*)
       return 0
       ;;
   esac
@@ -38,7 +37,10 @@ check_one() {
   [[ -f "$f" ]] || return 0
 
   local shebang
-  shebang="$(head -1 "$f" 2>/dev/null || true)"
+  shebang="$(head -1 "$f")" || {
+    echo "CANNOT READ: $f"
+    return 1
+  }
   case "$shebang" in
     *bash* | *sh) ;;
     *) return 0 ;;
@@ -66,9 +68,14 @@ if [[ $# -gt 0 ]]; then
   done
 else
   # Full-repo scan
+  listed="$(git ls-files)" || {
+    echo "check-shell-preamble: git could not list the files, so the check is not complete" >&2
+    exit 2
+  }
+  scripts='\.sh$|^(defaults/)?dot_local/bin/executable_'
   while IFS= read -r f; do
-    check_one "$f" || fail=1
-  done < <(git ls-files | grep -E '\.sh$|^(defaults/)?dot_local/bin/executable_|^scripts/.+\.sh$')
+    [[ ! "$f" =~ $scripts ]] || check_one "$f" || fail=1
+  done <<<"$listed"
 fi
 
 if [[ $fail -ne 0 ]]; then

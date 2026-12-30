@@ -213,7 +213,7 @@ _theme_cmd_mode() {
       ;;
     *)
       ui_err "Usage" "dot theme mode <dark|light|auto>"
-      exit 1
+      exit 64
       ;;
   esac
   current="$(current_theme)"

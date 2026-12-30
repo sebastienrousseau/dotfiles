@@ -48,6 +48,9 @@ MIN_COVERAGE_PCT="${MIN_COVERAGE_PCT:-0}" # initial floor; tighten per slice
 # Every folder that holds shell scripts, and the installer. Until v0.2.577
 # bin/, install/, install.sh and tools/ were not measured.
 COV_INCLUDE_DIRS="${COV_INCLUDE_DIRS:-$REPO_ROOT/scripts:$REPO_ROOT/lib:$REPO_ROOT/plugins:$REPO_ROOT/defaults/dot_local/bin:$REPO_ROOT/defaults/.chezmoitemplates/functions:$REPO_ROOT/bin:$REPO_ROOT/install:$REPO_ROOT/tools:$REPO_ROOT/install.sh}"
+# The lcov.info of the same commit on another system, with paths relative to
+# the repository: the lines it ran count here too (.github/workflows/coverage.yml).
+COV_MERGE_LCOV="${COV_MERGE_LCOV:-}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 # Per-test wall-clock budget.
 #
@@ -504,7 +507,7 @@ _cov_audit_silent() {
 # -----------------------------------------------------------------------------
 _cov_aggregate() {
   python3 "$(dirname "${BASH_SOURCE[0]}")/coverage_aggregate.py" \
-    "$COVERAGE_OUT" "$trace_dir" "$REPO_ROOT" "$COV_INCLUDE_DIRS"
+    "$COVERAGE_OUT" "$trace_dir" "$REPO_ROOT" "$COV_INCLUDE_DIRS" "$COV_MERGE_LCOV"
   aggregate_ec=$?
 
   if [[ ! -s "$COVERAGE_OUT" ]]; then
@@ -556,6 +559,11 @@ _cov_verdict() {
   if [[ "$cov_timeout_failure" -eq 1 ]]; then
     echo "::error::coverage measurement is invalid — ${#killed_tests[@]} test(s) killed by COV_TEST_TIMEOUT" >&2
     exit 3
+  fi
+
+  if [[ "$aggregate_ec" -eq 6 ]]; then
+    echo "::error::coverage measurement is invalid — $COV_MERGE_LCOV was not made from this commit" >&2
+    exit 6
   fi
 
   if [[ "$aggregate_ec" -ne 0 ]]; then

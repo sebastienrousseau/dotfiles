@@ -24,7 +24,7 @@ defaults/
 ├── dot_claude/, dot_codex/, dot_cargo/, dot_warp/
 ├── private_dot_ssh/         # ~/.ssh (0600)
 ├── private_Library/         # macOS ~/Library
-├── Code/                    # ~/Code standards (AGENTS.md, templates)
+├── Code/                    # ~/Code standards (AGENTS.md, templates), features.maintainer only
 └── run_*                    # chezmoi build and refresh hooks
 ```
 
@@ -36,7 +36,7 @@ Repo-only material (`bin/`, `lib/`, `plugins/`, `scripts/`, `tools/`,
 ## History
 
 The move into `defaults/` shipped in v0.2.503. Users upgrading from <!-- version-sync:keep -->
-an older layout need nothing but `git pull` and an apply: chezmoi reads
+an older layout need nothing but `dot config update`: chezmoi reads
 `.chezmoiroot` and leaves files already deployed in place.
 
 ## See also

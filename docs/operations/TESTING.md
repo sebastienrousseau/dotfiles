@@ -54,7 +54,7 @@ benches/                # Benchmarks and performance budgets (repo root)
 ```bash
 #!/usr/bin/env bash
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 # Source the function under test
 source "$HOME/.dotfiles/defaults/.chezmoitemplates/functions/myfunction.sh"
@@ -128,6 +128,8 @@ answers with those of the Lean models. They need no Lean; see
 | Category | Target |
 |----------|--------|
 | Module coverage | 98% (`ci.yml`, `nightly.yml`), 100% (`ci-enforced.yml`) |
+| Go coverage | 98% for each helper and for `core/` (`go-tests.yml`) |
+| Python coverage | 80% of the lines outside `tests/` (`coverage.yml`) |
 | Unit test pass rate | 100% |
 
 CI enforces module coverage through `reusable-test-suite.yml`, which
@@ -272,7 +274,7 @@ Tests run automatically on every push to main, every pull request, and weekly sc
 Make sure test files match the `test_*.sh` pattern and are executable:
 
 ```bash
-chmod +x tests/unit/test_*.sh
+chmod +x tests/unit/*/test_*.sh
 chmod +x tests/integration/test_*.sh
 ```
 

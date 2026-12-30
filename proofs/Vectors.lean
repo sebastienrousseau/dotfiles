@@ -27,6 +27,36 @@ import Vectors.Sandbox
 import Vectors.Setup
 import Vectors.Theme
 import Vectors.Version
+import Vectors.Source
+import Vectors.Profile
+import Vectors.Uninstall
+import Vectors.Incident
+import Vectors.Consent
+import Vectors.Capture
+import Vectors.Modes
+import Vectors.Context
+import Vectors.Restore
+import Vectors.Secret
+import Vectors.Cert
+import Vectors.Tools
+import Vectors.Sessions
+import Vectors.Starts
+import Vectors.Fleet
+import Vectors.Quiet
+import Vectors.Protect
+import Vectors.Machine
+import Vectors.Parts
+import Vectors.Config
+import Vectors.Hooks
+import Vectors.Modules
+import Vectors.AiTools
+import Vectors.Whole
+import Vectors.Seal
+import Vectors.Host
+import Vectors.Caches
+import Vectors.Fonts
+import Vectors.Heal
+import Vectors.Reads
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -78,3 +108,86 @@ def main : IO Unit := do
   write "setup-prepare" SetupVectors.prepared
   write "listing" ListingVectors.rows
   write "dispatch" DispatchVectors.rows
+  write "source" SourceVectors.rows
+  write "source-release" SourceVectors.release
+  write "profile-rules" ProfileVectors.rules
+  write "profile-answers" ProfileVectors.answers
+  write "uninstall" UninstallVectors.rows
+  write "uninstall-commands" UninstallVectors.commands
+  write "incident-roots" IncidentVectors.roots_
+  write "incident-tree" IncidentVectors.trees
+  write "incident-sent" IncidentVectors.sent
+  write "incident-signals" IncidentVectors.signals
+  write "consent" ConsentVectors.rows
+  write "capture" CaptureVectors.rows
+  write "capture-lines" CaptureVectors.lines
+  write "modes-start" ModesVectors.starts
+  write "modes-save" ModesVectors.saved
+  write "modes-keep" ModesVectors.kept
+  write "context-body" ContextVectors.bodies
+  write "skill-copies" ContextVectors.copies
+  write "restore" RestoreVectors.rows
+  write "restore-names" RestoreVectors.names
+  write "secret-set" SecretVectors.rows
+  write "secret-verdict" SecretVectors.verdicts
+  write "cert" CertVectors.rows
+  write "tools-remove" ToolsVectors.removals
+  write "tools-hand" ToolsVectors.handed
+  write "tools-project" ToolsVectors.projects
+  write "tools-plugin" ToolsVectors.plugins
+  write "session-names" SessionsVectors.names
+  write "session-free" SessionsVectors.freeNames
+  write "session-args" SessionsVectors.args
+  write "session-files" SessionsVectors.files
+  write "session-stop" SessionsVectors.stops
+  write "session-restore" SessionsVectors.restores
+  write "starts-bg" StartsVectors.starts
+  write "starts-once" StartsVectors.onceRows
+  write "fleet-apply" FleetVectors.apply
+  write "fleet-push" FleetVectors.push
+  write "fleet-policy" FleetVectors.policy
+  write "quiet" QuietVectors.rows
+  write "protect-apply" ProtectVectors.confirmed
+  write "protect-tuned" ProtectVectors.tuned
+  write "protect-resolver" ProtectVectors.resolvers
+  write "protect-parts" ProtectVectors.parts
+  write "machine-update" MachineVectors.updates
+  write "machine-job" MachineVectors.jobs
+  write "machine-pull" MachineVectors.pulls
+  write "machine-prune" MachineVectors.prunes
+  write "machine-clean" MachineVectors.cleans
+  write "machine-schedule" MachineVectors.schedules
+  write "machine-link" MachineVectors.links
+  write "parts" PartsVectors.rows
+  write "parts-commands" PartsVectors.real
+  write "config-sync" ConfigVectors.syncs
+  write "config-files" ConfigVectors.files
+  write "config-save" ConfigVectors.saves
+  write "config-init" ConfigVectors.inits
+  write "config-import" ConfigVectors.imports
+  write "hooks" HooksVectors.rows
+  write "hooks-codex" HooksVectors.codexRows
+  write "modules-remove" ModulesVectors.removals
+  write "modules-update" ModulesVectors.updates
+  write "modules-undo" ModulesVectors.undone
+  write "modules-install" ModulesVectors.installs
+  write "modules-url" ModulesVectors.urls
+  write "aitools-install" AiToolsVectors.installs
+  write "aitools-update" AiToolsVectors.updates
+  write "aitools-kill" AiToolsVectors.kills
+  write "aitools-single" AiToolsVectors.singles
+  write "aitools-login" AiToolsVectors.logins
+  write "aitools-pattern" AiToolsVectors.patterns
+  write "whole-write" WholeVectors.writes
+  write "whole-command" WholeVectors.commands
+  write "whole-backup" WholeVectors.backups
+  write "whole-tar" WholeVectors.tars
+  write "seal-make" SealVectors.makes
+  write "seal-name" SealVectors.names
+  write "seal-edit" SealVectors.edits
+  write "host-profile" HostVectors.profiles
+  write "host-init" HostVectors.inits
+  write "caches-clear" CachesVectors.rows
+  write "fonts-install" FontsVectors.rows
+  write "heal-report" HealVectors.rows
+  write "reads" ReadsVectors.rows

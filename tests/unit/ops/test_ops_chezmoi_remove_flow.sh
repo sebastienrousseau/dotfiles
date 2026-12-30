@@ -12,6 +12,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 # The assertions below capture each child's stdout and stderr, which
@@ -51,7 +52,7 @@ _run_cr() {
   CR_RC=0
   : >"$CALLS"
   CR_OUT="$(
-    printf '%s\n' "$answer" |
+    at_terminal "${answer:-enter}" \
       env BASH_XTRACEFD=21 PATH="$CRBIN" HOME="$TMP/cr-home" "$BASH" "$CR_FILE" "$@" 2>&1
   )" || CR_RC=$?
 }
@@ -126,6 +127,11 @@ _cr_ran_nothing "declining_the_prompt_runs_no_chezmoi"
 
 _run_cr "" .bashrc
 _cr_expect "empty_answer_aborts" 1 "Aborted."
+
+CR_RC=0
+CR_OUT="$(echo y | env PATH="$CRBIN" HOME="$TMP/cr-home" "$BASH" "$CR_FILE" .bashrc 2>&1)" || CR_RC=$?
+_cr_expect "without_a_terminal_nobody_said_yes" 1 "Aborted."
+_cr_ran_nothing "without_a_terminal_no_chezmoi_runs"
 
 # =======================================================================
 # 3. Accepted removals, and how the flags shape the chezmoi argv.

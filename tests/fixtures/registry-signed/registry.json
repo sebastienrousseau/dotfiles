@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "updated": "2026-07-01T00:00:00Z",
+  "modules": [
+    {
+      "name": "plain",
+      "version": "1.0.0",
+      "description": "plain fixture",
+      "tags": [
+        "fixture"
+      ],
+      "archive_url": "https://registry.test/plain-1.0.0.tar.gz",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

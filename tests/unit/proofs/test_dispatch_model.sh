@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
 source "$REPO_ROOT/tests/framework/proof_vectors.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/proof-dispatch.XXXXXX")"
@@ -36,8 +37,8 @@ stub() {
 }
 
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$TREE/bin" "$TREE/lib"
-cp "$REPO_ROOT/bin/dot" "$TREE/bin/dot"
-cp -R "$REPO_ROOT/lib/dot" "$TREE/lib/dot"
+trace_copy "$REPO_ROOT/bin/dot" "$TREE/bin/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$TREE/lib/dot"
 for plugin in "$REPO_ROOT"/plugins/*/; do
   name="$(basename "$plugin")"
   [[ -f "$plugin/commands.txt" ]] || continue

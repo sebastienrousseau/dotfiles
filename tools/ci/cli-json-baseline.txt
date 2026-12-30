@@ -34,7 +34,6 @@ attest show
 attest verify
 cli completion show
 cli hook check
-cli hook status
 cli list
 cli registry show
 cli show

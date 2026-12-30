@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Nmap Scanning Aliases
-[[ -n "${_NMAP_SCANNING_LOADED:-}" ]] && return 0
-_NMAP_SCANNING_LOADED=1
 # Wrapped in if/fi, not `|| return 0`: this file is concatenated into
 # 91-ux-aliases-lazy.sh, where a top-level return would stop every
 # alias file after it from loading.

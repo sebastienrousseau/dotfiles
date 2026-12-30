@@ -16,6 +16,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 # Route child xtrace to the runner's trace stream even when a probe
@@ -54,6 +55,11 @@ for _t in zsh chezmoi starship rg bat fzf zoxide atuin yazi zellij nu pueue pueu
   printf '#!/usr/bin/env bash\nexit 0\n' >"$_deps/$_t"
   chmod +x "$_deps/$_t"
 done
+# An apply writes the files that heal looks for afterwards.
+cat >"$_deps/chezmoi" <<'STUB'
+#!/usr/bin/env bash
+[[ "${1:-}" != apply ]] || : | tee "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.profile"
+STUB
 export PATH="$_deps:$PATH"
 
 # Lock directory under the sandbox so parallel test files never share
@@ -118,15 +124,23 @@ assert_contains "HEAL_COMPLETE:" "$(cat "$XDG_STATE_HOME/dot/doctor/heal.log")" 
 
 test_start "interactive_decline_aborts"
 _healthy_home
-_out="$(printf 'n\n' | _heal)"
+_out="$(at_terminal n "$BASH_BIN" "$HEAL_FILE")"
 _rc=$?
 assert_equals 0 "$_rc" "declined heal exits 0"
 assert_contains "This will auto-repair" "$_out" "confirmation shown"
-assert_contains "Aborted." "$_out" "abort acknowledged"
+assert_contains "nothing was changed" "$_out" "abort acknowledged"
+
+test_start "nobody_to_ask_repairs_nothing_and_fails"
+_unhealthy_home
+_rc=0
+_out="$(env -u DOTFILES_NONINTERACTIVE "$BASH_BIN" "$HEAL_FILE" </dev/null 2>&1)" || _rc=$?
+assert_equals 1 "$_rc" "a script can tell that nothing was repaired"
+assert_contains "add --force" "$_out" "and is told how"
+assert_file_not_exists "$HOME/.config/nvim" "nothing was created"
 
 test_start "interactive_accept_on_healthy_home_reports_healthy"
 _healthy_home
-_out="$(printf 'y\n' | _heal)"
+_out="$(at_terminal y "$BASH_BIN" "$HEAL_FILE")"
 _rc=$?
 assert_equals 0 "$_rc" "accepted heal exits 0"
 assert_contains "Healthy." "$_out" "healthy summary printed after apply pass"
@@ -230,13 +244,13 @@ _missing_age() {
 test_start "a_missing_tool_that_installs_is_a_fix"
 _missing_age 0 0
 assert_equals 0 "$_rc" "the install and mise install succeed: exits 0"
-assert_contains "Installed 1/1 packages" "$_out" "the tool counts as installed"
+assert_contains "Installed 1 of 1 packages" "$_out" "the tool counts as installed"
 _refute_contains "repair(s) failed" "$_out" "nothing is reported failed"
 
 test_start "a_failed_install_and_mise_install_are_counted"
 _missing_age 1 1
 assert_equals 1 "$_rc" "a failed install exits 1"
-assert_contains "Installed 0/1 packages" "$_out" "the tool is not counted as installed"
+assert_contains "Installed 0 of 1 packages" "$_out" "the tool is not counted as installed"
 assert_contains "2 repair(s) failed" "$_out" "the install and mise install both count"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

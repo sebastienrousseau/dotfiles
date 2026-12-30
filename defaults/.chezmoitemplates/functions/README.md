@@ -5,7 +5,7 @@
   align="right"
 />
 
-# Dotfiles Functions (v0.2.580)
+# Dotfiles Functions (v0.2.581)
 
 > Modular shell utilities managed by Chezmoi
 
@@ -83,9 +83,9 @@ as `lazy_nvm` in `misc/lazy_loaders.sh`, exist only after a stub from the same g
 | `backup` | Create timestamped backups with compression (fish only; zsh and bash use the [archives](../aliases/archives/README.md) `backup`) | `backup [--max-size SIZE] [--keep N] <files...>` |
 | `encode64`/`decode64` | Base64 encoding/decoding | `encode64 "string"` / `decode64 "base64string"` |
 | `extract` | Extract various archive formats (fish only; zsh and bash use the [archives](../aliases/archives/README.md) `extract`) | `extract [file]` |
-| `hexdump` | Display file contents in hex format | `hexdump [file] [lines]` |
+| `hexdump` | Display file contents in hex format; with options or a pipe, the system's `hexdump` | `hexdump [file] [lines]` |
 | `ren` | Batch rename file extensions | `ren OLD_EXT NEW_EXT` |
-| `size` | Check file or directory size | `size [file/directory]` |
+| `size` | Check file or directory size; with options, the system's `size` | `size [file/directory]` |
 | `zipf` | Create ZIP archives | `zipf [folder]` |
 
 ### File Naming Utilities
@@ -109,8 +109,8 @@ as `lazy_nvm` in `misc/lazy_loaders.sh`, exist only after a stub from the same g
 | `hiddenfiles` | Toggle visibility of hidden files in Finder | `hiddenfiles [show\|hide]` |
 | `hostinfo` | Display detailed host information | `hostinfo` |
 | `hstats` | View statistics about most used commands | `hstats` |
-| `last` | List recently modified files | `last [minutes]` |
-| `logout` | Cross-platform logout utility | `logout [--force]` |
+| `last` | List recently modified files; with anything but minutes, the system's `last` (logins) | `last [minutes]` |
+| `logout` | Leave a login shell; elsewhere, or with `--force`, log out of the desktop | `logout [--force]` |
 | `myproc` | List processes owned by current user | `myproc` |
 | `stopwatch` | Simple terminal stopwatch | `stopwatch` |
 | `sysinfo` | Display system information with emoji OS icons | `sysinfo` |

@@ -10,7 +10,8 @@
 [[ "${_DOT_LIB_AI_COMMANDS_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_AI_COMMANDS_LOADED=1
 
-_AI_COMMANDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AI_COMMANDS_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AI_COMMANDS_DIR" == /* ]] || _AI_COMMANDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ai-provision.sh disable=SC1091
 source "$_AI_COMMANDS_DIR/ai-provision.sh"
 # shellcheck source=../../../../lib/dot/agent-sandbox.sh
@@ -75,11 +76,11 @@ _ai_invoke_provider() {
   return "$rc"
 }
 
-# _ai_cockpit <fallback-cmd…> — launch the Bubble Tea cockpit (dot-ai-tui)
+# _ai_cockpit <fallback-cmd…> — open the screen of threads (dot-ai-tui)
 # when it is built and we're on a TTY; otherwise run the fallback (the plain
-# roster launcher for CI, pipes, or before the binary is built).
+# roster launcher for CI, pipes, --plain, or before the binary is built).
 _ai_cockpit() {
-  if has_command dot-ai-tui && [[ -t 1 ]]; then
+  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
     exec dot-ai-tui
   fi
   "$@"
@@ -94,8 +95,21 @@ _ai_oneshot() {
   if [[ $# -gt 0 ]] && ai_roster_bin "$1" >/dev/null; then
     tool="$1"
     shift
+  elif _ai_refuse_near_agent "$@"; then
+    return 2
   fi
   run_ai_with_context "$tool" "$@"
+}
+
+# _ai_refuse_near_agent [word] [prompt]: true, after saying so, when the first
+# word is an agent's name with a typing error: alone, or before a quoted
+# prompt. It would go to another agent, as a part of the prompt.
+_ai_refuse_near_agent() {
+  local near
+  [[ "${1:-}" =~ ^[a-z][a-z0-9_-]*$ ]] || return 1
+  [[ $# -eq 1 || ($# -eq 2 && "$2" == *[[:space:]]*) ]] || return 1
+  near="$(ai_nearest "$1" "${AI_ROSTER_NAMES[*]}")" || return 1
+  printf "dot ai run: there is no agent '%s'; did you mean '%s'?\n" "$1" "$near" >&2
 }
 
 # cmd_ai_update: `dot ai update [--yes] [tool]` — update every installed
@@ -125,7 +139,8 @@ _ai_update() {
   local -a todo=()
   dot_apply_yes_flag "$@"
   for arg in "$@"; do [[ "$arg" == -* ]] || target="${target:-$arg}"; done
-  ai_update_todo "${target:-all}" || return 0
+  ai_update_todo "${target:-all}" || return 1
+  [[ ${#todo[@]} -gt 0 ]] || return 0
   ai_prepare "${todo[@]}" || return 1
   if [[ "${target:-all}" == all ]] &&
     ! dot_consent "Update ${#todo[@]} AI tool(s), moving their pins in the dotfiles checkout: ${todo[*]}?"; then
@@ -156,7 +171,7 @@ _ai_update_each() {
 # un-routes. Thin wrapper over the dot-ai-proxy lifecycle helper.
 _ai_serve() {
   if ! has_command dot-ai-proxy; then
-    ui_warn "dot-ai-proxy" "not found — run: chezmoi apply"
+    ui_warn "dot-ai-proxy" "not found — run: dot apply"
     return 1
   fi
   case "${1:-start}" in
@@ -178,17 +193,30 @@ _ai_serve() {
       dot-ai-proxy setup
       ;;
     *)
-      ui_err "Usage" "dot ai serve [stop|status|logs|setup]"
-      return 1
+      ui_err "Usage" "dot ai gateway serve [stop|status|logs|setup]"
+      return 64
       ;;
   esac
+}
+
+# _ai_wants_bg WORD...: whether --bg is among the options before the tool;
+# behind it, it is a word of the tool's, or of the task.
+_ai_wants_bg() {
+  while [[ "${1:-}" == -* ]]; do
+    case "$1" in
+      --bg) return 0 ;;
+      --name | --cwd) [[ $# -ge 2 ]] && shift 2 || return 1 ;;
+      *) shift ;;
+    esac
+  done
+  return 1
 }
 
 # cmd_ai_chat [tool] — open an interactive session with a tool. With no
 # tool, fall back to the roster launcher; with --bg, start it in a terminal
 # of its own (runtime.sh). The words after the tool are the tool's.
 cmd_ai_chat() {
-  if [[ " $* " == *" --bg "* ]]; then
+  if _ai_wants_bg "$@"; then
     cmd_ai_start_bg "$@"
     return
   fi
@@ -201,7 +229,7 @@ cmd_ai_chat() {
   shift
   bin="$(ai_roster_bin "$tool")" || bin="$tool"
   if ! has_command "$bin"; then
-    ui_err "$tool" "not installed — run 'dot ai tools' to install"
+    ui_err "$tool" "not installed: dot ai install $tool"
     return 1
   fi
   dot_sandbox_prepare "$bin" || return
@@ -229,64 +257,6 @@ _ai_chat_exec() {
   exec ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$bin" "$@"
 }
 
-# cmd_ai_doctor [--on <host>] — health-check the roster + gateway in one
-# place, or run the check on a fleet host.
-cmd_ai_doctor() {
-  if [[ "${1:-}" == --on ]]; then
-    ai_check_on "${2:-}"
-    return
-  fi
-  _ai_doctor_report
-}
-
-# _ai_doctor_report — the local health report; takes no arguments.
-_ai_doctor_report() {
-  ui_header "AI doctor"
-  if has_command claude; then
-    ui_ok "claude CLI" "$(claude --version 2>/dev/null | head -1 || echo installed)"
-  else
-    ui_err "claude CLI" "not installed (the gateway engine needs it)"
-  fi
-  if has_command dot-ai-serve; then
-    ui_ok "gateway engine" "dot-ai-serve deployed"
-  else
-    ui_warn "gateway engine" "dot-ai-serve not deployed — run: chezmoi apply"
-  fi
-  has_command dot-ai-proxy && dot-ai-proxy status
-  ui_section "Prerequisites"
-  ai_prereq_rows
-  _ai_doctor_sandbox
-  local installed=0 total=0 eco_installed=0 b
-  for b in "${AI_ROSTER_BINS[@]}"; do
-    total=$((total + 1))
-    has_command "$b" && installed=$((installed + 1))
-  done
-  ui_info "Roster" "$installed/$total tools installed — 'dot ai tools' to manage"
-  for b in "${AI_ROSTER_ECO_BINS[@]}"; do
-    has_command "$b" && eco_installed=$((eco_installed + 1))
-  done
-  local eco_list="${AI_ROSTER_ECO_BINS[*]}"
-  ui_info "Ecosystem" "$eco_installed/${#AI_ROSTER_ECO_BINS[@]} suite tools (${eco_list// /, }) — 'dot ai eco' to inspect"
-}
-
-# _ai_doctor_sandbox: whether an agent could start: dot starts none when the
-# sandbox does not work, unless told to do without.
-_ai_doctor_sandbox() {
-  local dir why
-  if [[ "$(dot_sandbox_setting 2>/dev/null)" == off ]]; then
-    ui_warn "Sandbox" "turned off: agents can write and read what you can"
-    return
-  fi
-  dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-sandbox-try.XXXXXX")"
-  if why="$(dot_sandbox_prepare true "$dir" 2>&1)"; then
-    ui_ok "Sandbox" "works here"
-  else
-    # The last line before the refusal: what to do, or else what went wrong.
-    ui_err "Sandbox" "agents do not start: $(sed 's/^dot sandbox: //; /^not started: /d' <<<"$why" | tail -n 1)"
-  fi
-  rmdir "$dir"
-}
-
 # cmd_ai_setup [tool…] — authenticate / initialize AI CLIs (dot ai login).
 cmd_ai_setup() {
   run_script "scripts/ops/ai-setup.sh" "AI setup script" "$@"
@@ -294,6 +264,7 @@ cmd_ai_setup() {
 
 # cmd_ai_query <question…> — RAG query over the dotfiles repo (dot ai ask).
 cmd_ai_query() {
+  [[ -n "${1:-}" ]] || dot_usage_error "missing question" "dot ai ask \"<question>\""
   run_script "dot_local/bin/executable_dot-ai" "AI RAG script" "$@"
 }
 
@@ -314,7 +285,7 @@ _ai_install_batch() {
     ui_err "AI roster" "$failed tool(s) not installed"
     return 1
   fi
-  ui_ok "Done" "run 'dot ai tools' to verify"
+  ui_ok "Done" "dot ai list shows them"
 }
 
 cmd_ai_install() {
@@ -361,7 +332,7 @@ _ai_install_todo() {
 # --days N (--since N), --json (ai/cost-report.v1).
 cmd_ai_cost() {
   if ! has_command dot-ai-tui; then
-    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 chezmoi apply builds it (Go from mise)" >&2
+    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 dot apply installs it" >&2
     return 1
   fi
   dot-ai-tui cost "$@"
@@ -422,7 +393,7 @@ cmd_ai_mcp() {
       ;;
     *)
       ui_err "Usage" "dot ai mcp [doctor|check|graph|watch|attest|verify|sbom|tui|serve|--version]"
-      return 1
+      return 64
       ;;
   esac
 }
@@ -435,7 +406,7 @@ cmd_ai_draft() {
   fi
   if [[ $# -eq 0 ]]; then
     ui_err "Usage" "dot ai draft [--green] <topic-or-sources...>"
-    return 1
+    return 64
   fi
   if [[ "${1:-}" == "--green" ]]; then
     shift
@@ -447,12 +418,16 @@ cmd_ai_draft() {
   draft "$@"
 }
 
-# cmd_ai_agent_status [--json] — dot ai status: each agent session heard
-# from in the last 24 h and its state, from the files each agent's hook
-# writes (dot cli hook install wires them); no watcher needed. With the
-# cockpit binary, the table has each session's cost (dot ai cost show).
+# cmd_ai_agent_status [--json|--fleet|--watch] — dot ai status: each agent
+# session heard from in the last 24 h and its state, from the files each
+# agent's hook writes (dot cli hook install wires them); no watcher needed.
+# With the cockpit binary, the table has each session's cost.
 cmd_ai_agent_status() {
   local hook="${BASH_SOURCE[0]%/*}/../../../cli/libexec/hook.sh" costs rc=0
+  if [[ " $* " == *" --watch "* ]]; then
+    ai_status_watch "$@"
+    return
+  fi
   if [[ " $* " == *" --fleet "* ]]; then
     ai_status_fleet "$@"
     return
@@ -468,29 +443,8 @@ cmd_ai_agent_status() {
   return "$rc"
 }
 
-# cmd_ai_watch — dot ai watch: the agent-event listener in the cockpit
-# binary (dot-ai-tui watch). It prints each change of an agent's state and
-# posts a desktop notification when one becomes blocked. dot ai watch
-# service on|off|status keeps it running from login (watch-service.sh).
-cmd_ai_watch() {
-  if [[ "${1:-}" == service ]]; then
-    shift
-    cmd_ai_watch_service "$@"
-    return
-  fi
-  if ! has_command dot-ai-tui; then
-    ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 chezmoi apply builds it (Go from mise)"
-    return 1
-  fi
-  exec dot-ai-tui watch "$@"
-}
-
-# cmd_ai_eco [args…] — btop-style sustainability, ecosystem & live process snapshot.
+# cmd_ai_eco [args…]: the health of every AI tool and of the gateway.
 cmd_ai_eco() {
-  if has_command dot-ai-tui; then
-    DOT_AI_SNAPSHOT=1 dot-ai-tui
-    return $?
-  fi
   ui_header "AI Ecosystem & Green Compute"
   _ai_doctor_report
 }

@@ -15,12 +15,13 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-install-old-chezmoi.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/installer"
 # A copy with no tools/ci beside it, so the embedded verifier is the path.
-cp "$REPO_ROOT/install.sh" "$WORK/installer/install.sh"
+trace_copy "$REPO_ROOT/install.sh" "$WORK/installer/install.sh"
 
 read -r -d '' CASE <<'CASE_EOF'
 source "$INSTALLER" >/dev/null 2>&1

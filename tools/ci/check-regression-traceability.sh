@@ -45,9 +45,13 @@ if [[ $# -gt 0 ]]; then
     check_one "$f" || fail=1
   done
 else
+  listed="$(git ls-files "tests/regression/*.sh")" || {
+    echo "check-regression-traceability: git could not list the tests, so the check is not complete" >&2
+    exit 2
+  }
   while IFS= read -r f; do
     check_one "$f" || fail=1
-  done < <(git ls-files "tests/regression/*.sh")
+  done <<<"$listed"
 fi
 
 if [[ $fail -ne 0 ]]; then

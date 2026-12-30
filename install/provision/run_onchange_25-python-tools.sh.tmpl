@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # run_onchange_25-python-tools.sh.tmpl
-{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "darwin") -}}
+{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "darwin") }}
 
 set -euo pipefail
 

@@ -87,6 +87,11 @@ splice_block() {
     ' "$1"
   fi
 }
+
+# show_drift: the first lines of what changed; that there are some is no error.
+# sed reads on to the end: diff complains when nobody does.
+show_drift() { { diff -u "$target" "$out" || true; } | sed -n '1,50p'; }
+
 api='https://api.scorecard.dev/projects/github.com/sebastienrousseau/dotfiles'
 target='docs/security/SCORECARD.md'
 
@@ -121,7 +126,7 @@ splice_block "$target" "$block" >"$out"
 if [[ "$mode" == "check" ]]; then
   if ! diff -q "$target" "$out" >/dev/null 2>&1; then
     echo "SCORECARD.md snapshot is stale (live score: $aggregate)." >&2
-    diff -u "$target" "$out" | head -50 >&2
+    show_drift >&2
     exit 1
   fi
   echo "SCORECARD.md snapshot is in sync (aggregate: $aggregate)"

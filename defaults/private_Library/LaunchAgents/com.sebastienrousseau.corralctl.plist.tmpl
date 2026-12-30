@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+{{- if .features.maintainer -}}{{/* rendered empty, chezmoi removes the file */}}<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -30,3 +30,4 @@
 	<string>{{ .chezmoi.homeDir }}/Library/Logs/corralctl.launchd.log</string>
 </dict>
 </plist>
+{{ end -}}

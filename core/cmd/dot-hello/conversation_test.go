@@ -112,7 +112,7 @@ func (h *host) materialize(stage string) {
 		`{"artifacts":[{"name":"hello.txt","sha256":"`+digest+`","size":47},{"name":"welcome.txt","sha256":"`+digest+`","size":47}]}`)
 }
 
-func TestConversation(t *testing.T) {
+func TestHelloMaterializesItsArtifacts(t *testing.T) {
 	stage := t.TempDir()
 	h := converse(t, stage)
 	h.initialize()
@@ -132,7 +132,7 @@ func TestConversation(t *testing.T) {
 	must(t, <-h.finished)
 }
 
-func TestConversationRefusals(t *testing.T) {
+func TestHelloRefusesABrokenConversation(t *testing.T) {
 	const lifecycle = "DOT_E_PROTOCOL: lifecycle"
 	missing := filepath.Join(t.TempDir(), "missing")
 	for _, c := range []struct {
@@ -180,15 +180,39 @@ func TestConversationRefusals(t *testing.T) {
 			must(h.t, os.Remove(filepath.Join(stage, "hello.txt")))
 			h.refuse("dot.validate", struct{}{}, "openat hello.txt: no such file or directory")
 		}},
+	} {
+		play(t, c.name, c.play)
+	}
+}
+
+func TestHelloEndsWhenItsHostLeaves(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		play func(h *host, stage string)
+	}{
+		{"removed stage", func(h *host, stage string) {
+			h.initialize()
+			h.materialize(stage)
+			must(h.t, os.RemoveAll(stage))
+			h.refuse("dot.validate", struct{}{}, "open "+stage+": no such file or directory")
+		}},
+		{"closed output", func(h *host, _ string) {
+			must(h.t, os.Stdout.Close())
+			h.refuse("dot.initialize", request(), "write |1: file already closed")
+		}},
 		{"closed input", func(h *host, _ string) {
 			h.initialize()
 			h.in.Close()
 			h.stopped("DOT_E_PROTOCOL: header")
 		}},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			stage := t.TempDir()
-			c.play(converse(t, stage), stage)
-		})
+		play(t, c.name, c.play)
 	}
+}
+
+func play(t *testing.T, name string, part func(h *host, stage string)) {
+	t.Run(name, func(t *testing.T) {
+		stage := t.TempDir()
+		part(converse(t, stage), stage)
+	})
 }

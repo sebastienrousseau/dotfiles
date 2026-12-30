@@ -3,51 +3,58 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/platform.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/platform.sh"
+# shellcheck source=confirm.sh
+source "$SCRIPT_DIR/confirm.sh"
 
-DRY_RUN=0
-for arg in "$@"; do
-  case "$arg" in --dry-run | -n) DRY_RUN=1 ;; esac
-done
-_run_cmd() {
-  if [[ "$DRY_RUN" -eq 1 ]]; then ui_info "[dry-run]" "$*"; else "$@"; fi
+# stop_reporter UNIT: stop it, now and at each start; false when it is not
+# installed. The units are those that security_read looks at
+# (proofs/Dotfiles/Protect.lean).
+stop_reporter() {
+  [[ "$(_sec_unit "$1")" != absent ]] || return 1
+  security_try sudo systemctl disable --now "$1" 2>/dev/null
+}
+
+# stop_participating: popularity-contest's own setting, which cron obeys too.
+stop_participating() {
+  ! _sec_participates || security_try sudo sed -i 's/^[[:space:]]*PARTICIPATE[[:space:]]*=.*/PARTICIPATE="no"/' \
+    "${DOT_ETC:-/etc}/popularity-contest.conf"
 }
 
 disable_ubuntu_reporting() {
   ui_info "Disabling" "Ubuntu crash reporting (whoopsie/apport)"
-  _run_cmd sudo systemctl disable --now whoopsie 2>/dev/null || true
-  _run_cmd sudo systemctl disable --now apport 2>/dev/null || true
-  _run_cmd sudo systemctl mask apport 2>/dev/null || true
+  stop_reporter whoopsie.service || true
+  # Something else may start apport again, unless it is masked.
+  ! stop_reporter apport.service || security_try sudo systemctl mask apport.service 2>/dev/null
   ui_info "Disabling" "popularity-contest"
-  _run_cmd sudo systemctl disable --now popularity-contest 2>/dev/null || true
+  stop_reporter popularity-contest.timer || true
+  stop_participating
 }
 
 disable_macos_analytics() {
   ui_info "Disabling" "macOS analytics"
-  _run_cmd sudo defaults write /Library/Application\ Support/CrashReporter/DiagnosticMessagesHistory.plist AutoSubmit -bool false || true
-  _run_cmd sudo defaults write /Library/Application\ Support/CrashReporter/DiagnosticMessagesHistory.plist ThirdPartyDataSubmit -bool false || true
+  security_try sudo defaults write /Library/Application\ Support/CrashReporter/DiagnosticMessagesHistory.plist AutoSubmit -bool false
+  security_try sudo defaults write /Library/Application\ Support/CrashReporter/DiagnosticMessagesHistory.plist ThirdPartyDataSubmit -bool false
 }
 
-ui_init
-ui_header "Telemetry"
-
-if [[ "$DRY_RUN" -eq 1 ]]; then
-  ui_info "Mode" "dry-run (no changes will be made)"
-elif [ "${DOTFILES_TELEMETRY:-}" != "1" ]; then
-  ui_warn "Telemetry" "disabled by default"
-  ui_info "Re-run" "DOTFILES_TELEMETRY=1"
-  exit 1
-fi
+security_begin "Telemetry" "Telemetry" DOTFILES_TELEMETRY "${DOTFILES_TELEMETRY:-}" "$@"
 
 case "$(dot_platform_id)" in
-  linux | wsl) disable_ubuntu_reporting ;;
-  macos) disable_macos_analytics ;;
+  linux | wsl)
+    disable_ubuntu_reporting
+    security_confirm telemetry
+    ;;
+  macos)
+    disable_macos_analytics
+    security_confirm telemetry
+    ;;
   *)
     ui_err "Unsupported OS" "telemetry kill"
     exit 1

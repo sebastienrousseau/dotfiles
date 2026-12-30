@@ -17,7 +17,7 @@ _theme_plan_args() {
         plan_mode="${1:-}"
         [[ -n "$plan_mode" ]] || {
           ui_err "Usage" "--mode requires auto, dark, or light"
-          exit 1
+          exit 64
         }
         shift
         ;;
@@ -31,7 +31,7 @@ _theme_plan_args() {
         ;;
       *)
         ui_err "Unknown option" "$1"
-        exit 1
+        exit 64
         ;;
     esac
   done
@@ -39,7 +39,7 @@ _theme_plan_args() {
     "" | auto | dark | light) ;;
     *)
       ui_err "Usage" "--mode requires auto, dark, or light"
-      exit 1
+      exit 64
       ;;
   esac
 }
@@ -50,7 +50,7 @@ _theme_cmd_plan() {
   local -a plan_args=(--plan)
   if [[ -z "$plan_name" ]]; then
     ui_err "Usage" "dot theme plan <family|variant> [--mode auto|dark|light] [--json]"
-    exit 1
+    exit 64
   fi
   shift
   _theme_plan_args "$@"
@@ -193,7 +193,7 @@ _theme_cmd_import() {
     exit 1
   fi
   if ! grep -q "^\[themes\.${imp_theme}\]$" "$THEMES_FILE"; then
-    ui_err "Import" "theme '$imp_theme' not in themes.toml — run 'dot theme rebuild' first"
+    ui_err "Import" "there is no theme '$imp_theme' here; 'dot theme list' shows what there is"
     exit 1
   fi
   ui_info "Import" "$in_file"

@@ -13,7 +13,7 @@ Flat top-level keys (values as shipped, before any `chezmoi.toml` override):
 
 | Variable | Type | Example |
 |:---|:---|:---|
-| `.dotfiles_version` | string | `"0.2.580"` |
+| `.dotfiles_version` | string | `"0.2.581"` |
 | `.theme` | string | `"maui-dark"` |
 | `.theme_family` | string | `"maui"` |
 | `.theme_mode` | string | `"auto"` |
@@ -93,7 +93,7 @@ Flags are read straight from `.features`; presets carry no flags of their own:
 {{ .chezmoi.username }}          // current user
 {{ .chezmoi.homeDir }}           // $HOME
 {{ .chezmoi.sourceDir }}         // ~/.dotfiles/defaults (the .chezmoiroot)
-{{ .chezmoi.workingTree }}       // git working tree root (~/.dotfiles)
+{{ dir .chezmoi.sourceDir }}     // the dotfiles themselves (~/.dotfiles, or mise's copy)
 {{ .chezmoi.executable }}        // chezmoi binary path
 {{ .chezmoi.osRelease }}         // Linux /etc/os-release data
 ```
@@ -126,7 +126,8 @@ Named partials, included with `template` or `includeTemplate`:
 Available partials:
 
 - `theme-name`: resolve the active theme name, with the `fallback-dark` fallback
-- `go-build-command`: the step shared by the `run_onchange_24` to `27-build-*` scripts (dot-ui, dot-ai-tui, dot-mcp, dot-policy): install the release's signed binary, else compile the source
+- `go-build-command`: the step shared by the `run_onchange_24` to `27-build-*` scripts (dot-ui, dot-ai-tui, dot-mcp, dot-policy): install the release's signed binary, else compile the source, in Go or Rust
+- `helper-source-hashes`: the comment lines that make chezmoi run those scripts again when a source changes, or when a compiler or a checker of signatures was installed
 - `desktop/shell-theme.dconf.tmpl`: GNOME Shell theme settings
 
 The same directory holds the alias and function sources: `aliases/<group>/*.aliases.sh` are gathered by `dot_config/shell/91-ux-aliases-lazy.sh.tmpl` with `glob`, and `functions/<group>/*.sh` are listed in `functions/groups.json` for the fish and nushell function files.

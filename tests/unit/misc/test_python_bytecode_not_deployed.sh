@@ -13,8 +13,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 DEFAULTS="$REPO_ROOT/defaults"
 if ! command -v chezmoi >/dev/null 2>&1; then
   test_start "python_bytecode_needs_chezmoi"
-  printf '  %s (skipped: chezmoi not installed)\n' "$CURRENT_TEST"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "chezmoi is not installed"
+  print_summary
   exit 0
 fi
 
@@ -53,5 +53,5 @@ test_start "test_runner_stops_writing_bytecode"
 assert_true "grep -qE '^export PYTHONDONTWRITEBYTECODE=1$' '$REPO_ROOT/tests/framework/test_runner.sh'" \
   "the runner sets PYTHONDONTWRITEBYTECODE=1 for every suite"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

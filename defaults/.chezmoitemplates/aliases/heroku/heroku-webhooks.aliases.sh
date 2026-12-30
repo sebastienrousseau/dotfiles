@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Webhooks aliases
-[[ -n "${_HEROKU_WEBHOOKS_LOADED:-}" ]] && return 0
-_HEROKU_WEBHOOKS_LOADED=1
 
 # hkwh: List webhooks on an app.
 alias hkwh='heroku webhooks'

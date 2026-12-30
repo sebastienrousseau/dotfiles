@@ -154,7 +154,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn known_instants() {
+    fn known_instants_have_their_seconds() {
         let cases: [(&str, u64); 8] = [
             ("1970-01-01T00:00:00Z", 0),
             ("1970-01-01T00:00:01Z", 1),

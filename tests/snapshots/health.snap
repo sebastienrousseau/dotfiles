@@ -7,52 +7,52 @@ Dotfiles Health Dashboard
 
 
 
-▸ Dotfiles Core
+Dotfiles Core
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Shell Environment
+Shell Environment
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Development Tools
+Development Tools
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ CLI Tools
+CLI Tools
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Editors
+Editors
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Terminal
+Terminal
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Security
+Security
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Config Directories
+Config Directories
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Sync Status
+Sync Status
 ───────────────────────────────────────────────
 * <check> <state>
 
 
-▸ Performance
+Performance
 ───────────────────────────────────────────────
 * <check> <state>
 

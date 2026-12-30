@@ -10,9 +10,10 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is needed"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -88,7 +89,7 @@ Draft202012Validator(json.load(open(sys.argv[1]))).validate(json.loads(sys.argv[
     "$REPO_ROOT/schemas/cli/ai-inventory.v1.schema.json" "$OUT" || RC=$?
   assert_equals "0" "$RC" "it validates"
 else
-  echo "  jsonschema not installed: schema check skipped"
+  test_skip "jsonschema is not installed"
 fi
 
 test_start "sign_in_is_where_each_agent_keeps_it"
@@ -114,7 +115,7 @@ E=()
 test_start "hooks_wired_and_no_policy"
 printf '0\n' >"$WORK/keychain-rc"
 rm -f "$H/.config/dotfiles/ai-policy.toml"
-env -i HOME="$H" PATH="$WORK/bin:$JQ_DIR:/usr/bin:/bin" bash "$REPO_ROOT/plugins/cli/libexec/hook-install.sh" install --agent claude --agent codex >/dev/null 2>&1
+env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/bin:$JQ_DIR:/usr/bin:/bin" bash "$REPO_ROOT/plugins/cli/libexec/hook-install.sh" install --agent claude --agent codex >/dev/null 2>&1
 inv show --json
 assert_equals "wired|wired" "$(jq -r '[.agents[] | select(.name == "claude" or .name == "codex") | .hooks] | join("|")' <<<"$OUT")" "wired once installed"
 assert_equals "null|1" "$(jq -c '.policy.sha256' <<<"$OUT")|$(jq '.drift | length' <<<"$OUT")" "no policy: null; only codex's version drifts"
@@ -152,7 +153,7 @@ cat >"$WORK/bin/mise" <<EOF
 EOF
 chmod +x "${WORK:?}/bin/mise"
 RC=0
-OUT="$(env -i HOME="$H" PATH="$M/shims:$M/installs/codex/0.0.7/bin:$M/installs/crush/latest/bin:$WORK/bin:$JQ_DIR:/usr/bin:/bin" \
+OUT="$(env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$M/shims:$M/installs/codex/0.0.7/bin:$M/installs/crush/latest/bin:$WORK/bin:$JQ_DIR:/usr/bin:/bin" \
   bash "$REPO_ROOT/bin/dot" ai inventory show --json 2>&1 </dev/null)" || RC=$?
 assert_equals "0.0.7" "$(version_of codex)" "from the directory on PATH"
 assert_equals "3.2.1" "$(version_of qwen)" "through a shim, without the package's suffix"
@@ -161,9 +162,12 @@ assert_equals "2.1.0" "$(version_of claude)" "and so is one mise did not install
 rm -rf "${M:?}" "${WORK:?}/bin/mise"
 
 test_start "only_pinned_agents_for_the_doctor"
+stub codex "codex-cli 0.0.1"
 E=(INV_PINNED_ONLY=1)
 inv show --json
 assert_equals "codex crush" "$(jq -r '[.agents[].name] | sort | join(" ")' <<<"$OUT")" "claude has no pin to be off"
+assert_equals "codex: 0.0.1 is off its pin $CODEX_PIN" "$(jq -r '.drift[].message' <<<"$OUT")" "the version drift is all the doctor reads"
+assert_equals "unknown" "$(jq -r '[.agents[] | .auth, .hooks] | unique | join(" ")' <<<"$OUT")" "so sign-in and hooks are not looked up"
 E=()
 
 test_start "no_jq"
@@ -183,5 +187,5 @@ OUT="$(bash "$REPO_ROOT/plugins/ai/libexec/inventory.sh" frob 2>&1)" || RC=$?
 assert_equals "64" "$RC" "a usage error: exit 64"
 assert_contains "usage: dot ai inventory show [--json]" "$OUT" "usage"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

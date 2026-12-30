@@ -13,6 +13,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$REPO_ROOT/lib/dot/fleet-hosts.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-fleet-hosts.XXXXXX")"
+WORK="$(cd "$WORK" && pwd)" # with one / where a Mac's TMPDIR leaves two: fish writes $HOME so
 trap 'rm -rf "$WORK"' EXIT
 export DOTFILES_FLEET_HOSTS="$WORK/fleet.toml"
 
@@ -71,7 +72,7 @@ mkdir -p "$WORK/bin"
 printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/argv"\ncat >"%s/stdin"\nexit 7\n' "$WORK" "$WORK" >"$WORK/bin/ssh"
 chmod +x "$WORK/bin/ssh"
 RC=0
-printf 'in' | PATH="$WORK/bin:$PATH" DOT_FLEET_CONNECT_TIMEOUT=3 fleet_ssh u@alpha.test 'dot ai check' || RC=$?
+printf 'in' | PATH="$WORK/bin:$PATH" DOT_FLEET_CONNECT_TIMEOUT=3 fleet_ssh u@alpha.test uptime || RC=$?
 assert_equals "7" "$RC" "ssh's status"
 assert_equals "-o
 BatchMode=yes
@@ -85,8 +86,57 @@ ServerAliveCountMax=3
 StrictHostKeyChecking=accept-new
 --
 u@alpha.test
-dot ai check" "$(cat "$WORK/argv")" "batch mode, the timeout, accept-new, -- before the target"
+export PATH=\"\$HOME/.local/bin:\$PATH\"; uptime" "$(cat "$WORK/argv")" "batch mode, the timeout, accept-new, -- before the target"
 assert_equals "in" "$(cat "$WORK/stdin")" "the caller's stdin"
+
+# A host: ssh hands the command to the login shell, with the system's PATH.
+# zsh reads .zshenv, but .bashrc leaves a shell with no terminal alone, and
+# macOS's bash does not read it. Graphviz has a program named dot too.
+mkdir -p "$WORK/a host/.local/bin" "$WORK/bare" "$WORK/system" "$WORK/graphviz"
+cp "$REPO_ROOT/defaults/dot_bashrc" "$WORK/a host/.bashrc"
+dot_that_says() { # dot_that_says FILE VERSION
+  printf '#!/bin/sh\n[ "$*" != --version ] || { echo "%s"; exit 0; }\ncat\nfor a; do printf "<%%s>" "$a"; done\necho\n' "$2" >"$1"
+  chmod +x "$1"
+}
+dot_that_says "$WORK/a host/.local/bin/dot" "dot 0.2.581"
+dot_that_says "$WORK/graphviz/dot" "dot - graphviz version 14.0.2 (0)"
+for tool in sh cat env bash zsh fish; do
+  ! command -v "$tool" >/dev/null 2>&1 || ln -s "$(command -v "$tool")" "$WORK/system/$tool"
+done
+# host SHELL HOME PATH COMMAND: fleet_ssh to that host; OUT and RC.
+host() {
+  printf '#!/bin/sh\nfor c; do :; done\nexec env -i HOME="%s" PATH="%s" "%s" -c "$c"\n' \
+    "$2" "$3" "$WORK/system/$1" >"$WORK/bin/ssh"
+  RC=0
+  # Not from the repository: a Mac's fish starts mise, which does not trust its mise.toml.
+  OUT="$(cd "$WORK" && printf 'in ' | PATH="$WORK/bin:$PATH" fleet_ssh u@alpha.test "$4" 2>&1)" || RC=$?
+}
+
+NONE="dot is not installed on this host"
+for shell in sh bash zsh fish; do
+  [[ -e "$WORK/system/$shell" ]] || continue
+  test_start "a_host_whose_shell_is_$shell"
+  host "$shell" "$WORK/a host" "$WORK/graphviz:$WORK/system" 'dot ai check'
+  assert_equals "0|in <ai><check>" "$RC|$OUT" "its own dot runs, not Graphviz's, with the caller's stdin"
+  host "$shell" "$WORK/a host" "$WORK/graphviz:$WORK/system" "dot a 'b  c' \"d'e\" '\$HOME' \"\$HOME\" && dot '*' ';'"
+  assert_equals "0|in <a><b  c><d'e><\$HOME><$WORK/a host>
+<*><;>" "$RC|$OUT" "each word arrives as it was written"
+  host "$shell" "$WORK/bare" "$WORK/system" 'dot config update && dot doctor'
+  assert_equals "127|$NONE" "$RC|$OUT" "with no dot it says so"
+  host "$shell" "$WORK/bare" "$WORK/graphviz:$WORK/system" 'dot doctor; true'
+  assert_equals "127|$NONE: $WORK/graphviz/dot is another program" "$RC|$OUT" "Graphviz's dot is not run"
+  host "$shell" "$WORK/bare" "$WORK/system" 'echo "up  1 day"; exit 3'
+  assert_equals "3|up  1 day" "$RC|$OUT" "a command without dot needs none"
+done
+
+test_start "a_dot_elsewhere_and_an_old_one_count"
+mkdir "$WORK/package"
+dot_that_says "$WORK/package/dot" "dot 0.2.581"
+host sh "$WORK/bare" "$WORK/package:$WORK/system" 'dot doctor'
+assert_equals "0|in <doctor>" "$RC|$OUT" "from a system package"
+dot_that_says "$WORK/package/dot" "  Version    .dotfiles 0.2.538"
+host sh "$WORK/bare" "$WORK/package:$WORK/system" 'dot doctor'
+assert_equals "0|in <doctor>" "$RC|$OUT" "a release that answered with its banner"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

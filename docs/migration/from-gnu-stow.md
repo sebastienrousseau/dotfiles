@@ -67,7 +67,7 @@ Your `~/dotfiles` directory still holds the real files. Nothing is lost.
 ## 3. Install
 
 ```sh
-# Download and verify the release installer per docs/guides/INSTALL.md first.
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 ```
 

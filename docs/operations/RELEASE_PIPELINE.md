@@ -79,8 +79,8 @@ list. Do not create a release any other way: nothing would fill it.
 | Workflow | Trigger | Owns | Outputs |
 |---|---|---|---|
 | `verify-tag-signature.yml` | push of a `v*` tag | Fail unless the tag is annotated and carries a PGP or SSH signature. | Pass or fail on the tag push. |
-| `release-build.yml` | called by `release-package-dot.yml` and, on release pull requests, `install-routes.yml` | `tools/release/build-release.sh`: deterministic `dot-VERSION.{tar.gz,zip}` (the CLI tree, man pages, completions, licences), the `.deb`, the `.rpm`, and `install.sh` as the standalone installer. `tools/release/build-go-helpers.sh`: the four Go helpers for Linux, macOS and Windows on amd64 and arm64. Both again on another runner in another folder, compared byte for byte. Each helper started on its own system. | Workflow artifacts, unsigned. |
-| `release-package-dot.yml` | dispatch (`dry_run` defaults to true) | Sign and publish what `release-build.yml` builds. Sign the archives, the packages and the installer with Cosign keyless bundles; attest build provenance with `actions/attest-build-provenance`. The Go helpers are signed and attested the same way. | Thirteen release assets: `dot-VERSION.tar.gz`, `.zip`, `.tar.gz.sigstore.json`, `.zip.sigstore.json`, `.cyclonedx.json`, `.SHA256SUMS`, `dotfiles-install-VERSION.sh`, `.sh.sha256`, `.sh.sigstore.json`, `dotfiles-cli_VERSION_all.deb`, `dotfiles-cli-VERSION-1.noarch.rpm` and a `.sigstore.json` for each. Thirteen more for the helpers: `dot-helpers-VERSION-{linux,darwin,windows}-{amd64,arm64}.tar.gz`, a `.sigstore.json` for each, and `dot-helpers-VERSION.SHA256SUMS`. Plus a GitHub build-provenance attestation over the archives, packages, installer and helpers. |
+| `release-build.yml` | called by `release-package-dot.yml` and, on release pull requests, `install-routes.yml` | `tools/release/build-release.sh`: deterministic `dot-VERSION.{tar.gz,zip}` (the CLI tree, man pages, completions, licences), the `.deb`, the `.rpm`, and `install.sh` as the standalone installer. `tools/release/build-go-helpers.sh`: the compiled helpers on amd64 and arm64: all four for Linux and, on a macOS runner, for macOS; `dot-mcp` and `dot-policy` for Windows. Both again on another runner in another folder, compared byte for byte. Each helper started on its own system. | Workflow artifacts, unsigned. |
+| `release-package-dot.yml` | dispatch (`dry_run` defaults to true) | Sign and publish what `release-build.yml` builds. Sign the archives, the packages and the installer with Cosign keyless bundles; attest build provenance with `actions/attest-build-provenance`. The compiled helpers are signed and attested the same way. | Thirteen release assets: `dot-VERSION.tar.gz`, `.zip`, `.tar.gz.sigstore.json`, `.zip.sigstore.json`, `.cyclonedx.json`, `.SHA256SUMS`, `dotfiles-install-VERSION.sh`, `.sh.sha256`, `.sh.sigstore.json`, `dotfiles-cli_VERSION_all.deb`, `dotfiles-cli-VERSION-1.noarch.rpm` and a `.sigstore.json` for each. Thirteen more for the helpers: `dot-helpers-VERSION-{linux,darwin,windows}-{amd64,arm64}.tar.gz`, a `.sigstore.json` for each, and `dot-helpers-VERSION.SHA256SUMS`. Plus a GitHub build-provenance attestation over the archives, packages, installer and helpers. |
 | `manual-publish.yml` (attach-release job) | dispatch with `release_tag` (the build also runs on manual changes pushed to `main` and on PRs) | Build the manual in every format and attach it. | `dotfiles.{pdf,epub,html,html.gz,txt,txt.gz}`, `html.tar.gz`, `dotfiles-md.tar.gz`, `search-index.json`, `dotfiles-manual.SHA256SUMS`. |
 | `npm-publish.yml` | `release.published`, dispatch | Publish `@sebastienrousseau/dotfiles` to npmjs.com through OIDC Trusted Publishing with `--provenance`, and to GitHub Packages if that version is not there yet. | npm and GitHub Packages versions. |
 | `security-release.yml` (sbom job) | dispatch (`dry_run` defaults to true) | Generate SPDX SBOM via anchore/sbom-action. Cosign keyless sign the SBOM. | `dotfiles-sbom.spdx.json` + `.sig` + `.pem`. |
@@ -161,8 +161,14 @@ verifier can check any of them independently:
   OSSF Scorecard score climbs naturally as new releases land.
 - **Rehearsal**: the release pull request is one. On a `feat/v*` branch
   Merge Gate waits for `install-routes.yml`, which builds every file with the
-  release's scripts and installs them by every route. It has no right to sign,
-  so to try the signing too, run `release-package-dot.yml` by hand with
+  release's scripts and installs them by every route. Its upgrade job
+  (`tools/ci/drill-upgrade.sh`) installs the last public release on Ubuntu and
+  macOS, with mise and with the installer script, updates it to the new archive
+  with its own update command, and checks what the owner of that home then has:
+  the version in new and open shells, the scheduled jobs, `dot doctor`, a second
+  apply and a rollback. Only GitHub's list of releases is stood in for, and that
+  update runs with `DOTFILES_INSECURE=1`, because the archive is not signed yet.
+  The rehearsal has no right to sign, so to try the signing too, run `release-package-dot.yml` by hand with
   `dry_run` left at its default (`true`), on the branch to try, with the next
   release tag as `release_tag`: the tag need not exist. It builds, checksums,
   signs and verifies the artefacts, skips attestation and upload, and
@@ -177,5 +183,3 @@ verifier can check any of them independently:
   same-commit local reusable-workflow references.
 - `docs/security/AUTOMATION_SECRETS.md` — how each automation secret
   is generated, scoped, and rotated.
-- `docs/operations/ROADMAP_V0_2_503.md` — the 7-workstream plan this
-  pipeline executed.

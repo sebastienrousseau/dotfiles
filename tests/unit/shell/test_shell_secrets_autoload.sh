@@ -7,6 +7,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 SECRETS_FILE="${SECRETS_FILE:-$REPO_ROOT/defaults/dot_config/shell/10-secrets.sh}"
 
@@ -43,7 +44,7 @@ run_snippet() { # shell
   rm -rf "$WORK/tmp" && mkdir -p "$WORK/tmp" && chmod 555 "$WORK/tmp"
   OUT=""
   RC=0
-  OUT="$(env -i HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" TMPDIR="$WORK/tmp" TMPPREFIX="$WORK/tmp/zsh" \
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" TMPDIR="$WORK/tmp" TMPPREFIX="$WORK/tmp/zsh" \
     DOTFILES_SECRETS_AUTO_LOAD=1 DOTFILES_SECRETS_BUCKET_NAMES='ai,,missing,work' \
     "$1" -c 'source "$1" && env | grep "^DOT_TEST_" | sort' _ "$SECRETS_FILE" 2>&1)" || RC=$?
 }
@@ -70,25 +71,30 @@ if command -v zsh >/dev/null 2>&1; then
   check_shell zsh
 else
   test_start "secrets_autoload_zsh"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: zsh not available, skipped"
+  test_skip "zsh is not installed"
 fi
 
 test_start "secrets_autoload_off_by_default"
 rm -f "$WORK/dot.log"
-env -i HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOTFILES_SECRETS_BUCKET_NAMES=ai \
+env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOTFILES_SECRETS_BUCKET_NAMES=ai \
   bash -c 'source "$1"' _ "$SECRETS_FILE"
 assert_false '[[ -e "$WORK/dot.log" ]]' "without DOTFILES_SECRETS_AUTO_LOAD=1 dot is never run"
+
+test_start "secrets_autoload_without_dot_is_quiet"
+mkdir -p "$WORK/none"
+out="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/none" DOTFILES_SECRETS_AUTO_LOAD=1 \
+  DOTFILES_SECRETS_BUCKET_NAMES=ai "$BASH" -c 'source "$1"; echo "rc=$?"' _ "$SECRETS_FILE" 2>&1)"
+assert_equals "rc=0" "$out" "a shell starts before dot is installed"
 
 test_start "secrets_autoload_ignores_non_shell_output"
 cat >"$WORK/bin/dot" <<'STUB'
 #!/usr/bin/env bash
 echo 'touch "$HOME/pwned"'
 STUB
-env -i HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOTFILES_SECRETS_AUTO_LOAD=1 \
+env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOTFILES_SECRETS_AUTO_LOAD=1 \
   DOTFILES_SECRETS_BUCKET_NAMES=ai bash -c 'source "$1"' _ "$SECRETS_FILE"
 assert_false '[[ -e "$WORK/pwned" ]]' "output that is not export/typeset/unset is not evaluated"
 
 echo ""
 echo "Secrets autoload tests completed."
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

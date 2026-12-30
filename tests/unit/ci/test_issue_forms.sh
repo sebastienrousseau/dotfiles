@@ -27,8 +27,8 @@ else
 fi
 
 if ! python3 -c 'import yaml' 2>/dev/null; then
-  printf '%b\n' "  ${YELLOW}∼${NC} form_schema: skipped (PyYAML unavailable)"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "PyYAML is not installed"
+  print_summary
   exit 0
 fi
 
@@ -78,4 +78,4 @@ test_start "chooser_config"
 config="$(python3 -c 'import sys, yaml; c = yaml.safe_load(open(sys.argv[1])); print(c.get("blank_issues_enabled"), any("security/advisories" in l.get("url", "") for l in c.get("contact_links", [])))' "$DIR/config.yml" 2>&1)"
 assert_equals "False True" "$config" "blank issues are off and vulnerabilities go to a private advisory"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -4,9 +4,10 @@
 package transaction
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
+
+	"github.com/sebastienrousseau/dot-core/protocol"
 )
 
 func validate(p Plan) error {
@@ -174,11 +175,7 @@ func (e *Engine) persistPlan(r *os.Root, p Plan) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	b, err := json.Marshal(sealed)
-	if err != nil {
-		return "", err
-	}
-	if err = write(r, "plan.json", b, 0600); err != nil {
+	if err = write(r, "plan.json", protocol.Value(sealed), 0600); err != nil {
 		return "", err
 	}
 	if err = syncDir(r); err != nil {

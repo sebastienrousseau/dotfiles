@@ -61,9 +61,9 @@ func TestEveryPatternIsCompiled(t *testing.T) {
 	}
 }
 
-// TestToolArgv pins the exact argument vector each tool runs, which is the
+// TestEachToolRunsItsExactCommand pins the exact argument vector each tool runs, which is the
 // only place the server decides what to execute.
-func TestToolArgv(t *testing.T) {
+func TestEachToolRunsItsExactCommand(t *testing.T) {
 	tests := []struct {
 		tool string
 		args map[string]any
@@ -120,8 +120,8 @@ var argsSchema = inputSchema{
 	AdditionalProperties: false,
 }
 
-// TestValidateArgs covers acceptance and default injection.
-func TestValidateArgs(t *testing.T) {
+// TestValidArgumentsGetTheirDefaults covers acceptance and default injection.
+func TestValidArgumentsGetTheirDefaults(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		raw, want map[string]any
@@ -199,9 +199,9 @@ func TestCoerceRejectsUnsupportedSchemaType(t *testing.T) {
 	}
 }
 
-// TestConditionalRequirements covers the cross-field rule a flat schema cannot
+// TestAnArgumentCanRequireAnother covers the cross-field rule a flat schema cannot
 // express, plus the tools it does not apply to.
-func TestConditionalRequirements(t *testing.T) {
+func TestAnArgumentCanRequireAnother(t *testing.T) {
 	tests := []struct {
 		name    string
 		tool    string
@@ -297,10 +297,10 @@ func TestDecodeJSONObject(t *testing.T) {
 	}
 }
 
-// TestExecRunner exercises the production runner against real processes: a
+// TestAFailedCommandIsDataNotAnError exercises the production runner against real processes: a
 // success, a non-zero exit (data, not a transport failure), and a binary that
 // does not exist (a genuine failure).
-func TestExecRunner(t *testing.T) {
+func TestAFailedCommandIsDataNotAnError(t *testing.T) {
 	ctx := context.Background()
 	res, err := execRunner(ctx, "sh", []string{"-c", "printf out; printf err >&2"}, nil)
 	if err != nil {
@@ -344,8 +344,8 @@ func TestExecRunnerCapsChildOutput(t *testing.T) {
 	}
 }
 
-// TestLimitedBuffer covers the writer below, at and past its limit.
-func TestLimitedBuffer(t *testing.T) {
+// TestABufferStopsAtItsLimit covers the writer below, at and past its limit.
+func TestABufferStopsAtItsLimit(t *testing.T) {
 	b := &limitedBuffer{max: 4}
 	if n, err := b.Write([]byte("ab")); n != 2 || err != nil {
 		t.Fatalf("write = %d, %v", n, err)
@@ -375,8 +375,8 @@ func TestExecRunnerHonoursTheContextDeadline(t *testing.T) {
 	}
 }
 
-// TestContainsString covers the small membership helper at both edges.
-func TestContainsString(t *testing.T) {
+// TestAMemberIsFoundInItsList covers the small membership helper at both edges.
+func TestAMemberIsFoundInItsList(t *testing.T) {
 	if !containsString([]string{"a", "b"}, "b") {
 		t.Error("member reported absent")
 	}

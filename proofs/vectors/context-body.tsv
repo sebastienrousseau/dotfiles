@@ -1,0 +1,591 @@
+o	
+O	
+c	c
+b	b
+h	
+r	
+p	p
+1	1
+oo	
+oO	
+oc	c
+ob	
+oh	
+or	
+op	p
+o1	1
+Oo	
+OO	
+Oc	
+Ob	
+Oh	
+Or	
+Op	
+O1	
+co	c
+cO	c
+cc	cc
+cb	cb
+ch	c
+cr	c
+cp	cp
+c1	c1
+bo	b
+bO	b
+bc	bc
+bb	bb
+bh	b
+br	b
+bp	bp
+b1	b1
+ho	
+hO	
+hc	c
+hb	b
+hh	
+hr	
+hp	p
+h1	1
+ro	
+rO	
+rc	c
+rb	
+rh	
+rr	
+rp	
+r1	1
+po	p
+pO	p
+pc	pc
+pb	pb
+ph	p
+pr	p
+pp	pp
+p1	p1
+1o	1
+1O	1
+1c	1c
+1b	1b
+1h	1
+1r	1
+1p	1p
+11	11
+ooo	
+ooO	
+ooc	c
+oob	
+ooh	
+oor	
+oop	p
+oo1	1
+oOo	
+oOO	
+oOc	
+oOb	
+oOh	
+oOr	
+oOp	
+oO1	
+oco	c
+ocO	c
+occ	cc
+ocb	cb
+och	c
+ocr	c
+ocp	cp
+oc1	c1
+obo	
+obO	
+obc	c
+obb	b
+obh	
+obr	
+obp	p
+ob1	1
+oho	
+ohO	
+ohc	c
+ohb	b
+ohh	
+ohr	
+ohp	p
+oh1	1
+oro	
+orO	
+orc	c
+orb	
+orh	
+orr	
+orp	
+or1	1
+opo	p
+opO	p
+opc	pc
+opb	pb
+oph	p
+opr	p
+opp	pp
+op1	p1
+o1o	1
+o1O	1
+o1c	1c
+o1b	1b
+o1h	1
+o1r	1
+o1p	1p
+o11	11
+Ooo	
+OoO	
+Ooc	c
+Oob	
+Ooh	
+Oor	
+Oop	p
+Oo1	1
+OOo	
+OOO	
+OOc	
+OOb	
+OOh	
+OOr	
+OOp	
+OO1	
+Oco	
+OcO	
+Occ	c
+Ocb	
+Och	
+Ocr	
+Ocp	p
+Oc1	1
+Obo	
+ObO	
+Obc	
+Obb	
+Obh	
+Obr	
+Obp	
+Ob1	
+Oho	
+OhO	
+Ohc	
+Ohb	
+Ohh	
+Ohr	
+Ohp	
+Oh1	
+Oro	
+OrO	
+Orc	
+Orb	
+Orh	
+Orr	
+Orp	
+Or1	
+Opo	
+OpO	
+Opc	
+Opb	
+Oph	
+Opr	
+Opp	
+Op1	
+O1o	
+O1O	
+O1c	
+O1b	
+O1h	
+O1r	
+O1p	
+O11	
+coo	c
+coO	c
+coc	cc
+cob	cb
+coh	c
+cor	c
+cop	cp
+co1	c1
+cOo	c
+cOO	c
+cOc	c
+cOb	c
+cOh	c
+cOr	c
+cOp	c
+cO1	c
+cco	cc
+ccO	cc
+ccc	ccc
+ccb	ccb
+cch	cc
+ccr	cc
+ccp	ccp
+cc1	cc1
+cbo	cb
+cbO	cb
+cbc	cbc
+cbb	cbb
+cbh	cb
+cbr	cb
+cbp	cbp
+cb1	cb1
+cho	c
+chO	c
+chc	cc
+chb	cb
+chh	c
+chr	c
+chp	cp
+ch1	c1
+cro	c
+crO	c
+crc	cc
+crb	c
+crh	c
+crr	c
+crp	c
+cr1	c1
+cpo	cp
+cpO	cp
+cpc	cpc
+cpb	cpb
+cph	cp
+cpr	cp
+cpp	cpp
+cp1	cp1
+c1o	c1
+c1O	c1
+c1c	c1c
+c1b	c1b
+c1h	c1
+c1r	c1
+c1p	c1p
+c11	c11
+boo	b
+boO	b
+boc	bc
+bob	bb
+boh	b
+bor	b
+bop	bp
+bo1	b1
+bOo	b
+bOO	b
+bOc	b
+bOb	b
+bOh	b
+bOr	b
+bOp	b
+bO1	b
+bco	bc
+bcO	bc
+bcc	bcc
+bcb	bcb
+bch	bc
+bcr	bc
+bcp	bcp
+bc1	bc1
+bbo	bb
+bbO	bb
+bbc	bbc
+bbb	bbb
+bbh	bb
+bbr	bb
+bbp	bbp
+bb1	bb1
+bho	b
+bhO	b
+bhc	bc
+bhb	bb
+bhh	b
+bhr	b
+bhp	bp
+bh1	b1
+bro	b
+brO	b
+brc	bc
+brb	b
+brh	b
+brr	b
+brp	b
+br1	b1
+bpo	bp
+bpO	bp
+bpc	bpc
+bpb	bpb
+bph	bp
+bpr	bp
+bpp	bpp
+bp1	bp1
+b1o	b1
+b1O	b1
+b1c	b1c
+b1b	b1b
+b1h	b1
+b1r	b1
+b1p	b1p
+b11	b11
+hoo	
+hoO	
+hoc	c
+hob	b
+hoh	
+hor	
+hop	p
+ho1	1
+hOo	
+hOO	
+hOc	
+hOb	
+hOh	
+hOr	
+hOp	
+hO1	
+hco	c
+hcO	c
+hcc	cc
+hcb	cb
+hch	c
+hcr	c
+hcp	cp
+hc1	c1
+hbo	b
+hbO	b
+hbc	bc
+hbb	bb
+hbh	b
+hbr	b
+hbp	bp
+hb1	b1
+hho	
+hhO	
+hhc	c
+hhb	b
+hhh	
+hhr	
+hhp	p
+hh1	1
+hro	
+hrO	
+hrc	c
+hrb	
+hrh	
+hrr	
+hrp	
+hr1	1
+hpo	p
+hpO	p
+hpc	pc
+hpb	pb
+hph	p
+hpr	p
+hpp	pp
+hp1	p1
+h1o	1
+h1O	1
+h1c	1c
+h1b	1b
+h1h	1
+h1r	1
+h1p	1p
+h11	11
+roo	
+roO	
+roc	c
+rob	
+roh	
+ror	
+rop	
+ro1	1
+rOo	
+rOO	
+rOc	
+rOb	
+rOh	
+rOr	
+rOp	
+rO1	
+rco	c
+rcO	c
+rcc	cc
+rcb	cb
+rch	c
+rcr	c
+rcp	cp
+rc1	c1
+rbo	
+rbO	
+rbc	c
+rbb	
+rbh	
+rbr	
+rbp	
+rb1	1
+rho	
+rhO	
+rhc	c
+rhb	
+rhh	
+rhr	
+rhp	
+rh1	1
+rro	
+rrO	
+rrc	c
+rrb	
+rrh	
+rrr	
+rrp	
+rr1	1
+rpo	
+rpO	
+rpc	c
+rpb	
+rph	
+rpr	
+rpp	
+rp1	1
+r1o	1
+r1O	1
+r1c	1c
+r1b	1b
+r1h	1
+r1r	1
+r1p	1p
+r11	11
+poo	p
+poO	p
+poc	pc
+pob	pb
+poh	p
+por	p
+pop	pp
+po1	p1
+pOo	p
+pOO	p
+pOc	p
+pOb	p
+pOh	p
+pOr	p
+pOp	p
+pO1	p
+pco	pc
+pcO	pc
+pcc	pcc
+pcb	pcb
+pch	pc
+pcr	pc
+pcp	pcp
+pc1	pc1
+pbo	pb
+pbO	pb
+pbc	pbc
+pbb	pbb
+pbh	pb
+pbr	pb
+pbp	pbp
+pb1	pb1
+pho	p
+phO	p
+phc	pc
+phb	pb
+phh	p
+phr	p
+php	pp
+ph1	p1
+pro	p
+prO	p
+prc	pc
+prb	p
+prh	p
+prr	p
+prp	p
+pr1	p1
+ppo	pp
+ppO	pp
+ppc	ppc
+ppb	ppb
+pph	pp
+ppr	pp
+ppp	ppp
+pp1	pp1
+p1o	p1
+p1O	p1
+p1c	p1c
+p1b	p1b
+p1h	p1
+p1r	p1
+p1p	p1p
+p11	p11
+1oo	1
+1oO	1
+1oc	1c
+1ob	1b
+1oh	1
+1or	1
+1op	1p
+1o1	11
+1Oo	1
+1OO	1
+1Oc	1
+1Ob	1
+1Oh	1
+1Or	1
+1Op	1
+1O1	1
+1co	1c
+1cO	1c
+1cc	1cc
+1cb	1cb
+1ch	1c
+1cr	1c
+1cp	1cp
+1c1	1c1
+1bo	1b
+1bO	1b
+1bc	1bc
+1bb	1bb
+1bh	1b
+1br	1b
+1bp	1bp
+1b1	1b1
+1ho	1
+1hO	1
+1hc	1c
+1hb	1b
+1hh	1
+1hr	1
+1hp	1p
+1h1	11
+1ro	1
+1rO	1
+1rc	1c
+1rb	1
+1rh	1
+1rr	1
+1rp	1
+1r1	11
+1po	1p
+1pO	1p
+1pc	1pc
+1pb	1pb
+1ph	1p
+1pr	1p
+1pp	1pp
+1p1	1p1
+11o	11
+11O	11
+11c	11c
+11b	11b
+11h	11
+11r	11
+11p	11p
+111	111
+O00000cbhb1rb2	b12
+hb123o4O5c6	b123o4O5c6
+1234O5c6	12346
+1O234o5	15
+O123456	
+o12b3	12b3
+1rbpb2pr3p	12p3p

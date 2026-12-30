@@ -8,7 +8,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 manifest_script="$SCRIPT_DIR/aliases-manifest.sh"
 deprecations_file="$SCRIPT_DIR/../dot/data/alias-deprecations.tsv"
 policy="${DOTFILES_ALIAS_POLICY:-standard}"

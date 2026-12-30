@@ -14,7 +14,7 @@ fi
 # Appends an "Assisted-by:" trailer to commit messages written during an
 # AI coding assistant session, detecting the tool from the environment.
 #
-# Format: Assisted-by: AGENT_NAME:MODEL_VERSION [TOOL1] [TOOL2]
+# Format: Assisted-by: AGENT_NAME[:MODEL_VERSION] [TOOL1] [TOOL2]
 #
 # This is the owner's own convention, kept for auditability (which model
 # produced which change). The format comes from the Linux kernel's
@@ -31,16 +31,16 @@ fi
 #
 # Claude Code exports CLAUDECODE=1, CLAUDE_CODE_ENTRYPOINT and
 # CLAUDE_CODE_SESSION_ID (checked in a live session) but no variable with
-# the model, so the default below is hardcoded and goes stale whenever a
-# new Opus ships. Override per session without editing this hook:
-#   export CLAUDE_MODEL=claude-sonnet-5
+# the model. A name written here would go stale with the next model, so
+# Claude is named without one, unless you say which:
+#   export CLAUDE_MODEL=claude-opus-5-6
 #
 # One rule per line, first match wins (Codex before Claude: a Codex run can
 # inherit stale Claude state):
 #   session variables (any set) | name | model variable | default model
 AI_AGENT_RULES=(
   "CODEX_SESSION_ID CODEX_THREAD_ID CODEX_CI|Codex|CODEX_MODEL|codex-cli"
-  "CLAUDECODE CLAUDE_CODE CLAUDE_SESSION_ID CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ENTRYPOINT|Claude|CLAUDE_MODEL|claude-opus-5-5"
+  "CLAUDECODE CLAUDE_CODE CLAUDE_SESSION_ID CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ENTRYPOINT|Claude|CLAUDE_MODEL|"
   "GITHUB_COPILOT_CLI COPILOT_SESSION|Copilot||copilot-cli"
   "AIDER_SESSION AIDER_MODEL|Aider|AIDER_MODEL|unknown"
   "OPENCODE_SESSION|OpenCode|OPENCODE_MODEL|unknown"
@@ -63,7 +63,7 @@ any_set() {
 }
 
 # detect_ai_agent: "Name:model" for the agent session this commit runs in,
-# or nothing.
+# "Name" when nothing says which model, or nothing.
 detect_ai_agent() {
   local rule vars name model_var model
   for rule in "${AI_AGENT_RULES[@]}"; do
@@ -72,7 +72,7 @@ detect_ai_agent() {
     if [[ -n "$model_var" ]]; then
       model="${!model_var:-$model}"
     fi
-    echo "${name}:${model}"
+    echo "${name}${model:+:$model}"
     return
   done
 }

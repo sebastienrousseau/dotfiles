@@ -12,7 +12,7 @@ These flags control shell behavior and terminal tools.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `alias_wrapper` | `false` | Exports `DOTFILES_ALIAS_WRAPPER=1` in zsh. Nothing reads that variable today, so the flag has no effect yet. |
+| `alias_wrapper` | `false` | `alias` on its own draws a table in zsh (needs `gum`). |
 | `dms` | `true` | Dank Material Shell and matugen configs (`~/.config/dms`, `~/.config/matugen`), deployed on Linux when `linux_desktop` is also `true`, plus DMS includes/keybinds in `niri/config.kdl`. |
 | `zellij` | `false` | Deploy the Zellij multiplexer config (`~/.config/zellij`) |
 | `gui_apps` | `false` | Install the GUI apps in `Brewfile.cask` on macOS `--provision`: 32 casks (terminals, editors, utilities, mactex), 6 to 17 minutes of downloads. `Brewfile.cli` is always installed. |
@@ -36,24 +36,19 @@ These flags gate Wayland desktop configs. Turn them on if you run a Linux deskto
 | `fuzzel` | `false` | Deploy the Fuzzel launcher config |
 | `foot` | `false` | Deploy the Foot terminal config |
 | `kanshi` | `false` | Deploy the Kanshi display profiles |
-| `waybar` | `false` | Reserved: the Waybar config is deployed regardless today |
-| `mako` | `false` | Reserved: the Mako config follows `linux_desktop` today |
+
+Waybar's config is always deployed on Linux.
 
 ## Hardware
 
-These flags are set by the starter files in `templates/chezmoi-data/` but no template reads them yet. Hardware tuning comes from the `machine` preset instead (see [PROFILES.md](PROFILES.md)).
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `touch` | `false` | Touchscreen hardware (reserved) |
-| `t2` | `false` | Apple T2 Mac running Linux (reserved) |
-| `surface` | `false` | Microsoft Surface hardware (reserved) |
+No flag describes the hardware. Name the machine's preset instead: `machine = "surface-pro"` (see [PROFILES.md](PROFILES.md)).
 
 ## Per-host Services
 
 | Flag | Default | Description |
 |------|---------|-------------|
 | `corral_gitea_mirror` | `false` | Linux only: deploy the nightly GitHub to Gitea mirror timer (`corralctl.timer`) and its scripts. Enable it on one machine. |
+| `maintainer` | `false` | The project maintainer's own rules for AI agents, `~/Code` standards and nightly repository copy. Leave it off: the rules let an agent merge and sign off. |
 
 ## Tool Selection
 
@@ -67,7 +62,7 @@ These flags are set by the starter files in `templates/chezmoi-data/` but no tem
 |---------|---------|-------------|
 | `aliases.buckets.system` | `true` | Enable system utility aliases |
 | `aliases.buckets.svn` | `true` | Enable SVN aliases |
-| `aliases.policy.strict_mode` | `false` | Intended to require confirmation for destructive aliases. zsh reads a top-level `strict_mode` key instead, so set `DOTFILES_ALIAS_STRICT_MODE=1` in your environment to turn the confirmation on. |
+| `aliases.policy.strict_mode` | `false` | Ask before a destructive alias runs. `DOTFILES_ALIAS_STRICT_MODE=1` or `0` in the environment wins over it. |
 
 ## How to Toggle Features
 

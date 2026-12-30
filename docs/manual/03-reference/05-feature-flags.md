@@ -18,19 +18,15 @@ rust_dev_tools = false
 extra_runtimes = false
 go_dev_tools = false
 infra_tools = false
+maintainer = false
 static_sites = false
 gui_apps = false
 ai_theme_sync = true
 linux_desktop = false
 niri = false
-waybar = false
 fuzzel = false
-mako = false
 foot = false
 kanshi = false
-touch = false
-t2 = false
-surface = false
 corral_gitea_mirror = false
 
 [features.ai_theme_providers]
@@ -122,21 +118,27 @@ When `true`, deploys `~/.config/fuzzel/`, `~/.config/foot/` or `~/.config/kanshi
 
 Linux only. When `true`, deploys `corralctl.service`, `corralctl.timer` and the `corralctl-*` scripts in `~/.local/bin`, and enables the timer with `systemctl --user enable --now corralctl.timer`. Meant for one machine; enable it per host.
 
+### `maintainer`: The Maintainer's Own Rules and Jobs
+
+For the maintainer of this project; leave it `false`. When `true`, deploys their rules for AI agents (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.perplexity/AGENTS.md`, and the Gemini CLI's link to `~/Code/GEMINI.md`), the standards in `~/Code` with `standards-sync` and its daily check, and on macOS a nightly `corralctl` copy of their repositories into `~/Code`.
+
+Releases before 0.2.581 installed these for everybody. The rules let an agent merge pull requests and sign off commits, so nobody else should have them. The first apply of 0.2.581 stops the nightly job and removes its script; it names the rule files that are left and deletes none, as they may be yours by now. See [Upgrading to 0.2.581](../../operations/MIGRATION.md#upgrading-to-02581).
+
 ### `ai_theme_sync` and `ai_theme_providers`: AI CLI Appearance
 
 When `ai_theme_sync` is `true`, a theme switch (`dot-theme-sync`) also aligns the installed AI CLIs' themes with the active palette, for each provider set to `true` under `ai_theme_providers` (`codex`, `claude`, `gemini`, `agy`, `qwen`, `opencode`). Provider configs stay user-owned: malformed or concurrently changed files are never overwritten.
 
 ### `alias_wrapper`
 
-When `true`, `.zshrc` exports `DOTFILES_ALIAS_WRAPPER=1`. Nothing reads that variable today, so the flag has no effect. The `alias` pretty-printer in `rc.d/99-alias-wrapper.zsh` is loaded whatever the flag says.
+When `true`, `alias` on its own draws a table of all aliases in zsh, when `gum` is installed (`rc.d/99-alias-wrapper.zsh`). In a pipe, or with arguments, it is zsh's own `alias`, as it is when the flag is `false`.
 
 ### `dms`: Dank Material Shell and Matugen
 
 On Linux, when both `linux_desktop` and `dms` are `true`, chezmoi deploys `~/.config/dms/` and `~/.config/matugen/`, and `niri/config.kdl` includes the DMS layout/keybind fragments. Headless Linux and WSL hosts (`linux_desktop = false`) skip both directories.
 
-### `waybar`, `mako`, `touch`, `t2`, `surface`: Not Read
+### Flags That Are Gone
 
-No template, ignore rule or script reads these flags today; setting them changes nothing. The Waybar config is deployed regardless of `waybar`, and the Mako config follows `linux_desktop`.
+`waybar`, `mako`, `touch`, `t2` and `surface` were removed in 0.2.581: nothing read them, so setting them changed nothing. If your `chezmoi.toml` still has one, nothing breaks, and you can delete the line. Waybar's settings are always installed on Linux, Mako's come with `linux_desktop`, and the hardware settings come from your [machine preset](../02-tutorials/03-create-profile.md). <!-- version-sync:keep -->
 
 ## Using a Flag in a Template
 
@@ -164,17 +166,13 @@ fuzzel = false
 gui_apps = false
 kanshi = false
 linux_desktop = false
-mako = false
 niri = false
 rust_dev_tools = false
 extra_runtimes = false
 go_dev_tools = false
 infra_tools = false
+maintainer = false
 static_sites = false
-surface = false
-t2 = false
-touch = false
-waybar = false
 zellij = false
 
 [ai_theme_providers]

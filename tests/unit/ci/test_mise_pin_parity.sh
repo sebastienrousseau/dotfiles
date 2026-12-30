@@ -37,6 +37,6 @@ test_start "preflight_fallback_is_the_same_pin"
 assert_equals "$users_tag" "$fallback" "lib/dot/preflight.sh falls back to that release"
 
 test_start "the_dev_container_has_no_pins_of_its_own"
-assert_equals "" "$(sed -n '/^ARG .*\(STARSHIP\|ZOXIDE\|MISE\)/p' "$REPO_ROOT/.devcontainer/Dockerfile")" "it reads versions.env"
+assert_equals "" "$(sed -nE '/^ARG .*(STARSHIP|ZOXIDE|MISE)/p' "$REPO_ROOT/.devcontainer/Dockerfile")" "it reads versions.env"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

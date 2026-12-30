@@ -12,9 +12,10 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi renders the template"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -53,7 +54,7 @@ run() {
     printf '#!/bin/sh\necho "mise $*" >>"%s/calls"\n' "$WORK" >"$WORK/path/mise"
     chmod +x "$WORK/path/mise"
   fi
-  env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
+  env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
     MISE_FAILS="${MISE_FAILS:-}" bash "$WORK/run.sh" >"$WORK/out" 2>&1
   echo "$?" >"$WORK/rc"
   paste -sd '|' "$WORK/calls"
@@ -72,7 +73,7 @@ echo "mise \$*, without \$MISE_DISABLE_TOOLS" >>"$WORK/calls"
 EOF
 sed -i.bak "s/^echo \"dot .*/echo \"dot \\\$*, without \\\${MISE_DISABLE_TOOLS:-nothing}\" >>\"${WORK//\//\\/}\/calls\"/" "$WORK/src/bin/dot"
 rm -f "$WORK/calls"
-env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" bash "$WORK/run.sh" >/dev/null 2>&1
+env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" bash "$WORK/run.sh" >/dev/null 2>&1
 assert_equals "mise install, without aqua:ollama/ollama|dot ai install all --yes, without nothing" \
   "$(paste -sd '|' "$WORK/calls")" "mise leaves it out, dot ai install does not"
 mv "$WORK/src/bin/dot.bak" "$WORK/src/bin/dot"
@@ -99,7 +100,7 @@ echo "mise \$*" >>"$WORK/calls"
 [ "\$(grep -c '^mise install' "$WORK/calls")" -gt 1 ] || exec sleep 60
 EOF
 started=$SECONDS
-env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
+env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
   DOT_MISE_FIRST_TRY_SECONDS=2 bash "$WORK/run.sh" >"$WORK/out" 2>&1
 assert_equals "0" "$?" "the script succeeds"
 assert_equals "mise install|mise install|dot ai install all --yes" "$(paste -sd '|' "$WORK/calls")" \

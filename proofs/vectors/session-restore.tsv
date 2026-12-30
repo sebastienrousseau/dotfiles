@@ -1,0 +1,180 @@
+			no	yes	
+			yes	yes	
+			no	no	
+		web	no	yes	web
+		web	yes	yes	
+		web	no	no	
+		api	no	yes	api
+		api	yes	yes	
+		api	no	no	
+		api web	no	yes	api web
+		api web	yes	yes	
+		api web	no	no	
+	web		no	yes	
+	web		yes	yes	
+	web		no	no	
+	web	web	no	yes	
+	web	web	yes	yes	
+	web	web	no	no	
+	web	api	no	yes	api
+	web	api	yes	yes	
+	web	api	no	no	
+	web	api web	no	yes	api
+	web	api web	yes	yes	
+	web	api web	no	no	
+	api		no	yes	
+	api		yes	yes	
+	api		no	no	
+	api	web	no	yes	web
+	api	web	yes	yes	
+	api	web	no	no	
+	api	api	no	yes	
+	api	api	yes	yes	
+	api	api	no	no	
+	api	api web	no	yes	web
+	api	api web	yes	yes	
+	api	api web	no	no	
+	web api		no	yes	
+	web api		yes	yes	
+	web api		no	no	
+	web api	web	no	yes	
+	web api	web	yes	yes	
+	web api	web	no	no	
+	web api	api	no	yes	
+	web api	api	yes	yes	
+	web api	api	no	no	
+	web api	api web	no	yes	
+	web api	api web	yes	yes	
+	web api	api web	no	no	
+	webs		no	yes	
+	webs		yes	yes	
+	webs		no	no	
+	webs	web	no	yes	web
+	webs	web	yes	yes	
+	webs	web	no	no	
+	webs	api	no	yes	api
+	webs	api	yes	yes	
+	webs	api	no	no	
+	webs	api web	no	yes	api web
+	webs	api web	yes	yes	
+	webs	api web	no	no	
+web			no	yes	refused
+web			yes	yes	refused
+web			no	no	refused
+web		web	no	yes	web
+web		web	yes	yes	
+web		web	no	no	
+web		api	no	yes	refused
+web		api	yes	yes	refused
+web		api	no	no	refused
+web		api web	no	yes	web
+web		api web	yes	yes	
+web		api web	no	no	
+web	web		no	yes	refused
+web	web		yes	yes	refused
+web	web		no	no	refused
+web	web	web	no	yes	refused
+web	web	web	yes	yes	refused
+web	web	web	no	no	refused
+web	web	api	no	yes	refused
+web	web	api	yes	yes	refused
+web	web	api	no	no	refused
+web	web	api web	no	yes	refused
+web	web	api web	yes	yes	refused
+web	web	api web	no	no	refused
+web	api		no	yes	refused
+web	api		yes	yes	refused
+web	api		no	no	refused
+web	api	web	no	yes	web
+web	api	web	yes	yes	
+web	api	web	no	no	
+web	api	api	no	yes	refused
+web	api	api	yes	yes	refused
+web	api	api	no	no	refused
+web	api	api web	no	yes	web
+web	api	api web	yes	yes	
+web	api	api web	no	no	
+web	web api		no	yes	refused
+web	web api		yes	yes	refused
+web	web api		no	no	refused
+web	web api	web	no	yes	refused
+web	web api	web	yes	yes	refused
+web	web api	web	no	no	refused
+web	web api	api	no	yes	refused
+web	web api	api	yes	yes	refused
+web	web api	api	no	no	refused
+web	web api	api web	no	yes	refused
+web	web api	api web	yes	yes	refused
+web	web api	api web	no	no	refused
+web	webs		no	yes	refused
+web	webs		yes	yes	refused
+web	webs		no	no	refused
+web	webs	web	no	yes	web
+web	webs	web	yes	yes	
+web	webs	web	no	no	
+web	webs	api	no	yes	refused
+web	webs	api	yes	yes	refused
+web	webs	api	no	no	refused
+web	webs	api web	no	yes	web
+web	webs	api web	yes	yes	
+web	webs	api web	no	no	
+gone			no	yes	refused
+gone			yes	yes	refused
+gone			no	no	refused
+gone		web	no	yes	refused
+gone		web	yes	yes	refused
+gone		web	no	no	refused
+gone		api	no	yes	refused
+gone		api	yes	yes	refused
+gone		api	no	no	refused
+gone		api web	no	yes	refused
+gone		api web	yes	yes	refused
+gone		api web	no	no	refused
+gone	web		no	yes	refused
+gone	web		yes	yes	refused
+gone	web		no	no	refused
+gone	web	web	no	yes	refused
+gone	web	web	yes	yes	refused
+gone	web	web	no	no	refused
+gone	web	api	no	yes	refused
+gone	web	api	yes	yes	refused
+gone	web	api	no	no	refused
+gone	web	api web	no	yes	refused
+gone	web	api web	yes	yes	refused
+gone	web	api web	no	no	refused
+gone	api		no	yes	refused
+gone	api		yes	yes	refused
+gone	api		no	no	refused
+gone	api	web	no	yes	refused
+gone	api	web	yes	yes	refused
+gone	api	web	no	no	refused
+gone	api	api	no	yes	refused
+gone	api	api	yes	yes	refused
+gone	api	api	no	no	refused
+gone	api	api web	no	yes	refused
+gone	api	api web	yes	yes	refused
+gone	api	api web	no	no	refused
+gone	web api		no	yes	refused
+gone	web api		yes	yes	refused
+gone	web api		no	no	refused
+gone	web api	web	no	yes	refused
+gone	web api	web	yes	yes	refused
+gone	web api	web	no	no	refused
+gone	web api	api	no	yes	refused
+gone	web api	api	yes	yes	refused
+gone	web api	api	no	no	refused
+gone	web api	api web	no	yes	refused
+gone	web api	api web	yes	yes	refused
+gone	web api	api web	no	no	refused
+gone	webs		no	yes	refused
+gone	webs		yes	yes	refused
+gone	webs		no	no	refused
+gone	webs	web	no	yes	refused
+gone	webs	web	yes	yes	refused
+gone	webs	web	no	no	refused
+gone	webs	api	no	yes	refused
+gone	webs	api	yes	yes	refused
+gone	webs	api	no	no	refused
+gone	webs	api web	no	yes	refused
+gone	webs	api web	yes	yes	refused
+gone	webs	api web	no	no	refused

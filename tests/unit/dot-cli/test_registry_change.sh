@@ -28,7 +28,8 @@ done
 [ -f "$url" ] && cp "$url" "$out"
 EOF
 # chezmoi for plain files: dot_ and executable_ names, copied into place. With
-# $WORK/break it stops after the first file, as a full disk would.
+# $WORK/break it stops after the first file, as a full disk would; with
+# $WORK/readonly nothing it writes can be written to again.
 sandbox_stub chezmoi <<'EOF'
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,6 +41,7 @@ done
 cd "$src" && find . -type f | sort | while read -r file; do
   to="$dst/$(printf '%s' "${file#./}" | sed 's/executable_//g; s/dot_/./g')"
   mkdir -p "${to%/*}" && cp "$file" "$to" || exit 1
+  [ ! -e "$WORK/readonly" ] || chmod a-w "$to"
   [ ! -e "$WORK/break" ] || exit 1
 done
 EOF
@@ -73,6 +75,41 @@ publish() {
 state() { (cd "$SANDBOX_HOME" && find . -path ./.cache -prune -o -path ./.local/state -prune -o -type f -print | sort | xargs cksum); }
 installed() { jq -r .version "$MODULES/$1/installed.json"; }
 
+test_start "nothing_to_update"
+sandbox_dot cli update --yes
+assert_equals "0" "$RC" "exit 0"
+assert_contains "no modules installed" "$OUT" "it says why"
+
+# Each stand-in fails at one step of an install.
+test_start "an_install_that_fails_does_not_say_installed"
+module tool dot_local/bin/executable_dot-tool=one
+publish tool=1.0.0
+# install_fails MESSAGE
+install_fails() {
+  sandbox_dot cli install tool --yes
+  assert_equals "1" "$RC" "$1: exit 1"
+  assert_not_contains "Installed" "$OUT" "$1: and it does not say otherwise"
+}
+sandbox_stub tar <<'EOF'
+"$WORK/base/tar" "$@" || exit
+case "$1" in -x*) echo "No space left on device" >&2; exit 2 ;; esac
+EOF
+install_fails "an archive unpacked in part"
+sandbox_unstub tar
+sandbox_stub jq <<'EOF'
+case "$1" in -s) exit 5 ;; esac
+exec "$WORK/base/jq" "$@"
+EOF
+install_fails "a record that cannot be written"
+sandbox_unstub jq
+sandbox_stub cp <<'EOF'
+case "$*" in */proof/module.tar.gz) exit 1 ;; esac
+exec "$WORK/base/cp" "$@"
+EOF
+install_fails "a proof that cannot be kept"
+sandbox_unstub cp
+rm -rf "${SANDBOX_HOME:?}/.local" "${SANDBOX_HOME:?}/.cache"
+
 test_start "update_goes_to_the_new_version"
 module tool dot_local/bin/executable_dot-tool=one dot_config/tool.conf=one dot_local/share/tool/old=one
 publish tool=1.0.0
@@ -80,6 +117,7 @@ sandbox_dot cli install tool --yes
 assert_equals "0" "$RC" "1.0.0 is installed"
 sandbox_dot cli update --yes
 assert_contains "v1.0.0 is the newest" "$OUT" "nothing newer"
+assert_not_contains "no modules installed" "$OUT" "but a module there is"
 module tool dot_local/bin/executable_dot-tool=two dot_config/tool.conf=two dot_local/share/tool/new=two
 publish tool=1.1.0
 before="$(state)"
@@ -101,6 +139,24 @@ test_start "an_update_that_fails_keeps_the_old_version"
 touch "$WORK/break"
 fails "chezmoi stops half-way" "is back as it was"
 rm -f "${WORK:?}/break"
+touch "$WORK/break" "$WORK/readonly"
+fails "a new file that cannot be written to is in the way" "is back as it was"
+rm -f "${WORK:?}/break" "${WORK:?}/readonly"
+sandbox_stub cp <<'EOF'
+case "$*" in */saved/*) echo "No space left on device" >&2; exit 1 ;; esac
+exec "$WORK/base/cp" "$@"
+EOF
+fails "a file that cannot be saved first" "No space left on device"
+sandbox_unstub cp
+cp "$STUBS/chezmoi" "$WORK/chezmoi"
+sandbox_stub chezmoi <<'EOF'
+kill -TERM "$PPID" # the update, as a session that ends does
+EOF
+sandbox_dot cli update tool --yes
+assert_not_equals "0" "$RC" "an update that is stopped is no success"
+assert_contains "is back as it was" "$OUT$ERR" "it is undone"
+assert_equals "$before" "$(state)" "all of it"
+cp "$WORK/chezmoi" "$STUBS/chezmoi"
 sandbox_stub mv <<'EOF'
 case "$1" in */.tool.new) exit 1 ;; esac
 exec "$WORK/base/mv" "$@"
@@ -177,12 +233,12 @@ EOF
     sandbox_dot cli update tool --yes
     left="$(cat "$WORK/left")"
     if [[ "$RC" == 0 ]]; then
-      [[ "$(installed tool) $(cat "$SANDBOX_HOME/.local/bin/dot-tool") $(ls "$SANDBOX_HOME/.local/share/tool")" == "1.2.0 three newer" ]] ||
-        wrong+="$command $nth: exit 0 without the new version"$'\n'
+      [[ "$(installed tool) $(cat "$SANDBOX_HOME/.local/bin/dot-tool") $(ls "$SANDBOX_HOME/.local/share/tool") $(ls "$MODULES/tool/proof" | paste -sd' ' -)" == "1.2.0 three newer index.json module.tar.gz url" ]] ||
+        wrong+="$command $nth: exit 0 without the new version or its proof"$'\n'
     else
       undone=$((undone + 1))
       # 75: the lock of a run that has ended could not be cleared, so none began
-      [[ ("$RC" == 1 || "$RC" == 75) && "$(state)" == "$before" && "$OUT" != *"✓    Updated"* ]] ||
+      [[ ("$RC" == 1 || "$RC" == 75) && "$(state)" == "$before" && "$OUT" != *"✓ Updated"* ]] ||
         wrong+="$command $nth: exit $RC, and the old version is not whole"$'\n'
     fi
     # As it was, the cached index too, so that the Nth call stays the same one.
@@ -224,11 +280,47 @@ assert_equals "$before" "$(state)" "and stops there"
 cp -R "$MODULES/tool" "$MODULES/.tool.old" # an update could not delete it
 sandbox_dot cli remove tool --yes
 assert_equals "0" "$RC" "removed"
+assert_contains "Removed" "$OUT" "and it says so"
 assert_file_not_exists "$SANDBOX_HOME/.local/bin/dot-tool" "the program is gone"
 assert_equals "mine" "$(cat "$SANDBOX_HOME/.config/tool.conf")" "an edited file stays"
 assert_contains "not what the module installed" "$OUT" "and is named"
 assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/tool/new")" "a file another module has stays"
 assert_equals "other" "$(ls -A "$MODULES")" "the record is gone, a left-over copy too, the other's is not"
+
+# What another module has is asked of its record. One that cannot be read, or
+# one an update was killed over, is no "no".
+test_start "remove_keeps_what_another_module_may_have"
+module tool dot_local/bin/executable_dot-tool=two dot_config/tool.conf=two dot_local/share/tool/new=two
+publish tool=1.1.0 other=1.0.0
+shared() { # shared WHAT: install tool and other, let WHAT happen to other, remove tool
+  rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/tool" "${SANDBOX_HOME:?}/.config/tool.conf"
+  sandbox_dot cli install tool --yes
+  sandbox_dot cli install other --yes
+  "$1"
+  sandbox_dot cli remove tool --yes
+  assert_equals "0" "$RC" "$1: removed"
+  assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/tool/new" 2>&1)" "$1: the file they share stays"
+  assert_contains "another module has it too" "$OUT" "$1: and it says why"
+}
+a_damaged_record() { echo '{"name":' >"$MODULES/other/installed.json"; }
+an_empty_record() { : >"$MODULES/other/installed.json"; }
+a_record_without_files() { echo '{"name":"other","version":"1.0.0"}' >"$MODULES/other/installed.json"; }
+an_update_killed_half_way() { mv "$MODULES/other" "$MODULES/.other.old"; }
+for what in a_damaged_record an_empty_record a_record_without_files an_update_killed_half_way; do shared "$what"; done
+
+test_start "a_link_you_put_in_place_of_a_file_is_yours"
+rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/tool"
+sandbox_dot cli install tool --yes
+mkdir -p "$SANDBOX_HOME/mine"
+mv "$SANDBOX_HOME/.config/tool.conf" "$SANDBOX_HOME/mine/tool.conf"
+ln -s ../mine/tool.conf "$SANDBOX_HOME/.config/tool.conf"
+module tool dot_local/bin/executable_dot-tool=four dot_config/tool.conf=four dot_local/share/tool/new=two
+publish tool=1.3.0 other=1.0.0
+sandbox_dot cli update tool --yes
+assert_equals "0|../mine/tool.conf|two" "$RC|$(readlink "$SANDBOX_HOME/.config/tool.conf")|$(cat "$SANDBOX_HOME/mine/tool.conf")" "an update leaves it, though its content is the module's"
+sandbox_dot cli remove tool --yes
+assert_equals "../mine/tool.conf" "$(readlink "$SANDBOX_HOME/.config/tool.conf")" "and so does a removal"
+rm -rf "${SANDBOX_HOME:?}/.config/tool.conf" "${SANDBOX_HOME:?}/.local/share/tool"
 
 test_start "remove_only_what_dot_installed"
 mkdir -p "$MODULES/stranger"
@@ -237,6 +329,7 @@ for name in tool stranger; do
   sandbox_dot cli remove "$name" --yes
   assert_equals "1" "$RC" "$name: exit 1"
   assert_contains "not installed by dot" "$ERR" "$name: says so"
+  assert_equals "1" "$(grep -c . <<<"$ERR")" "$name: and nothing more"
 done
 mkdir -p "$MODULES/bad/1.0.0/dot_."
 echo x >"$MODULES/bad/1.0.0/dot_./victim"

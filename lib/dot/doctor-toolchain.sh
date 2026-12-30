@@ -16,7 +16,9 @@
 _DOT_LIB_DOCTOR_TOOLCHAIN_LOADED=1
 
 # shellcheck source=provision-state.sh disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]}")/provision-state.sh"
+source "${BASH_SOURCE[0]%/*}/provision-state.sh"
+# shellcheck source=source-tree.sh
+source "${BASH_SOURCE[0]%/*}/source-tree.sh"
 
 # _toolchain_installing: whether install.sh --provision is still at work in
 # the background: what is missing then is on its way. Asked once per doctor.
@@ -28,12 +30,18 @@ _toolchain_installing() {
   [[ "$_TOOLCHAIN_INSTALLING" == yes ]]
 }
 
+# _toolchain_tree: the dotfiles that are applied here, whose install.sh it is.
+_toolchain_tree() {
+  dot_applied_tree "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" || printf '%s' "$HOME/.dotfiles"
+}
+
 # _doctor_setup: how the latest install.sh --provision is doing, or how it
 # ended when it did not install everything.
 _doctor_setup() {
-  local state again="retry with: bash ~/.dotfiles/install.sh --provision" installing=no left bad
+  local state again installing=no left bad
   state="$(provision_state_dir)"
   [[ -r "$state/run" ]] || return 0
+  again="retry with: bash $(pretty_path "$(_toolchain_tree)")/install.sh --provision"
   # In this order: what ends or fails in between is reported twice at most.
   ! _toolchain_installing || installing=yes
   left="$(provision_left "$state")"
@@ -55,6 +63,23 @@ _toolchain_provisioned() {
   [[ -s "$(provision_state_dir)/hashes" ]]
 }
 
+# _doctor_chezmoi_state: whether the files are as the dotfiles would write them.
+# --exclude=always: a run_before_/run_after_ script (the macOS iCloud hook)
+# is "pending" on every apply by design, so plain `verify` exits 1 forever
+# on a fully synchronised machine. Files, dirs, symlinks and run_once/
+# run_onchange scripts still count.
+# Some files name a tool once it is there (sccache in ~/.cargo/config.toml), so
+# a setup that still installs tools makes them differ: no fault of the machine.
+_doctor_chezmoi_state() {
+  if chezmoi verify --exclude=always &>/dev/null; then
+    _ok "chezmoi state" "synchronized"
+  elif _toolchain_installing; then
+    _warn "chezmoi state" "differs while tools are being installed in the background; once that has ended, run: dot sync"
+  else
+    _fail "chezmoi state" "drifted (run dot doctor drift show)"
+  fi
+}
+
 # _missing <cmd>: report a toolchain command that is not installed.
 _missing() {
   if _toolchain_installing; then
@@ -72,7 +97,7 @@ _doctor_core_shells() {
   _doctor_setup
   for cmd in zsh fish starship; do
     if check_cmd "$cmd"; then
-      cmd_path="$(get_cmd_path "$cmd")"
+      cmd_path="$(command_path "$cmd")"
       _ok "$cmd" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
     elif [[ "$cmd" == "fish" ]]; then
       _warn "$cmd" "optional"
@@ -82,13 +107,27 @@ _doctor_core_shells() {
   done
 
   if check_cmd "nu"; then
-    cmd_path="$(get_cmd_path "nu")"
+    cmd_path="$(command_path "nu")"
     _ok "nu" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
   elif check_cmd "nushell"; then
-    cmd_path="$(get_cmd_path "nushell")"
+    cmd_path="$(command_path "nushell")"
     _ok "nu" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
   else
     _warn "nu" "optional"
+  fi
+}
+
+# _doctor_mise_pins: the tools that mise's configuration pins and that did not
+# install: `dot system update` can end without one of them.
+_doctor_mise_pins() {
+  local missing
+  check_cmd mise && ! _toolchain_installing || return 0
+  missing="$(dot_mise_missing)" || return 0 # no answer says nothing about the pins
+  [[ -n "$missing" ]] || return 0
+  if _toolchain_provisioned; then
+    _fail "mise tools" "not installed: $missing. Install them: cd ~ && mise install"
+  else
+    _warn "mise tools" "not installed: $missing (toolchain not provisioned: install.sh --provision)"
   fi
 }
 
@@ -99,15 +138,16 @@ _doctor_modern_cli_tools() {
   _section "Modern CLI Tools"
   for cmd in rg bat chezmoi fzf zoxide atuin yazi zellij; do
     if check_cmd "$cmd"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "$cmd")")"
+      _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
     elif [[ "$cmd" == "bat" ]] && check_cmd "batcat"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "batcat")") (batcat)"
+      _ok "$cmd" "$(pretty_path "$(command_path "batcat")") (batcat)"
     elif [[ "$cmd" == "chezmoi" ]]; then
       _fail "$cmd" "missing"
     else
       _missing "$cmd"
     fi
   done
+  _doctor_mise_pins
 }
 
 # --- Infrastructure ---
@@ -115,7 +155,7 @@ _doctor_infrastructure() {
   _section "Infrastructure"
   for cmd in pueue wasmtime nix sops age hyperfine; do
     if check_cmd "$cmd"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "$cmd")")"
+      _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
     elif [[ "$cmd" == "nix" ]]; then
       _ok "$cmd" "optional (not installed)"
     else
@@ -124,10 +164,10 @@ _doctor_infrastructure() {
   done
 
   if check_cmd pueue; then
-    if "$(get_cmd_path pueue)" status >/dev/null 2>&1; then
+    if "$(command_path pueue)" status >/dev/null 2>&1; then
       _ok "pueue daemon" "running"
     else
-      _warn "pueue daemon" "not running (pueued -d)"
+      _ok "pueue daemon" "not running; silent-run starts it"
     fi
   fi
 }

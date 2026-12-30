@@ -19,7 +19,7 @@ FONTS_SCRIPT="$REPO_ROOT/install/provision/run_onchange_50-install-fonts.sh"
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1 ||
   ! command -v zipinfo >/dev/null 2>&1; then
-  echo "SKIP: python3, unzip and zipinfo are needed to build and inspect zips"
+  echo "SKIP: python3, unzip or zipinfo is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -217,7 +217,7 @@ if command -v chezmoi >/dev/null 2>&1 && command -v script >/dev/null 2>&1; then
     "$([[ -L "$WORK/c2/$FONTS/FiraCode-Bold.ttf" ]] && echo yes || echo no)|$([[ -e "$WORK/c2/$FONTS/FiraCode-Regular.ttf" ]] && echo yes || echo no)" \
     "an archive holding a symlink is refused before anything is extracted"
 else
-  echo "SKIP: chezmoi or script(1) unavailable; interactive checker not run"
+  echo "SKIP: chezmoi or script(1) is not installed"
 fi
 
 print_summary

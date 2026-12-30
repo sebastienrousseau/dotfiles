@@ -38,7 +38,8 @@ JSON
 esac
 SH
 printf '#!/bin/sh\necho "git $*" >>"$CALLS"\n' >"$WORK/stubs/git"
-chmod +x "$WORK/stubs/gh" "$WORK/stubs/git"
+cp "$WORK/stubs/git" "$WORK/stubs/pwsh"
+chmod +x "$WORK/stubs/gh" "$WORK/stubs/git" "$WORK/stubs/pwsh"
 cat >"$WORK/run/tools/ci/perf-ab-shells.sh" <<'SH'
 shift 2
 echo '{"regression_count": 2}' >"$1"
@@ -80,6 +81,52 @@ step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=a4
 assert_equals "2" "$RC" "a comparison that could not be made does stop it"
 step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=
 assert_equals "0|regression_count=0|" "$RC|$(cat "$STEP_DIR/output")|$(cat "$CALLS")" "a first run has nothing to compare"
+
+# Stand-ins for the targets and for the timing: every shell but SLOW is in time.
+mkdir -p "$WORK/run/scripts/diagnostics"
+echo 'cat "$TARGETS"' >"$WORK/run/scripts/diagnostics/perf.sh"
+cat >"$WORK/run/tools/ci/perf-ab.py" <<'PY'
+import json, os, sys
+args = dict(zip(sys.argv[2::2], sys.argv[3::2]))
+with open(os.environ["CALLS"], "a") as calls:
+    calls.write(f"{args['--cmd']} within {args['--max-ms']}\n")
+shell = args["--cmd"].split()[0]
+print(json.dumps({"start_ms": len(shell) + 0.5, "runner": 1.2}))
+sys.exit(shell == os.environ.get("SLOW"))
+PY
+export TARGETS="$WORK/targets"
+echo '{"shells": {"bash": {"target_ms": 60}, "fish": {"target_ms": 200}, "nu": {"target_ms": 500}, "pwsh": {"target_ms": 600}}}' >"$TARGETS"
+# shell_starts: run that step, as step does.
+shell_starts() {
+  : >"$CALLS"
+  : >"$STEP_DIR/summary"
+  workflow_step "$WORKFLOW" targets "Shell starts"
+}
+
+test_start "each_shell_is_held_to_its_target"
+shell_starts
+assert_equals "0" "$RC" "all in time: $OUT"
+assert_equals "bash -i -c 'exit 0' within 60
+fish -i -c 'exit 0' within 200
+nu -c 'exit 0' within 500
+pwsh -Command 'exit 0' within 600
+pwsh -NoProfile -Command 'exit 0' within 60000" "$(cat "$CALLS")" "each with its profile, against the target of perf.sh"
+rows="| Start | Median ms | Target ms | Runner factor |
+| --- | --- | --- | --- |
+| bash -i -c 'exit 0' | 4.5 | 60 | 1.2 |
+| fish -i -c 'exit 0' | 4.5 | 200 | 1.2 |
+| nu -c 'exit 0' | 2.5 | 500 | 1.2 |
+| pwsh -Command 'exit 0' | 4.5 | 600 | 1.2 |
+| pwsh -NoProfile -Command 'exit 0' | 4.5 | - | 1.2 |"
+assert_equals "$rows" "$(cat "$STEP_DIR/summary")" "the run's summary gives every median"
+SLOW=fish shell_starts
+assert_equals "1" "$RC" "a slow one fails the step"
+assert_equals "$rows" "$(cat "$STEP_DIR/summary")" "and every median is still given"
+echo '{"shells": {"bash": {"target_ms": 60}}}' >"$TARGETS"
+shell_starts
+assert_equals "1" "$RC" "so does one that is not installed"
+assert_contains "| nu -c 'exit 0' | not installed | - | - |" "$(cat "$STEP_DIR/summary")" "which the summary names"
+assert_contains "| bash -i -c 'exit 0' | 4.5 | 60 | 1.2 |" "$(cat "$STEP_DIR/summary")" "next to the median of the others"
 
 test_start "only_weekly_and_hand_started_runs_record_or_report"
 for name in "Open regression issue" "Record new baseline" "Upload new baseline artifact"; do

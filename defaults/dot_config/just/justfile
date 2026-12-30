@@ -71,7 +71,7 @@ dots-diff:
 
 # Benchmark shell startup
 dots-bench:
-    "${DOTFILES_DIR:-$HOME/.dotfiles}/scripts/diagnostics/benchmark.sh"
+    dot doctor perf --profile
 
 # Run dotfiles health check
 dots-health:

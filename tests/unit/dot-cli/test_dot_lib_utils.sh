@@ -21,13 +21,13 @@ assert_file_exists "$UTILS_FILE" "utils.sh should exist"
 
 # Test: the helpers behave as documented
 test_start "utils_defines_functions"
-utils_rc() { bash -c 'source "$1"; shift; "$@"' _ "$UTILS_FILE" "$@" >/dev/null 2>&1 && echo 0 || echo $?; }
-assert_equals "0" "$(utils_rc has_command bash)" "has_command finds bash"
-assert_equals "1" "$(utils_rc has_command dot-no-such-command)" "and not a missing command"
-assert_equals "0" "$(utils_rc validate_name ok-name.1)" "validate_name accepts a safe name"
-assert_equals "1" "$(utils_rc validate_name '../x')" "and rejects a path"
-assert_equals "1" "$(utils_rc validate_name ..)" "and the parent directory"
-assert_equals "3" "$(utils_rc die boom 3)" "die exits with the code it is given"
+library_status() { bash -c 'source "$1"; shift; "$@"' _ "$UTILS_FILE" "$@" >/dev/null 2>&1 && echo 0 || echo $?; }
+assert_equals "0" "$(library_status has_command bash)" "has_command finds bash"
+assert_equals "1" "$(library_status has_command dot-no-such-command)" "and not a missing command"
+assert_equals "0" "$(library_status validate_name ok-name.1)" "validate_name accepts a safe name"
+assert_equals "1" "$(library_status validate_name '../x')" "and rejects a path"
+assert_equals "1" "$(library_status validate_name ..)" "and the parent directory"
+assert_equals "3" "$(library_status die boom 3)" "die exits with the code it is given"
 assert_contains "boom" "$(bash -c 'source "$1"; die boom' _ "$UTILS_FILE" 2>&1 >/dev/null)" "die prints to stderr"
 
 # Test: shellcheck compliance

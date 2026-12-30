@@ -15,7 +15,7 @@ lives in mise's global config, and `dot system update` moves it to the
 newest release and applies that, with no git involved:
 
 ```bash
-mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.580'
+mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.581'
 export SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"
 bash "$SOURCE_DIR/install.sh"
 ```
@@ -36,10 +36,10 @@ directory. The archive
 carries SLSA build provenance (keyless, via Fulcio + Rekor):
 
 ```bash
-gh release download v0.2.580 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
-gh attestation verify dot-0.2.580.tar.gz --repo sebastienrousseau/dotfiles
-tar -xzf dot-0.2.580.tar.gz
-make -C dot-0.2.580 install PREFIX=/usr/local
+gh release download v0.2.581 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
+gh attestation verify dot-0.2.581.tar.gz --repo sebastienrousseau/dotfiles
+tar -xzf dot-0.2.581.tar.gz
+make -C dot-0.2.581 install PREFIX=/usr/local
 ```
 
 [`release-install-smoke.yml`](../../../.github/workflows/release-install-smoke.yml)
@@ -53,7 +53,7 @@ nothing is left behind.
 | Channel | Install |
 |---|---|
 | Homebrew (macOS / Linux) | `brew install sebastienrousseau/tap/dot` |
-| Scoop (Windows) | `scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket && scoop install dot` |
+| Scoop (Windows) | `scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket`, then `scoop install dot`. [The whole path on Windows](../../guides/INSTALL.md#windows) |
 | AUR (Arch) | `paru -S dot-cli-git` |
 | npm | `npx -p @sebastienrousseau/dotfiles dotfiles-install` (runs the same `install.sh`) |
 | Nix | `nix profile install ~/.dotfiles/nix#dot-utils` after cloning; `nix develop ~/.dotfiles/nix` for the dev shell |
@@ -103,7 +103,7 @@ air-gapped host; unpack it and run `./install.sh --force`.
 Silent install (no prompts):
 
 ```bash
-# After downloading and verifying the installer as shown above:
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 DOTFILES_SILENT=1 DOTFILES_NONINTERACTIVE=1 \
   bash "$installer_dir/dotfiles-install.sh" --force
 ```
@@ -134,11 +134,11 @@ profile per machine and flip session flags when you need less.
 | `profile = "laptop"` *(default)* | `~/.config/chezmoi/chezmoi.toml` | zsh runs `compinit` by default; the OS tuning scripts use the laptop set | [`docs/reference/PROFILES.md`](../../../docs/reference/PROFILES.md) |
 | `profile = "minimal"` | same | zsh skips `compinit` unless `DOTFILES_ENABLE_COMPINIT=1` | same |
 | `profile = "server"` | same | As `minimal` in zsh; the OS tuning scripts use the server set | same |
-| `[features]` flags | `defaults/.chezmoidata.toml` | `alias_wrapper`, `dms`, `ai_theme_sync`, `zellij`, `linux_desktop`, `niri`, `waybar`, `fuzzel`, `mako`, `foot`, `kanshi`, `touch`, `t2`, `surface`, `corral_gitea_mirror`; CI checks each is a boolean | [`docs/reference/FEATURES.md`](../../../docs/reference/FEATURES.md) |
+| `[features]` flags | `defaults/.chezmoidata.toml` | `alias_wrapper`, `dms`, `ai_theme_sync`, `zellij`, `linux_desktop`, `niri`, `fuzzel`, `foot`, `kanshi`, `corral_gitea_mirror`; CI checks each is a boolean | [`docs/reference/FEATURES.md`](../../../docs/reference/FEATURES.md) |
 | `DOTFILES_FAST=1` | environment | Skip heavy layers (zinit, completions, lazy runtime managers) | [Configuration](../../../README.md#configuration) |
 | `DOTFILES_ULTRA_FAST=1` | environment | Bare minimum shell: paths, aliases, prompt | [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md) |
 | `DOTFILES_DEFER_TOOLS=1` *(default)* | environment | Resolve heavy binaries asynchronously after the first prompt | `defaults/dot_config/zsh/dot_zshrc.tmpl` |
 | `DOTFILES_AI=1` *(default)* | environment | `1` loads the zsh AI helper scripts; `1` also lets apply build `dot-ai-tui` (`0` is off) | [`docs/reference/PROFILES.md`](../../../docs/reference/PROFILES.md) |
 | `DOTFILES_ARTIFACT_MODE=1` | environment | Minimal prompt plus the async Bento dashboard | [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md) |
-| `DOTFILES_DEBUG=1` / `DOTFILES_TRACE=1` | environment | Per-stage startup timing / full trace to stderr | [`docs/manual/03-reference/03-environment.md`](../../../docs/manual/03-reference/03-environment.md) |
+| `DOTFILES_DEBUG=1` / `DOTFILES_TRACE=1` | environment | zsh prints how long each start-up stage took / writes every command it runs to `~/.local/state/dot/shell/debug.log` | [`docs/manual/03-reference/03-environment.md`](../../../docs/manual/03-reference/03-environment.md) |
 | `EVALCACHE_DISABLE=true` | environment | Bypass `_cached_eval` for debugging | [Features](../../../README.md#features) |

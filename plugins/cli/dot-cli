@@ -10,7 +10,8 @@
 
 set -euo pipefail
 
-_CLI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_CLI_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_CLI_DIR" == /* ]] || _CLI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # cli_registry SUBCOMMAND... — run the plugin registry module.
 cli_registry() {

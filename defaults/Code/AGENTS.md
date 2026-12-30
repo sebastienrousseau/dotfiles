@@ -15,8 +15,8 @@ for every task:
    more specific, it wins), then its `README.md` and contribution guide.
 2. **Hygiene** (§0): clear what the health check finds.
 3. **Do the task** within the invariants (§1), adding no dependency (§11)
-   and holding the code to the four principles (§12), on the right branch
-   (§3).
+   and holding the code to the four principles (§12), its names to §18 and
+   the result to the quality bar (§17), on the right branch (§3).
 4. **Verify** (§2): the repository's single gate, then report what ran, what
    it showed, and what could not be checked.
 5. **Hand over** (§4): commit with attribution, open the pull request, and
@@ -224,6 +224,9 @@ starting the requested work.
 - **Hold it to the four principles** (§12) before calling it done: the
   data model stated, nothing speculative, every changed line with a
   reason, every claim with its proof.
+- **Hold it to the quality bar** (§17): every state the user can be in is
+  tested or named as not tested, everything a person sees was looked at,
+  and each fault fixed also has the check that would have caught it.
 - **Observe and Report**:
   - State explicitly what command was run and what the result was. Never assume a test passed without running it.
   - State what could not be done: a test that could not run, a platform not
@@ -1101,3 +1104,149 @@ differ, the standard wins.
 5. **Verified in both modes.** Visually verify rendered diagrams in
    headless Chromium in both light and dark modes before declaring the
    change complete.
+
+---
+
+## 17. Quality: Attention to Every Detail
+
+People judge a product by using it, not by what is said about it. This
+section sets the bar for everything a repository ships, and holds for each
+change, whoever or whatever writes it. Every rule names its evidence: a
+rule without evidence has not been met.
+
+1. **Start from the person, then work back.** Before the first line of
+   code, write down what the person does, what they see and what they no
+   longer have to think about, on each supported platform. It takes three
+   sentences, in the words of the release note. If those sentences are not
+   worth reading, the change is not worth building. *Evidence: they open
+   the plan item or the pull request.*
+2. **Finish fewer things.** A smaller product in which everything works
+   beats a larger one with rough edges. Say no to an addition that cannot
+   be finished to this standard, and remove what nobody can use. *Evidence:
+   nothing ships as "partial" without saying so where the user meets it.*
+3. **Write the acceptance criteria first.** They cover every state the
+   person can be in, not only the clean one:
+
+   | State | Question |
+   | :--- | :--- |
+   | Fresh | Does it work on a machine that never had it? |
+   | Upgraded | Does it work over each supported older version, with that version's files, settings and caches still there? |
+   | Again | Is a second run safe, and quiet? |
+   | Interrupted | After Ctrl-C, a crash or a full disk, does the next run recover? |
+   | Offline | Without a network, or with a slow one, does it say so and stop? |
+   | Unattended | At night, with a bare environment, a locked screen and nobody to answer, does it still work? |
+   | Refused | Without a permission, a password or a tool, does it say which one and what to do? |
+
+   *Evidence: a test for each state that applies, on each supported
+   platform. A state that is not tested is listed as not tested.*
+4. **Look at it.** A change to anything a person sees is run and looked
+   at before review, not inferred from the code: in every supported
+   terminal, shell or browser, narrow and wide, light and dark, without
+   colour, and with the keyboard alone. Columns line up, words are spelled
+   right, and an error says what happened and what to do next. *Evidence:
+   the captured output or a picture, in the pull request.*
+5. **Finish the parts nobody sees.** Error paths, logs, tests, scripts, CI
+   configuration, comments and commit messages are held to the same bar as
+   the first screen. *Evidence: review covers them, and no check leaves
+   them out.*
+6. **Nothing fails in silence.** Work that runs without a person watching
+   writes a log, reports its failure to that person, and is seen by the
+   product's own health command. *Evidence: a test in which the job fails
+   and the report arrives.*
+7. **Every fault is two faults**: the fault, and the process that let it
+   through. Fix the cause and never only the symptom, look for the same
+   mistake everywhere else, and add the check that would have caught this
+   kind of fault. *Evidence: the pull request answers "why did no check
+   catch this?" and names the new check.*
+8. **Build quality in.** Whoever makes a change tests, documents and
+   measures it in that same change. A final review confirms quality; it
+   does not add it. When a step of the process keeps producing faults,
+   change the step: measure it, then remove, combine or strengthen it. "We
+   have always done it that way" is not a reason.
+9. **One name for each thing.** Every plan item, release and open fault has
+   one directly responsible person. Any contributor, human or agent, may
+   stop a release by showing a fault that can be reproduced.
+10. **The bar holds the date.** A release with a known fault waits until it
+    is fixed. "Good enough" is not a state. Where the human decides to ship
+    all the same, the release notes name the fault.
+11. **Claim only what is shown.** "100%" always says of what, and how it was
+    counted. A number, a proof or a benchmark stands beside what it does
+    not cover. A score goes up when its evidence is public, not when the
+    work feels done. Words such as "world-class" are never a substitute.
+
+Before a release, one person uses the product as a stranger would, from its
+README, for as long as a first day takes, on a fresh machine and on an
+upgraded one. What made them stop, guess or look twice is a fault.
+
+---
+
+## 18. Names: Functions and Tests
+
+A name is written once and read for years. This section follows what Apple
+publishes in the [API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/)
+and for tests in [Swift Testing](https://developer.apple.com/documentation/testing/definingtests)
+and [XCTest](https://developer.apple.com/documentation/xctest/defining-test-cases-and-test-methods),
+and applies it to every language. Where Apple says nothing (18.2, rules 2,
+3 and 5), the rule is ours. The words come from here; the case and the
+idioms come from the language: `snake_case` in Python, Rust and shell,
+`camelCase` in Swift, JavaScript and QML, `MixedCaps` in Go.
+
+### 18.1 Functions
+
+1. **Clear where it is used.** Read the call, not the definition. Clear
+   beats short.
+2. **The form says what it does.**
+
+   | The function | Its name | Example |
+   | :--- | :--- | :--- |
+   | Returns something and changes nothing | Names the result | `distance_to`, `successor` |
+   | Answers yes or no | States something about its subject | `is_empty`, `fits`, `has_key` |
+   | Changes something | Gives an order | `sort`, `remove_file` |
+   | Returns a changed copy | Says it is done | `sorted`, `without_spaces` |
+   | Makes something new | Begins with `make`, or with the idiom of the language | `make_iterator`, Rust `new` and `from_` |
+
+3. **Every word that is needed, and no other.** Leave out the type, the
+   module and `get`: `name`, not `get_name_string`. Never name a function
+   only `handle`, `process` or `helper`.
+4. **Whole words.** An abbreviation is allowed when it is a term that a
+   search explains, such as `id`, `url`, `min` or `sin`. `cfg`, `btn` and
+   `calc` are not.
+5. **One meaning, one name.** Functions that mean the same share a name in
+   the whole repository, and functions that differ do not. A function name
+   may therefore occur more than once.
+
+### 18.2 Tests
+
+1. **A test name is a statement that is true or false**: who, does what,
+   and when. If the test fails, its name alone says what is broken:
+   `a_refused_call_never_passes`, not `test_call` or `call_works`.
+2. **Three words or more**, without the prefix. Not "should", "correctly"
+   or "properly": say what happens.
+3. **Unique in the repository**, so that a name in a log, a plan or a pull
+   request points to one test.
+4. **A prefix only where the runner needs it**: `test_` for Python and QML,
+   `Test` for Go, `test` for XCTest. Rust and Swift Testing need none. A
+   runner that takes text gets the statement as a sentence.
+5. **No issue numbers.** The issue stands in a comment in the test.
+
+### 18.3 What keeps its name
+
+- What somebody else has named: an overridden or required method, an
+  exported symbol, a D-Bus or command-line name, a file that belongs to an
+  upstream project. Where the check cannot see it, a comment directly above
+  says who: `Name asked for by GTK`.
+- What a program has written: change the name in the source it is
+  generated from.
+- What somebody else calls: a public function of a released library gets
+  the new name, and the old one stays, marked as deprecated, for at least
+  one release.
+- A rename is its own commit and changes nothing else (§12.3). The number
+  of tests is the same before and after, and the commit says it.
+
+### 18.4 The check
+
+`python3 scripts/check_names.py [--upstream DIR]... [ROOT]` checks what a
+program can: case, words to avoid, short words, statements that are too
+short, and test names that occur twice. Copy it into the repository and run
+it in its gate. It cannot judge grammar, or whether a name is true: that is
+part of every review.

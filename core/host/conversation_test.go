@@ -142,9 +142,9 @@ func TestScriptedPluginIsApplied(t *testing.T) {
 	}
 }
 
-// TestConversationRefusals pins the reason for each way a plugin can break
+// TestHostRefusesABrokenConversation pins the reason for each way a plugin can break
 // the conversation. Nothing may reach the transaction engine.
-func TestConversationRefusals(t *testing.T) {
+func TestHostRefusesABrokenConversation(t *testing.T) {
 	const correlation = "DOT_E_PROTOCOL: response correlation"
 	const sealed = "DOT_E_ARTIFACT_MISMATCH: sealed bytes"
 	const slots = "DOT_E_ARTIFACT_MISMATCH: slots"
@@ -206,7 +206,7 @@ func (s *script) changeArtifact(change func(*protocol.Artifact)) {
 	s.materialize = writeArtifacts + answer(3, out)
 }
 
-func TestManifestRefusals(t *testing.T) {
+func TestHostRefusesAChangedManifest(t *testing.T) {
 	manifest := func(change func(*Manifest)) func(*testing.T, *transaction.Engine) {
 		return func(t *testing.T, e *transaction.Engine) {
 			path := filepath.Join(e.Root.Name(), ".dot-plugin.json")
@@ -244,7 +244,7 @@ func TestManifestRefusals(t *testing.T) {
 	}
 }
 
-func TestRegisterRefusals(t *testing.T) {
+func TestRegisterRefusesAnUnsafePlugin(t *testing.T) {
 	e := demoRoot(t)
 	source := filepath.Join(t.TempDir(), "plugin")
 	must(t, os.WriteFile(source, []byte("#!/bin/sh\n"), 0700))

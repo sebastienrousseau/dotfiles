@@ -5,7 +5,8 @@
 # run-go-helpers.sh <dot-helpers-X.Y.Z-os-arch.tar.gz> <X.Y.Z>
 #
 # On the system the archive is for: unpack it, check that the licence texts are
-# there, and start each of the four programs, which must report the version.
+# there, and start each program, which must report the version. An archive for
+# Windows holds two, the others all four.
 # =============================================================================
 set -euo pipefail
 
@@ -28,8 +29,12 @@ for file in LICENSE-APACHE LICENSE-MIT THIRD-PARTY-LICENSES.txt; do
   }
 done
 suffix=""
-[[ "$archive" != *-windows-* ]] || suffix=".exe"
-for program in dot-ai-tui dot-mcp dot-policy dot-ui; do
+programs=(dot-ai-tui dot-mcp dot-policy dot-ui)
+if [[ "$archive" == *-windows-* ]]; then
+  suffix=".exe"
+  programs=(dot-mcp dot-policy)
+fi
+for program in "${programs[@]}"; do
   bash "$here/check-route-version.sh" "$program" "$version" "$work/$program$suffix" --version
 done
 echo "run-go-helpers: OK (${archive##*/})"

@@ -49,7 +49,7 @@ plugin manifests (through the command table) and checked in CI.
 
 | | |
 |:---|:---|
-| `dot ai` | AI tools cockpit — run, chat, install, serve a local gateway, cost |
+| `dot ai` | Work with coding agents: threads, one-shots, installs, a local gateway, cost |
 | `dot mcp` | Inspect MCP policy and registry |
 | `dot agent mode` | Show or set the agent profile (ask / plan / apply / audit) |
 | `dot agent` | Agent metadata, logs, checkpoints, conformance |
@@ -59,7 +59,7 @@ plugin manifests (through the command table) and checked in CI.
 
 | | |
 |:---|:---|
-| `dot theme` / `dot theme rebuild` | Switch theme or regenerate from wallpapers |
+| `dot theme` / `dot theme rebuild` | Switch theme, or make themes from your wallpapers |
 | `dot tool` | Managed tool versions (list, install, update, remove, set, export) |
 | `dot config profile` | Show or switch the active profile |
 | `dot secret` | Edit, show, set, list, export encrypted secrets |

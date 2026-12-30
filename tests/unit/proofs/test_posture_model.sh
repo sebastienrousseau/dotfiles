@@ -19,7 +19,7 @@ export HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/dat
 export XDG_STATE_HOME="$WORK/state" XDG_CACHE_HOME="$WORK/cache" NO_COLOR=1 DOTFILES_SHOW_LOGO=0
 mkdir -p "$HOME"
 if ! command -v jq >/dev/null 2>&1; then
-  echo "  jq unavailable: skipped"
+  test_skip "jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -64,7 +64,7 @@ proof_replay posture-read read_row
 
 judged_row() {
   local date=null schema=fleet/signed-posture.v1 believed=no
-  # ssh-keygen, as far as this asks it.
+  # ssh-keygen, as far as this asks it. Name asked for by OpenSSH.
   ssh-keygen() {
     case "$2" in
       check-novalidate) echo "Good signature with ED25519 key SHA256:abc" && [[ "$matches" == yes ]] ;;

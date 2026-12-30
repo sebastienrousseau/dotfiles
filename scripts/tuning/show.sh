@@ -8,7 +8,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/sdk.sh
 source "$SCRIPT_DIR/../../lib/dot/sdk.sh"
 # shellcheck source=../../lib/dot/log.sh
@@ -18,30 +19,34 @@ source "$SCRIPT_DIR/../../lib/dot/probe.sh"
 # shellcheck source=settings.sh
 source "$SCRIPT_DIR/settings.sh"
 
-# show_status NOW WANTED: applied, differs, or unknown when NOW is empty.
+# show_status NOW WANTED: applied, differs, or unknown when NOW is empty, in
+# REPLY.
 show_status() {
   if [[ -z "$1" ]]; then
-    printf 'unknown'
+    REPLY=unknown
   elif [[ "$1" == "$2" ]]; then
-    printf 'applied'
+    REPLY=applied
   else
-    printf 'differs'
+    REPLY=differs
   fi
 }
 
 # show_linux: "key|now|wanted|status" rows.
 show_linux() {
-  local key wanted now file
+  local key wanted file REPLY
+  local -a now
   while IFS='|' read -r _ key wanted; do
-    file="${DOT_PROC:-/proc}/sys/${key//.//}" now=""
-    [[ ! -r "$file" ]] || now="$(tr -s '[:space:]' ' ' <"$file" 2>/dev/null | sed 's/ $//' || true)"
-    printf '%s|%s|%s|%s\n' "$key" "$now" "$wanted" "$(show_status "$now" "$wanted")"
+    file="${DOT_PROC:-/proc}/sys/${key//.//}" now=()
+    # Its words with one space between them; read ends with 1, at the end.
+    [[ ! -r "$file" ]] || { read -r -d '' -a now <"$file" || true; } 2>/dev/null
+    show_status "${now[*]:-}" "$wanted"
+    printf '%s|%s|%s|%s\n' "$key" "${now[*]:-}" "$wanted" "$REPLY"
   done < <(tuning_linux "$1")
 }
 
 # show_macos: the same. A key macOS has no value for is "default".
 show_macos() {
-  local domain key type wanted now
+  local domain key type wanted now REPLY
   while IFS='|' read -r _ domain key type wanted; do
     now=""
     if command -v defaults >/dev/null 2>&1; then
@@ -50,7 +55,8 @@ show_macos() {
     fi
     case "$type:$now" in bool:1) now=true ;; bool:0) now=false ;; esac
     [[ "$domain" != -g ]] || domain=NSGlobalDomain
-    printf '%s|%s|%s|%s\n' "$domain $key" "$now" "$wanted" "$(show_status "$now" "$wanted")"
+    show_status "$now" "$wanted"
+    printf '%s|%s|%s|%s\n' "$domain $key" "$now" "$wanted" "$REPLY"
   done < <(tuning_macos)
 }
 

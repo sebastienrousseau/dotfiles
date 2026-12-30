@@ -23,7 +23,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; th
 fi
 
 if ! python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));s.close()' >/dev/null 2>&1; then
-  echo "SKIP: loopback port binding is unavailable in this environment"
+  echo "SKIP: no loopback port here"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -94,8 +94,8 @@ start_server() {
 }
 
 KEY="main-test-key"
-GET() { curl -fsS -H "x-api-key: $KEY" "$@" 2>/dev/null; }
-POST() { curl -fsS -X POST -H 'Content-Type: application/json' -H "x-api-key: $KEY" "$@" 2>/dev/null; }
+fetch_url() { curl -fsS -H "x-api-key: $KEY" "$@" 2>/dev/null; }
+post_json() { curl -fsS -X POST -H 'Content-Type: application/json' -H "x-api-key: $KEY" "$@" 2>/dev/null; }
 code_of() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
 # ───────────────────────── main server ─────────────────────────
@@ -104,59 +104,59 @@ BASE="http://127.0.0.1:$PORT"
 
 test_start "gateway_starts_and_is_healthy"
 assert_not_equals "0" "$PORT" "server should bind a port"
-health="$(GET "$BASE/health")"
+health="$(fetch_url "$BASE/health")"
 assert_contains "healthy" "$health" "/health reports healthy with a found engine"
 assert_contains '"streaming": true' "$health" "/health advertises streaming"
 
 test_start "models_endpoint"
-models="$(GET "$BASE/v1/models")"
+models="$(fetch_url "$BASE/v1/models")"
 assert_contains "claude-opus-4-8" "$models" "/v1/models lists the fleet"
 
 test_start "anthropic_non_streaming"
-resp="$(POST "$BASE/v1/messages" -d '{"model":"sonnet","messages":[{"role":"user","content":"hi"}]}')"
+resp="$(post_json "$BASE/v1/messages" -d '{"model":"sonnet","messages":[{"role":"user","content":"hi"}]}')"
 assert_contains "Hello world" "$resp" "anthropic response carries the text"
 assert_contains '"output_tokens": 5' "$resp" "anthropic response carries usage"
 
 test_start "openai_non_streaming"
-resp="$(POST "$BASE/v1/chat/completions" -d '{"model":"gpt-4","messages":[{"role":"user","content":"hi"}]}')"
+resp="$(post_json "$BASE/v1/chat/completions" -d '{"model":"gpt-4","messages":[{"role":"user","content":"hi"}]}')"
 assert_contains "Hello world" "$resp" "openai response carries the text"
 assert_contains '"total_tokens": 15' "$resp" "openai response totals tokens"
 
 test_start "anthropic_streaming_deltas"
 # Two snapshots → two text deltas ("Hello" then " world"): real streaming.
-sse="$(POST "$BASE/v1/messages" -d '{"model":"sonnet","stream":true,"messages":[{"role":"user","content":"hi"}]}')"
+sse="$(post_json "$BASE/v1/messages" -d '{"model":"sonnet","stream":true,"messages":[{"role":"user","content":"hi"}]}')"
 assert_contains "message_start" "$sse" "SSE opens with message_start"
 deltas="$(printf '%s\n' "$sse" | grep -c '^event: content_block_delta')"
 assert_equals "2" "$deltas" "two incremental text deltas (token streaming)"
 assert_contains "message_stop" "$sse" "SSE closes with message_stop"
 
 test_start "openai_streaming"
-sse="$(POST "$BASE/v1/chat/completions" -d '{"model":"sonnet","stream":true,"messages":[{"role":"user","content":"hi"}]}')"
+sse="$(post_json "$BASE/v1/chat/completions" -d '{"model":"sonnet","stream":true,"messages":[{"role":"user","content":"hi"}]}')"
 assert_contains "chat.completion.chunk" "$sse" "openai SSE chunks"
 assert_contains "[DONE]" "$sse" "openai SSE terminates with [DONE]"
 
 test_start "multimodal_image_forwarded"
-resp="$(POST "$BASE/v1/messages" -d '{"model":"sonnet","messages":[{"role":"user","content":[{"type":"text","text":"look"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBORw0KGgo="}}]}]}')"
+resp="$(post_json "$BASE/v1/messages" -d '{"model":"sonnet","messages":[{"role":"user","content":[{"type":"text","text":"look"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBORw0KGgo="}}]}]}')"
 assert_contains "Hello world" "$resp" "an image request gets the answer"
 code="$(code_of -X POST -H 'Content-Type: application/json' -H "x-api-key: $KEY" "$BASE/v1/messages" \
   -d '{"model":"sonnet","messages":[{"role":"user","content":[{"type":"image","source":{}}]}]}')"
 assert_equals "400" "$code" "an image with no source is a 400"
 
 test_start "tools_request_answered_in_text"
-resp="$(POST "$BASE/v1/chat/completions" -d '{"model":"sonnet","messages":[{"role":"user","content":"hi"}],"tools":[{"type":"function","function":{"name":"x"}}]}')"
+resp="$(post_json "$BASE/v1/chat/completions" -d '{"model":"sonnet","messages":[{"role":"user","content":"hi"}],"tools":[{"type":"function","function":{"name":"x"}}]}')"
 assert_contains "Hello world" "$resp" "a tools request the model answers in text gets that text"
 
 test_start "observability_usage_and_metrics"
-usage="$(GET "$BASE/v1/usage")"
+usage="$(fetch_url "$BASE/v1/usage")"
 assert_contains '"object": "usage"' "$usage" "/v1/usage is a usage report"
 assert_contains '"requests":' "$usage" "/v1/usage counts requests"
-metrics="$(GET "$BASE/metrics")"
+metrics="$(fetch_url "$BASE/metrics")"
 assert_contains "dot_ai_requests_total" "$metrics" "/metrics emits prometheus counters"
 assert_contains "dot_ai_cost_usd_total" "$metrics" "/metrics emits cost"
 
 test_start "model_routing_records_resolved_model"
 # gpt-4 routes to sonnet; usage should attribute to the resolved model.
-usage="$(GET "$BASE/v1/usage")"
+usage="$(fetch_url "$BASE/v1/usage")"
 assert_contains "sonnet" "$usage" "by_model attributes to the resolved (sonnet) model"
 
 test_start "engine_error_surfaces_502"
@@ -181,7 +181,7 @@ assert_equals "200" "$okcode" "valid key is accepted"
 test_start "daily_budget_cap"
 BPORT="$(start_server DOT_AI_DAILY_BUDGET=0.0000001 DOT_AI_API_KEY="$KEY")"
 # First request runs (spent starts at 0), pushing spend over the tiny cap.
-POST "http://127.0.0.1:$BPORT/v1/messages" -d '{"model":"sonnet","messages":[{"role":"user","content":"hi"}]}' >/dev/null
+post_json "http://127.0.0.1:$BPORT/v1/messages" -d '{"model":"sonnet","messages":[{"role":"user","content":"hi"}]}' >/dev/null
 overcode="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H "x-api-key: $KEY" \
   "http://127.0.0.1:$BPORT/v1/messages" -d '{"model":"sonnet","messages":[{"role":"user","content":"hi"}]}')"
 assert_equals "429" "$overcode" "second request over budget returns 429"
@@ -236,7 +236,7 @@ assert_equals "200" "$code" "localhost:PORT Host is allowed"
 
 # ─────────────── hermetic engine invocation ───────────────
 RPORT="$(start_server DOT_AI_CLAUDE_BIN="$MOCKREC" DOT_AI_API_KEY="$KEY")"
-POST "http://127.0.0.1:$RPORT/v1/messages" -d "$body" >/dev/null
+post_json "http://127.0.0.1:$RPORT/v1/messages" -d "$body" >/dev/null
 
 test_start "engine_tools_disabled"
 assert_contains "arg=[--tools]" "$(cat "$WORK/rec.log" 2>/dev/null)" "claude gets --tools"

@@ -34,14 +34,9 @@ try: d=json.load(sys.stdin)
 except ValueError: d={}
 print(format(d[t]["perm"],"o") if t in d else "unmanaged")' "$1"
 }
-kp_skip() {
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $1)"
-}
-
 test_start "karabiner_config_dir_is_private_on_macos"
 if [[ -z "$KP_CHEZMOI" ]]; then
-  kp_skip "chezmoi not installed"
+  test_skip "chezmoi is not installed"
 elif [[ "$(uname -s)" == Darwin ]]; then
   assert_equals "700" "$(kp_perm .config/karabiner)" "the Karabiner config directory is deployed 0700, as Karabiner-Elements 17 keeps it"
 else
@@ -50,7 +45,7 @@ fi
 
 test_start "karabiner_config_file_stays_readable"
 if [[ -z "$KP_CHEZMOI" ]]; then
-  kp_skip "chezmoi not installed"
+  test_skip "chezmoi is not installed"
 elif [[ "$(uname -s)" == Darwin ]]; then
   assert_equals "644" "$(kp_perm .config/karabiner/karabiner.json)" "karabiner.json keeps 0644 inside the private directory"
 else
@@ -58,4 +53,4 @@ else
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

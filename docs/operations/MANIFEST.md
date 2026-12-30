@@ -67,21 +67,9 @@ Example output (truncated):
 
 ## Why this exists
 
-R3 §7.4 strategic-reversal call: **ship `dot tool export` BEFORE
-`dot fleet apply --attest`**. Three independent forces converge on
-a 2026-09-17 / 2026-09-11 window:
-
-1. **AgentSpec / AAIF** public deadline at AGNTCon Amsterdam
-   2026-09-17. First-mover with the canonical "one signed
-   manifest → AGENTS.md, agent.yaml, devcontainer-feature.json,
-   mise.toml, Brewfile, flake.nix, in-toto subject list"
-   generator owns the reference implementation.
-2. **EU CRA SBOM reporting** binding 2026-09-11. A v1 manifest
-   per workstation feeds the "demonstrate vulnerability response"
-   story for any EU procurement team.
-3. **dotbot v3.5.0's `workflow.yaml`** is 80% of the way to
-   AgentEnv parity. The window before they generate the same
-   manifest is measured in weeks.
+A list of installed tools with a published schema can be compared, checked and
+signed by other programs. You can compare two machines, keep the list with a
+release, or answer "which version of this tool ran here?" later.
 
 ## Downstream consumers (planned)
 
@@ -126,5 +114,3 @@ runner that produced this release" and verify it cryptographically.
 
 - `docs/schema/dot-env-v1.json` — the JSON Schema authoritative spec.
 - `docs/security/VERIFY_RELEASE.md` — three-attestation verification flow this manifest plugs into.
-- `docs/operations/HARD_AUDIT_2026.md` §7.4 — strategic-reversal record.
-- `docs/operations/ROADMAP_V0_2_503.md`: historical. The manifest emitter, then `dot env emit` (now `dot tool export`), was originally deferred to v0.2.504 and pulled forward into v0.2.503.

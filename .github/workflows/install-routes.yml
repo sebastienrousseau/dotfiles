@@ -2,12 +2,13 @@ name: Install Routes
 
 # Every install route, from this commit's own release files (WP-B3.6, F23):
 # release-build.yml builds them with the scripts the release uses, builds them
-# a second time to compare, and starts the Go helpers on their six systems.
+# a second time to compare, and starts the compiled helpers on their six systems.
 # Then Homebrew, Scoop and the AUR from the formula, manifest and PKGBUILD the
 # release rewrites; the .deb and .rpm in clean containers; Nix from the flake;
 # npm from `npm pack`; and docs/packaging.md, command by command. Each leg
 # fails unless the installed command reports the version in
-# defaults/.chezmoidata.toml.
+# defaults/.chezmoidata.toml. And the upgrade: a home with the last public
+# release, updated to this commit's archive by its own update command.
 #
 # ci-enforced.yml calls it on the pull requests of the release branches
 # (feat/v*), where Merge Gate waits for it: no release is merged, so none is
@@ -54,6 +55,69 @@ jobs:
         run: bash tools/ci/drill-packager.sh homebrew "$VERSION" "dist/dot-${VERSION}.tar.gz"
       - name: Check the installed version
         run: bash tools/ci/check-route-version.sh homebrew "$VERSION" "$(brew --prefix)/bin/dot" --version
+
+  # What somebody has who updates, not installs (tools/ci/drill-upgrade.sh): the
+  # last public release, installed for real and pinned by its SHA-256, and its
+  # own update command. mise: `dot system update`; clone: `dot config update`.
+  upgrade:
+    name: Install routes / upgrade, ${{ matrix.way }} on ${{ matrix.os }}
+    needs: release
+    runs-on: ${{ matrix.os }}
+    # Above the drill's own ten minutes, so a slow run fails with its reason.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        way: [mise, clone]
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      WAY: ${{ matrix.way }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: dist
+      - name: Install the shells, and start the user's own systemd
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            brew install bash fish
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq zsh fish
+            # A runner is no login, so systemd starts no manager for its user.
+            sudo loginctl enable-linger "$USER"
+            echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >>"$GITHUB_ENV"
+            for _ in $(seq 1 20); do
+              [[ ! -S "/run/user/$(id -u)/bus" ]] || break
+              sleep 1
+            done
+          fi
+      - name: Install the last release, use it and update it
+        env:
+          # mise asks GitHub's API about each tool; without a token the runner's
+          # address, which others share, soon has no requests left.
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/drill-upgrade.sh "$WAY" "dist/dot-${VERSION}.tar.gz"
+      - name: Show what chezmoi sees as drifted
+        if: failure()
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          chezmoi status || true
+          chezmoi diff --no-pager 2>/dev/null | head -n 120 || true
+          tail -n 40 "$HOME/.local/state/dot/system/last-run.log" || true
+          # An installer that makes ~/.bash_profile hides ~/.profile from bash.
+          for file in .bash_profile .bash_login .profile; do
+            [[ ! -e "$HOME/$file" ]] || { ls -l "$HOME/$file" && grep -n PATH "$HOME/$file"; } || true
+          done
 
   scoop:
     name: Install routes / Scoop
@@ -208,13 +272,30 @@ jobs:
             apt-get install -y -qq --no-install-recommends lintian >/dev/null
             lintian --allow-root --fail-on error "/src/dist/dotfiles-cli_${VERSION}_all.deb"
           '
-      - name: rpmlint (strict)
+      # What a distribution builds from: it is submitted by hand, see docs/packaging.md.
+      - name: The source package builds, and lintian accepts it
         run: |
           set -euo pipefail
           docker run --rm -e VERSION -v "$PWD:/src:ro" \
+            debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c bash -euo pipefail -c '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends lintian build-essential debhelper git >/dev/null
+            mkdir /work && cd /work
+            cp "/src/dist/dot-$VERSION.tar.gz" "dotfiles-cli_$VERSION.orig.tar.gz"
+            tar -xzf "dotfiles-cli_$VERSION.orig.tar.gz"
+            bash /src/pkg/deb/build-deb.sh --debian-dir --source "dot-$VERSION" --version "$VERSION" --output "dot-$VERSION"
+            cd "dot-$VERSION"
+            dpkg-buildpackage -us -uc
+            lintian --allow-root --fail-on error ../*.changes
+          '
+      - name: rpmlint (strict), also of the spec that a distribution gets
+        run: |
+          set -euo pipefail
+          bash tools/ci/render-route.sh rpm pkg/rpm/dot.spec "dist/dot-$VERSION.tar.gz" >dist/dotfiles-cli.spec
+          docker run --rm -e VERSION -v "$PWD:/src:ro" \
             fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c bash -euo pipefail -c '
             dnf install -y -q rpmlint >/dev/null
-            rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec "/src/dist/dotfiles-cli-${VERSION}-1.noarch.rpm"
+            rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec /src/dist/dotfiles-cli.spec "/src/dist/dotfiles-cli-${VERSION}-1.noarch.rpm"
           '
 
   # The package the release publishes, on a system that has nothing but the

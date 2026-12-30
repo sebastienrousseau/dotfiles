@@ -66,15 +66,10 @@ sed -E \
       next
     }
 
-    mode == "health" && /^▸ / {
-      health_section_pending = 1
-      print
-      next
-    }
-    mode == "health" && health_section_pending && /^─/ {
+    # The rule below each heading of the health report.
+    mode == "health" && /^─/ {
       print
       print "* <check> <state>"
-      health_section_pending = 0
       next
     }
     mode == "health" && /SSH key perms \(/ { next }
@@ -86,7 +81,7 @@ sed -E \
     mode == "health" && /^[^ ]/ && /[[:space:]]+(OK|WARNING|FAILED|FAIL)([[:space:]]|$)/ {
       next
     }
-    mode == "health" && /^  [^ ]/ && /(Excellent|Good|improvements|attention|Critical)/ {
+    mode == "health" && /^  [^ ]/ && /(Excellent|Good|Fair|improvements|attention|Critical)/ {
       print "  <health summary>"
       next
     }
@@ -94,8 +89,8 @@ sed -E \
     mode == "perf" && /^== Per-shell startup/ { print; print "  <shell measurements>"; in_shells = 1; next }
     mode == "perf" && in_shells && /^== / { in_shells = 0 }
     mode == "perf" && in_shells { next }
-    mode == "perf" && /^  .    Performance/ {
-      print "  *    Performance                         <dynamic>"
+    mode == "perf" && /^  [^ ]+ +Performance/ {
+      print "  * Performance                         <dynamic>"
       next
     }
 

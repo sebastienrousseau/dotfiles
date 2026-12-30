@@ -1,0 +1,77 @@
+-none-	apply
+--check	diff
+-c	diff
+--pull	update
+--dry-run	apply|--dry-run
+~/.zshrc	apply|~/.zshrc
+--checks	apply|--checks
+a b	apply|a b
+	apply|
+--check|--check	diff
+--check|-c	diff
+--check|--pull	refused
+--check|--dry-run	diff|--dry-run
+--check|~/.zshrc	diff|~/.zshrc
+--check|--checks	diff|--checks
+--check|a b	diff|a b
+--check|	diff|
+-c|--check	diff
+-c|-c	diff
+-c|--pull	refused
+-c|--dry-run	diff|--dry-run
+-c|~/.zshrc	diff|~/.zshrc
+-c|--checks	diff|--checks
+-c|a b	diff|a b
+-c|	diff|
+--pull|--check	refused
+--pull|-c	refused
+--pull|--pull	update
+--pull|--dry-run	update|--dry-run
+--pull|~/.zshrc	update|~/.zshrc
+--pull|--checks	update|--checks
+--pull|a b	update|a b
+--pull|	update|
+--dry-run|--check	diff|--dry-run
+--dry-run|-c	diff|--dry-run
+--dry-run|--pull	update|--dry-run
+--dry-run|--dry-run	apply|--dry-run|--dry-run
+--dry-run|~/.zshrc	apply|--dry-run|~/.zshrc
+--dry-run|--checks	apply|--dry-run|--checks
+--dry-run|a b	apply|--dry-run|a b
+--dry-run|	apply|--dry-run|
+~/.zshrc|--check	diff|~/.zshrc
+~/.zshrc|-c	diff|~/.zshrc
+~/.zshrc|--pull	update|~/.zshrc
+~/.zshrc|--dry-run	apply|~/.zshrc|--dry-run
+~/.zshrc|~/.zshrc	apply|~/.zshrc|~/.zshrc
+~/.zshrc|--checks	apply|~/.zshrc|--checks
+~/.zshrc|a b	apply|~/.zshrc|a b
+~/.zshrc|	apply|~/.zshrc|
+--checks|--check	diff|--checks
+--checks|-c	diff|--checks
+--checks|--pull	update|--checks
+--checks|--dry-run	apply|--checks|--dry-run
+--checks|~/.zshrc	apply|--checks|~/.zshrc
+--checks|--checks	apply|--checks|--checks
+--checks|a b	apply|--checks|a b
+--checks|	apply|--checks|
+a b|--check	diff|a b
+a b|-c	diff|a b
+a b|--pull	update|a b
+a b|--dry-run	apply|a b|--dry-run
+a b|~/.zshrc	apply|a b|~/.zshrc
+a b|--checks	apply|a b|--checks
+a b|a b	apply|a b|a b
+a b|	apply|a b|
+|--check	diff|
+|-c	diff|
+|--pull	update|
+|--dry-run	apply||--dry-run
+|~/.zshrc	apply||~/.zshrc
+|--checks	apply||--checks
+|a b	apply||a b
+|	apply||
+--pull|x|--check	refused
+x|--pull|-c|y	refused
+--check|--check|--pull	refused
+-cv|--pull	update|-cv

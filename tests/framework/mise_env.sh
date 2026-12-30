@@ -15,8 +15,9 @@ export MISE_AUTO_INSTALL=false
 
 # dot_test_mise_unshim: replace the mise shims directory on PATH with the
 # install directories `mise bin-paths` resolves now, under the real HOME,
-# in the shims' place so precedence is kept. Without mise, or when it
-# resolves nothing, PATH is left as it is.
+# in the shims' place so precedence is kept. In a checkout that mise does not
+# trust it answers nothing, so it is asked again from /, for the global tools.
+# Without mise, or when it resolves nothing, PATH is left as it is.
 dot_test_mise_unshim() {
   local bins="" out="" line entry
   local -a entries
@@ -27,7 +28,7 @@ dot_test_mise_unshim() {
   command -v mise >/dev/null 2>&1 || return 0
   while IFS= read -r line; do
     [[ -n "$line" ]] && bins="${bins:+$bins:}$line"
-  done < <(MISE_OFFLINE=1 mise bin-paths 2>/dev/null)
+  done < <(MISE_OFFLINE=1 mise bin-paths 2>/dev/null || (cd / && MISE_OFFLINE=1 mise bin-paths 2>/dev/null))
   [[ -n "$bins" ]] || return 0
   IFS=: read -ra entries <<<"$PATH"
   for entry in "${entries[@]}"; do

@@ -17,7 +17,8 @@
 
 set -euo pipefail
 
-SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SKILL_DIR" == /* ]] || SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SKILL_DIR/../../../lib/dot}/sdk.sh"
 

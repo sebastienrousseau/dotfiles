@@ -18,7 +18,7 @@ trap 'rm -rf "${WORK:?}"' EXIT
 BIN="$WORK/dot-policy" POLICY="$WORK/policy.toml"
 test_start "dot_policy_builds"
 if ! command -v go >/dev/null 2>&1; then
-  echo "  go unavailable: skipped"
+  test_skip "go is not installed"
   print_summary
   exit 0
 fi
@@ -33,6 +33,8 @@ said() {
   text="$(cat)"
   case "$text" in
     "") echo allow ;;
+    *"cannot be checked"*) echo "cannot be checked" ;;
+    *"a search of "*" would reach "*) echo "search is denied" ;;
     *"outside the allowed paths"*) echo "path is outside" ;;
     *"): "*" is denied"*) text="${text#*): }" && echo "${text%% *} is denied" ;;
     *"): "*" is not allowed"*) text="${text#*): }" && echo "${text%% *} is not allowed" ;;
@@ -49,10 +51,14 @@ proof_replay policy decide_row
 
 READ='{"tool_name":"Read","tool_input":{"file_path":"/w/a"},"cwd":"/w"}'
 RUN='{"tool_name":"Bash","tool_input":{"command":"ls"},"cwd":"/w"}'
+ln -s "$WORK/gone.env" "$WORK/link"
 closed_row() {
-  local call answer=deny
+  local call answer=deny mode=(--mode "$2") kept="$WORK/none"
   rm -f "${POLICY:?}"
+  # The mode is asked for by name, but for a mode file that leads nowhere.
+  [[ "$2" != unreadable ]] || { mode=() && kept="$WORK/link"; }
   case "$1" in
+    unreachable) ln -s "$WORK/gone.toml" "$POLICY" ;;
     broken) echo 'schema = "other"' >"$POLICY" ;;
     valid)
       cat >"$POLICY" <<'EOF'
@@ -70,7 +76,7 @@ EOF
       ;;
   esac
   case "$4" in read) call="$READ" ;; shell) call="$RUN" ;; *) call='{"tool' ;; esac
-  [[ -n "$(printf '%s' "$call" | "$BIN" check --policy "$POLICY" --mode "$2" --agent "$3")" ]] || answer=allow
+  [[ -n "$(printf '%s' "$call" | AGENT_STATE_FILE="$kept" "$BIN" check --policy "$POLICY" ${mode[@]+"${mode[@]}"} --agent "$3")" ]] || answer=allow
   printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$answer"
 }
 test_start "it_fails_closed_where_the_model_does"
@@ -82,15 +88,20 @@ cat >"$WORK/fake" <<'EOF'
 #!/usr/bin/env bash
 answer="$RUNS"
 [[ " $* " != *" --mode floor "* ]] || answer="$FLOOR"
-case "$answer" in deny) echo '{"denied":1}' ;; none) exit 1 ;; esac
+case "$answer" in deny) echo '{"denied":1}' ;; fails) exit 1 ;; esac
 EOF
 chmod +x "$WORK/fake"
 hook_row() {
-  local answer=deny
+  local answer=deny asked="$2" bin="$WORK/fake"
   rm -f "${POLICY:?}"
-  [[ "$1" == no ]] || : >"$POLICY"
+  case "$1" in
+    none) asked="$3" ;;
+    there) : >"$POLICY" ;;
+    unreachable) ln -s "$WORK/gone.toml" "$POLICY" ;;
+  esac
+  [[ "$asked" != missing ]] || bin="$WORK/no-dot-policy"
   : >"$WORK/floor"
-  [[ -n "$(printf '%s' "$RUN" | RUNS="$2" FLOOR="$3" DOT_POLICY_BIN="$WORK/fake" DOT_AI_POLICY="$POLICY" \
+  [[ -n "$(printf '%s' "$RUN" | RUNS="$2" FLOOR="$3" DOT_POLICY_BIN="$bin" DOT_AI_POLICY="$POLICY" \
     DOT_AI_POLICY_FLOOR="$WORK/floor" bash "$REPO_ROOT/plugins/cli/libexec/hook-check.sh")" ]] || answer=allow
   printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$answer"
 }
@@ -114,6 +125,7 @@ cat >"$WORK/spend" <<'EOF'
 #!/usr/bin/env bash
 [[ -n "$TODAY" ]] || exit 1
 printf 'today\t%s\nsession\t%s\n' "$TODAY" "$SESSION"
+[[ "$UNPRICED" == 0 ]] || printf 'unpriced\t%s\n' "$UNPRICED"
 EOF
 chmod +x "$WORK/spend"
 budget_row() {
@@ -121,10 +133,10 @@ budget_row() {
   printf 'schema = "ai-policy.v1"\ndefault_mode = "m"\n[mode.m]\ntools = ["*"]\n[budget]\ndaily_usd = %s\nsession_usd = %s\n' \
     "$(dollars "$1")" "$(dollars "$2")" >"$POLICY"
   [[ "$3" == - ]] || today="$(dollars "$3")" session="$(dollars "$4")"
-  out="$(printf '{"hook_event_name":"UserPromptSubmit","session_id":"s"}' | TODAY="$today" SESSION="$session" \
+  out="$(printf '{"hook_event_name":"UserPromptSubmit","session_id":"s"}' | TODAY="$today" SESSION="$session" UNPRICED="$5" \
     DOT_AI_TUI_BIN="$WORK/spend" "$BIN" check --policy "$POLICY")"
   case "$out" in *'"block"'*) answer=block ;; *systemMessage*) answer=warn ;; ?*) answer="$out" ;; esac
-  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$answer"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$answer"
 }
 test_start "a_budget_warns_and_blocks_where_the_model_does"
 proof_replay policy-budget budget_row

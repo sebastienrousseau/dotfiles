@@ -79,6 +79,15 @@ sync_owner() {
   synced=$((synced + $(printf '%s\n' "$out" | grep -c '✓ \[SYNC\]' || true)))
 }
 
+# update_standards: copy the newest released standards to ~/Code, now that
+# their repository is up to date. Only there: a checkout of the dotfiles
+# follows its own branch, and files changed in it would stop its next sync. A
+# file edited by hand is kept, which is no failure: every new shell says so.
+update_standards() {
+  command -v standards-sync >/dev/null 2>&1 || return 0
+  STANDARDS_TARGETS="$HOME/Code" standards-sync --push --quiet || echo "standards: not all of ~/Code is up to date"
+}
+
 {
   echo "===== corralctl sync started $(ts) ====="
   use_https
@@ -89,6 +98,7 @@ sync_owner() {
   for org in $(extra_orgs || true); do
     sync_owner "$org" --layout by-owner
   done
+  update_standards
   echo "----- finished $(ts): exit=$code synced=$synced errors=$errors -----"
 } >>"$LOG" 2>&1
 

@@ -30,6 +30,13 @@ name: Doc Drift / Generators
 #       Verifies DEVELOPMENT.md has a row, with a local command, for every
 #       job of every workflow.
 #
+#   - tools/docs/gen_ci_systems.py --check
+#       Verifies the table of the systems CI runs on matches the workflows.
+#
+#   - tools/docs/gen_settings.py --check
+#       Verifies every variable, key, option and installed file has its row
+#       in the reference, and docs/settings.toml matches the code.
+#
 #   - tools/docs/gen_windows_parity.py --check
 #       Verifies docs/reference/POWERSHELL_PARITY.md's table matches the
 #       manifests and the cases that run on Windows.
@@ -125,6 +132,12 @@ jobs:
       # the local command from docs/ci-gates.toml.
       - name: Check DEVELOPMENT.md against docs/ci-gates.toml and the workflows
         run: python3 tools/docs/gen_ci_gates.py --check
+      # The systems CI runs on, from the workflows themselves.
+      - name: Check docs/reference/SUPPORT_MATRIX.md against the workflows
+        run: python3 tools/docs/gen_ci_systems.py --check
+      # Every variable, key, option and installed file the code has.
+      - name: Check the settings reference against docs/settings.toml and the code
+        run: python3 tools/docs/gen_settings.py --check
       # What CI has seen each command do on native Windows.
       - name: Check docs/reference/POWERSHELL_PARITY.md is up to date
         run: python3 tools/docs/gen_windows_parity.py --check

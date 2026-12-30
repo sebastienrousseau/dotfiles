@@ -6,9 +6,7 @@ name: Dot CLI Cold-Start Bench
 # cold-start, which is the user-visible cost of every `dot` invocation.
 #
 # Budget: fastest of 11 runs after 2 warm-ups (tools/ci/dot-cli-startup-bench.sh)
-# at 150ms on Linux, 200ms on macOS, 300ms on Windows.
-# Per-OS budgets reflect runner-cost differences (Windows tools are
-# slowest, Linux tools are fastest). Local macOS bash 5.3 hits ~24ms
+# at 150ms on Linux and 200ms on macOS; Windows is not measured. Local macOS bash 5.3 hits ~24ms
 # so this leaves comfortable headroom while still catching regressions.
 # Ratchet each budget down as improvements land (track in ROADMAP §C5).
 
@@ -24,6 +22,8 @@ on:
       - 'tools/ci/dot-cli-startup-bench.sh'
       - 'benches/dot_command_bench.sh'
       - 'benches/run-cases.txt'
+      - 'benches/changing-cases.sh'
+      - 'benches/timing.sh'
       - 'docs/reference/FEATURE-MATRIX.md'
       - '.github/workflows/dot-cli-bench.yml'
   # On a pull request ci-enforced.yml calls it, so Merge Gate waits for it.
@@ -118,16 +118,12 @@ jobs:
           DOT_HOOK_BENCH_BUDGET_MS: ${{ matrix.budget_ms }}
         run: bash tools/ci/hook-bench.sh
 
-  # Breadth sweep: every routed command, not just `dot version`. The gate
-  # above is the asserted one; this job RECORDS timings so a regression in a
-  # single command's cold start cannot hide behind one representative
-  # command, and uploads the JSON as an artifact for trend comparison.
-  #
-  # Deliberately not asserted. Per fix(bench) 73b788f0, a single command's
-  # wall clock on these runners is not measurable to better than roughly
-  # ±25% between sessions, and a threshold that fails on when it happens to
-  # run teaches people to ignore the check. The calibrated thresholds stay
-  # in the scripts that own them.
+  # Every command, reading or changing, each against its own budget
+  # and exit status in benches/run-cases.txt. A command's time on these
+  # runners varies by a quarter between sessions, so a budget is two to three
+  # times the median, and a case fails only when it is over twice, with the
+  # budget scaled to the speed of this runner. The JSON is kept as an artifact:
+  # new budgets come from it.
   sweep:
     name: dot CLI sweep / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -135,10 +131,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    # The full sweep is 257 cases and the slow ones (doctor, score,
-    # smoke-test) are seconds each: ~17min measured locally while the
-    # regression suite ran alongside it. 45 leaves room on a cold runner.
-    timeout-minutes: 45
+    # About 290 cases, three runs each. One run of all of them takes a minute
+    # on a workstation; 20 leaves room on a cold runner.
+    timeout-minutes: 20
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -148,17 +143,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install hyperfine
-        # The sweep falls back to a portable median-of-N loop without it, but
-        # hyperfine does the warmup and the statistics properly.
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          case "$(uname -s)" in
-            Linux) bash tools/ci/install-tools.sh hyperfine ;;
-            Darwin) brew install hyperfine ;;
-          esac
 
       - name: Benchmark every command
         run: |
@@ -171,8 +155,10 @@ jobs:
         run: bash ./scripts/qa/check-feature-matrix.sh --quiet
 
       - name: Upload benchmark JSON
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dot-command-bench-${{ matrix.os }}
           path: dot-command-bench.json
+          if-no-files-found: error
           retention-days: 30

@@ -76,7 +76,7 @@ test_fm_clean_cache() {
   fm_expect_out "Cleared"
 }
 
-test_fm_prewarm() {
+test_fm_prewarm_completes_the_caches() {
   test_start "fm_prewarm"
   fm_run shell update --prewarm
   fm_expect_rc 0
@@ -109,7 +109,7 @@ test_fm_env_xdg_cache_home() {
   fi
 }
 
-test_fm_docs() {
+test_fm_docs_renders_the_readme() {
   # Rendered through glow when it is installed, plain cat otherwise; the
   # README's tagline survives both.
   test_start "fm_docs"
@@ -119,7 +119,7 @@ test_fm_docs() {
   fm_expect_out "Declarative dotfiles"
 }
 
-test_fm_learn() {
+test_fm_learn_refuses_without_a_tty() {
   # The tour is gum-driven and must refuse without a TTY rather than hanging.
   # The sandbox stubs gum, so the TTY gate is the one that fires (stdout is a
   # file under fm_run) and the refusal is rc 1 on every host.
@@ -134,7 +134,7 @@ test_fm_smoke_sandbox() { fm_smoke sandbox; }
 
 # ── meta: keys ─────────────────────────────────────────────────────────────
 
-test_fm_keys() {
+test_fm_keys_lists_the_keybindings() {
   # cmd_keys used to probe only docs/KEYS.md and then fall back to
   # scripts/diagnostics/keys.sh; neither is in the tree, so a bare `dot keys`
   # could only report "Keys script not found". It reads docs/security/KEYS.md.
@@ -173,7 +173,7 @@ test_fm_keys_sign_check_ssh() {
 
 # ── mcp ────────────────────────────────────────────────────────────────────
 
-test_fm_mcp() {
+test_fm_mcp_checks_the_shipped_servers() {
   # The doctor audits the shipped mcp_servers.json against the shipped
   # policy, lock, registry and server card: all checkout files, so the
   # verdict is "healthy" (rc 0) everywhere. Only a real policy regression
@@ -189,7 +189,7 @@ test_fm_mcp() {
 
 test_fm_mcp_doctor() {
   test_start "fm_mcp_doctor"
-  fm_run mcp doctor
+  fm_run mcp check
   fm_expect_rc 0
   test_start "fm_mcp_doctor_audits_policy_and_config"
   fm_expect_any "MCP Doctor" "Policy" "Config"
@@ -199,7 +199,7 @@ test_fm_mcp_doctor() {
 
 test_fm_mcp_doctor_json() {
   test_start "fm_mcp_doctor_json"
-  fm_run mcp doctor --json
+  fm_run mcp check --json
   fm_expect_rc 0
   test_start "fm_mcp_doctor_json_is_json"
   fm_expect_json
@@ -220,7 +220,7 @@ test_fm_mcp_registry() {
   # Table via jq, raw JSON without it; every shipped server declares a
   # transport, and both renderings print it.
   test_start "fm_mcp_registry"
-  fm_run mcp registry
+  fm_run mcp list
   fm_expect_rc 0
   test_start "fm_mcp_registry_lists_servers"
   fm_expect_nonempty
@@ -230,7 +230,7 @@ test_fm_mcp_registry() {
 
 test_fm_mcp_registry_json() {
   test_start "fm_mcp_registry_json"
-  fm_run mcp registry --json
+  fm_run mcp list --json
   fm_expect_rc 0
   test_start "fm_mcp_registry_json_is_json"
   fm_expect_json
@@ -244,14 +244,14 @@ test_fm_env_mcp_registry_config() {
   printf '{"servers":{"fm-demo":{"transport":"stdio","launcher":"npx","package":"fm@1"}}}\n' \
     >"$reg"
   test_start "fm_env_mcp_registry_config"
-  MCP_REGISTRY_CONFIG="$reg" fm_run mcp registry
+  MCP_REGISTRY_CONFIG="$reg" fm_run mcp list
   fm_expect_rc 0
   test_start "fm_env_mcp_registry_config_reads_that_file"
   fm_expect_out "fm-demo"
 
   # …and a missing file must be a clear error, not an empty table.
   test_start "fm_env_mcp_registry_config_missing_file"
-  MCP_REGISTRY_CONFIG="$FM_SANDBOX/work/no-such-registry.json" fm_run mcp registry
+  MCP_REGISTRY_CONFIG="$FM_SANDBOX/work/no-such-registry.json" fm_run mcp list
   fm_expect_rc 1
   test_start "fm_env_mcp_registry_config_missing_message"
   fm_expect_any "MCP registry not found" "not found"
@@ -259,15 +259,15 @@ test_fm_env_mcp_registry_config() {
 
 test_fm_config_mcp_registry_json() {
   # The shipped registry must parse and every server must declare a
-  # transport — the contract `dot mcp registry` renders.
+  # transport — the contract `dot mcp list` renders.
   test_start "fm_config_mcp_registry_json"
   if ! fm_have_jq; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local reg="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-registry.json"
   if [[ ! -f "$reg" ]]; then
-    fm_pass "skipped — no shipped mcp-registry.json"
+    test_skip "no shipped mcp-registry.json"
     return 0
   fi
   if jq -e '.servers | to_entries | all(.value.transport != null)' "$reg" >/dev/null 2>&1; then
@@ -314,7 +314,7 @@ test_fm_mcp_unknown() {
 # before dispatching without it, and the rows' output assertions already
 # fail in that case. Their rc is therefore pinned to the with-jq contract.
 
-test_fm_mode() {
+test_fm_mode_shows_the_current_profile() {
   test_start "fm_mode"
   fm_run agent mode
   fm_expect_rc 0
@@ -370,7 +370,7 @@ test_fm_mode_show_unknown() {
 test_fm_mode_set() {
   if ! fm_have_jq; then
     test_start "fm_mode_set"
-    fm_pass "skipped — jq not installed (dot agent mode requires it)"
+    test_skip "jq is not installed"
     return 0
   fi
   local profiles
@@ -404,7 +404,7 @@ test_fm_mode_set_unknown() {
 test_fm_mode_set_rbac_strict() {
   if ! fm_have_jq; then
     test_start "fm_mode_set_rbac_strict"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Under strict enforcement the default role must be refused a profile it
@@ -430,7 +430,7 @@ test_fm_mode_set_rbac_strict() {
 test_fm_mode_run() {
   if ! fm_have_jq; then
     test_start "fm_mode_run"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   test_start "fm_mode_run"
@@ -451,7 +451,7 @@ test_fm_mode_run_usage() {
 test_fm_mode_run_exit_code() {
   if ! fm_have_jq; then
     test_start "fm_mode_run_exit_code"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # The wrapped command's exit code SHOULD reach the caller, or `dot agent mode run`
@@ -493,7 +493,7 @@ test_fm_mode_unknown() {
 test_fm_env_agent_profile_config() {
   if ! fm_have_jq; then
     test_start "fm_env_agent_profile_config"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # A profile that exists only in the override file proves the override is
@@ -514,11 +514,11 @@ test_fm_env_agent_profile_config() {
 test_fm_config_agent_profiles_json() {
   test_start "fm_config_agent_profiles_json"
   if ! fm_have_jq; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # The shipped registry must declare a default profile that exists, and an
-  # rbac block — `dot agent check` and `dot fleet enforce` both depend on it.
+  # rbac block — `dot agent check` and `dot fleet policy` both depend on it.
   if jq -e '.profiles[.defaultProfile] != null and .rbac != null' \
     "$FM_PROFILES_SRC" >/dev/null 2>&1; then
     fm_pass "defaultProfile resolves and rbac is present"
@@ -530,7 +530,7 @@ test_fm_config_agent_profiles_json() {
 test_fm_config_agent_mode_env() {
   if ! fm_have_jq; then
     test_start "fm_config_agent_mode_env"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local profiles
@@ -554,7 +554,7 @@ test_fm_config_agent_mode_env() {
 
 # ── agent ──────────────────────────────────────────────────────────────────
 
-test_fm_agent() {
+test_fm_agent_shows_the_current_profile() {
   test_start "fm_agent"
   fm_run agent
   fm_expect_rc 0
@@ -594,7 +594,7 @@ test_fm_env_agent_card_config() {
 test_fm_config_agent_card_json() {
   test_start "fm_config_agent_card_json"
   if ! fm_have_jq; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local card="$REPO_ROOT/defaults/dot_config/dotfiles/agent-card.json"
@@ -638,7 +638,7 @@ test_fm_agent_log() {
 test_fm_agent_checkpoint_save() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_save"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   test_start "fm_agent_checkpoint_save"
@@ -665,7 +665,7 @@ test_fm_agent_checkpoint_save_usage() {
 test_fm_agent_checkpoint_list() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_list"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Save a checkpoint of our own so the listing has something it must show,
@@ -706,7 +706,7 @@ fm_checkpoint_id_for() {
 test_fm_agent_checkpoint_show() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_show"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   fm_run agent checkpoint save plan echo fm-show
@@ -741,7 +741,7 @@ test_fm_agent_checkpoint_show_unknown() {
 test_fm_agent_checkpoint_replay() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_replay"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   fm_run agent checkpoint save plan echo fm-replay-marker
@@ -774,7 +774,7 @@ test_fm_agent_checkpoint_replay_usage() {
 test_fm_agent_delegate() {
   if ! fm_have_jq; then
     test_start "fm_agent_delegate"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Delegation enabled + the current profile permitted to delegate.
@@ -805,7 +805,7 @@ test_fm_agent_delegate() {
 test_fm_agent_delegate_disabled() {
   if ! fm_have_jq; then
     test_start "fm_agent_delegate_disabled"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # With delegation switched off the command must refuse — this is a policy
@@ -840,7 +840,7 @@ test_fm_agent_a2a_card() {
   # Reads the checkout's .well-known/agent-card.json, so a healthy card is
   # the only outcome the sandbox can produce.
   test_start "fm_agent_a2a_card"
-  fm_run agent a2a-card
+  fm_run agent card show --a2a
   fm_expect_rc 0
   test_start "fm_agent_a2a_card_reports_the_spec"
   fm_expect_any "A2A" "Spec" "specVersion"
@@ -848,7 +848,7 @@ test_fm_agent_a2a_card() {
 
 test_fm_agent_a2a_card_json() {
   test_start "fm_agent_a2a_card_json"
-  fm_run agent a2a-card --json
+  fm_run agent card show --a2a --json
   fm_expect_rc 0
   test_start "fm_agent_a2a_card_json_is_json"
   fm_expect_json
@@ -875,7 +875,7 @@ test_fm_agent_conformance() {
   # Cross-checks the checkout's A2A card, legacy doc, internal card and
   # profile registry against each other: all tracked files, hence "healthy".
   test_start "fm_agent_conformance"
-  fm_run agent conformance
+  fm_run agent card check
   fm_expect_rc 0
   test_start "fm_agent_conformance_reports_status"
   fm_expect_any "Conformance" "conformance" "status"
@@ -885,7 +885,7 @@ test_fm_agent_conformance() {
 
 test_fm_agent_conformance_json() {
   test_start "fm_agent_conformance_json"
-  fm_run agent conformance --json
+  fm_run agent card check --json
   fm_expect_rc 0
   test_start "fm_agent_conformance_json_is_json"
   fm_expect_json
@@ -893,7 +893,7 @@ test_fm_agent_conformance_json() {
   fm_expect_out '"status": "healthy"'
   # --strict exits 1 on any issue; a healthy tree must still pass.
   test_start "fm_agent_conformance_strict"
-  fm_run agent conformance --strict
+  fm_run agent card check --strict
   fm_expect_rc 0
   test_start "fm_agent_conformance_strict_is_healthy"
   fm_expect_out "healthy"
@@ -1035,15 +1035,15 @@ test_fm_smoke_env_dotfiles_fonts
 test_fm_smoke_upgrade_yes
 test_fm_cache_refresh
 test_fm_clean_cache
-test_fm_prewarm
+test_fm_prewarm_completes_the_caches
 test_fm_env_xdg_cache_home
-test_fm_docs
-test_fm_learn
+test_fm_docs_renders_the_readme
+test_fm_learn_refuses_without_a_tty
 test_fm_smoke_sandbox
-test_fm_keys
+test_fm_keys_lists_the_keybindings
 test_fm_keys_sign_check
 test_fm_keys_sign_check_ssh
-test_fm_mcp
+test_fm_mcp_checks_the_shipped_servers
 test_fm_mcp_doctor
 test_fm_mcp_doctor_json
 test_fm_mcp_registry
@@ -1052,7 +1052,7 @@ test_fm_env_mcp_registry_config
 test_fm_config_mcp_registry_json
 test_fm_mcp_serve
 test_fm_mcp_unknown
-test_fm_mode
+test_fm_mode_shows_the_current_profile
 test_fm_mode_list
 test_fm_mode_current
 test_fm_mode_show
@@ -1068,7 +1068,7 @@ test_fm_mode_unknown
 test_fm_env_agent_profile_config
 test_fm_config_agent_profiles_json
 test_fm_config_agent_mode_env
-test_fm_agent
+test_fm_agent_shows_the_current_profile
 test_fm_agent_card
 test_fm_agent_card_json
 test_fm_env_agent_card_config

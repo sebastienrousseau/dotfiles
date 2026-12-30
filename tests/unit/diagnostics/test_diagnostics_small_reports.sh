@@ -95,6 +95,18 @@ assert_file_contains "$OUT" "defined multiple times" "the duplicate is reported"
 assert_file_contains "$OUT" "aliases.sh:12" "each definition site is listed"
 assert_file_contains "$OUT" "bash -> echo hi" "an alias shadowing a real command is reported"
 
+test_start "conflicts_counts_only_what_is_set_twice"
+B="$WORK/branches.sh"
+printf 'if a; then\n  alias two=1\nelse\n  alias two=2\nfi\nalias three=1\nalias three=2\n' >"$B"
+write_manifest "$(printf '%s\t%s\t%s\t%s\n' one ls a.sh 1 one ls b.sh 2 two 1 "$B" 2 two 2 "$B" 4 three 1 "$B" 6 three 2 "$B" 7)"
+rc="$(SANDBOX_HOME="$CONF_HOME" run "$CONFLICTS")"
+assert_equals "three" "$(sed -n 's/.* \([a-z]*\) defined multiple times/\1/p' "$OUT")" "not the same value twice, nor the two sides of an if"
+
+test_start "conflicts_says_that_there_is_no_source"
+rc="$(SANDBOX_HOME="$WORK/no-source" run "$CONFLICTS")"
+assert_equals "1" "$rc" "nothing to read is an error"
+assert_file_contains "$ERR" "No dotfiles source was found" "and is said"
+
 test_start "conflicts_requires_an_executable_manifest"
 chmod -x "$MANIFEST"
 rc="$(SANDBOX_HOME="$CONF_HOME" run "$CONFLICTS")"

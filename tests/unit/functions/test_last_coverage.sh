@@ -32,10 +32,15 @@ out="$(last --help 2>&1)"
 assert_equals "0" "$?" "help returns 0"
 assert_contains "Recently Modified Files Viewer" "$out" "help banner"
 
-test_start "invalid_minutes"
-out="$(last abc 2>&1)"
-assert_equals "1" "$?" "non-numeric returns 1"
-assert_contains "Invalid input: 'abc'" "$out" "invalid message"
+# Anything but minutes is for last(1), the login history whose name this is.
+test_start "login_history"
+REAL="$SANDBOX/real"
+mkdir -p "$REAL"
+printf '#!/bin/sh\necho "logins: $*"\n' >"${REAL:?}/last"
+chmod +x "${REAL:?}/last"
+out="$(PATH="$REAL:$PATH" last -n 5 alice 2>&1)"
+assert_equals "0" "$?" "the real last ran"
+assert_equals "logins: -n 5 alice" "$out" "with every argument"
 
 test_start "too_large"
 out="$(last 10081 2>&1)"
@@ -49,7 +54,7 @@ if [[ -x /usr/bin/find ]]; then
   assert_contains "using find" "$out" "uses find"
   assert_contains "./sub/fresh.txt" "$out" "lists the fresh file"
 else
-  assert_true "true" "skipped: no /usr/bin/find on this host"
+  test_skip "no /usr/bin/find on this host"
 fi
 
 test_start "fd_fallback"
@@ -77,4 +82,4 @@ assert_equals "1" "$?" "no tool returns 1"
 assert_contains "No compatible tools found" "$out" "detect_tool error"
 assert_contains "Unknown tool detected" "$out" "last falls to unknown-tool arm"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -62,7 +62,7 @@ fleet "$GOOD" --jobs 2 --cmd true
 assert_equals "0" "$FL_RC" "--jobs 2 applies normally"
 
 test_start "fleet_ssh_gets_option_terminator"
-assert_contains "-- user@alpha.test true" "$(cat "$WORK/ssh.log" 2>/dev/null)" \
+assert_contains "-- user@alpha.test export PATH=\"\$HOME/.local/bin:\$PATH\"; true" "$(cat "$WORK/ssh.log" 2>/dev/null)" \
   "ssh receives -- before the target"
 
 test_start "fleet_ssh_keepalive"
@@ -86,6 +86,19 @@ test_start "fleet_path_like_name_writes_nothing_outside"
 assert_file_not_exists "$WORK/tmp/victim.out" "output never escapes the fleet temp dir"
 test_start "fleet_path_like_name_never_ssh"
 assert_file_not_exists "$WORK/ssh.log" "ssh is never invoked for a refused name"
+
+# left: the working folders of fleet apply that are still there.
+left() { find "$WORK/tmp" -name 'dotfiles-fleet.*'; }
+test_start "fleet_refusal_leaves_no_working_folder"
+assert_equals "" "$(left)" "after a name that is refused"
+fleet "$GOOD" --verify-hosts --cmd true
+assert_equals "1:" "$FL_RC:$(left)" "after --verify-hosts without a known_hosts"
+assert_contains "populate before --verify-hosts" "$FL_OUT" "which it names"
+mkdir -p "$WORK/home/.ssh"
+: >"$WORK/home/.ssh/known_hosts"
+fleet "$GOOD" --verify-hosts --cmd true
+assert_equals "1:" "$FL_RC:$(left)" "after a host that is not in it"
+assert_contains "1 host(s) missing from known_hosts" "$FL_OUT" "which it counts"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

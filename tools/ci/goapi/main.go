@@ -142,7 +142,7 @@ func unname(fields *ast.FieldList) {
 }
 
 func (s symbols) addFunc(d *ast.FuncDecl) {
-	name, signature := d.Name.Name, typeParams(d.Type.TypeParams)+types.ExprString(d.Type)
+	name, signature := d.Name.Name, typeParameters(d.Type.TypeParams)+types.ExprString(d.Type)
 	if !ast.IsExported(name) {
 		return
 	}
@@ -234,7 +234,7 @@ func constant(from *ast.ValueSpec, i, position int) string {
 }
 
 func (s symbols) addType(spec *ast.TypeSpec) {
-	name, params := spec.Name.Name, typeParams(spec.TypeParams)
+	name, params := spec.Name.Name, typeParameters(spec.TypeParams)
 	switch t := spec.Type.(type) {
 	case *ast.StructType:
 		s[name] = "type" + params + " struct"
@@ -280,7 +280,7 @@ func methods(t *ast.InterfaceType) []string {
 	return out
 }
 
-func typeParams(fields *ast.FieldList) string {
+func typeParameters(fields *ast.FieldList) string {
 	if fields == nil {
 		return ""
 	}

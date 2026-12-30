@@ -62,16 +62,16 @@
 
 ## Install
 
-### As a Bash library
+### On macOS, Linux and WSL
 
-Not published on its own: `lib/dot`, the Bash library behind `dot`, is the SDK its plugins source. Install the framework with the installer, pinned to a release and refused unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)):
+These two lines download the installer of one release, refuse it unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)), and run it. What to have ready on your system, and the steps for Windows, are in [the install guide](docs/guides/INSTALL.md):
 
 ```bash
-installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.580/dotfiles-install-0.2.580.sh
-echo "f7f0500bf248920ad668254d0a3eb1cea55cef1b40b61812f0bc3a29829538ea  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.581/dotfiles-install-0.2.581.sh
+echo "f5645414860fa3ee4486b8c92f7d020754beaedb74e4396b0bd89270b52609e5  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
-It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks): the shell is ready within five minutes, and what a slow connection has not brought by then is installed in the background. mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
+It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks), asks for your password once, and installs Homebrew on a Mac without it. The shell is ready in about five minutes; what a slow connection has not brought by then is installed in the background. mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
 
 ---
 
@@ -92,7 +92,7 @@ It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and p
 ```bash
 export PATH="$HOME/.local/bin:$PATH"  # or open a new terminal
 dot doctor            # audit tools, paths, portability, security
-dot theme list        # the themes generated from this machine's wallpapers
+dot theme list        # the shipped themes, and those from your wallpapers
 dot theme set maui    # switch every app to one palette, following the OS appearance
 dot sync              # apply the source tree; the next shell hydrates its caches
 ```
@@ -119,8 +119,8 @@ and [`AGENTS.md`](AGENTS.md)) on every push to `main`.
 | Component | Purpose | Use case |
 | :--- | :--- | :--- |
 | **`dot`** ([`bin/dot`](bin/dot) + [`lib/dot`](lib/dot/README.md)) | Bash dispatcher and shared library — lifecycle, diagnostics, themes, secrets, fleet, agents | Everything below; also shipped alone as the release archive. |
-| **`dot-ui`** ([`defaults/dot_local/share/dot-ui`](defaults/dot_local/share/dot-ui)) | Go renderer for tables, pickers, and progress used by `dot` | Consistent terminal UI across every subcommand; built on apply by a `run_onchange` hook. |
-| **`dot-ai-tui`** ([`defaults/dot_local/share/dot-ai-tui`](defaults/dot_local/share/dot-ai-tui)) | Go Bubble Tea cockpit behind `dot ai` | Install, run, chat with, and meter Claude, Codex, Copilot, Aider, OpenCode and friends from one screen. |
+| **`dot-ui`** ([`defaults/dot_local/share/dot-ui`](defaults/dot_local/share/dot-ui)) | Rust program that draws the tables, lists and steps of `dot` | One look for every command. An apply installs the signed release binary, or compiles it. |
+| **`dot-ai-tui`** ([`defaults/dot_local/share/dot-ai-tui`](defaults/dot_local/share/dot-ai-tui)) | The screen of `dot ai` (Rust) | Threads with Claude, Codex, Copilot, OpenCode, Aider and friends on one screen: approve what they do, read the diff, commit. |
 | **`dot mcp`** ([`docs/security/MCP_POLICY.md`](docs/security/MCP_POLICY.md)) | MCP policy, supply-chain, and registry audit over `mcp-policy.json` / `mcp-registry.json` | Keep Model Context Protocol servers inside an allowlist before an agent touches them. |
 | **`dot-mcp`** ([`defaults/dot_local/share/dot-mcp`](defaults/dot_local/share/dot-mcp)) | Go stdio MCP server behind `dot mcp serve` — JSON-RPC 2.0, four read-only tools, five resources | Let an MCP client audit this workstation's policy, agent mode, attestation and drift without being able to change it. |
 | **`dot-sys`** ([`lib/wasm-tools`](lib/wasm-tools/README.md)) | Rust crate built for `wasm32-wasip1` and run under `wasmtime` | `dot attest verify`: check a workstation evidence record in a sandbox with no filesystem, network or environment, so the verdict does not depend on the machine being reviewed. |
@@ -137,7 +137,7 @@ command that produced it, is in [`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; [WCAG AAA](docs/security/COMPLIANCE.md) contrast enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` | Stable |
+| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; [WCAG AAA](docs/security/COMPLIANCE.md) contrast enforced; Apple-compatible dynamic HEIC dark/light; 296 shipped themes; `dot theme rebuild` adds your own | Stable |
 | AI and MCP native | Agent profiles (`dot agent mode`), MCP policy and registry audit (`dot mcp`), agent card, checkpoints and conformance (`dot agent`), AI commit messages (`dot config save`), the `dot ai` cockpit and local gateway | Stable |
 | Cryptographic attestation | Signed commits and tags, machine-readable workstation evidence (`dot attest`), policy-bundle releases, the signing check in `dot doctor`, `dot secret check` | Stable |
 | Fleet management | Multi-node status, drift, events, namespaces and RBAC enforcement mode (`dot fleet`); `dot fleet apply` over SSH; `dot fleet push` to bring up a remote host | Stable |
@@ -179,11 +179,11 @@ interactive shell startup (`dot doctor perf show`, recorded weekly by
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| `dot version` cold start, fastest of 11 | ≤ 150 ms budget, met on every green run | Linux, `ubuntu-latest` |
-| `dot version` cold start, fastest of 11 | ≤ 200 ms budget, met on every green run | macOS CI runner |
+| `dot version` cold start, fastest of 11 | ≤ 150 ms, or the build fails | Linux, `ubuntu-latest` |
+| `dot version` cold start, fastest of 11 | ≤ 200 ms, or the build fails | macOS CI runner |
 | `dot version` cold start, fastest of 11 | 23-24 ms (2026-12-18) | local macOS (MacBook Neo), bash 5.3 |
-| zsh interactive startup, mean | ≤ 250 ms target | `dot doctor perf show` |
-| bash interactive startup, mean | ≤ 60 ms target | `dot doctor perf show` |
+| zsh interactive startup, median | ≤ 250 ms target | `dot doctor perf show` |
+| bash interactive startup, median | ≤ 60 ms target | `dot doctor perf show` |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
@@ -195,10 +195,10 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 | :--- | :--- |
 | **Shells and navigation** | Zsh loads in stages through small `rc.d` modules, not one startup script. Fish uses `_cached_eval` and deferred loading. Bash ships full parity with zsh for tooling and aliases. Nushell handles structured workflows (Tier 3). PowerShell keeps cross-platform and WSL sessions on the same baseline with a `pwsh` parity contract in CI. Starship, Zoxide, Atuin, and fzf for navigation and recall. Starship Transient Prompt collapses past prompts to a single glyph on fish; the zsh hook is in place for when upstream lands the matching function ([ADR-010](docs/adr/ADR-010-starship-transient-prompt.md)). |
 | **Development and runtimes** | mise manages language versions in user space with a cross-platform `mise.lock` (Linux, macOS, Windows, exact URLs and SHA-256s). Nix Flakes for strict reproducibility when speed is not the priority. Pueue queues long-running tasks instead of extra tabs. Neovim ships as a full Lua editor, not a starter template. Lazygit for terminal git. Build caches (Go, pip, uv, Zig) live under a private `~/.cache/dot/builds`; Cargo keeps a per-project `./target`. `_cached_eval` caches expensive `tool init` output with mtime and realpath invalidation; `EVALCACHE_DISABLE=true` bypasses it. |
-| **AI, agents, and MCP** | Agent profiles (`dot agent mode`): ask, plan, apply, audit. Pattern library (`dot ai pattern`): architect, hardener, refactor, bundled in `dot_config/ai/patterns/`. MCP policy enforcement (`dot mcp`). AI commit messages (`dot config save`). The `dot ai` cockpit installs and runs Codex, Copilot, Antigravity, Aider, OpenCode and friends from one Bubble Tea TUI; `dot ai gateway serve` gives any Anthropic- or OpenAI-protocol tool a local Claude endpoint on your Anthropic API key (subscription routing is an explicit opt-in; see Anthropic's terms in `docs/AI.md`) ([ADR-012](docs/adr/ADR-012-ai-fleet-local-proxy.md), [`docs/AI.md`](docs/AI.md)). Every agent session is logged with a policy hash and an outcome. |
+| **AI, agents, and MCP** | Agent profiles (`dot agent mode`): ask, plan, apply, audit. Pattern library (`dot ai pattern`): architect, hardener, refactor, bundled in `dot_config/ai/patterns/`. MCP policy enforcement (`dot mcp`). AI commit messages (`dot config save`). `dot ai` keeps threads with Claude, Codex, Copilot, Antigravity, Aider, OpenCode and friends on one screen, and `dot ai install` installs them; `dot ai gateway serve` gives any Anthropic- or OpenAI-protocol tool a local Claude endpoint on your Anthropic API key (subscription routing is an explicit opt-in; see Anthropic's terms in `docs/AI.md`) ([ADR-012](docs/adr/ADR-012-ai-fleet-local-proxy.md), [`docs/AI.md`](docs/AI.md)). Every agent session is logged with a policy hash and an outcome. |
 | **Security, trust, governance** | age and SOPS keep secrets encrypted at rest and out of history. SSH ed25519 signing plus trust metadata back every commit. Gitleaks, detect-secrets, TruffleHog, policy checks, and compliance workflows. `dot attest` records machine state, policy, prompt, and model metadata in tracked JSON. No telemetry ([PRIVACY.md](PRIVACY.md)), and [a CI test](tests/unit/qa/test_ai_egress.sh) of the hosts `dot ai` contacts. Telemetry controls and local-first defaults (`dot security telemetry apply`, `dot security dns apply`, `dot security firewall apply`, `dot security usb apply`, `dot security lock apply`, `dot security disk show`). SPDX SBOM and Grype CVE scanning in CI. npm releases authenticate through OIDC trusted publishing with provenance, never a long-lived token. |
 | **Themes** | 296 wallpaper-derived themes, dark and light paired; `dot theme`, `dot theme toggle`, `dot theme family`, `dot theme sync` with the OS appearance; `dot theme wallpaper set rotate` and `dot theme wallpaper set sync`. See [Wallpaper-driven themes](docs/manual/01-concepts/03-theme-engine.md#wallpaper-driven-themes). |
-| **Fleet and remote** | `dot fleet` status, drift, events, namespace, RBAC enforce mode; `dot fleet apply` runs `dot sync` (or a custom `--cmd`) on every host in `fleet.toml`; `dot fleet push` deploys the environment to a fresh host over SSH; `dot config export` builds an offline archive. |
+| **Fleet and remote** | `dot fleet` status, drift, events, namespace, RBAC enforce mode; `dot fleet apply` runs `dot config update && dot doctor` (or a custom `--cmd`) on every host in `fleet.toml`; `dot fleet push` deploys the environment to a fresh host over SSH; `dot config export` builds an offline archive. |
 | **Diagnostics** | `dot doctor` (deep audit, `--ai` analysis), `dot doctor status` dashboard, `dot doctor score`, `dot security score show`, `dot fleet drift`, `dot doctor snapshot new`, `dot doctor metric list` (JSONL observability), `dot shell history list`, `dot tool list --packages`. |
 | **Distribution** | Release archives with a `PREFIX` / `DESTDIR` Makefile, man pages generated at build and install time (`dot.1` and one `dot-<domain>.1` per domain), generated completions, Homebrew tap, Scoop bucket, AUR, npm, Nix; `dot config uninstall` removes the managed environment. |
 
@@ -206,20 +206,20 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
 ## Configuration
 
-Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoidata Schema` against [`config/chezmoidata.schema.json`](config/chezmoidata.schema.json)); per-machine overrides go in `~/.config/chezmoi/chezmoi.toml` (`profile = "laptop" | "minimal" | "server"`, `machine`, `default_shell`, `[data.features]`), followed by `dot sync`.
+Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoidata Schema` against [`config/chezmoidata.schema.json`](config/chezmoidata.schema.json)); per-machine overrides go in `~/.config/chezmoi/chezmoi.toml` (`profile = "laptop" | "desktop" | "server" | "minimal"`, `machine`, `default_shell`, `[data.features]`), followed by `dot sync`.
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults
-dotfiles_version = "0.2.580"
+dotfiles_version = "0.2.581"
 
 [features]
-alias_wrapper = false   # confirm destructive aliases
+alias_wrapper = false   # draw `alias` as a table in zsh
 dms = true              # Dank Material Shell accents (when linux_desktop = true)
 ai_theme_sync = true    # wallpaper-aware AI CLI appearance
 linux_desktop = false   # mako, environment.d, dms/matugen, systemd user units
 ```
 
-Key session variables: `DOTFILES_FAST=1` (skip heavy layers), `DOTFILES_ULTRA_FAST=1` (minimal shell), `DOTFILES_AI=0` (disable AI helpers/cockpit), `DOTFILES_NONINTERACTIVE=1` (CI), `DOTFILES_DEBUG=1` (init timings). Full reference: [`docs/reference/FEATURES.md`](docs/reference/FEATURES.md), [`docs/reference/PROFILES.md`](docs/reference/PROFILES.md), [`docs/manual/03-reference/03-environment.md`](docs/manual/03-reference/03-environment.md), and [`docs/CONFIG_STRATEGY.md`](docs/CONFIG_STRATEGY.md).
+Key session variables: `DOTFILES_FAST=1` (skip heavy layers), `DOTFILES_ULTRA_FAST=1` (minimal shell), `DOTFILES_AI=0` (no AI shell helpers, no cockpit build), `DOTFILES_NONINTERACTIVE=1` (CI), `DOTFILES_DEBUG=1` (init timings). Full reference: [`docs/reference/FEATURES.md`](docs/reference/FEATURES.md), [`docs/reference/PROFILES.md`](docs/reference/PROFILES.md), [`docs/manual/03-reference/03-environment.md`](docs/manual/03-reference/03-environment.md), and [`docs/CONFIG_STRATEGY.md`](docs/CONFIG_STRATEGY.md).
 
 ---
 
@@ -240,7 +240,7 @@ The [`examples/`](examples/) directory includes runnable walkthroughs for every 
 - **You want a dependency-free shell config.** `install.sh --provision` installs chezmoi, mise, starship, zoxide, atuin, fzf, and Go for TUI satellites (`--minimal` and `DOTFILES_ULTRA_FAST=1` cut this down, but a single `.zshrc` is lighter).
 - **You need full nushell parity.** Nushell is Tier 3 (<5% of the zsh feature set; [ADR-011](docs/adr/ADR-011-nushell-tier3-keep.md)).
 - **You need native Windows without WSL to be first-class.** `dot.ps1` covers apply, status, doctor, mise, agents, and fleet; themes and most diagnostics need bash.
-- **You need CI-backed Fedora or Arch support.** Both are community-supported; CI runs Ubuntu, macOS, and Windows ([`docs/reference/SUPPORT_MATRIX.md`](docs/reference/SUPPORT_MATRIX.md)).
+- **You need CI-backed Fedora or Arch support.** Both are community-supported: CI installs a release on them, and runs the tests on Ubuntu, Alpine, macOS and Windows ([`docs/reference/SUPPORT_MATRIX.md`](docs/reference/SUPPORT_MATRIX.md)).
 - **You do not want `apply` to run scripts.** `chezmoi apply` runs idempotent `run_onchange_*` hooks (previewable with `dot sync --check`); package provisioning runs only with `install.sh --provision`.
 - **You need a second human reviewer on every merge.** This is a single-maintainer project gated by CI, DCO, and signed commits.
 
@@ -284,8 +284,8 @@ trigger are described in [`DEVELOPMENT.md`](DEVELOPMENT.md).
 [GitHub Security Advisories](https://github.com/sebastienrousseau/dotfiles/security/advisories)
 or <security@sebastienrousseau.com>; see
 [`SECURITY.md`](SECURITY.md) for the response SLA (Critical: 24 h
-initial response, 48 h target; High: 72 h / 7 days; Medium: 5 / 30
-business days; Low: 10 / 90), the supported-version table, and the
+initial response, 48 h target; High: 72 h / 7 days; Medium: 5 business days /
+30 days; Low: 10 business days / 90 days), the supported-version table, and the
 GPG key for encrypted reports
 ([`docs/security/DISCLOSURE.md`](docs/security/DISCLOSURE.md),
 [`docs/security/KEY_ROTATION.md`](docs/security/KEY_ROTATION.md)).

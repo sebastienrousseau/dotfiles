@@ -3,12 +3,21 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # CD Navigation - Core Functions (cd_with_history, mkcd)
 
+# _bookmark_dir <name>: the directory saved under exactly this name. Not grep:
+# `..` is a pattern there, which any bookmark of two letters matches.
+_bookmark_dir() {
+  [[ -f "${BOOKMARK_FILE}" ]] || return 0
+  NAME="$1" awk 'index($0, ENVIRON["NAME"] ":") == 1 {
+    print substr($0, length(ENVIRON["NAME"]) + 2)
+    exit
+  }' "${BOOKMARK_FILE}"
+}
+
 # _cd_follow_bookmark: when cd_with_history's dest names a bookmark, replace
 # it with the bookmark's directory.
 _cd_follow_bookmark() {
-  [[ -f "${BOOKMARK_FILE}" ]] || return 0
   local bookmark_dest
-  bookmark_dest=$(grep "^${dest}:" "${BOOKMARK_FILE}" | cut -d':' -f2)
+  bookmark_dest="$(_bookmark_dir "${dest}")"
   if [[ -n "${bookmark_dest}" ]]; then
     dest="${bookmark_dest}"
   fi

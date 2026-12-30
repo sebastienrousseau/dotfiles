@@ -4,6 +4,8 @@ render_with_liquid: false
 
 # Milestone v0.2.493 Scope
 
+> **Archived.** This page is kept as a record. It describes an earlier version and is not updated.
+
 This milestone keeps scope intentionally small and operationally focused.
 
 ## Goals

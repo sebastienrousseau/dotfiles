@@ -32,10 +32,11 @@ significant architectural decisions made in this project.
 | [ADR-019](ADR-019-family-repository-split.md) | Family repository split supersedes single-repository framing | Accepted (D10, D4) |
 | [ADR-020](ADR-020-command-naming-system.md) | One command grammar for the dot family | Accepted; implemented in the monorepo (N0) |
 | [ADR-021](ADR-021-family-lockstep-version.md) | One version for the whole dot family | Accepted; release driver pending |
-| [ADR-022](ADR-022-family-language-go.md) | Go for the dot family's compiled code | Accepted; host and `dot top` still bash (status note) |
+| [ADR-022](ADR-022-family-language-go.md) | Go for the dot family's compiled code | Accepted; superseded in part by ADR-026; host and `dot top` still bash (status note) |
 | [ADR-023](ADR-023-family-owner.md) | The personal account owns the dot family | Accepted |
 | [ADR-024](ADR-024-agent-runtime-verbs.md) | `send` and `wait`, the verbs of a running agent | Accepted |
 | [ADR-025](ADR-025-enforced-ai-policy.md) | The AI policy is enforced at the agent's pre-tool hook | Accepted |
+| [ADR-026](ADR-026-terminal-programs-in-rust.md) | Terminal programs are written in Rust with petitcarnets | Accepted |
 
 ## ADR Format
 

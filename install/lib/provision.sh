@@ -306,6 +306,7 @@ _provision_hand_over() {
   [[ -z "$bad" ]] || printf '\n   Not installed: %s\n' "$bad"
   printf '\n   Not waiting for the rest. Still being installed, in the background:\n     %s\n' "$left"
   printf "   'dot doctor' says how far it is. What it prints: %s\n" "$1/log"
+  printf "   Once it has ended, 'dot sync' sets up the files that need the new tools.\n"
 }
 
 # _provision_tree <pid>: <pid> and every process below it.

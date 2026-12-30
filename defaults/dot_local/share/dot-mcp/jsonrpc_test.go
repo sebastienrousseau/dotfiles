@@ -21,9 +21,9 @@ type errReader struct{ err error }
 
 func (r errReader) Read([]byte) (int, error) { return 0, r.err }
 
-// TestDecodeRequest covers the envelopes that are accepted, and which of them
+// TestDecodeAcceptsRequestsAndNotifications covers the envelopes that are accepted, and which of them
 // are notifications.
-func TestDecodeRequest(t *testing.T) {
+func TestDecodeAcceptsRequestsAndNotifications(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		frame    string
@@ -103,9 +103,9 @@ func readFrames(fr *frameReader, limit int) ([]string, error) {
 	return got, nil
 }
 
-// TestFrameReader covers framing: blank-line skipping, CRLF, a line longer
+// TestFramesAreReadLineByLine covers framing: blank-line skipping, CRLF, a line longer
 // than the bufio buffer, a trailing fragment with no newline, and EOF.
-func TestFrameReader(t *testing.T) {
+func TestFramesAreReadLineByLine(t *testing.T) {
 	long := strings.Repeat("x", 200<<10)
 	tests := []struct {
 		name  string
@@ -152,9 +152,9 @@ func TestFrameReaderPropagatesReadError(t *testing.T) {
 	}
 }
 
-// TestTrimEOL covers the terminator variants directly, including a bare CR
+// TestTrimRemovesOneLineEnding covers the terminator variants directly, including a bare CR
 // that no reader path produces on its own.
-func TestTrimEOL(t *testing.T) {
+func TestTrimRemovesOneLineEnding(t *testing.T) {
 	tests := []struct{ in, want string }{
 		{"a\n", "a"}, {"a\r\n", "a"}, {"a\r", "a"}, {"a", "a"}, {"", ""}, {"\n", ""},
 	}
@@ -165,8 +165,8 @@ func TestTrimEOL(t *testing.T) {
 	}
 }
 
-// TestFrameWriter covers the three outgoing shapes and the id substitution.
-func TestFrameWriter(t *testing.T) {
+// TestEachAnswerIsWrittenAsOneFrame covers the three outgoing shapes and the id substitution.
+func TestEachAnswerIsWrittenAsOneFrame(t *testing.T) {
 	var buf strings.Builder
 	fw := newFrameWriter(&buf)
 	if err := fw.writeResult(json.RawMessage("7"), map[string]any{"ok": true}); err != nil {

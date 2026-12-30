@@ -4,7 +4,8 @@
 # shellcheck disable=SC2034
 # =============================================================================
 
-HEAL_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HEAL_TOOLS_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$HEAL_TOOLS_DIR" == /* ]] || HEAL_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/verified-download.sh disable=SC1091
 source "$HEAL_TOOLS_DIR/../../lib/dot/verified-download.sh"
 # heal-tools.sh — Tool installation helpers for heal.sh
@@ -80,7 +81,7 @@ install_package() {
 }
 
 # Map command names to package names per package manager
-get_package_name() {
+package_of() {
   local cmd="$1"
 
   case "$cmd" in
@@ -200,7 +201,7 @@ _do_install() {
 
   # System package manager
   local pkg
-  pkg=$(get_package_name "$cmd")
+  pkg=$(package_of "$cmd")
   install_package "$pkg"
 }
 
@@ -209,7 +210,7 @@ _do_install() {
 # REPAIRS_FAILED).
 _heal_install_dep() {
   if [[ -z "$4" ]]; then
-    printf '  \033[38;5;196m✗\033[0m %s (no package manager)\n' "$1"
+    ui_fail "$1" "no package manager"
   elif _pkg_install "$1" "$2" "$3" _do_install "$1" "$4"; then
     return 0
   fi
@@ -261,7 +262,11 @@ _install_missing_deps() {
 
   if [[ "$DRY_RUN" != "1" ]]; then
     echo ""
-    printf '  \033[1;38;5;42mDone!\033[0m Installed %d/%d packages.\n' "$installed" "$total"
+    if ((installed == total)); then
+      ui_ok "Installed $installed of $total packages"
+    else
+      ui_warn "Installed $installed of $total packages"
+    fi
   fi
 }
 
@@ -300,12 +305,7 @@ heal_mise_tools() {
 
   if [[ "$DRY_RUN" == "1" ]]; then
     log_dry "run 'mise install' to ensure all tools are present"
-  elif _pkg_install "mise tools" 0 1 mise install; then
-    # Start pueue daemon if it was just installed but not running
-    if command -v pueued >/dev/null && ! pueue status >/dev/null 2>&1; then
-      pueued -d 2>/dev/null || true
-    fi
   else
-    return 1
+    _pkg_install "mise tools" 0 1 mise install
   fi
 }

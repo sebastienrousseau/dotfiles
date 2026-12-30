@@ -1,126 +1,114 @@
 # dot-ai-tui
 
-The `dot ai` cockpit — a chat-centric
-[Bubble Tea](https://github.com/charmbracelet/bubbletea) TUI for your AI
-tools. Pick a tool on the left, chat with it on the right (prompts run
-through `dot ai <tool>` and stream back live), and watch the gateway,
-today's spend and the live agent sessions (`3 agents · 1 blocked`, the
-ones `dot ai status` lists) in the header. Every action shells out to a `dot ai` verb
-so behaviour has a single source of truth. Deployed to
-`~/.local/bin/dot-ai-tui`.
+The screen of `dot ai`: threads with any coding agent, in the terminal. A
+thread is a conversation with one agent in one folder. The person reads what
+the agent does, answers what it asks, looks at the diff and commits it.
+[docs/AI.md](../../../../docs/AI.md) is the guide for users.
 
-| Pane | Keys |
+It is written in Rust with
+[petitcarnets](https://crates.io/crates/petitcarnets), its only dependency,
+which has none itself. [ADR-026](../../../../docs/adr/ADR-026-terminal-programs-in-rust.md)
+says why. It runs on macOS and Linux. An apply installs the signed binary of the
+release, and compiles this folder only when it cannot.
+
+| Command | What it does |
 | :--- | :--- |
-| roster | `↑`/`k` `↓`/`j` move · `⏎` open the tool's native session · `tab` / `p` quick chat · `/` command palette · `m` cycle model · `s` serve / stop · `i` install · `r` refresh · `c` / `v` / `d` jump to corralctl / passmcp / draft · `h`/`l` (or `←`/`→`) pick a control-centre action and `1`-`6` run one · `0`/`backspace` clear the console · `b` show / hide the btop deck · `x` then `x` again within 5s: SIGTERM the selected tool's busiest process (any other key cancels; refused if the PID's start time or program changed) · `q`/`esc` quit |
-| chat | type and `⏎` to send · `/` opens the palette (`↑`/`↓`, `tab` completes, `⏎` runs) · `esc` back to the roster |
-| slash | `/help` `/model [name\|default]` `/style [name\|off]` `/tool <name>` `/save` `/resume` `/clear` `/serve` `/cost` `/exit` |
+| `dot-ai-tui` | opens the screen; so does any word that is no command |
+| `dot-ai-tui cost [options]` | what agent sessions cost: `dot ai cost show` |
+| `dot-ai-tui watch` | follows the agents' states: `dot ai status --watch` |
+| `dot-ai-tui --log-event …` | adds a run to the run log, for `dot-ai-log` |
+| `dot-ai-tui --version` | prints `dot-ai-tui <version>` |
+| `dot-ai-tui --help` | prints these commands; an unknown word is an error |
 
-Configuration is by environment: `DOT_AI_HOST` / `DOT_AI_PORT` (gateway,
-default `127.0.0.1:3456`), `XDG_DATA_HOME` (`dotfiles-ai.db` for cost and
-recent runs), `XDG_STATE_HOME` (saved session), `CLAUDE_CONFIG_DIR` /
-`CODEX_HOME` (session transcripts, default `~/.claude` and `~/.codex`).
-`DOT_AI_SNAPSHOT=1` prints one static frame sized from `COLUMNS` × `LINES`
-(default 100×28; add `DOT_AI_SPLASH=1` for the empty state) — used by
-previews and by CI, where there is no terminal.
+The status is 0, or 1 after a line `dot-ai-tui: <why>`. The screen needs a
+terminal.
 
-With `claude` or `codex` selected, the sessions table lists that agent's
-sessions written in the last 24h, read from the transcripts each CLI keeps
-on disk: state (`working`, `tool:<name>`, `idle`), project, branch, model,
-context size (and fill, where Codex reports its window) and output tokens.
-Only metadata is read — never prompts, replies or tool output. Transcripts
-are tailed every 2s off the UI goroutine; `≥` marks a Claude total from a
-file too large to read whole (first read is capped at 4 MiB).
+## How an agent is run
 
-`dot-ai-tui watch` (`dot ai watch`) listens for the agent events each
-agent's hook sends (`dot cli hook run`, see `dot cli hook install`) on
-`$XDG_RUNTIME_DIR/dot/agent-events.sock` (`$TMPDIR` on macOS), prints each
-change of state, and posts a desktop notification when a session becomes
-blocked on a permission prompt or a question, at most once per session
-every 30 s. It starts from the state files the hook writes, so it knows the
-sessions already running; the hook never starts it.
+Always through `dot ai start` or `dot ai run`, so its sandbox, its policy and
+its log are those of every other agent of `dot`.
 
-`dot-ai-tui cost` (`dot ai cost show`) reports what agent sessions cost:
-per agent, host, day, model or session (`--by`), or one session by model
-(`--session ID`), over `--days N` (default 30); `--json` prints
-`ai/cost-report.v1`. It prices each request in the Claude Code and Codex
-transcripts at API list prices (`prices.go`), adds what Claude Code's own
-cost figure reports beyond its transcripts, and counts the gateway's usage
-log and other delegates' runs from `dotfiles-ai.db`. An index in
-`$XDG_CACHE_HOME/dot/ai/cost-index.json` keeps each file's offset, so after
-the first run only what was appended is read.
+| Agent | How they talk |
+| :--- | :--- |
+| Claude Code | its own stream of JSON lines |
+| Codex | its app server |
+| Goose, Kimi, Antigravity, OpenCode, Copilot, Qwen | the Agent Client Protocol |
+| any other | `dot ai run <agent> <message>`, once for each message: it cannot ask, or be told more while it works |
 
-See [FEATURES.md](FEATURES.md) for the full feature → test matrix.
+Only agents that are installed are offered, each with the kinds of access it has.
+
+| Access | What the agent may do without asking |
+| :--- | :--- |
+| Supervised | read |
+| Auto-accept edits | also change files |
+| Auto | what the agent's own reviewer lets pass |
+| Full access | everything the sandbox lets it; never remembered for the next thread |
+
+## Keys
+
+| Key | What it does |
+| :--- | :--- |
+| `Enter`, `Ctrl+J` | send, new line (also `Shift+Enter` and `Alt+Enter`) |
+| `/`, `@`, `$` | commands, files, skills |
+| `Tab` | the threads: type to search, `Enter` opens |
+| `Ctrl+N`, `Alt+Up`, `Alt+Down` | new thread, the one above, the one below |
+| `Ctrl+K` | every command |
+| `Ctrl+G`, `Ctrl+P`, `Shift+Tab` | agent, model (from the list, or any name), access |
+| `y`, `a`, `n`, `v` | answer a question: yes, for this session, no, read it all; a yes opens a question that is not all in sight |
+| `Ctrl+D`, `Ctrl+O` | the diff of the last turn, the work of a turn |
+| `Ctrl+B`, `Ctrl+T` | show or hide the threads, the panel |
+| `PgUp`, `PgDn`, wheel | scroll |
+| `Esc`, `Ctrl+C` | stop the agent; close, empty the box, then leave |
+
+## Environment
+
+- `HOME`, `PATH`, `TZ`, and `NO_COLOR` for a screen without colour.
+- `XDG_STATE_HOME`: the threads, in `dot-ai/threads`, for their owner alone.
+- `XDG_CONFIG_HOME`: the active theme, `dotfiles/palette.env`. It is used only
+  on a terminal of its kind, dark or light.
+- `XDG_CACHE_HOME`: the index of the costs. `XDG_DATA_HOME`: the run log.
+- `XDG_RUNTIME_DIR`, else `TMPDIR`: the socket of `watch`.
+- `CLAUDE_CONFIG_DIR`, `CODEX_HOME`: where those two keep their transcripts.
+
+It sets `DOT_AI_RAW` and `DOT_AGENT_NO_TMUX` for the agents it starts.
+
+Each agent runs in a process group of its own, which ends with its thread or
+the screen, however that ends. An agent that starts a session of its own
+(`setsid`) leaves the group: on Linux the sandbox still ends it, on macOS
+nothing does, so look for it with `ps`.
+
+[FEATURES.md](FEATURES.md) has every feature and the tests that hold it.
 
 ## Development
 
-Go MSRV: **1.26** (`go.mod`). Everything below runs from this directory.
-`sqlite3` on `PATH` makes the cost/recent-runs tests deterministic (they
-skip the DB paths without it).
+Rust 1.86 or later. Everything runs from this folder.
 
 ```bash
-go build -o ~/.local/bin/dot-ai-tui . # build the binary chezmoi deploys
-go test ./...                         # unit, regression, example + fuzz-corpus replay
-go test -race -count=3 ./...
-go test -coverprofile=cov.out ./... && go tool cover -func=cov.out | tail -1   # gate: >= 98%
-go test -bench . -benchtime=1x -run '^$' ./...   # every benchmark once (CI smoke)
-go test -bench . -run '^$' ./...                 # real numbers
-go vet ./... && staticcheck ./... && golangci-lint run ./...
-DOT_AI_SNAPSHOT=1 go run .            # render one frame without a terminal
+cargo build --release --locked            # what an apply compiles
+cargo test                                # all tests; no real agent is started
+cargo bench                               # the time of each feature; status 1 when one is over its limit
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+cargo llvm-cov --all-targets --show-missing-lines  # names no line of src/
+cargo +nightly fuzz run fuzz_transcript   # also fuzz_cost_index, fuzz_event
 ```
 
-### Fuzzing
+| Folder | What is in it |
+| :--- | :--- |
+| `src/screen/` | the screen: each part draws itself, `keys.rs` has the keys |
+| `src/provider/` | one file for each protocol: lines in, events out |
+| `src/conversation.rs`, `src/threads.rs` | a thread while it runs, and on disk |
+| `src/cost/`, `src/watch/` | the agents' own files, what they cost, their states |
 
-Twelve native Go fuzz targets cover every input-transforming surface —
-chroma highlighting of model output, prompt flattening, slash-command
-parsing, the `/` palette, list windowing, transcript layout, session
-JSON, sqlite3 output scrubbing, gateway configuration, the whole key
-handler at arbitrary terminal sizes, the model cycle, and the agent-event
-datagrams `watch` reads. Every `go test`
-run replays the seed corpus plus the committed crashers under
-`testdata/fuzz/<Target>/` (today `FuzzHighlight` and
-`FuzzRenderTranscript`). The ClusterFuzzLite / OSS-Fuzz build
-(`fuzz/oss-fuzz/build.sh`) cannot import this `package main` module, so it
-compiles `FuzzAI*` ports of these parsers from the repo's `fuzz/` package
-with libFuzzer.
+| Tests | What they do |
+| :--- | :--- |
+| beside each part in `src/` | the part alone, and the screen on a terminal in memory |
+| `tests/program.rs` | the built program: commands, statuses, signals |
+| `tests/real_dot.rs` | the screen with the real `dot` and a stand-in agent of each protocol |
+| `tests/cost_golden.rs` | every cost report, against what the Go program printed |
+| `tests/features.rs` | every test that FEATURES.md names exists |
 
-```bash
-go test -run '^$' -fuzz=FuzzHighlight          -fuzztime=30s ./...   # fenced-code highlighter
-go test -run '^$' -fuzz=FuzzBuildPrompt        -fuzztime=30s ./...   # multi-turn prompt flattening
-go test -run '^$' -fuzz=FuzzHandleSlash        -fuzztime=30s ./...   # slash commands
-go test -run '^$' -fuzz=FuzzPalette            -fuzztime=30s ./...   # `/` palette filtering
-go test -run '^$' -fuzz=FuzzWindowRows         -fuzztime=30s ./...   # roster list windowing
-go test -run '^$' -fuzz=FuzzRenderTranscript   -fuzztime=30s ./...   # transcript / splash layout
-go test -run '^$' -fuzz=FuzzParseSession       -fuzztime=30s ./...   # session.json decoder
-go test -run '^$' -fuzz=FuzzFilterSqliteOutput -fuzztime=30s ./...   # sqlite3 output scrubber
-go test -run '^$' -fuzz=FuzzGatewayURL         -fuzztime=30s ./...   # DOT_AI_HOST/PORT → URL
-go test -run '^$' -fuzz=FuzzModelKeys          -fuzztime=30s ./...   # full key handler + resize
-go test -run '^$' -fuzz=FuzzModelCycle         -fuzztime=30s ./...   # `m` model cycle
-go test -run '^$' -fuzz=FuzzParseAgentEvent    -fuzztime=30s ./...   # agent-event datagrams (watch)
-go test -run '^Fuzz' -v ./...                                         # replay every corpus, no fuzzing
-```
-
-Crashers found so far and fixed (kept as regression corpus):
-`FuzzHighlight` — a 5 000-character fence language tag stalled every render
-for 13 s (chroma's registry scan is linear in the tag length; tags are now
-validated and memoised); `FuzzRenderTranscript` / `FuzzModelKeys` (corpus
-kept under `FuzzRenderTranscript`): a 12-row terminal with the palette open and recent runs present asked the
-splash for a negative height and panicked.
-
-### Testing model
-
-- The model is driven directly with `tea.Msg` values (`tea.KeyMsg`,
-  `tea.WindowSizeMsg`, `refreshMsg`, `streamMsg`) and asserted on
-  `Update` / `View` output; shell-outs go through the `execCommand` seam
-  and are stubbed, the gateway is an `httptest` server, sqlite is a
-  temp file.
-- `main` is covered through the `exit` / `runProgram` seams; the alt-screen
-  program start is exercised headless in `TestRunNoTTY`.
-- `FEATURES.md` is machine-checked: `TestFeatureMatrixComplete` fails when a
-  listed test does not exist, and `TestFeatureMatrixCoversEveryFuzzAndBenchmark`
-  fails when a harness is missing from the matrix.
-
-### CI
-
-`.github/workflows/go-tests.yml` runs on every change to a Go module: gofmt, `go vet`, staticcheck, golangci-lint, the test suite with
-a 98% coverage gate (MSRV and stable Go), a one-iteration benchmark smoke
-and a fuzz-corpus replay.
+An apply leaves the tests out. A new file of tests must match the names in
+`defaults/.chezmoiignore.tmpl`, `helper-source-hashes` and
+`dot_helper_source_digest`, or the release's binary is refused as built from
+other source.

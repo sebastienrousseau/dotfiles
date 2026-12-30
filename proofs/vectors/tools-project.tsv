@@ -1,0 +1,66 @@
+python	app	nothing	made
+python	app	file	taken
+python	app	folder	taken
+python	app	link-to-nothing	taken
+python	my-app	nothing	made
+python	my-app	file	taken
+python	my-app	folder	taken
+python	my-app	link-to-nothing	taken
+python	a.b	nothing	made
+python	a.b	file	taken
+python	a.b	folder	taken
+python	a.b	link-to-nothing	taken
+python	a_b	nothing	made
+python	a_b	file	taken
+python	a_b	folder	taken
+python	a_b	link-to-nothing	taken
+python	A1	nothing	made
+python	A1	file	taken
+python	A1	folder	taken
+python	A1	link-to-nothing	taken
+python		nothing	usage
+python		file	usage
+python		folder	usage
+python		link-to-nothing	usage
+python	.	nothing	taken
+python	.	file	taken
+python	.	folder	taken
+python	.	link-to-nothing	taken
+python	..	nothing	taken
+python	..	file	taken
+python	..	folder	taken
+python	..	link-to-nothing	taken
+python	a/b	nothing	bad-name
+python	a/b	file	bad-name
+python	a/b	folder	bad-name
+python	a/b	link-to-nothing	bad-name
+python	../a	nothing	bad-name
+python	../a	file	bad-name
+python	../a	folder	bad-name
+python	../a	link-to-nothing	bad-name
+python	a b	nothing	bad-name
+python	a b	file	bad-name
+python	a b	folder	bad-name
+python	a b	link-to-nothing	bad-name
+python	$a	nothing	bad-name
+python	$a	file	bad-name
+python	$a	folder	bad-name
+python	$a	link-to-nothing	bad-name
+python	a;b	nothing	bad-name
+python	a;b	file	bad-name
+python	a;b	folder	bad-name
+python	a;b	link-to-nothing	bad-name
+python	-a	nothing	made
+python	-a	file	taken
+python	-a	folder	taken
+python	-a	link-to-nothing	taken
+python	.hidden	nothing	made
+python	.hidden	file	taken
+python	.hidden	folder	taken
+python	.hidden	link-to-nothing	taken
+	app	nothing	usage
+go	app	nothing	made
+cobol	app	nothing	no-template
+../python	app	nothing	bad-name
+py thon	app	nothing	bad-name
+a.b	app	nothing	bad-name

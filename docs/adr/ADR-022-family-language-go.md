@@ -1,6 +1,8 @@
 # ADR-022: Go for the dot family's compiled code
 
-Status: Accepted 2026-10-18.
+Status: Accepted 2026-10-18. Superseded in part on 2026-12-29 by
+[ADR-026](ADR-026-terminal-programs-in-rust.md): programs that draw in the
+terminal (`dot-ui`, `dot-ai-tui`) are Rust. The rest holds.
 
 Status note (0.2.539): the decision governs compiled code as it is written.
 Today the host `bin/dot` is bash, and `dot top` (`plugins/top/dot-top`)

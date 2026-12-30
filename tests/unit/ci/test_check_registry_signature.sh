@@ -25,7 +25,7 @@ if ! command -v jq >/dev/null 2>&1; then
   test_start "jq_available"
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: jq is required by check-registry.sh"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  print_summary
   exit 1
 fi
 
@@ -114,9 +114,9 @@ if [[ -n "$REAL_MINISIGN" && -x "$REAL_MINISIGN" ]]; then
   rc="$(check "$WORK/o.pub" "$WORK/t.minisig")"
   assert_equals "1" "$rc" "the wrong key fails"
 else
-  printf '  - skipped real-minisign round-trip: minisign not installed\n'
+  test_skip "minisign is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

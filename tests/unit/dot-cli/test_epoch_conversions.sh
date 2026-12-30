@@ -227,4 +227,16 @@ _bsd_date
 _run_epoch -r "2024-01-15"
 _ep_expect "reverse_parses_with_bsd_date_j_f" 0 "1705276800"
 
+# =======================================================================
+# 5. Colours: at a terminal that can show them, and not when asked not to.
+# =======================================================================
+source "$SCRIPT_DIR/../../framework/terminal.sh"
+for case in "xterm::yes" "dumb::no" "xterm:1:no"; do
+  IFS=: read -r term plain want <<<"$case"
+  test_start "colours_with_TERM_${term}_and_NO_COLOR_${plain:-unset}"
+  shown="$(HOME="$TMP/ep-home" TERM="$term" NO_COLOR="$plain" at_terminal "" "$BASH" "$EPOCH_FILE" --help 2>&1)" || true
+  assert_contains "convert to/from unix time" "$shown" "the help is there"
+  assert_equals "$want" "$([[ "$shown" == *$'\033['* ]] && echo yes || echo no)" "in colour"
+done
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -21,12 +21,25 @@ EXCLUDES=(
   --exclude-dir=tests
 )
 
-if grep -rn \
-  --include='*.sh' \
-  --include='*.bash' \
-  --include='*.zsh' \
-  "${EXCLUDES[@]}" \
-  -E "$PATTERN" . 2>/dev/null | grep -v '^Binary' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; then
+# grep exits 1 when nothing matches. Any other failure leaves files unread,
+# and that is never a pass.
+rc=0
+hits="$(grep -rn --include='*.sh' --include='*.bash' --include='*.zsh' \
+  "${EXCLUDES[@]}" -E "$PATTERN" .)" || rc=$?
+if [[ "$rc" -gt 1 ]]; then
+  echo "ERROR: grep stopped with status $rc, so the chmod check is not complete." >&2
+  exit 2
+fi
+
+found=0
+comment='^[^:]+:[0-9]+:[[:space:]]*#'
+while IFS= read -r hit; do
+  [[ -z "$hit" || "$hit" == Binary* || "$hit" =~ $comment ]] && continue
+  printf '%s\n' "$hit"
+  found=1
+done <<<"$hits"
+
+if [[ "$found" -eq 1 ]]; then
   echo "ERROR: Dangerous chmod patterns found (777 or 666)." >&2
   echo "Use the minimum permissions actually required; document any exception." >&2
   exit 1

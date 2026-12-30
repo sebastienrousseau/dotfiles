@@ -1,0 +1,46 @@
+yes	ffffff	ffffff	0	0	0	0	healthy	0
+yes	wfffff	wfffff	1	1	0	0	preview	0
+yes	xfffff	xfffff	1	1	0	0	preview	0
+yes	fWffff	fWffff	1	0	0	0	healthy	0
+yes	fXffff	fXffff	1	0	0	0	healthy	0
+yes	ffwfff	ffwfff	1	1	0	0	preview	0
+yes	ffxfff	ffxfff	1	1	0	0	preview	0
+yes	ffufff	ffufff	0	1	0	1	preview	1
+yes	ffsfff	ffsfff	0	1	0	0	preview	0
+yes	fffwff	fffwff	1	1	0	0	preview	0
+yes	fffxff	fffxff	1	1	0	0	preview	0
+yes	ffffwf	ffffwf	1	1	0	0	preview	0
+yes	ffffxf	ffffxf	1	1	0	0	preview	0
+yes	fffffw	fffffw	1	1	0	0	preview	0
+yes	fffffx	fffffx	1	1	0	0	preview	0
+yes	wffwww	wffwww	4	4	0	0	preview	0
+yes	wfwwxw	wfwwxw	5	5	0	0	preview	0
+yes	xfxxxx	xfxxxx	5	5	0	0	preview	0
+yes	ffuwfw	ffuwfw	2	3	0	1	preview	1
+yes	xfsfff	xfsfff	1	2	0	0	preview	0
+yes	fXfffw	fXfffw	2	1	0	0	preview	0
+yes	ffsfww	ffsfww	2	3	0	0	preview	0
+no	ffffff	ffffff	0	0	0	0	healthy	0
+no	wfffff	ffffff	0	1	1	0	done	0
+no	xfffff	xfffff	0	1	0	1	no fix	1
+no	fWffff	fWffff	0	0	0	0	healthy	0
+no	fXffff	fXffff	0	0	0	1	nothing	1
+no	ffwfff	ffffff	0	1	1	0	done	0
+no	ffxfff	ffxfff	0	1	0	1	no fix	1
+no	ffufff	ffufff	0	1	0	1	no fix	1
+no	ffsfff	ffsfff	0	1	0	0	no fix	0
+no	fffwff	ffffff	0	1	1	0	done	0
+no	fffxff	fffxff	0	1	0	1	no fix	1
+no	fffdff	fffdff	0	1	0	0	no fix	0
+no	ffffwf	ffffff	0	1	1	0	done	0
+no	ffffxf	ffffxf	0	1	0	1	no fix	1
+no	fffffw	ffffff	0	1	1	0	done	0
+no	fffffx	fffffx	0	1	0	1	no fix	1
+no	wffwww	ffffff	0	4	4	0	done	0
+no	wfwwxw	ffffxf	0	5	4	1	done	1
+no	xfxxxx	xfxxxx	0	5	0	5	no fix	1
+no	ffuwfw	ffufff	0	3	2	1	done	1
+no	xfsfff	xfsfff	0	2	0	1	no fix	1
+no	ffwdfx	fffdfx	0	3	1	1	done	1
+no	fXfffw	fXffff	0	1	1	1	done	1
+no	ffsfww	ffsfff	0	3	2	0	done	0

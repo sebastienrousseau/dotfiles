@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! What is kept when the disk is full, when the person leaves, and when two
+//! screens show one thread.
+
+use super::super::*;
+use super::stage::{AGENT, Stage, finish, press, send, shows, wait};
+use crate::threads::Item;
+use petitcarnets::testing::TestProgram;
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
+
+fn said(stage: &Stage, id: &str) -> Vec<String> {
+    let items = stage.world().store.items(id);
+    let words = items.into_iter().filter_map(|item| match item {
+        Item::User(text) | Item::Agent(text) | Item::Note(text) => Some(text),
+        _ => None,
+    });
+    words.collect()
+}
+
+fn only_head(stage: &Stage) -> Head {
+    let heads = stage.world().store.heads();
+    assert_eq!(heads.len(), 1);
+    heads[0].clone()
+}
+
+#[test]
+fn what_was_said_while_the_disk_was_full_is_kept_later() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    send(&mut test, "first");
+    finish(&mut test);
+    let id = only_head(&stage).id;
+    let log = stage.folder.at(&format!("threads/{id}.jsonl"));
+    fs::set_permissions(&log, Permissions::from_mode(0o400)).unwrap();
+    send(&mut test, "second");
+    shows(&test, "This thread cannot be saved: ");
+    finish(&mut test);
+    fs::set_permissions(&log, Permissions::from_mode(0o600)).unwrap();
+    send(&mut test, "third");
+    finish(&mut test);
+    let done = "Done **now**.";
+    let all = ["first", done, "second", done, "third", done];
+    assert_eq!(said(&stage, &id), all, "each once, in its order");
+}
+
+#[test]
+fn a_line_of_the_list_that_could_not_be_saved_is_saved_later() {
+    let stage = Stage::new("");
+    let mut screen = Screen::new(stage.world(), "");
+    let threads = stage.folder.path.join("threads");
+    fs::write(&threads, "this is no folder").unwrap();
+    screen.live[0].talk.head = Stage::head("a", "Kept", 60);
+    screen.keep(0);
+    assert!(screen.notice.starts_with("This thread cannot be saved: "));
+    fs::remove_file(&threads).unwrap();
+    screen.keep(0);
+    assert_eq!(only_head(&stage).title, "Kept");
+}
+
+#[test]
+fn an_answer_under_way_is_kept_when_the_person_leaves() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    send(&mut test, "wait please");
+    wait(&mut test, "Working on it");
+    press(&mut test, "ctrl+c");
+    press(&mut test, "ctrl+c");
+    assert!(test.is_finished());
+    drop(test);
+    let id = only_head(&stage).id;
+    assert_eq!(
+        said(&stage, &id),
+        ["wait please", "Working on it", "Stopped"]
+    );
+}
+
+/// Two screens, the second an hour later, that both show the only thread.
+fn two_screens(stage: &Stage) -> (TestProgram<Screen>, TestProgram<Screen>) {
+    let mut one = stage.open(120, 40);
+    send(&mut one, "first");
+    finish(&mut one);
+    let mut world = stage.world();
+    world.now = || 1_003_600;
+    let screen = Screen::new(world, "");
+    let link = screen.link();
+    let mut two = TestProgram::new(screen, 120, 40);
+    Screen::wake_with(&link, two.sender());
+    press(&mut two, "tab");
+    press(&mut two, "enter");
+    (one, two)
+}
+
+#[test]
+fn a_screen_keeps_what_the_other_screen_changed() {
+    let stage = Stage::new(AGENT);
+    let (mut one, mut two) = two_screens(&stage);
+    super::stage::command(&mut one, "pin or");
+    let mut head = only_head(&stage);
+    assert!(head.pinned);
+    head.title = "Renamed elsewhere".into();
+    stage.world().store.save(&head).unwrap();
+    send(&mut two, "from two");
+    finish(&mut two);
+    super::stage::command(&mut two, "settle");
+    let head = only_head(&stage);
+    assert_eq!(
+        (head.pinned, head.settled, head.title.as_str()),
+        (true, true, "Renamed elsewhere")
+    );
+    assert_eq!(head.updated, 1_003_600);
+    // And back: what the first screen has still is not what counts.
+    super::stage::command(&mut one, "pin or");
+    let head = only_head(&stage);
+    assert_eq!((head.pinned, head.settled), (false, true));
+    assert_eq!(head.updated, 1_003_600);
+}
+
+#[test]
+fn a_thread_taken_up_again_is_as_the_other_screen_left_it() {
+    let stage = Stage::new(AGENT);
+    let store = stage.world().store;
+    store.save(&Stage::head("a", "Old", 60)).unwrap();
+    let mut test = stage.open(120, 40);
+    let mut head = Stage::head("a", "New", 50);
+    head.session = "later".into();
+    store.save(&head).unwrap();
+    press(&mut test, "tab");
+    press(&mut test, "enter");
+    assert_eq!(test.model().talk().head, head);
+}

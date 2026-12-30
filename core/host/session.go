@@ -168,9 +168,7 @@ func (s *session) converse(e *transaction.Engine, m Manifest) (transaction.Plan,
 // initialize negotiates the profile and returns the nonce it used.
 func (s *session) initialize(m Manifest) (string, error) {
 	var nonce [32]byte
-	if _, err := rand.Read(nonce[:]); err != nil {
-		return "", err
-	}
+	_, _ = rand.Read(nonce[:]) // never fails: Go ends the program instead
 	request := protocol.Initialize{
 		Protocol: 1, Profile: protocol.HelloProfile,
 		RequiredAssurance: m.Assurance,
@@ -225,12 +223,9 @@ func planProposal(e *transaction.Engine, m Manifest, nonce string, proposal prot
 			Kind: effect.Kind, Target: effect.Target, FailurePolicy: effect.FailurePolicy,
 		})
 	}
-	b, err := transaction.Canonical(p)
-	if err != nil {
-		return p, err
-	}
-	p.ProposalID = transaction.Digest(b)
-	return p, nil
+	sealed, err := transaction.Seal(p)
+	p.ProposalID = sealed.ID
+	return p, err
 }
 
 func validateIdentity(m Manifest, request protocol.Initialize, identity protocol.Identity) error {

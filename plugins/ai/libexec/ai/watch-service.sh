@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Sourced by plugins/ai/libexec/ai.sh; inherits set -euo pipefail.
-# `dot ai watch service on|off|status`: keep `dot-ai-tui watch` (dot ai
-# watch) running from login, opt-in, as a launchd agent on macOS or a
-# systemd user service on Linux. on writes and loads it, off unloads and
+# `dot ai status --watch`, the listener in the cockpit binary (dot-ai-tui
+# watch), and `dot ai status --watch service on|off|status`: keep it
+# running from login, opt-in, as a launchd agent on macOS or a systemd user
+# service on Linux. on writes and loads it, off unloads and
 # deletes it, status (the default) says whether it is loaded. Restarted
 # when it fails; a clean exit (SIGTERM, another watch already listening)
 # stays down.
@@ -19,6 +20,11 @@
 # real agents.
 # Bash 3.2 compatible (macOS /bin/bash).
 
+_AI_WATCH_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AI_WATCH_DIR" == /* ]] || _AI_WATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../../lib/dot/launchd.sh
+source "${DOT_SDK:-$_AI_WATCH_DIR/../../../../lib/dot}/launchd.sh"
+
 DOT_AI_WATCH_LABEL="com.sebastienrousseau.dot-ai-watch"
 DOT_AI_WATCH_UNIT="dot-ai-watch.service"
 
@@ -26,7 +32,6 @@ _ai_watch_os() { printf '%s' "${DOT_SYSTEM_OS:-$(uname -s)}"; }
 _ai_watch_plist() { printf '%s/%s.plist' "${DOT_LAUNCH_AGENTS:-$HOME/Library/LaunchAgents}" "$DOT_AI_WATCH_LABEL"; }
 _ai_watch_unit() { printf '%s/%s' "${DOT_SYSTEMD_USER:-${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user}" "$DOT_AI_WATCH_UNIT"; }
 _ai_watch_log() { printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dot/ai/watch.log"; }
-_ai_watch_launchctl() { "${DOT_LAUNCHCTL:-launchctl}" "$@"; }
 _ai_watch_systemctl() { "${DOT_SYSTEMCTL:-systemctl}" --user "$@"; }
 
 # _ai_watch_backend: launchd, systemd, or nothing (and status 1).
@@ -85,7 +90,7 @@ EOF
 _ai_watch_unit_body() {
   cat <<EOF
 [Unit]
-Description=dot ai watch: agent states, a notification when one is blocked
+Description=dot ai status --watch: agent states, a notification when one is blocked
 
 [Service]
 ExecStart=$1 watch
@@ -102,13 +107,12 @@ _ai_watch_on() {
   local f
   # shellcheck source=../../../../lib/dot/log.sh
   source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
-  [[ "$1" != launchd ]] || dot_log_pointer "$(_ai_watch_log)" "dot ai watch (launchd)"
+  [[ "$1" != launchd ]] || dot_log_pointer "$(_ai_watch_log)" "dot ai status --watch (launchd)"
   if [[ "$1" == launchd ]]; then
     f="$(_ai_watch_plist)"
     mkdir -p "${f%/*}" "$(dirname "$(_ai_watch_log)")"
     _ai_watch_plist_body "$2" >"$f"
-    _ai_watch_launchctl bootout "gui/$(id -u)/$DOT_AI_WATCH_LABEL" >/dev/null 2>&1 || true
-    _ai_watch_launchctl bootstrap "gui/$(id -u)" "$f"
+    dot_launchd_load "$DOT_AI_WATCH_LABEL" "$f"
   else
     f="$(_ai_watch_unit)"
     mkdir -p "${f%/*}"
@@ -121,7 +125,7 @@ _ai_watch_on() {
 # _ai_watch_off BACKEND: unload the job and delete it.
 _ai_watch_off() {
   if [[ "$1" == launchd ]]; then
-    _ai_watch_launchctl bootout "gui/$(id -u)/$DOT_AI_WATCH_LABEL" >/dev/null 2>&1 || true
+    dot_launchd_unload "$DOT_AI_WATCH_LABEL" || true
     rm -f "$(_ai_watch_plist)"
   else
     _ai_watch_systemctl disable --now "$DOT_AI_WATCH_UNIT" >/dev/null 2>&1 || true
@@ -133,10 +137,34 @@ _ai_watch_off() {
 # _ai_watch_loaded BACKEND: whether the job is loaded right now.
 _ai_watch_loaded() {
   if [[ "$1" == launchd ]]; then
-    _ai_watch_launchctl print "gui/$(id -u)/$DOT_AI_WATCH_LABEL" >/dev/null 2>&1
+    dot_launchd_has "$DOT_AI_WATCH_LABEL"
   else
     _ai_watch_systemctl is-enabled --quiet "$DOT_AI_WATCH_UNIT" >/dev/null 2>&1
   fi
+}
+
+# ai_status_watch --watch [service ...]: --watch comes first and alone, so
+# that --watch --json is not taken for something it does not do.
+ai_status_watch() {
+  if [[ "$1" != --watch || ("${2:-service}" != service) ]]; then
+    dot_usage_error "--watch takes no other option" "dot ai status --watch [service on|off|status]"
+  fi
+  cmd_ai_watch "${@:2}"
+}
+
+# cmd_ai_watch [service ...]: print each change of an agent's state, and post
+# a desktop notification when one becomes blocked.
+cmd_ai_watch() {
+  if [[ "${1:-}" == service ]]; then
+    shift
+    cmd_ai_watch_service "$@"
+    return
+  fi
+  if ! has_command dot-ai-tui; then
+    ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it"
+    return 1
+  fi
+  exec dot-ai-tui watch "$@"
 }
 
 # cmd_ai_watch_service [on|off|status]: 1 for a bad word, no service
@@ -146,18 +174,18 @@ cmd_ai_watch_service() {
   case "$word" in
     on | off | status) ;;
     *)
-      ui_err "Usage" "dot ai watch service on|off|status" >&2
-      return 1
+      ui_err "Usage" "dot ai status --watch service on|off|status" >&2
+      return 64
       ;;
   esac
   if ! backend="$(_ai_watch_backend)"; then
-    ui_err "dot ai watch" "a service needs launchd (macOS) or systemd (Linux)" >&2
+    ui_err "dot ai status --watch" "a service needs launchd (macOS) or systemd (Linux)" >&2
     return 1
   fi
   case "$word" in
     on)
       bin="$(command -v dot-ai-tui)" || {
-        ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 chezmoi apply builds it (Go from mise)" >&2
+        ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it" >&2
         return 1
       }
       _ai_watch_on "$backend" "$bin"
@@ -169,5 +197,5 @@ cmd_ai_watch_service() {
       ;;
     status) _ai_watch_loaded "$backend" || state="not loaded" ;;
   esac
-  printf 'dot ai watch: %s (%s)\n' "$state" "$backend"
+  printf 'dot ai status --watch: %s (%s)\n' "$state" "$backend"
 }

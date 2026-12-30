@@ -6,7 +6,7 @@
 #
 # Unlike test_version_sync.sh (which only greps the source), this file
 # actually RUNS version-sync.sh against a throwaway sandbox project tree,
-# exercising arg parsing, get_canonical_version, validate_version,
+# exercising arg parsing, canonical_version, validate_version,
 # find_version_files, verify_version_consistency (both branches), and the
 # chezmoidata sync write path — the paths issue #954 flags as the biggest
 # measurable coverage gap.
@@ -18,6 +18,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
@@ -75,8 +76,8 @@ build_sandbox() {
     "$SANDBOX/docs/reference" "$SANDBOX/docs/archive" "$SANDBOX/docs/operations" \
     "$SANDBOX/docs/manual" "$SANDBOX/.well-known/mcp"
   ln -s "$VERSION_FILE" "$SANDBOX/scripts/version-sync.sh"
-  cp -R "$REPO_ROOT/lib" "$SANDBOX/lib"
-  cp "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
+  trace_copy "$REPO_ROOT/lib" "$SANDBOX/lib"
+  trace_copy "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
   printf '{\n  "version": "%s"\n}\n' "$pkg" >"$SANDBOX/package.json"
   printf 'dotfiles_version = "%s"\nprevious_dotfiles_version = "0.0.0"\n' "$cmd" >"$CHEZMOIDATA"
   cat >"$SANDBOX/README.md" <<EOF
@@ -87,6 +88,10 @@ build_sandbox() {
 [site](https://example.invalid/dotfiles/v$readme/)
 echo "0000000000000000000000000000000000000000000000000000000000000000  \$installer_dir/dotfiles-install.sh" | sha256sum -c -
 EOF
+  # The two install pages carry README's download lines.
+  mkdir -p "$SANDBOX/docs/guides" "$SANDBOX/docs/manual/02-tutorials"
+  { echo "https://x/releases/download/v$readme/dotfiles-install-$readme.sh" && tail -n 1 "$SANDBOX/README.md"; } | tee "$SANDBOX/docs/guides/INSTALL.md" \
+    >"$SANDBOX/docs/manual/02-tutorials/01-first-install.md"
   cat >"$SANDBOX/docs/reference/FEATURES.md" <<EOF
 # Features
 
@@ -214,6 +219,9 @@ expected_ihash="$(sha256sum "$SANDBOX/install.sh" 2>/dev/null | awk '{print $1}'
 [[ -n "$expected_ihash" ]] || expected_ihash="$(shasum -a 256 "$SANDBOX/install.sh" 2>/dev/null | awk '{print $1}')"
 assert_file_contains "$SANDBOX/README.md" "$expected_ihash" \
   "write path updates installer sha256 in README"
+for page in docs/guides/INSTALL.md docs/manual/02-tutorials/01-first-install.md; do
+  assert_file_contains "$SANDBOX/$page" "$expected_ihash" "write path updates installer sha256 in $page"
+done
 assert_file_contains "$CHEZMOIDATA" 'previous_dotfiles_version = "8.8.8"' \
   "write path advances previous_dotfiles_version"
 assert_file_contains "$SANDBOX/docs/reference/FEATURES.md" "dotfiles:9.9.9" \
@@ -252,7 +260,7 @@ assert_file_contains "$SANDBOX/README.md" "$tagged_ihash  \$installer_dir/dotfil
   "the digest is install.sh at the v9.9.9 tag"
 assert_output_not_contains "$tree_ihash" "cat '$SANDBOX/README.md'"
 rm -rf "${SANDBOX:?}/.git"
-cp "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
+trace_copy "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
 
 # 8c. A shallow clone without the tag cannot know the installer digest, and
 # version-sync used to leave the old one in the README without a word: the
@@ -310,6 +318,13 @@ test_start "version_sync_exec_backup_reports_the_count_it_wrote"
 backups_written="$(find "$SANDBOX/.version-sync-backup" -name '*.backup' -type f | wc -l | tr -d ' ')"
 assert_contains "Backed up $backups_written files" "$VS_OUT" "the summary counts every backup"
 assert_not_equals "0" "$backups_written" "and there is something to count"
+test_start "version_sync_exec_backup_replaces_the_last_one"
+: >"$SANDBOX/.version-sync-backup/of-the-last-release.backup"
+ALLOW_W=1 run_vs 6.6.7
+assert_equals "0" "$VS_RC" "the next release syncs too"
+assert_file_not_exists "$SANDBOX/.version-sync-backup/of-the-last-release.backup" "no copy of an earlier release stays"
+assert_file_contains "$(find "$SANDBOX/.version-sync-backup/docs" -name 'README.md.*.backup')" "v0.0.1" \
+  "and the copy is the file as it was"
 
 # 11. Write path with neither rg nor jq on PATH: package.json is rewritten by
 # sed instead of jq, and the markdown scan uses find+grep.
@@ -348,7 +363,7 @@ mkdir -p "$EMPTY/scripts" "$EMPTY/lib"
 ln -s "$VERSION_FILE" "$EMPTY/scripts/version-sync.sh"
 # lib/dot only: the sibling lib/ trees carry their own READMEs, which would
 # make this "empty" project not empty.
-cp -R "$REPO_ROOT/lib/dot" "$EMPTY/lib/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$EMPTY/lib/dot"
 printf '{\n  "version": "3.3.3"\n}\n' >"$EMPTY/package.json"
 mkdir -p "$EMPTY/defaults"
 printf 'dotfiles_version = "3.3.3"\n' >"$EMPTY/defaults/.chezmoidata.toml"

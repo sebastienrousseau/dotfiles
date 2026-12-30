@@ -21,7 +21,7 @@ source "$SCRIPT_DIR/../framework/assertions.sh"
 
 _rp_chezmoi="$(command -v chezmoi 2>/dev/null || true)"
 if [[ -z "$_rp_chezmoi" ]] || ! command -v script >/dev/null 2>&1; then
-  echo "  (skip) chezmoi or script not available"
+  test_skip "chezmoi or script is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -63,7 +63,7 @@ print(m.group(1) if m else "<absent>")' "$_rp_tmp/out.toml" "$1"
 # pass without exercising the prompts at all.
 _rp_tty="$(_rp_pty "$_rp_chezmoi" execute-template '{{ stdinIsATTY }}' 2>/dev/null | tr -d '\r' | grep -oE 'true|false' | tail -1)"
 if [[ "$_rp_tty" != "true" ]]; then
-  echo "  (skip) no pseudo-terminal available (got: ${_rp_tty})"
+  test_skip "no pseudo-terminal here"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -104,5 +104,5 @@ test_start "reinit_prompt_defaults_profile"
 assert_equals "laptop" "$(_rp_get profile)" "with nothing stored, profile still defaults to laptop"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

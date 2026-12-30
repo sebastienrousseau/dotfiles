@@ -18,7 +18,8 @@
 # It never runs CMD unconfined: no backend, or one that does not start, is
 # an error. Bash 3.2 compatible.
 
-_SBX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SBX_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SBX_DIR" == /* ]] || _SBX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ── For the commands that start agents ───────────────────────────────────
 
@@ -73,12 +74,12 @@ dot_sandbox_prepare() {
   fi
   DOT_SANDBOX=(bash "$_SBX_DIR/agent-sandbox.sh" --agent "${1##*/}" --workspace "${2:-$PWD}")
   [[ "$_SBX_NET_ASKED" == on ]] || DOT_SANDBOX+=(--no-network)
-  DOT_SANDBOX+=(--)
-  "${DOT_SANDBOX[@]}" true || {
+  "${DOT_SANDBOX[@]}" --try || {
     _sbx_hint
     _sbx_err "not started: agents run in a sandbox (--no-sandbox runs without one; dot agent mode set MODE --no-sandbox turns it off)"
     return 1
   }
+  DOT_SANDBOX+=(--)
   ! _sbx_holds_home "$(_sbx_real "${2:-$PWD}")" ||
     _sbx_err "${2:-$PWD} holds your home directory, so nothing in it can be changed: start in a project's directory for that"
 }
@@ -98,59 +99,27 @@ _sbx_hint() {
 
 # shellcheck source=data/agent-sandbox-stores.sh
 source "$_SBX_DIR/data/agent-sandbox-stores.sh"
+# shellcheck source=agent-sandbox-paths.sh
+source "$_SBX_DIR/agent-sandbox-paths.sh"
 
 SBX_AGENT="" SBX_WS="$PWD" SBX_NET=on
 SBX_WRITE=() SBX_PROTECT=() SBX_HIDE=() SBX_DROPPED=()
-
-# _sbx_path REL: where the home-relative REL is, by the variables that move
-# its directory.
-_sbx_path() {
-  case "$1" in
-    .claude/*) printf '%s\n' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/${1#*/}" ;;
-    .codex/*) printf '%s\n' "${CODEX_HOME:-$HOME/.codex}/${1#*/}" ;;
-    .config/*) printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/${1#*/}" ;;
-    .local/share/*) printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/${1#*/*/}" ;;
-    .local/state/*) printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/${1#*/*/}" ;;
-    *) printf '%s\n' "$HOME/$1" ;;
-  esac
-}
-
-# _sbx_follow PATH: the file a chain of symlinks ends at.
-_sbx_follow() {
-  local path="$1" link
-  # -e: a chain that loops, or ends nowhere, is not followed.
-  while [[ -L "$path" && -e "$path" ]]; do
-    link="$(readlink "$path")"
-    [[ "$link" == /* ]] || link="${path%/*}/$link"
-    path="$link"
-  done
-  printf '%s\n' "$path"
-}
-
-# _sbx_real PATH: PATH with every symlink followed, as the kernel sees it: a
-# rule about a link would miss what it points to. A missing path stays as is.
-_sbx_real() {
-  local path
-  path="$(_sbx_follow "${1%/}")"
-  # With the slash: / itself is an empty path here.
-  if [[ -d "$path/" ]]; then
-    (cd -P "$path/" && pwd -P)
-  elif [[ -e "$path" ]]; then
-    printf '%s/%s\n' "$(cd -P "$(dirname "$path")" && pwd -P)" "${path##*/}"
-  else
-    printf '%s\n' "$path"
-  fi
-}
+SBX_SHOWS="" # 1: nothing is made for an agent, as none will run
 
 # _sbx_list TABLE BIN: BIN's paths in that roster table, one per line.
 _sbx_list() {
-  local rel
+  local rel REPLY
   [[ -n "$2" ]] || return 0 # an empty name would give the home directory
-  ai_roster_list "$1" "$2" | while IFS= read -r rel; do _sbx_path "$rel"; done
+  ai_roster_items "$1" "$2" || return 0
+  while IFS= read -r rel; do _sbx_path "$rel"; done <<<"$REPLY"
 }
 
 # _sbx_holds_home DIR: whether DIR is the home directory, or above it.
-_sbx_holds_home() { [[ "$(_sbx_real "$HOME")/" == "${1%/}/"* ]]; }
+_sbx_holds_home() {
+  local REPLY
+  _sbx_resolve "$HOME"
+  [[ "$REPLY/" == "${1%/}/"* ]]
+}
 
 # _sbx_workspace: the directory to start in. The agent may write there, unless
 # it holds the home directory, with every store and start-up file.
@@ -159,7 +128,12 @@ _sbx_workspace() {
     _sbx_err "no such directory: $SBX_WS"
     return 1
   }
-  SBX_WS="$(_sbx_real "$SBX_WS")"
+  local REPLY
+  _sbx_resolve "$SBX_WS" || {
+    _sbx_err "cannot enter $SBX_WS"
+    return 1
+  }
+  SBX_WS="$REPLY"
   _sbx_holds_home "$SBX_WS" || SBX_WRITE+=("$SBX_WS")
 }
 
@@ -182,45 +156,53 @@ _sbx_worktree_git() {
   dir="$(_sbx_linked "$SBX_WS/.git")" || return 1
   [[ "${dir%/*}" == */worktrees && -f "$dir/gitdir" ]] || return
   [[ "$(_sbx_linked "$dir/gitdir" parent)" == "$SBX_WS" ]] || return
-  SBX_PROTECT+=("$dir/config.worktree")
+  SBX_PROTECT+=("$SBX_WS/.git")
   SBX_GIT="${dir%/worktrees/*}"
 }
 
-# _sbx_git: let the agent commit, but not change what git runs: hooks and
-# the configuration stay read-only.
+# _sbx_make DIR: make a folder the agent is going to need. dot agent policy
+# show only tells what would be, so it makes none.
+_sbx_make() { [[ -n "$SBX_SHOWS" ]] || mkdir -p "$1"; }
+
+# _sbx_git: let the agent commit, but not change what git runs: hooks, the
+# configuration and the files that say where a repository is stay read-only.
 _sbx_git() {
+  local REPLY
   SBX_GIT="$SBX_WS/.git"
   [[ ! -L "$SBX_GIT" && -e "$SBX_GIT" ]] || return 0
   [[ -d "$SBX_GIT" ]] || _sbx_worktree_git || return 0
-  mkdir -p "$SBX_GIT/hooks" 2>/dev/null || true
+  _sbx_make "$SBX_GIT/hooks" 2>/dev/null || true
   # A write path of its own, so that it cannot be moved away and replaced.
   SBX_WRITE+=("$SBX_GIT")
-  SBX_PROTECT+=("$SBX_GIT/hooks" "$SBX_GIT/config" "$SBX_GIT/config.worktree")
+  SBX_PROTECT+=("$SBX_GIT/hooks" "$SBX_GIT/config")
+  while IFS= read -r REPLY; do SBX_PROTECT+=("$REPLY"); done < <(_sbx_git_leads "$SBX_GIT")
 }
 
 # _sbx_state: the agent's own directories, and the one its hooks report to
 # (dot ai wait and dot ai status read it).
 _sbx_state() {
-  local path hooks
+  local path hooks REPLY
   hooks="$(_sbx_path .local/state/dot/cli/agents)"
-  mkdir -p "$hooks"
-  SBX_WRITE+=("$(_sbx_real "$hooks")")
+  _sbx_make "$hooks"
+  _sbx_resolve "$hooks" && SBX_WRITE+=("$REPLY")
   while IFS= read -r path; do
-    [[ "$path" != */ ]] || mkdir -p "$path"
-    [[ ! -e "$path" ]] || SBX_WRITE+=("$(_sbx_real "$path")")
+    [[ "$path" != */ ]] || _sbx_make "$path"
+    [[ -e "$path" || "$path" == */ ]] || continue
+    _sbx_resolve "$path" && SBX_WRITE+=("$REPLY")
   done < <(_sbx_list STATE "$SBX_AGENT")
   while IFS= read -r path; do
-    SBX_PROTECT+=("$(_sbx_real "$path")")
+    _sbx_resolve "$path" && SBX_PROTECT+=("$REPLY")
   done < <(_sbx_list PROTECT "$SBX_AGENT")
 }
 
-# _sbx_stores: every credential store, one path per line: the list above,
-# where variables put them, and the other agents' sign-in files.
+# _sbx_stores: every credential store, one path per line: the list above, the
+# installer's copies, where variables put them, and other agents' sign-ins.
 _sbx_stores() {
   local name
+  printf '%s\n' "$HOME"/.dotfiles.bak.*
   for name in "${_SBX_STORES[@]}"; do _sbx_path "$name"; done
   for name in "${_SBX_STORE_VARS[@]}"; do
-    [[ -z "${!name:-}" ]] || printf '%s\n' "${!name}" | tr ':' '\n'
+    [[ -z "${!name:-}" ]] || printf '%s\n' "${!name//:/$'\n'}"
   done
   for name in "${AI_ROSTER_BINS[@]}"; do
     [[ "$name" == "$SBX_AGENT" ]] || _sbx_list SIGN_IN "$name"
@@ -231,21 +213,33 @@ _sbx_stores() {
 # directory (Linux). A read-only mount does not stop a connection, and an
 # ssh-agent or a daemon behind one acts outside the sandbox.
 _sbx_sockets() {
-  local path home
+  local path home table
   home="$(_sbx_real "$HOME")"
   [[ -r /proc/net/unix ]] || return 0
-  while read -r _ _ _ _ _ _ _ path; do
-    [[ "$path" != "$home"/* || ! -S "$path" ]] || printf '%s\n' "$path"
-  done </proc/net/unix | sort -u
+  # In one piece: `read` asks the kernel for one byte at a time, and a desktop
+  # has a thousand lines here.
+  table="$(</proc/net/unix)"
+  while [[ "$table" == *" $home/"* ]]; do
+    table="$home/${table#*" $home/"}"
+    path="${table%%$'\n'*}"
+    table="${table#"$path"}"
+    [[ ! -S "$path" ]] || printf '%s\n' "$path"
+  done | sort -u
 }
 
 _sbx_plan() {
-  local path
+  local path REPLY
   _sbx_workspace || return 1
   _sbx_holds_home "$SBX_WS" || _sbx_git
   _sbx_state
   while IFS= read -r path; do
-    [[ "$path" != /* ]] || SBX_HIDE+=("$(_sbx_real "$path")")
+    [[ -n "$path" ]] || continue
+    path="${path/#\~\//$HOME/}"
+    [[ "$path" == /* ]] || path="$PWD/$path"
+    # A folder that is locked is hidden as it is spelled: an agent could
+    # unlock it.
+    _sbx_resolve "$path" 2>/dev/null || REPLY="$path"
+    SBX_HIDE+=("$REPLY")
   done < <(_sbx_stores && _sbx_sockets)
 }
 
@@ -262,8 +256,8 @@ _sbx_secret() {
 }
 
 # _sbx_env TMP: drop secrets but the agent's own keys, and the addresses of
-# the user's agents and desktop; point caches at TMP, since the real ones
-# are read-only.
+# the user's agents and desktop; point caches at TMP, since the real ones are
+# read-only, and Claude Code too: it does not follow TMPDIR.
 _sbx_env() {
   local name keys
   keys=" $(ai_roster_list KEYS "$SBX_AGENT" | tr '\n' ' ')"
@@ -274,7 +268,7 @@ _sbx_env() {
     fi
   done
   unset SSH_AUTH_SOCK SSH_AGENT_PID GPG_AGENT_INFO DBUS_SESSION_BUS_ADDRESS DISPLAY WAYLAND_DISPLAY XAUTHORITY
-  export TMPDIR="$1" XDG_CACHE_HOME="$1/cache" GOCACHE="$1/cache/go-build" npm_config_cache="$1/cache/npm"
+  export TMPDIR="$1" CLAUDE_CODE_TMPDIR="$1" XDG_CACHE_HOME="$1/cache" GOCACHE="$1/cache/go-build" npm_config_cache="$1/cache/npm"
 }
 
 # ── Linux: bubblewrap ────────────────────────────────────────────────────
@@ -302,7 +296,10 @@ _sbx_bwrap_base() {
 # protective mount cover the earlier one.
 _sbx_bwrap_paths() {
   local path
-  for path in "${SBX_WRITE[@]}"; do SBX_ARGS+=(--bind "$path" "$path"); done
+  for path in "${SBX_WRITE[@]}"; do
+    # Only dot agent policy show has one that is not there yet.
+    [[ ! -e "$path" ]] || SBX_ARGS+=(--bind "$path" "$path")
+  done
   for path in ${SBX_PROTECT[@]+"${SBX_PROTECT[@]}"}; do
     [[ ! -e "$path" ]] || SBX_ARGS+=(--ro-bind "$path" "$path")
   done
@@ -319,6 +316,7 @@ _sbx_bwrap_paths() {
 _sbx_linux() {
   local tiocsti=1
   _sbx_bwrap_base
+  _sbx_fill
   _sbx_bwrap_paths
   [[ "$SBX_NET" == on ]] || SBX_ARGS+=(--unshare-net)
   # Where the kernel still lets a program type into its terminal (TIOCSTI),
@@ -365,6 +363,7 @@ _sbx_profile_net() {
 (allow mach-lookup
   (global-name "com.apple.networkd") (global-name "com.apple.ocspd")
   (global-name "com.apple.trustd") (global-name "com.apple.trustd.agent")
+  (global-name "com.apple.TrustEvaluationAgent")
   (global-name "com.apple.SystemConfiguration.DNSConfiguration")
   (global-name "com.apple.SystemConfiguration.configd"))
 EOF
@@ -395,6 +394,8 @@ _sbx_darwin() {
   trap 'rm -rf "${SBX_TMP:?}"' EXIT
   SBX_TMP="$(_sbx_real "$SBX_TMP")"
   _sbx_env "$SBX_TMP"
+  # For programs that would ask the keychain which certificates to trust.
+  [[ -n "${SSL_CERT_FILE:-}" || ! -r /etc/ssl/cert.pem ]] || export SSL_CERT_FILE=/etc/ssl/cert.pem
   # Codex runs its commands through sandbox-exec too, and the two do not nest.
   [[ "${1##*/}" != codex ]] || set -- "$1" -c 'sandbox_mode="danger-full-access"' "${@:2}"
   cd "$SBX_WS" && sandbox-exec -p "$(_sbx_profile "$SBX_TMP")" "$@" || rc=$?
@@ -430,12 +431,13 @@ _sbx_run() {
 }
 
 # _sbx_rows LABEL ITEM...: the items that exist, one per line, LABEL before
-# the first.
+# the first. Of "writes" also those the start of the agent would make.
 _sbx_rows() {
-  local label="$1" item
+  local label="$1" all="" item
+  [[ "$label" != writes ]] || all=1
   shift
   for item in "$@"; do
-    [[ -e "$item" ]] || continue
+    [[ -n "$all" || -e "$item" ]] || continue
     printf '%-11s %s\n' "$label" "$item"
     label=""
   done
@@ -445,6 +447,7 @@ _sbx_rows() {
 # it does not work here. "works here" only once it has run something.
 _sbx_show() {
   local state="does not start here" rc=1 net="cut"
+  SBX_SHOWS=1
   if (_sbx_run true); then state="works here" rc=0; fi
   _sbx_plan || return 1
   _sbx_env /tmp
@@ -461,7 +464,7 @@ _sbx_show() {
 }
 
 _sbx_usage() {
-  _sbx_err "usage: agent-sandbox.sh [--agent BIN] [--workspace DIR] [--no-network] --show | -- CMD..."
+  _sbx_err "usage: agent-sandbox.sh [--agent BIN] [--workspace DIR] [--no-network] --show | --try | -- CMD..."
   return 2
 }
 
@@ -478,6 +481,9 @@ _sbx_main() {
   done
   if [[ "${1:-}" == --show ]]; then
     _sbx_show
+  elif [[ "${1:-}" == --try ]]; then
+    SBX_SHOWS=1
+    _sbx_run true
   elif [[ "${1:-}" == -- && $# -gt 1 ]]; then
     _sbx_run "${@:2}"
   else

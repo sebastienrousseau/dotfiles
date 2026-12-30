@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "ui"
 domain = "ui"
-version = "0.2.580"
+version = "0.2.581"
 summary = "primitives for scripts"
 default = "show"
 
@@ -43,6 +43,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run a command behind one line; show its output if it fails"
+usage = "[--label <text>] <command> [args...]"
 passes = "words"
 
 [[commands.flags]]

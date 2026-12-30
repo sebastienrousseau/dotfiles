@@ -47,8 +47,8 @@ if command -v chezmoi >/dev/null 2>&1; then
   test_start "static_sites_on_deploys_ssg"
   assert_equals "no" "$(ignored true)" "a host with the flag gets it"
 else
-  echo "  chezmoi unavailable: ignore checks skipped"
+  test_skip "chezmoi is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

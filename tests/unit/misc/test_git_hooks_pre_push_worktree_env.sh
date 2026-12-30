@@ -12,6 +12,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 # This test drives git itself; never inherit a repository from the caller.
 while IFS= read -r _var; do unset "$_var"; done < <(git rev-parse --local-env-vars)
@@ -23,7 +24,7 @@ main="$tmp/main"
 wt="$tmp/wt"
 
 mkdir -p "$main/scripts/git-hooks" "$main/scripts/qa"
-cp "$REPO_ROOT/scripts/git-hooks/pre-push" "$main/scripts/git-hooks/pre-push"
+trace_copy "$REPO_ROOT/scripts/git-hooks/pre-push" "$main/scripts/git-hooks/pre-push"
 # The audit does what a scratch-repo test does: init a repo, then configure it.
 cat >"$main/scripts/qa/reliability-audit.sh" <<'EOF'
 #!/usr/bin/env bash

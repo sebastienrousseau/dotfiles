@@ -6,7 +6,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -20,7 +21,7 @@ BACKUP_FILE="$CONFIG_DIR/chezmoi.toml.bak.$(date +%Y%m%d_%H%M%S)"
 choose() {
   local prompt="$1"
   shift
-  if command -v gum >/dev/null 2>&1; then
+  if ui_gum_menu_ok; then
     gum choose --cursor.foreground=212 --selected.foreground=212 --header "$prompt" "$@"
   else
     echo "$prompt" >&2
@@ -33,14 +34,19 @@ choose() {
   fi
 }
 
-confirm() {
-  local prompt="$1"
-  if command -v gum >/dev/null 2>&1; then
-    gum confirm "$prompt"
-  else
-    read -r -p "$prompt [y/N]: " ans
-    [[ "$ans" =~ ^[Yy]$ ]]
-  fi
+# prefer VARIABLE QUESTION y|n: set VARIABLE to true or false. Without an
+# answer nothing is written.
+prefer() {
+  local rc=0 value=true
+  ui_confirm "$2" "$3" || rc=$?
+  ((rc <= 1)) || no_answer
+  ((rc == 0)) || value=false
+  printf -v "$1" '%s' "$value"
+}
+
+no_answer() {
+  ui_err "No answer: nothing was changed. This setup asks its questions at a terminal"
+  exit 1
 }
 
 # write_config: CONFIG_FILE from the answers below.
@@ -113,25 +119,21 @@ theme_choices=(
 )
 
 main() {
+  ui_can_ask || no_answer
   ui_header "Dotfiles Setup"
 
+  # prefer sets these by name.
+  feature_zsh="" feature_nvim="" feature_tmux="" feature_gui="" feature_secrets="" strict_mode=""
   profile=$(choose "Select profile" laptop desktop server minimal)
 
-  feature_zsh=true
-  feature_nvim=true
-  feature_tmux=true
-  feature_gui=true
-  feature_secrets=true
-
-  confirm "Enable Zsh config?" || feature_zsh=false
-  confirm "Enable Neovim config?" || feature_nvim=false
-  confirm "Enable tmux config?" || feature_tmux=false
-  confirm "Enable GUI extras (fonts/themes)?" || feature_gui=false
-  confirm "Enable secrets integration?" || feature_secrets=false
+  prefer feature_zsh "Enable Zsh config?" y
+  prefer feature_nvim "Enable Neovim config?" y
+  prefer feature_tmux "Enable tmux config?" y
+  prefer feature_gui "Enable GUI extras (fonts/themes)?" y
+  prefer feature_secrets "Enable secrets integration?" y
 
   alias_profile=$(choose "Alias profile" standard minimal)
-  strict_mode=false
-  confirm "Enable strict alias governance?" && strict_mode=true
+  prefer strict_mode "Enable strict alias governance?" n
 
   secrets_provider=$(choose "Secrets provider" auto macos-keychain pass plain-enc)
 
@@ -145,7 +147,7 @@ main() {
   write_config
   ui_ok "Config" "Updated $CONFIG_FILE"
 
-  if confirm "Apply dotfiles now?"; then
+  if ui_confirm "Apply dotfiles now?" n; then
     apply_dotfiles
   fi
 }

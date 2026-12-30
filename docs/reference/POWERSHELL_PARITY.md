@@ -6,7 +6,7 @@ description: "What works on Windows-native PowerShell 7.5+ vs the bash surface."
 
 # PowerShell parity matrix
 
-This document tracks what is supported on Windows-native PowerShell 7.5+ compared to the bash/zsh surface that ships on macOS and Linux. The repo's positioning has shifted (per [ROADMAP_2026 §6.9](../operations/ROADMAP_2026.md)) to call PowerShell a first-class target rather than "best effort." This page is the contract.
+This document tracks what is supported on Windows-native PowerShell 7.5+ compared to the bash/zsh surface that ships on macOS and Linux. PowerShell is a supported target, and this page says what that covers.
 
 ## Support tiers
 
@@ -45,7 +45,7 @@ is listed as one, not as working.
 | Domain | Without bash | Git Bash: report | Git Bash: no report | Git Bash: `--help` only | Git Bash: no case |
 |---|---|---|---|---|---|
 | `agent` | `dot agent context check`, `dot agent context show` | `card show`, `skill list`, `skill check`, `card check` | `budget show` (no `dot-policy`) | `status`, `check`, `export`, `mode list`, `mode show`, `context show`, `log show`, `checkpoint list`, `policy show`, `delegate list`, `context check` | `run`, `suspend`, `resume`, `mode set`, `checkpoint save`, `skill install`, `delegate run`, `context apply`, `mode run` |
-| `ai` | — | `inventory show` | `cost show` (no `dot-ai-tui`), `gateway show` (no gateway token), `gateway export` (no `--output`) | `list`, `gateway serve`, `check`, `ask`, `pattern list`, `pattern show`, `policy show`, `policy check`, `pattern export`, `wait` | `install`, `update`, `start`, `run`, `login`, `pattern edit`, `send` |
+| `ai` | — | `inventory show` | `cost show` (no `dot-ai-tui`), `gateway show` (no gateway token), `gateway export` (no `--output`), `status` (no agent session) | `list`, `gateway serve`, `check`, `ask`, `pattern list`, `pattern show`, `policy show`, `policy check`, `pattern export`, `wait` | `install`, `update`, `start`, `run`, `login`, `pattern edit`, `send` |
 | `attest` | — | `show`, `export` | `verify` (no wasmtime) | — | — |
 | `cli` | — | — | `hook status` (no agent session) | `list`, `show`, `verify`, `completion show`, `registry show`, `hook check` | `install`, `update`, `remove`, `new`, `registry set`, `hook run`, `hook install`, `hook remove` |
 | `config` | `dot status`, `dot diff`, `dot apply`, `dot sync`, `dot cd` | `profile show` | — | `status`, `diff`, `check`, `export`, `path show` | `apply`, `sync`, `update`, `edit`, `add`, `save`, `init`, `uninstall`, `profile set`, `import` |
@@ -58,7 +58,7 @@ is listed as one, not as working.
 | `shell` | — | `status` | — | `history list`, `alias list`, `alias check`, `alias show`, `alias status`, `alias export` | `update`, `clean` |
 | `system` | — | `show` | `settings show` (macOS and Linux only), `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
 | `theme` | — | `font list` | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
-| `tool` | — | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
+| `tool` | `dot tool list` | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
 | `top` | — | — | — | — | — |
 | `ui` | — | — | — | `show`, `select`, `table show` | `run` |
 
@@ -84,6 +84,7 @@ WSL 2 runs the Linux `bin/dot`, and the same cases are compared there.
 | Native dispatcher version, help, and agent context check | windows-latest |
 | Every command `bin/dot.ps1` answers itself, with no bash on `PATH` (`tools/ci/windows-native-commands.ps1`) | windows-latest |
 | Every read command's `--help` and `--json` fields, and unknown words and options, answer as on Linux (`tools/ci/diff-cli-transcripts.py`) | windows-latest (PowerShell 7.6 and Git Bash), PowerShell 7.5.0, macos-latest, `alpine:3.22`, `ubuntu:22.04` |
+| The profile starts without an error, finds programs, and keeps each session's `PATH` with mise active (`tools/ci/powershell-profile-start.ps1`) | windows-latest (PowerShell 7.6 and Windows PowerShell 5.1) |
 | PowerShell ≥ 7.5 | windows-latest (smoke test at `tools/ci/windows-smoke-test.ps1`) |
 | PSScriptAnalyzer Error-level findings | windows-latest |
 | `chezmoi --version` exits 0 | windows-latest (via scoop), all Unix matrices |
@@ -92,7 +93,7 @@ WSL 2 runs the Linux `bin/dot`, and the same cases are compared there.
 
 ## Known parity gaps
 
-These are scoped in [`ROADMAP_2026 §C5`](../operations/ROADMAP_2026.md) but not in this PR's scope:
+These do not work on Windows without WSL or Git Bash:
 
 1. **Registry and fleet mutation.** Verified registry installation and multi-node fleet application still use the explicit bash bridge.
 2. **Wallpaper-driven theming.** Native Windows wallpaper extraction and application are not implemented.

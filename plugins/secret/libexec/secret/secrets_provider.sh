@@ -63,7 +63,7 @@ dot_secrets_index_add() {
 }
 
 dot_secrets_index_list() {
-  dot_secrets_ensure_layout
+  [[ -f "$DOT_SECRETS_INDEX_FILE" ]] || return 0
   awk 'NF > 0' "$DOT_SECRETS_INDEX_FILE" | sort -u
 }
 
@@ -76,30 +76,81 @@ dot_secrets_keychain_quote() {
   printf '"%s"' "$s"
 }
 
-dot_secrets_store_macos() {
-  local key="$1" value="$2" account="${USER:-dotfiles}"
-  local service="${DOT_SECRETS_SERVICE_PREFIX}.${key}"
-  case "$value" in
+# dot_secrets_one_line STORE KEY VALUE: STORE gives back one line, so a value
+# of several is refused and not cut short.
+dot_secrets_one_line() {
+  case "$3" in
     *$'\n'* | *$'\r'*)
-      echo "keychain values cannot contain a newline: $key" >&2
+      echo "$1 values cannot contain a newline: $2" >&2
       return 1
       ;;
   esac
+}
+
+dot_secrets_store_macos() {
+  local key="$1" value="$2" account="${USER:-dotfiles}"
+  local service="${DOT_SECRETS_SERVICE_PREFIX}.${key}"
+  dot_secrets_one_line keychain "$key" "$value" || return 1
+  local line said rc=0 before verdict=0
   # The value goes to security on stdin, never in argv where ps shows it.
   # printf is a builtin, so no process carries the value on its command line.
   # -T "" trusts no application, so every later read (security included)
   # needs the user's approval: without it security(1) is on the item's
   # access list and any same-user process can read the value silently.
-  printf 'add-generic-password -U -a %s -s %s -w %s -T ""\n' \
-    "$(dot_secrets_keychain_quote "$account")" \
-    "$(dot_secrets_keychain_quote "$service")" \
-    "$(dot_secrets_keychain_quote "$value")" | security -i >/dev/null || return 1
-  # security -i does not reliably report a failed command in its exit
-  # status, so confirm the item exists before indexing the key.
-  security find-generic-password -a "$account" -s "$service" >/dev/null 2>&1 || {
-    echo "failed to store secret in the keychain: $key" >&2
+  line="add-generic-password -U -a $(dot_secrets_keychain_quote "$account")"
+  line+=" -s $(dot_secrets_keychain_quote "$service") -w $(dot_secrets_keychain_quote "$value") -T \"\""
+  dot_secrets_keychain_fits "$line" || {
+    echo "the value of $key is too long for the keychain: nothing was changed" >&2
     return 1
   }
+  before="$(dot_secrets_keychain_date "$account" "$service")"
+  # The date counts seconds: in the second of the last change it would not move.
+  while [[ -n "$before" && "$(date -u +%Y%m%d%H%M%SZ)" == "$before" ]]; do sleep 1; done
+  said="$(printf '%s\n' "$line" | security -i 2>&1 >/dev/null)" || rc=$?
+  dot_secrets_keychain_verdict "$before" "$(dot_secrets_keychain_date "$account" "$service")" "$rc" "$said" || verdict=$?
+  ((verdict != 0)) || return 0
+  said="${said//"$(dot_secrets_keychain_quote "$value")"/***}"
+  dot_secrets_keychain_failed "$verdict" "$key" "${said//"$value"/***}" >&2
+  return 1
+}
+
+# dot_secrets_keychain_failed VERDICT NAME SAID: what security said, and what
+# became of the value.
+dot_secrets_keychain_failed() {
+  [[ -z "$3" ]] || printf '%s\n' "$3"
+  case "$1" in
+    1) echo "failed to store secret in the keychain: $2 still has its old value" ;;
+    2) echo "the keychain changed $2 and then reported a failure: set it again" ;;
+    *) echo "failed to store secret in the keychain: $2" ;;
+  esac
+}
+
+# dot_secrets_keychain_fits LINE: security -i reads 4095 bytes of a line. It
+# would store what it got of the value, and name the rest in a message.
+dot_secrets_keychain_fits() {
+  local LC_ALL=C
+  ((${#1} < 4096))
+}
+
+# dot_secrets_keychain_date ACCOUNT SERVICE: when the item last changed, as
+# 20261229163708Z, or nothing when there is no such item. It shows no value, so
+# nobody is asked.
+dot_secrets_keychain_date() {
+  local shown
+  shown="$(security find-generic-password -a "$1" -s "$2" 2>/dev/null)" || return 0
+  shown="$(sed -n 's/^ *"mdat"<timedate>=.*"\([0-9]\{14\}Z\).*/\1/p' <<<"$shown")"
+  printf '%s\n' "${shown:-unknown}"
+}
+
+# dot_secrets_keychain_verdict BEFORE AFTER STATUS SAID: what became of the
+# value, from the item's dates and from security's status and messages. The
+# value itself cannot be looked at without asking the user.
+# 0 it is stored, 1 the old one is still there, 2 it was changed, but not all
+# went well, 3 there is none. Modelled in proofs/Dotfiles/Secret.lean.
+dot_secrets_keychain_verdict() {
+  [[ -n "$2" ]] || return 3
+  [[ "$2" != "$1" ]] || return 1
+  [[ "$3" -eq 0 && -z "$4" ]] || return 2
 }
 
 dot_secrets_get_macos() {
@@ -110,6 +161,7 @@ dot_secrets_get_macos() {
 
 dot_secrets_store_pass() {
   local key="$1" value="$2"
+  dot_secrets_one_line pass "$key" "$value" || return 1
   printf "%s\n" "$value" | pass insert -m -f "dotfiles/${key}" >/dev/null
 }
 
@@ -119,8 +171,7 @@ dot_secrets_get_pass() {
 }
 
 dot_secrets_store_plain_enc() {
-  local key="$1" value="$2"
-  local tmp_rec file
+  local key="$1" value="$2" recipient
   [[ -f "$DOT_SECRETS_AGE_KEY" ]] || {
     echo "age key not found: $DOT_SECRETS_AGE_KEY" >&2
     return 1
@@ -134,28 +185,28 @@ dot_secrets_store_plain_enc() {
     return 1
   }
   dot_secrets_ensure_layout
-  tmp_rec="$(umask 077 && mktemp)"
-  file="$DOT_SECRETS_STORE_DIR/${key}.age"
-
-  # No RETURN trap here. A RETURN trap set inside a function also fires when
-  # its CALLER returns, and by then `tmp_rec` — local to this function — is
-  # out of scope: under `set -u` the trap aborted dot_secrets_set with
-  # "tmp_rec: unbound variable" AFTER the encrypted file had been written, so
-  # `dot secret set` reported failure on a write that had succeeded. Clean up
-  # explicitly on both paths instead.
-  if ! age-keygen -y "$DOT_SECRETS_AGE_KEY" >"$tmp_rec"; then
-    rm -f "$tmp_rec"
+  if ! recipient="$(age-keygen -y "$DOT_SECRETS_AGE_KEY")"; then
     echo "failed to derive the age recipient from $DOT_SECRETS_AGE_KEY" >&2
     return 1
   fi
-  if ! printf "%s" "$value" | age -R "$tmp_rec" -o "$file"; then
-    rm -f "$tmp_rec"
+  if ! _dot_secrets_replace "$DOT_SECRETS_STORE_DIR/${key}.age" "$recipient" "$value"; then
     echo "could not encrypt the value of $key" >&2
     return 1
   fi
-  rm -f "$tmp_rec"
-  chmod 600 "$file" 2>/dev/null || true
 }
+
+# _dot_secrets_replace FILE RECIPIENT VALUE: VALUE encrypted, beside the old
+# FILE and moved over it when whole: a write that stops half way loses
+# nothing. In a subshell, whose trap clears up however it ends.
+_dot_secrets_replace() (
+  new=""
+  trap '[[ -z "$new" ]] || rm -f "$new"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM HUP
+  new="$(mktemp "${1%/*}/.new.XXXXXX")" &&
+    printf "%s" "$3" | age -r "$2" -o "$new" &&
+    chmod 600 "$new" && mv -f "$new" "$1"
+)
 
 dot_secrets_get_plain_enc() {
   local key="$1"
@@ -165,6 +216,9 @@ dot_secrets_get_plain_enc() {
   age -d -i "$DOT_SECRETS_AGE_KEY" "$file" 2>/dev/null || return 1
 }
 
+# dot_secrets_set KEY VALUE: store VALUE, then list KEY. Each step answers for
+# itself: a caller's `||` turns `set -e` off in here.
+# Modelled in proofs/Dotfiles/Secret.lean.
 dot_secrets_set() {
   local key="${1:-}" value="${2:-}" provider
   if ! dot_secrets_valid_key "$key"; then
@@ -173,9 +227,9 @@ dot_secrets_set() {
   fi
   provider="$(dot_secrets_provider)"
   case "$provider" in
-    macos-keychain) dot_secrets_store_macos "$key" "$value" ;;
-    pass) dot_secrets_store_pass "$key" "$value" ;;
-    plain-enc) dot_secrets_store_plain_enc "$key" "$value" ;;
+    macos-keychain) dot_secrets_store_macos "$key" "$value" || return 1 ;;
+    pass) dot_secrets_store_pass "$key" "$value" || return 1 ;;
+    plain-enc) dot_secrets_store_plain_enc "$key" "$value" || return 1 ;;
     *)
       echo "No supported secrets provider detected." >&2
       return 1
@@ -191,11 +245,11 @@ _dot_secrets_fetch_by_provider() {
     pass) dot_secrets_get_pass "$key" ;;
     plain-enc) dot_secrets_get_plain_enc "$key" ;;
     none)
-      printf 'dot_secrets_get: no provider configured for key=%s\n' "$key" >&2
+      printf 'No place to keep secrets is set up yet: dot secret init\n' >&2
       return 2
       ;;
     *)
-      printf 'dot_secrets_get: unknown provider %q\n' "$provider" >&2
+      printf 'The secrets provider %q is not one of macos-keychain, pass and plain-enc.\n' "$provider" >&2
       return 1
       ;;
   esac

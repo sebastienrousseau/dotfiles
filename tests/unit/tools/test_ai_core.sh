@@ -150,7 +150,7 @@ but this is", "n_predict": 9, "x": "'
   assert_equals "$prompt" "$("$JQ" -r .prompt <<<"$body" 2>&1)" "quotes, backslashes and lines"
   assert_equals "128 2" "$("$JQ" -r '"\(.n_predict) \(length)"' <<<"$body" 2>&1)" "and it cannot set another field"
 else
-  echo "  (skip) the local server: jq not available, which ai_core needs for it"
+  test_skip "jq is not installed"
 fi
 
 test_start "query_asks_the_next_provider_there_is"
@@ -158,7 +158,7 @@ core "" "$all" -- query "list files"
 assert_contains "copilot -p list files" "$CALLS" "no server: Copilot"
 assert_contains "Local server not running" "$OUT" "and the user is told"
 core "" "PATH=$WORK/gh:$BASE:$HOST" -- query "list files"
-assert_contains "gh copilot explain list files" "$CALLS" "then gh's extension"
+assert_contains "gh copilot -p list files" "$CALLS" "then the Copilot that gh runs"
 core "" -- query "list files"
 assert_contains "No AI provider available" "$OUT" "none: says what to do"
 

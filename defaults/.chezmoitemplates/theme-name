@@ -9,8 +9,8 @@
 
        Resolution order:
          1. `.theme` — whatever the user asked for
-         2. `fallback-dark` — the canonical fallback (guaranteed by
-            `dot theme rebuild`)
+         2. `fallback-dark` — the canonical fallback (every
+            release ships it)
          3. `fail` with a clear diagnostic pointing at the real fix,
             instead of letting the caller crash on a nil dereference
             whose stack trace names the caller's line rather than the
@@ -37,6 +37,6 @@
   {{- $t = index .themes $requested -}}
 {{- end -}}
 {{- if or (not $t) (not (hasKey $t "term")) -}}
-  {{- fail (printf "theme %q not found or missing .term in .theme-manifest/themes.toml, and canonical fallback %q is also missing. Run `dot theme rebuild` to regenerate the theme manifest, or set `theme = \"<valid-key>\"` in ~/.config/chezmoi/chezmoi.toml under [data]." (default "" .theme) "fallback-dark") -}}
+  {{- fail (printf "theme %q not found or missing .term in .theme-manifest/themes.toml, and canonical fallback %q is also missing. Install dot again to get the shipped themes back, or set `theme = \"<valid-key>\"` in ~/.config/chezmoi/chezmoi.toml under [data]." (default "" .theme) "fallback-dark") -}}
 {{- end -}}
 {{- $requested -}}

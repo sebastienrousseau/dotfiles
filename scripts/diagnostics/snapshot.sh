@@ -6,12 +6,17 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/probe.sh
 source "$SCRIPT_DIR/../../lib/dot/probe.sh"
+# shellcheck source=../../lib/dot/log.sh
+source "$SCRIPT_DIR/../../lib/dot/log.sh" # _dot_json_str
+# shellcheck source=../../lib/dot/whole-file.sh
+source "$SCRIPT_DIR/../../lib/dot/whole-file.sh"
 
 ui_init
 
@@ -38,13 +43,6 @@ else
   output="$STATE_DIR/snapshot_$(date +%Y%m%d_%H%M%S).json"
 fi
 
-if [[ -f "$output" && "$FORCE" != "true" ]]; then
-  ui_warn "Snapshot" "${output} already exists (use --force)"
-  exit 0
-fi
-
-safe() { printf '%s' "$1" | sed 's/"/\\"/g'; }
-
 # first_line <command…> — the first line of a tool's output, or nothing if
 # the tool is missing, fails or does not answer within 5 seconds (rustc's
 # rustup proxy waits forever when HOME has no toolchain).
@@ -52,41 +50,64 @@ first_line() {
   dot_probe 5 "$@" | head -1 || true
 }
 
-get_version() {
+version_of() {
   first_line "$1" --version | awk '{print $NF}'
 }
-
-os_name=$(uname -s 2>/dev/null || echo "unknown")
-kernel=$(uname -r 2>/dev/null || echo "unknown")
-shell_name=$(basename "${SHELL:-}" 2>/dev/null || echo "")
 
 dot_version=""
 if [[ -f "$SCRIPT_DIR/../../package.json" ]]; then
   dot_version=$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' "$SCRIPT_DIR/../../package.json" | head -1)
 fi
 
-cat >"$output" <<JSON
-{
-  "timestamp": "$(date -Iseconds)",
-  "os": "$(safe "$os_name")",
-  "kernel": "$(safe "$kernel")",
-  "shell": "$(safe "$shell_name")",
-  "dotfiles_version": "$(safe "$dot_version")",
-  "tools": {
-    "chezmoi": "$(safe "$(get_version chezmoi)")",
-    "git": "$(safe "$(get_version git)")",
-    "zsh": "$(safe "$(get_version zsh)")",
-    "node": "$(safe "$(get_version node)")",
-    "python": "$(safe "$(first_line python3 --version | awk '{print $2}')")",
-    "rustc": "$(safe "$(first_line rustc --version | awk '{print $2}')")",
-    "go": "$(safe "$(first_line go version | awk '{print $3}')")",
-    "nvim": "$(safe "$(first_line nvim --version | awk '{print $2}')")",
-    "tmux": "$(safe "$(first_line tmux -V | awk '{print $2}')")",
-    "starship": "$(safe "$(get_version starship)")",
-    "mise": "$(safe "$(get_version mise)")"
-  }
+# _snapshot_field INDENT NAME VALUE [END]
+_snapshot_field() {
+  printf '%s"%s": %s%s\n' "$1" "$2" "$(_dot_json_str "$3")" "${4-,}"
 }
-JSON
 
-ui_dot_banner "Diagnostics"
-ui_ok "Snapshot" "$output"
+# _snapshot_json: the snapshot. Its fields keep this order and one a line:
+# `dot doctor snapshot list` reads them so.
+_snapshot_json() {
+  local now
+  now="$(date -Iseconds)" || return 1
+  printf '{\n'
+  _snapshot_field "  " timestamp "$now"
+  _snapshot_field "  " os "$(uname -s 2>/dev/null || echo unknown)"
+  _snapshot_field "  " kernel "$(uname -r 2>/dev/null || echo unknown)"
+  _snapshot_field "  " shell "$(basename "${SHELL:-}")"
+  _snapshot_field "  " dotfiles_version "$dot_version"
+  printf '  "tools": {\n'
+  _snapshot_field "    " chezmoi "$(version_of chezmoi)"
+  _snapshot_field "    " git "$(version_of git)"
+  _snapshot_field "    " zsh "$(version_of zsh)"
+  _snapshot_field "    " node "$(version_of node)"
+  _snapshot_field "    " python "$(first_line python3 --version | awk '{print $2}')"
+  _snapshot_field "    " rustc "$(first_line rustc --version | awk '{print $2}')"
+  _snapshot_field "    " go "$(first_line go version | awk '{print $3}')"
+  _snapshot_field "    " nvim "$(first_line nvim --version | awk '{print $2}')"
+  _snapshot_field "    " tmux "$(first_line tmux -V | awk '{print $2}')"
+  _snapshot_field "    " starship "$(version_of starship)"
+  _snapshot_field "    " mise "$(version_of mise)" ""
+  printf '  }\n}\n'
+}
+
+_snapshot_write() {
+  if [[ "$FORCE" == true ]]; then
+    dot_write_whole --replace "$output" _snapshot_json
+  else
+    dot_write_whole "$output" _snapshot_json
+  fi
+}
+
+rc=0
+_snapshot_write || rc=$?
+case "$rc" in
+  0)
+    ui_dot_banner "Diagnostics"
+    ui_ok "Snapshot" "$output"
+    ;;
+  2) ui_warn "Snapshot" "$output already exists (use --force)" ;;
+  *)
+    ui_err "Snapshot" "$output could not be written; nothing was changed"
+    exit 1
+    ;;
+esac

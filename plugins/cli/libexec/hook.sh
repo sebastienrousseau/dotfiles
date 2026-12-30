@@ -38,14 +38,27 @@ set -uo pipefail
 # built in place (inside herdr, one ps finds the agent's terminal). tools/ci/hook-bench.sh holds it to its
 # p95 budget.
 
-# _hook_field JSON NAME: the string value of top-level key NAME; empty when
-# absent. jq when installed; else the first "NAME": "value" pair.
+# _hook_clean TEXT: TEXT in REPLY without control characters, those of two
+# bytes included: an agent can write the files this reads, and what they say
+# goes to the terminal.
+_hook_clean() {
+  local LC_ALL=C
+  REPLY="${1//[[:cntrl:]]/}"
+  REPLY="${REPLY//$'\302'[$'\200'-$'\237']/}"
+}
+
+# _hook_field JSON NAME: the string value of top-level key NAME, clean; empty
+# when absent. jq when installed; else the first "NAME": "value" pair.
 _hook_field() {
+  local REPLY
+  _hook_clean "$1"
   if command -v jq >/dev/null 2>&1; then
-    jq -r --arg k "$2" '.[$k] // empty | strings' <<<"$1" 2>/dev/null
+    REPLY="$(jq -r --arg k "$2" '.[$k] // empty | strings' <<<"$REPLY" 2>/dev/null)"
   else
-    sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" <<<"$1" | head -n 1
+    REPLY="$(sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" <<<"$REPLY" | head -n 1)"
   fi
+  _hook_clean "$REPLY"
+  printf '%s\n' "$REPLY"
 }
 
 # _hook_fields JSON: sets H_EVENT, H_SESSION, H_NTYPE and H_CWD from the
@@ -95,7 +108,7 @@ _hook_json_str() {
 # _hook_now: sets H_NOW to the UTC time, from printf where bash has %()T
 # (4.2+), else date (macOS /bin/bash 3.2).
 _hook_now() {
-  if ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2))); then
+  if ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2))); then # mutation: ignore only bash 3.2 tells, and there the hook writes no record, which the tests on macOS see
     TZ=UTC0 printf -v H_NOW '%(%Y-%m-%dT%H:%M:%SZ)T' -1
   else
     H_NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -239,13 +252,18 @@ _hook_cutoff() {
 
 # _hook_status_files [LIVE]: sets H_FILES to the sessions' state files;
 # with LIVE set, only sessions that are not gone and were heard from in
-# the last 24 hours.
+# the last 24 hours. H_UNREAD is 1 when a record could not be read.
 _hook_status_files() {
   local dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/cli/agents" f rec
-  H_FILES=()
+  H_FILES=() H_UNREAD=0
   [[ -z "${1:-}" ]] || _hook_cutoff
   for f in "$dir"/*/*.json; do
     [[ -f "$f" ]] || continue
+    if [[ ! -r "$f" ]]; then
+      echo "dot cli hook status: cannot read $f" >&2
+      H_UNREAD=1
+      continue
+    fi
     if [[ -n "${1:-}" ]]; then
       rec="$(cat "$f")"
       [[ "$(_hook_field "$rec" state)" != gone && ! "$(_hook_field "$rec" time)" < "$H_CUT" ]] || continue
@@ -285,35 +303,42 @@ _hook_status_table() {
 # newest first; --json prints the records, one per line, and nothing when
 # there are none.
 hook_status() {
-  local json="" live="" costs=""
+  local json="" live="" costs="" f REPLY
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --json) json=1 ;;
       --live) live=1 ;;
-      --costs) costs="${2:-}" && shift ;;
+      --costs)
+        costs="${2:-}"
+        shift
+        ;;
     esac
     shift
   done
   _hook_status_files "$live"
   if ((${#H_FILES[@]} == 0)); then
-    [[ -n "$json" ]] && return 0
+    [[ -n "$json" ]] && return "$H_UNREAD"
     if [[ -n "$live" ]]; then
       echo "No agent sessions in the last 24 hours."
     else
       echo "No agent events recorded yet: an agent's hooks report them with 'dot cli hook run'."
     fi
-    return 0
+    return "$H_UNREAD"
   fi
   if [[ -n "$json" ]]; then
-    cat "${H_FILES[@]}"
+    for f in "${H_FILES[@]}"; do
+      _hook_clean "$(cat "$f")"
+      printf '%s\n' "$REPLY"
+    done
   else
     _hook_status_table "$costs"
   fi
+  return "$H_UNREAD"
 }
 
 if [[ "${1:-}" == --status ]]; then
   hook_status "${@:2}"
-  exit 0
+  exit
 fi
 hook_main "$@" >/dev/null 2>&1
 # Gemini CLI reads a hook's stdout as JSON: {} says "nothing to change".

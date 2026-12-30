@@ -28,13 +28,15 @@ if [ "\${1:-}" = -i ]; then
   done
 fi
 [ "\${SECURITY_STUB_FAIL:-0}" = 1 ] && exit 1
-[ "\${1:-}" = find-generic-password ] && [ "\${SECURITY_STUB_MISSING:-0}" = 1 ] && exit 44
-exit 0
+[ "\${SECURITY_STUB_MISSING:-0}" = 1 ] && { [ "\${1:-}" = -i ] && exit 0 || exit 44; }
+[ "\${1:-}" = -i ] && { date +%s >"$WORK/item"; exit 0; }
+[ -f "$WORK/item" ] || exit 44
+printf '    "mdat"<timedate>=0x00  "%014dZ\\000"\n' "\$(cat "$WORK/item")"
 STUB
 chmod +x "$WORK/stubs/security"
 
 store() { # store KEY VALUE through the keychain provider in a clean shell
-  rm -f "$WORK/security.log"
+  rm -f "$WORK/security.log" "$WORK/item"
   HOME="$WORK/home" USER=tester DOTFILES_SECRETS_PROVIDER=macos-keychain \
     PATH="$WORK/stubs:$PATH" \
     bash -c 'source "$1"; shift; dot_secrets_set "$@"' _ "$PROVIDER_LIB" "$@" 2>&1

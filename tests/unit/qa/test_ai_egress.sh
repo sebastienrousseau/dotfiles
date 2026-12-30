@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# test-needs: network go
+# test-needs: network go cargo
 # shellcheck disable=SC1090,SC1091,SC2016
 # The hosts dot ai contacts are those docs/AI.md lists (plan P2.15, F57).
 # Every dot ai command runs in a network of its own that goes nowhere
@@ -63,11 +63,12 @@ done
 exit \$rc"
 sum="$(printf '%s\n' "$INSTALLER" | sha256sum | cut -d ' ' -f 1)"
 awk -v s="$sum" '/^[0-9a-f]/ { print s "  " $2 }' "$REPO_ROOT/security/remote-installers.sha256" >"$WORK/installers"
-# The cockpit and the policy binary, which dot ai cost, status and policy run.
-for b in dot-ai-tui dot-policy; do
-  (cd "$REPO_ROOT/defaults/dot_local/share/$b" && GOFLAGS=-mod=mod go build -o "$H/.local/bin/$b" .) >/dev/null 2>&1 ||
-    echo "  - $b does not build here: its commands are left out"
-done
+# The programs that dot ai cost, status and policy run.
+(cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && GOFLAGS=-mod=mod go build -o "$H/.local/bin/dot-policy" .) >/dev/null 2>&1 ||
+  echo "  - dot-policy does not build here: its commands are left out"
+(cd "$REPO_ROOT/defaults/dot_local/share/dot-ai-tui" && CARGO_TARGET_DIR="$WORK/target" cargo build --quiet --locked &&
+  cp "$WORK/target/debug/dot-ai-tui" "$H/.local/bin/") >/dev/null 2>&1 ||
+  echo "  - dot-ai-tui does not build here: its commands are left out"
 
 # The gateway's usage log, written by its own meter, for the command that
 # exports it.
@@ -164,12 +165,11 @@ while IFS='|' read -r _ command _; do
     *) row 0 "$command" ;;
   esac
 done < <(grep '^cmd|' "$REPO_ROOT/plugins/ai/commands.txt")
-row 0 "ai status"
 row 0 "ai update --check"
 row 0 "ai start --bg" codex
 if [[ -x "$H/.local/bin/dot-ai-tui" ]]; then
   # Both end when told to.
-  LIMIT=3 row 124 "ai watch"
+  LIMIT=3 row 124 "ai status --watch"
   LIMIT=8 TTY=1 row 124 "ai" # the cockpit
 fi
 

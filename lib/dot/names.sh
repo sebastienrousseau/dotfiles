@@ -8,7 +8,6 @@
 # route that runs it, and lists the shortcuts and the deprecated and removed
 # names. It is read once into a string and searched with pattern matching:
 # no fork and no per-line loop (bash 3.2).
-#
 # The table is built from the route fragments (P2.1, ADR-020): each plugin's
 # plugins/<domain>/commands.txt and lib/dot/data/groups.txt, merged by
 # lib/dot/table-merge.awk into a cache, $XDG_CACHE_HOME/dot/cli/commands.txt.
@@ -20,7 +19,7 @@
 # fragments reads lib/dot/data/commands.txt, the generated merge of the
 # bundled fragments, which the build tools read too.
 _DOT_TABLE=""
-_DOT_TABLE_FORMAT="dot-cli-table/4"
+_DOT_TABLE_FORMAT="dot-cli-table/5"
 
 # _dot_table_fragments SRC: set _DOT_FRAGS to SRC's fragments, groups first,
 # then the plugins in byte order; false when SRC has none.
@@ -50,9 +49,8 @@ _dot_table_cached() {
 
 # _dot_table_build SRC CACHE KEY: merge the fragments into _DOT_TABLE and,
 # where the cache directory is writable and the command is not --help, into
-# CACHE (a temporary file moved into place, so a concurrent reader sees the
-# old cache or the new one).
-# If the merge fails, the generated table stands in, uncached.
+# CACHE (moved into place, so a reader sees the old cache or the new one). If
+# the merge fails, the generated table stands in, uncached.
 _dot_table_build() {
   local tmp
   if ! _DOT_TABLE="$(awk -f "$1/lib/dot/table-merge.awk" "${_DOT_FRAGS[@]}" 2>/dev/null)" || [[ -z "$_DOT_TABLE" ]]; then
@@ -79,7 +77,7 @@ _dot_table_help_mode() {
 }
 
 _dot_table_load() {
-  [[ -z "$_DOT_TABLE" ]] || return 0
+  [[ -z "${_DOT_TABLE:+read}" ]] || return 0
   local src="${_DOT_SRC:-.}" cache key
   if _dot_table_fragments "$src"; then
     cache="${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/dot/cli/commands.txt"
@@ -88,21 +86,21 @@ _dot_table_load() {
   else
     IFS= read -r -d '' _DOT_TABLE <"$src/lib/dot/data/commands.txt" || true
   fi
-  _DOT_TABLE=$'\n'"$_DOT_TABLE"
+  _DOT_TABLE=$'\n'$_DOT_TABLE
 }
 
 # _dot_record TYPE KEY: the fields after `TYPE|KEY|` in _REC; false if none.
 # A regex, not ${var#*pat}: bash removes a pattern prefix in quadratic time.
-# Keys are lowercase words and flags only, so user input never reaches the
-# regex unescaped (a `|` would split the pattern into alternatives).
+# Keys are lowercase words, digits and flags only, so user input never reaches
+# the regex unescaped (a `|` would split the pattern into alternatives).
 _dot_record() {
   _REC=""
-  [[ "$2" =~ ^[a-z][a-z\ -]*$ ]] || return 1
+  [[ "$2" =~ ^[a-z][a-z0-9\ -]*$ ]] || return 1
   _dot_table_load
   # Bytes will do: in UTF-8 bash converts the whole table for each search.
   local LC_ALL=C
   local re=$'\n'"$1\\|$2\\|([^"$'\n'"]*)"
-  [[ "$_DOT_TABLE" =~ $re ]] || return 1
+  [[ $_DOT_TABLE =~ $re ]] || return 1
   _REC="${BASH_REMATCH[1]}"
 }
 
@@ -141,7 +139,7 @@ _dot_longest() {
   _dot_table_load
   for ((i = 1; i <= $# && i <= 6; i++)); do
     key="${key:+$key }${!i}"
-    [[ "$_DOT_TABLE" == *$'\n'"$type|$key"[\ \|]* ]] || break # no longer key
+    [[ $_DOT_TABLE == *$'\n'"$type|$key"[\ \|]* ]] || break # no longer key
     if _dot_record "$type" "$key" && [[ -n "${_REC%%|*}" ]]; then
       _BEST="${_REC%%|*}" _BEST_LEN=$i
     fi
@@ -171,26 +169,30 @@ _dot_built() {
   return 0
 }
 
-# _dot_check_words DOMAIN WORD...: refuse an option the command does not
-# declare (options.sh, read only when the words hold one).
-_dot_check_words() {
+# _dot_check_words DOMAIN WORD..., _dot_builtin_words help|version WORD...:
+# set _WORDS to the words without the options every command has; refuse one
+# nobody declares. options.sh, which replaces both, is read only for options.
+_dot_with_options() {
+  _WORDS=("${@:2}")
   [[ " $* " == *" -"* ]] || return 0
   # shellcheck source=options.sh
   source "${BASH_SOURCE[0]%/*}/options.sh"
-  _dot_check_words "$@"
+  "$@"
 }
+_dot_check_words() { _dot_with_options _dot_check_words "$@"; }
+_dot_builtin_words() { _dot_with_options _dot_builtin_words "$@"; }
 
-# _dot_lock_domain DOMAIN: set _DOT_LOCK_DOMAIN to DOMAIN when the command
-# _dot_built chose is a write or destructive one with no nolock record.
+# _dot_lock_domain DOMAIN: set _DOT_LOCK_DOMAIN to DOMAIN when _dot_built
+# chose a write or destructive command with no nolock record.
 _dot_lock_domain() {
   case "$_CMD_EFFECT" in write | destructive) ;; *) return 0 ;; esac
   _dot_record nolock "$_CMD_KEY" || _DOT_LOCK_DOMAIN="$1"
   return 0
 }
 
-# _dot_resolve WORD...: the route that runs `dot WORD...` today. Sets _RUN
-# (route and leading arguments) and _RUN_USED (how many WORDs it replaces);
-# _RUN stays empty when the spelling is declared but not built yet.
+# _dot_resolve WORD...: the route that runs `dot WORD...` today, in _RUN with
+# its leading arguments, and in _RUN_USED how many WORDs it replaces. _RUN
+# stays empty when the spelling is declared but not built yet.
 _dot_resolve() {
   local bare="" default=""
   _RUN="" _RUN_USED=0
@@ -204,7 +206,7 @@ _dot_resolve() {
     _dot_resolve_bare "$1" "$bare" "$default"
   elif _dot_record obj "$1 $2"; then
     _dot_resolve_object "$@"
-  elif [[ -n "$bare" && "$_DOT_TABLE" != *$'\n'"cmd|$1 $2"[\ \|]* ]]; then
+  elif [[ -n "$bare" && $_DOT_TABLE != *$'\n'"cmd|$1 $2"[\ \|]* ]]; then
     _RUN="$bare" _RUN_USED=1 # an old subcommand of the domain's own route
   fi
   return 0
@@ -230,22 +232,6 @@ _dot_resolve_object() {
   fi
 }
 
-# _dot_warn_deprecated NAME NEW ARGS: tell the user once per shell session.
-# Help (-h, --help) warns without recording it: help writes nothing.
-_dot_warn_deprecated() {
-  local dir="${XDG_STATE_HOME}/dot/cli/deprecated" seen=""
-  local mark="$dir/${PPID:-0}"
-  [[ -f "$mark" ]] && seen="$(<"$mark")"
-  case $'\n'"$seen"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac
-  printf "dot: 'dot %s' is deprecated; use 'dot %s' (it stops working in %s)\n" \
-    "$1" "$2" "$_NAME_UNTIL" >&2
-  case " $3 " in *" --help "* | *" -h "*) return 0 ;; esac
-  # One marker per shell; markers of shells gone since yesterday are pruned.
-  find "$dir" -type f -mtime +0 -delete 2>/dev/null || true
-  mkdir -p "$dir" 2>/dev/null && printf '%s\n' "$1" >>"$mark" 2>/dev/null
-  return 0
-}
-
 # _dot_gnu_flags WORD...: GNU flags (N9). -V and --version print one
 # parseable line, `dot <version>` (`dot version` keeps the banner), and -v
 # is --verbose. Sets _ARGV.
@@ -265,21 +251,17 @@ _dot_gnu_flags() {
   return 0
 }
 
-# _dot_old_name WORD...: a deprecated name runs and warns until its release,
-# then exits 127 like a removed one; a shortcut becomes its target. Sets
-# _ARGV, and _NAME_KIND to dom when the words now start with a domain.
+# _dot_old_name WORD...: an old name, or an old word of a domain (`dot ai
+# dashboard`), warns or stops (_dot_old_used); a shortcut becomes its target.
+# Sets _ARGV, and _NAME_KIND to dom when the words now start with a domain.
 _dot_old_name() {
   _ARGV=("$@")
   _dot_lookup "$1"
   case "$_NAME_KIND" in
-    deprecated | removed)
-      if [[ "$_NAME_KIND" == removed ]] || _dot_version_ge "$VERSION" "$_NAME_UNTIL"; then
-        printf "dot: 'dot %s' was removed; use 'dot %s' [dot.cli.E0002]\n" "$1" "$_NAME_TARGET" >&2
-        exit 127
-      fi
-      _dot_longest leg "$@" # the spelling of this exact invocation, if any
-      _dot_warn_deprecated "$1" "${_BEST:-$_NAME_TARGET}" "$*"
+    dom)
+      [[ "${2:--}" == -* ]] || ! _dot_record alias "$1 $2" || _dot_old_used "$1 $2" "$@"
       ;;
+    deprecated | removed) _dot_old_used "$1" "$@" ;;
     shortcut)
       # shellcheck disable=SC2206 # the target is words
       _ARGV=($_NAME_TARGET "${@:2}")
@@ -287,6 +269,13 @@ _dot_old_name() {
       ;;
   esac
   return 0
+}
+
+# _dot_old_used NAME WORD...: loads old-names.sh, which replaces this.
+_dot_old_used() {
+  # shellcheck source=old-names.sh
+  source "${BASH_SOURCE[0]%/*}/old-names.sh"
+  _dot_old_used "$@"
 }
 
 # _dot_planned DOMAIN WORD...: true when the words name a declared command
@@ -313,8 +302,7 @@ _dot_help_asked() {
   ((asked)) || return 0
   [[ -z "$_NAME_WAS" ]] || printf 'dot %s is short for dot %s\n\n' "$_NAME_WAS" "$_NAME_TARGET"
   _dot_help_verb_known "${spelled[@]}"
-  _dot_help_spelling "${spelled[@]}" && exit 0
-  return 0
+  ! _dot_help_spelling "${spelled[@]}" || exit 0
 }
 
 # _dot_help_verb_known WORD...: `dot <domain> [object] <word> --help`
@@ -336,7 +324,7 @@ _dot_help_verb_known() {
   next="$((n + 1))"
   next="${!next}"
   [[ "$next" =~ ^[a-z][a-z0-9-]*$ ]] || return 0
-  [[ "$_DOT_TABLE" != *$'\n'"leg|$key $next"[\ \|]* ]] || return 0
+  [[ $_DOT_TABLE != *$'\n'"leg|$key $next"[\ \|]* ]] || return 0
   ! _dot_entry_takes "$key" "$next" || return 0
   dot_not_a_command "$key" "$key $next"
 }
@@ -360,8 +348,9 @@ _dot_names_spelling() {
 }
 
 # _dot_ready WORD...: what a built command needs before it runs: options it
-# declares (N18), and its domain's lock (N17).
+# declares (N18), and its domain's lock (N17). Sets _WORDS.
 _dot_ready() {
+  _WORDS=("$@")
   [[ "$_NAME_KIND" == dom ]] || return 0
   _dot_check_words "$@"
   _dot_lock_domain "$1"
@@ -376,9 +365,10 @@ _dot_spelled() {
   _dot_help_asked "$@"
   _dot_resolve "$@"
   if [[ -n "$_RUN" ]]; then
+    _dot_ready "$@"
+    set -- "${_WORDS[@]}"
     # shellcheck disable=SC2206 # a route and its leading arguments
     _ARGV=($_RUN "${@:$((_RUN_USED + 1))}")
-    _dot_ready "$@"
     return 0
   fi
   _dot_stop_unbuilt "$@"
@@ -388,8 +378,13 @@ _dot_spelled() {
 }
 
 # _dot_help_term WORD...: `dot help <spelling>` shows that spelling's help
-# and exits, once its verb resolves (D8); a search term returns.
+# and exits, once its verb resolves (D8); a search term returns. Its own
+# --help is the overview.
 _dot_help_term() {
+  if [[ "$1" == --help || "$1" == -h ]]; then
+    _dot_help_overview
+    exit 0
+  fi
   _dot_names_spelling "$1" || return 0
   _dot_help_verb_known "$@"
   ! _dot_help_spelling "$@" || exit 0
@@ -401,13 +396,15 @@ _dot_entry_rest() {
   [[ "$_NAME_KIND" == dom ]] && _dot_record dom "$1" || return 0
   local bare="${_REC#*|}"
   _dot_check_words "$@"
+  set -- "${_WORDS[@]}"
   bare="${bare%%|*}"
+  _ARGV=("$@")
   [[ "$bare" != @* ]] || _ARGV=("$bare" "${@:2}")
   return 0
 }
 
-# _dot_names WORD...: the command line bin/dot should route; no command
-# at all shows the overview. Sets _ARGV.
+# _dot_names WORD...: the command line bin/dot should route, in _ARGV; no
+# command at all shows the overview.
 _dot_names() {
   _NAME_KIND="" _NAME_WAS="" _DOT_LOCK_DOMAIN=""
   _dot_gnu_flags "$@"
@@ -419,7 +416,9 @@ _dot_names() {
   [[ "$1" != @* ]] || dot_not_a_command "" "$1" # @<domain> is the resolver's own
   _dot_old_name "$@"
   set -- "${_ARGV[@]}"
-  _dot_spelled "$@"
+  _WORDS=("$@")
+  [[ "$1" != help && "$1" != version ]] || _dot_builtin_words "$@"
+  _dot_spelled "${_WORDS[@]}"
 }
 
 # dot_not_a_command TOPIC WORDS: the one message for a spelling that runs
@@ -430,8 +429,8 @@ dot_not_a_command() {
   exit 127
 }
 
-# _dot_unknown WORD...: nothing routed WORD. A domain lists its commands
-# when it was given no verb; anything else exits 127 (N10).
+# _dot_unknown WORD...: nothing routed WORD. A domain without a verb lists
+# its commands; anything else exits 127 (N10).
 _dot_unknown() {
   local words="${2:-}"
   if [[ "$_NAME_KIND" == dom && (-z "$words" || "$words" == -*) ]]; then
@@ -453,7 +452,7 @@ _dot_unknown() {
 _dot_stop_unbuilt() {
   if _dot_planned "$@"; then
     _dot_unknown "$@"
-  elif [[ -n "${3:-}" && "$3" != -* && "$_DOT_TABLE" != *$'\n'"leg|$1 $2"[\ \|]* ]] &&
+  elif [[ -n "${3:-}" && "$3" != -* && $_DOT_TABLE != *$'\n'"leg|$1 $2"[\ \|]* ]] &&
     _dot_record obj "$1 $2" && [[ "${_REC#*|}" != @* ]]; then
     _dot_not_a_verb "$@"
   fi
@@ -463,14 +462,13 @@ _dot_stop_unbuilt() {
 # _dot_not_a_verb DOMAIN OBJECT WORD...: WORD is not a verb of the object.
 # The word is named only when it is plain lowercase (never a value).
 _dot_not_a_verb() {
-  local word=""
-  [[ ! "$3" =~ ^[a-z]+$ ]] || word=" $3"
-  dot_not_a_command "$1 $2" "$1 $2$word"
+  [[ "$3" =~ ^[a-z]+$ ]] || set -- "$1" "$2"
+  dot_not_a_command "$1 $2" "$*"
 }
 
-# Help from the same table (N0.4), loaded on first use: most invocations
-# never print help, and parsing help.sh on each one cost the startup budget.
-# Each stand-in sources help.sh, which replaces it, then calls the real one.
+# Help from the same table (N0.4), loaded on first use: parsing help.sh on
+# each start cost the startup budget. Each stand-in sources help.sh, which
+# replaces it, then calls the real one.
 _DOT_HELP_SH="${BASH_SOURCE[0]%/*}/help.sh"
 for _dot_fn in _dot_help_overview _dot_help_all _dot_domain_help _dot_command_help _dot_help_spelling \
   _dot_help_search; do
@@ -482,14 +480,12 @@ for _dot_fn in _dot_help_overview _dot_help_all _dot_domain_help _dot_command_he
 done
 unset _dot_fn
 
-# _dot_user_command WORD ARGS...: for a word the table does not know. The
-# stand-in is replaced the same way.
+# _dot_user_command WORD ARGS...: for a word the table does not know.
 _dot_user_command() {
   # shellcheck source=user-commands.sh
   source "${BASH_SOURCE[0]%/*}/user-commands.sh"
   _dot_user_command "$@"
 }
 
-# bin/dot sources this file without arguments, so "$@" here is its own
-# command line.
+# Sourced without arguments: "$@" is the command line of bin/dot.
 _dot_table_help_mode "$@"

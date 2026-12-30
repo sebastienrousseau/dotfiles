@@ -21,7 +21,8 @@ emit_alias_manifest() {
   if [[ ! -x "$manifest" ]]; then
     die "Alias manifest script not found: $manifest"
   fi
-  bash "$manifest"
+  # Its folder too: it looks in the default ones only.
+  bash "$manifest" "${manifest%/scripts/diagnostics/*}"
 }
 
 alias_tier_enabled() {
@@ -34,18 +35,19 @@ alias_tier_enabled() {
 }
 
 _aliases_list() {
-  local name value file line
+  local name value file line rows
+  rows="$(emit_alias_manifest | sort -t $'\t' -k1,1)" || die "The aliases could not be read from $(require_source_dir)"
   ui_header "Aliases"
   echo ""
   ui_table_begin "Name" "Value" "Source"
   while IFS=$'\t' read -r name value file line; do
     ui_table_add "$name" "${value:0:60}" "${file##*/}:$line"
-  done < <(emit_alias_manifest | sort -t $'\t' -k1,1)
+  done <<<"$rows"
   ui_table_end
 }
 
 _aliases_search() {
-  local query="${1:-}" results name value file line
+  local query="${1:-}" results name value file line tilde='~'
   if [[ -z "$query" ]]; then
     dot_usage_error "missing or unknown argument" "dot shell alias list <term>"
   fi
@@ -66,7 +68,7 @@ _aliases_search() {
   fi
   ui_table_begin "Name" "Value" "Source"
   while IFS=$'\t' read -r name value file line; do
-    ui_table_add "$name" "${value:0:60}" "$file:$line"
+    ui_table_add "$name" "${value:0:60}" "${file/#$HOME/$tilde}:$line"
   done <<<"$results"
   ui_table_end
 }
@@ -111,22 +113,17 @@ _aliases_why() {
 }
 
 _aliases_stats() {
-  local histfile="${HISTFILE:-$HOME/.zsh_history}" tmp_aliases
+  local histfile="${HISTFILE:-$HOME/.zsh_history}" names
   if [[ ! -f "$histfile" ]]; then
-    die "History file not found: $histfile"
+    ui_info "History" "none yet: your shell writes $histfile"
+    return 0
   fi
   ui_header "Alias Usage (History)"
   ui_info "History file" "$histfile"
   echo ""
-  tmp_aliases="$(umask 077 && mktemp)"
-  # Self-clearing: left installed, the trap would fire again when
-  # cmd_aliases returns, after tmp_aliases has gone out of scope.
-  trap 'rm -f "$tmp_aliases"; trap - RETURN' RETURN
-  emit_alias_manifest | awk -F'\t' '{print $1}' | sort -u >"$tmp_aliases"
-  awk -v aliases_file="$tmp_aliases" '
-      BEGIN {
-        while ((getline < aliases_file) > 0) alias[$1]=1
-      }
+  names="$(emit_alias_manifest | cut -f1)"
+  awk '
+      FILENAME == ARGV[1] { alias[$1] = 1; next }
       {
         line=$0
         sub(/^:[[:space:]]*[0-9]+:[0-9]+;/, "", line) # zsh EXTENDED_HISTORY prefix
@@ -137,20 +134,14 @@ _aliases_stats() {
       END {
         for (k in count) printf "%7d  %s\n", count[k], k
       }
-    ' "$histfile" | sort -nr | head -20
-  rm -f "$tmp_aliases"
+    ' <(printf '%s\n' "$names") "$histfile" | sort -nr | head -20
 }
 
-# Destination defaults to the checkout's docs/ but can be
-# redirected with `--output PATH` (or `-` for stdout). The
-# hardcoded path made this the one subcommand that could not be
-# exercised without writing into the working tree:
-# require_source_dir() resolves from the location of the lib that
-# was sourced, so it always pointed at the real repo no matter
-# how the sandbox redirected $HOME/.dotfiles.
+# _aliases_cheatsheet [--output PATH|-]: the aliases as Markdown, on standard
+# output or in a file. Nothing is written into the dotfiles themselves: an
+# installed release is replaced by the next one, and can be read-only.
 _aliases_cheatsheet() {
-  local src_dir out=""
-  ui_header "Alias Cheatsheet"
+  local src_dir out="-"
   src_dir="$(require_source_dir)"
   while (($#)); do
     case "$1" in
@@ -158,20 +149,18 @@ _aliases_cheatsheet() {
         out="${2:-}"
         if [[ -z "$out" ]]; then
           dot_usage_error "missing or unknown argument" "dot shell alias export [--output PATH|-]"
-          return 1 # mutation: ignore die exits; this keeps the loop finite if it is stubbed
         fi
         shift 2
         ;;
       *)
         dot_usage_error "unknown option '$1'" "dot shell alias export [--output PATH|-]"
-        return 1 # mutation: ignore as above
         ;;
     esac
   done
-  out="${out:-$src_dir/docs/ALIASES_CHEATSHEET.md}"
   if [[ "$out" == "-" ]]; then
     bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh"
   else
+    ui_header "Alias Cheatsheet"
     mkdir -p "$(dirname "$out")"
     bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh" >"$out"
     ui_ok "Generated" "$out"

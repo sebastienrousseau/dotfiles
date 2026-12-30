@@ -60,15 +60,31 @@ fleet_host_check() {
   fi
 }
 
+# Is the dot on PATH ours, and not Graphviz's? Ours answers "dot <version>", and
+# before 0.2.570 with a banner that names the dotfiles. For sh, and with no
+# single quote and no backslash in it: it is sent between single quotes.
+# shellcheck disable=SC2016 # the host's sh expands it
+_FLEET_DOT_THERE='case "$(dot --version </dev/null 2>/dev/null)" in "dot "[0-9]* | *otfiles*) ;; *) other="$(command -v dot)";'
+# shellcheck disable=SC2016 # as above
+_FLEET_DOT_THERE+=' echo "dot is not installed on this host${other:+: $other is another program}" >&2; exit 1 ;; esac'
+
 # fleet_ssh TARGET COMMAND: run COMMAND on TARGET with no prompt (batch
 # mode), giving up on a host that does not answer in 10 s. First contact
 # trusts the host's key (accept-new); dot fleet apply --verify-hosts
 # refuses that. Stdin is the caller's.
+#
+# The host's login shell (sh, bash, zsh or fish) gets COMMAND as it is, after
+# export PATH="$HOME/.local/bin:$PATH", where the host's dot is: a bash with no
+# terminal does not set that itself. For a COMMAND that starts with dot,
+# _FLEET_DOT_THERE goes between the two, and without a dot of ours there the
+# status is 127.
 fleet_ssh() {
+  local before='export PATH="$HOME/.local/bin:$PATH"; '
+  [[ "$2" != "dot "* ]] || before+="sh -c '$_FLEET_DOT_THERE' || exit 127; "
   ssh -o BatchMode=yes -o ConnectTimeout="${DOT_FLEET_CONNECT_TIMEOUT:-10}" \
     -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
     -o StrictHostKeyChecking=accept-new \
-    -- "$1" "$2"
+    -- "$1" "$before$2"
 }
 
 # fleet_agents NAME: the agents host NAME runs, space-separated: its own

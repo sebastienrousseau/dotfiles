@@ -74,7 +74,8 @@ SHIM
 chmod +x "$MISE/mise"
 
 # gum: answers by --header so each prompt can be steered from the test.
-#   GUM_MISSING   → answer to "Missing AI providers — install via mise?"
+#   GUM_MISSING   → answer to "Missing AI providers — install via mise?";
+#                   Enter takes the first choice, as gum does
 #   GUM_PICK      → newline-separated answer to "Select providers to install"
 #   GUM_LAUNCH    → answer to "Select an AI CLI"
 #   GUM_CONFIRM   → exit code for `gum confirm`
@@ -92,7 +93,9 @@ while [[ $# -gt 0 ]]; do
 done
 case "$cmd" in
   choose)
+    IFS= read -r first
     cat >/dev/null
+    [[ "${GUM_MISSING:-}" != Enter ]] || GUM_MISSING="$first" # the cursor is on it
     case "$header" in
       *"Missing AI providers"*) [[ -n "${GUM_MISSING:-}" ]] && printf '%s\n' "$GUM_MISSING" ;;
       *"Select providers"*) [[ -n "${GUM_PICK:-}" ]] && printf '%b\n' "$GUM_PICK" || exit 1 ;;
@@ -214,6 +217,12 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: nothing installed"
 fi
 
+test_start "ai_tools_enter_installs_nothing"
+GUM_MISSING=Enter run_ai "$GUM:$MISE:$BASE_PATH" ai tools
+assert_equals 0 "$RC" "Enter exits 0"
+assert_contains "Codex CLI" "$OUT" "the roster is listed"
+assert_false "grep -q 'mise use' '$CALLS'" "and nothing is installed"
+
 # ── `dot ai tools`: mise present, no gum → a plain yes/no ──────────
 test_start "ai_tools_missing_without_gum_asks_and_respects_no"
 AI_TTY_INPUT=$'n\n' run_ai "$MISE:$BASE_PATH" ai tools
@@ -225,6 +234,13 @@ test_start "ai_tools_missing_without_gum_yes_installs"
 AI_TTY_INPUT=$'y\n' run_ai "$MISE:$BASE_PATH" ai tools
 assert_equals 0 "$RC" "consenting exits 0"
 assert_file_contains "$CALLS" "mise use -g codex@$CODEX_PIN" "yes installs the missing tools"
+
+# ── `dot ai tools`: gum's menu is drawn with symbols and arrows ─────
+test_start "ai_tools_asks_a_screen_reader_in_words"
+AI_TTY_INPUT=$'n\n' DOTFILES_ACCESSIBILITY=1 GUM_MISSING="Install all" run_ai "$GUM:$MISE:$BASE_PATH" ai tools
+assert_equals 0 "$RC" "declining exits 0"
+assert_contains "missing AI tool(s)? [y/N]" "$OUT" "a plain yes/no is asked"
+assert_false "grep -q 'mise use' '$CALLS'" "no means nothing installs"
 
 # ── `dot ai tools`: something installed, no gum → launcher tip ─────
 mk_tool claude
@@ -317,11 +333,11 @@ assert_contains "dot ai install goose" "$OUT" "the real install command"
 # inside a double-quoted [[ ]] string.)
 assert_output_not_contains "mise not available" "printf '%s' \"\$OUT\""
 
-# ── Deprecated verbs ───────────────────────────────────────────────
-test_start "ai_deprecated_local_without_proxy"
+# ── Old verbs (test_ai_old_words.sh has the hint that `dot` gives) ───────────────────────────────────────────────
+test_start "ai_local_without_proxy_says_so"
 run_ai "$BASE_PATH" ai local
 assert_equals 1 "$RC" "ai local without dot-ai-proxy exits 1"
-assert_contains "deprecated" "$OUT" "deprecation hint"
+assert_contains "dot-ai-proxy" "$OUT" "and names what is missing"
 
 test_start "ai_deprecated_ai_query"
 run_ai "$TOOLS:$BASE_PATH" ai-query "2+2"

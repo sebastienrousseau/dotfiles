@@ -8,7 +8,7 @@
 
 `check` and `print_summary` of `scripts/diagnostics/health.sh`, the counters
 and the exit status of `doctor.sh`, and `add_points`, `print_summary` and
-`get_grade` of `security-score.sh`.
+`grade_of` of `security-score.sh`.
 -/
 
 namespace Dotfiles.Checks
@@ -121,7 +121,7 @@ def grades : List (Nat × String) :=
   [(95, "A+"), (90, "A"), (85, "A-"), (80, "B+"), (75, "B"), (70, "B-"),
    (65, "C+"), (60, "C"), (55, "C-"), (50, "D")]
 
-/-- `get_grade`: how far down the list, and what it says there. -/
+/-- `grade_of`: how far down the list, and what it says there. -/
 def place (score : Nat) : Nat := grades.findIdx (·.1 ≤ score)
 def grade (score : Nat) : String := ((grades[place score]?).map (·.2)).getD "F"
 

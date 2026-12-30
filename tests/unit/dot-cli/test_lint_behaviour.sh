@@ -9,6 +9,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 REAL_BASH="$(command -v bash)"
 WORK="$(mktemp -d)"
@@ -28,8 +29,8 @@ done
 setup() {
   W="$WORK/c$((++N))"
   mkdir -p "$W/t/plugins/config/libexec" "$W/t/scripts/ops" "$W/t/defaults/dot_local/bin" "$W/t/lib" "$W/stubs"
-  cp -R "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
-  cp "$REPO_ROOT/plugins/config/libexec/lint.sh" "$W/t/plugins/config/libexec/"
+  trace_copy "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
+  trace_copy "$REPO_ROOT/plugins/config/libexec/lint.sh" "$W/t/plugins/config/libexec/"
   echo defaults >"$W/t/.chezmoiroot"
   printf '#!/usr/bin/env bash\necho a\n' >"$W/t/scripts/ops/a.sh"
   printf '#!/usr/bin/env bash\necho b\n' >"$W/t/scripts/ops/b.sh"
@@ -51,7 +52,7 @@ setup() {
   done
   cat >"$W/stubs/shellcheck" <<SH
 #!$REAL_BASH
-for a in "\$@"; do [ -f "\$a" ] && grep -q BADSC "\$a" && echo "\$a:2:1: error: bad [SC1000]"; done; exit 1
+rc=0; for a in "\$@"; do [ -f "\$a" ] && grep -q BADSC "\$a" && echo "\$a:2:1: error: bad [SC1000]" && rc=1; done; exit \$rc
 SH
   cat >"$W/stubs/shfmt" <<SH
 #!$REAL_BASH
@@ -102,6 +103,8 @@ test_start "lint_check_fails_on_format_errors"
 setup FMT
 lint -c
 assert_equals "1:yes" "$RC:$(has '2 file(s) need formatting')" "two files need formatting"
+assert_equals "yes:yes" "$(has '      scripts/ops/b.sh'):$(has '      install.sh')" "each is named, from the top of the tree"
+assert_equals "yes" "$(has 'dot config check --fix')" "and so is the command that formats them"
 
 test_start "lint_fix_reformats_and_counts"
 lint --fix
@@ -116,14 +119,16 @@ test_start "lint_without_shfmt_skips_it_and_still_summarises"
 setup FMT
 rm "$W/stubs/shfmt"
 lint --check
-assert_equals "0:yes:yes" "$RC:$(has 'shfmt                               not installed, skipping'):$(has 'Files scanned')" \
-  "a missing shfmt is a skip, not an abort"
+assert_equals "1:yes:yes:yes" "$RC:$(has 'shfmt                               not installed, skipping'):$(has 'Files scanned'):$(has 'Not everything was checked')" \
+  "without shfmt the rest is still checked, but a check of half is no pass"
+lint
+assert_equals "0" "$RC" "the default mode only reports"
 
 test_start "lint_without_shellcheck_skips_it"
 setup SC
 rm "$W/stubs/shellcheck"
 lint --check
-assert_equals "0:yes" "$RC:$(has 'shellcheck                          not installed')" "a missing shellcheck is a skip"
+assert_equals "1:yes:yes" "$RC:$(has 'shellcheck                          not installed'):$(has 'Not everything was checked')" "nor is one without shellcheck"
 
 test_start "lint_fix_without_shfmt_fails"
 setup FMT
@@ -139,7 +144,7 @@ assert_equals "1:yes" "$RC:$(has '1 file(s) with errors')" "the command's own na
 test_start "lint_with_nothing_to_check"
 W="$WORK/empty"
 mkdir -p "$W/t/lib" "$W/stubs"
-cp -R "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
 lint --check
 assert_equals "0:yes" "$RC:$(has 'No shell scripts found to lint')" "an empty tree is not a failure"
 

@@ -1,0 +1,84 @@
+firewall	yes	yes	0	on	0	nothing	0
+firewall	yes	no	0	on	0	nothing	0
+firewall	no	no	0	on	0	nothing	1
+firewall	no	yes	0	on	4	set	0
+firewall	no	yes	1	on	1	not set	1
+firewall	no	yes	2	on	2	not set	1
+firewall	no	yes	9	on	1	not set	1
+lock	yes	yes	0	on	0	nothing	0
+lock	yes	no	0	on	0	nothing	0
+lock	no	no	0	on	0	nothing	1
+lock	no	yes	0	on	3	set	0
+lock	no	yes	1	on	3	set	0
+lock	no	yes	2	on	3	set	0
+lock	no	yes	9	on	3	set	0
+usb	yes	yes	0	on	0	nothing	0
+usb	yes	no	0	on	0	nothing	0
+usb	no	no	0	on	0	nothing	1
+usb	no	yes	0	on	2	set	0
+usb	no	yes	1	on	2	set	0
+usb	no	yes	2	on	2	set	0
+usb	no	yes	9	on	2	set	0
+telemetry	yes	yes	0	on	0	nothing	0
+telemetry	yes	no	0	on	0	nothing	0
+telemetry	no	no	0	on	0	nothing	1
+telemetry	no	yes	0	on	4	set	0
+telemetry	no	yes	1	on	4	set	0
+telemetry	no	yes	2	on	4	set	0
+telemetry	no	yes	9	on	4	set	0
+firewall	yes	yes	0	off	0	nothing	0
+firewall	yes	no	0	off	0	nothing	0
+firewall	no	no	0	off	0	nothing	1
+firewall	no	yes	0	off	5	not set	1
+firewall	no	yes	1	off	1	not set	1
+firewall	no	yes	2	off	2	not set	1
+firewall	no	yes	9	off	1	not set	1
+lock	yes	yes	0	off	0	nothing	0
+lock	yes	no	0	off	0	nothing	0
+lock	no	no	0	off	0	nothing	1
+lock	no	yes	0	off	3	not set	1
+lock	no	yes	1	off	3	not set	1
+lock	no	yes	2	off	3	not set	1
+lock	no	yes	9	off	3	not set	1
+usb	yes	yes	0	off	0	nothing	0
+usb	yes	no	0	off	0	nothing	0
+usb	no	no	0	off	0	nothing	1
+usb	no	yes	0	off	2	not set	1
+usb	no	yes	1	off	2	not set	1
+usb	no	yes	2	off	2	not set	1
+usb	no	yes	9	off	2	not set	1
+telemetry	yes	yes	0	off	0	nothing	0
+telemetry	yes	no	0	off	0	nothing	0
+telemetry	no	no	0	off	0	nothing	1
+telemetry	no	yes	0	off	4	not set	1
+telemetry	no	yes	1	off	4	not set	1
+telemetry	no	yes	2	off	4	not set	1
+telemetry	no	yes	9	off	4	not set	1
+firewall	yes	yes	0	unknown	0	nothing	0
+firewall	yes	no	0	unknown	0	nothing	0
+firewall	no	no	0	unknown	0	nothing	1
+firewall	no	yes	0	unknown	4	unconfirmed	0
+firewall	no	yes	1	unknown	1	not set	1
+firewall	no	yes	2	unknown	2	not set	1
+firewall	no	yes	9	unknown	1	not set	1
+lock	yes	yes	0	unknown	0	nothing	0
+lock	yes	no	0	unknown	0	nothing	0
+lock	no	no	0	unknown	0	nothing	1
+lock	no	yes	0	unknown	3	unconfirmed	0
+lock	no	yes	1	unknown	3	not set	1
+lock	no	yes	2	unknown	3	not set	1
+lock	no	yes	9	unknown	3	not set	1
+usb	yes	yes	0	unknown	0	nothing	0
+usb	yes	no	0	unknown	0	nothing	0
+usb	no	no	0	unknown	0	nothing	1
+usb	no	yes	0	unknown	2	unconfirmed	0
+usb	no	yes	1	unknown	2	not set	1
+usb	no	yes	2	unknown	2	not set	1
+usb	no	yes	9	unknown	2	not set	1
+telemetry	yes	yes	0	unknown	0	nothing	0
+telemetry	yes	no	0	unknown	0	nothing	0
+telemetry	no	no	0	unknown	0	nothing	1
+telemetry	no	yes	0	unknown	4	unconfirmed	0
+telemetry	no	yes	1	unknown	4	not set	1
+telemetry	no	yes	2	unknown	4	not set	1
+telemetry	no	yes	9	unknown	4	not set	1

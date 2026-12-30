@@ -141,7 +141,7 @@ if command -v shfmt >/dev/null 2>&1; then
 else
   # shfmt is not present in every CI job (the dedicated shell-lint job
   # installs and runs it). Skip rather than false-fail on command-not-found.
-  printf '    shfmt not installed — skipping (covered by the shell-lint job)\n'
+  test_skip "shfmt is not installed"
 fi
 assert_equals "0" "$failures" "all changed scripts must pass shfmt -i 2 -ci"
 
@@ -624,8 +624,7 @@ if [[ -f "$mocks_file" ]]; then
   bash -n "$mocks_file" >/dev/null 2>&1 || mocks_result=1
   assert_equals "0" "$mocks_result" "mocks.sh must pass bash -n"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (mocks.sh not found)"
+  test_skip "mocks.sh is not installed"
 fi
 
 # ═══════════════════════════════════════════════════════════════
@@ -761,4 +760,4 @@ done < <(find "$REPO_ROOT/tests/unit" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all unit test files must pass bash -n"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

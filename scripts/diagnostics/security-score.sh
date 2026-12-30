@@ -28,12 +28,14 @@
 ## Safe to run repeatedly. No side effects.
 
 set -euo pipefail
-set +o xtrace 2>/dev/null || true
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # shellcheck source=../security/settings.sh
 source "$SCRIPT_DIR/../security/settings.sh"
 
@@ -102,23 +104,22 @@ add_points() {
   _cat_add "$category" "$points"
 
   if ! $JSON_OUTPUT && $VERBOSE; then
-    local icon
-    local color=""
+    local icon word color=""
     if [[ $points -eq $max ]]; then
-      icon="✓"
+      icon="$_GL_OK" word="[OK]"
       color="$GREEN"
     elif [[ $points -gt 0 ]]; then
-      icon="◐"
+      icon="◐" word="[PART]"
       color="$YELLOW"
     else
-      icon="✗"
+      icon="$_GL_FAIL" word="[FAIL]"
       color="$RED"
     fi
 
     if [[ "$UI_ENABLED" = "1" ]]; then
-      ui_status "$icon" "[OK]" "$description" "$points/$max pts" "$color"
+      ui_status "$icon" "$word" "$description" "$points/$max pts" "$color"
     else
-      ui_bullet "$description ($points/$max pts)"
+      ui_status "$icon" "$word" "$description ($points/$max pts)" "" "$color"
     fi
   fi
 }
@@ -147,7 +148,7 @@ section() {
     echo ""
     ui_section "$1"
     if [[ "$UI_ENABLED" != "1" ]]; then
-      echo "───────────────────────────────────────────────"
+      ui_rule
     fi
   fi
 }
@@ -174,7 +175,8 @@ _check_signing_key() {
   signing_format="$(git config --global gpg.format 2>/dev/null || true)"
   signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
   signing_key="${signing_key/#\~/$HOME}"
-  if command -v gpg >/dev/null 2>&1 && _out_has sec gpg --list-secret-keys; then
+  # gpg makes the folder of its keys when there is none.
+  if command -v gpg >/dev/null 2>&1 && [[ -d "${GNUPGHOME:-$HOME/.gnupg}" ]] && _out_has sec gpg --list-secret-keys; then
     add_points "encryption" 10 10 "Signing key configured (GPG)"
   elif [[ "$signing_format" == "ssh" && -n "$signing_key" && -f "$signing_key" ]]; then
     add_points "encryption" 10 10 "Signing key configured (SSH)"
@@ -309,8 +311,9 @@ _is_virtual_machine() {
   [[ -f "$product" ]] && grep -qiE "virtual|vmware|kvm|qemu" "$product" 2>/dev/null
 }
 
+# LVM makes dm-* devices too: only an encrypted one has a CRYPT- identifier.
 _check_disk_linux() {
-  if _out_has crypt lsblk || [[ -d "$SYSFS/block/dm-0" ]]; then
+  if _out_has crypt lsblk || grep -qs '^CRYPT-' "$SYSFS"/block/dm-*/dm/uuid; then
     add_points "system" 10 10 "Disk encryption (LUKS)"
   elif grep -qi "T2.*Secure Enclave" < <(lspci 2>/dev/null); then
     add_points "system" 10 10 "Hardware encryption (Apple T2)"
@@ -338,12 +341,13 @@ check_secrets() {
   section "Secrets Management (10 pts max)"
 
   # No secrets in dotfiles repo
-  if [[ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]]; then
+  local tree
+  if tree="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")"; then
     local secrets_found=false
     local match=""
     # Check for common secret patterns, ignore templates/placeholders and variable expansions.
     match=$(grep -rE "^[[:space:]]*(export[[:space:]]+)?[A-Za-z_]*(api_key|api_secret|password|token)[A-Za-z_]*[[:space:]]*=[[:space:]]*['\"][^'\"]+['\"]" \
-      "${DOTFILES_DIR:-$HOME/.dotfiles}" --include="*.sh" --include="*.zsh" --include="*.toml" 2>/dev/null |
+      "$tree" --include="*.sh" --include="*.zsh" --include="*.toml" 2>/dev/null |
       grep -v "example\\|template\\|placeholder" | grep -F -v "\${" | head -1 || true)
     if [[ -n "$match" ]]; then
       secrets_found=true
@@ -372,7 +376,7 @@ _print_summary_json() {
   echo "  \"score\": $score,"
   echo "  \"points\": $TOTAL_POINTS,"
   echo "  \"max_points\": $MAX_POINTS,"
-  echo "  \"grade\": \"$(get_grade "$score")\","
+  echo "  \"grade\": \"$(grade_of "$score")\","
   echo "  \"categories\": {"
   for ((_ci = 0; _ci < ${#CAT_NAMES[@]}; _ci++)); do
     $first || echo ","
@@ -409,7 +413,7 @@ print_summary() {
   local filled=$((score * bar_width / 100))
   local empty=$((bar_width - filled))
   local grade
-  grade=$(get_grade "$score")
+  grade=$(grade_of "$score")
 
   printf "  Score: "
   if [[ $score -ge 80 ]]; then
@@ -432,7 +436,7 @@ print_summary() {
   fi
 }
 
-get_grade() {
+grade_of() {
   local score=$1 entry cutoff grade
   for entry in 95:A+ 90:A 85:A- 80:B+ 75:B 70:B- 65:C+ 60:C 55:C- 50:D; do
     cutoff="${entry%%:*}"

@@ -7,12 +7,14 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source-path=SCRIPTDIR source=ai/pattern-file.sh
+source "$SCRIPT_DIR/ai/pattern-file.sh"
 
 PATTERN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai/patterns"
-mkdir -p "$PATTERN_DIR"
 
 command="${1:-list}"
 name="${2:-}"
@@ -68,31 +70,38 @@ _pattern_export_opts() {
 # _pattern_export --hc [--agent AGENT] [NAME...]: write each pattern (all by
 # default) to herdr-core's templates directory, for hc run NAME "<task>".
 _pattern_export() {
-  local dir name
+  local dir name file
   _pattern_export_opts "$@"
   if [[ ${#EXPORT_NAMES[@]} -eq 0 ]]; then
     while IFS= read -r name; do EXPORT_NAMES+=("$name"); done < <(_pattern_names)
   fi
+  [[ ${#EXPORT_NAMES[@]} -gt 0 ]] || {
+    ui_err "No patterns" "there are none in $PATTERN_DIR: make one with dot ai pattern edit <name>"
+    exit 1
+  }
+  # All are looked for first, so a name that is wrong writes nothing.
+  for name in "${EXPORT_NAMES[@]}"; do
+    file="$(ai_pattern_file "$PATTERN_DIR" "$name")" && [[ -f "$file" ]] || {
+      ui_err "Pattern not found" "$name; no template was written"
+      exit 1
+    }
+  done
   dir="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-core/templates"
   mkdir -p "$dir"
   for name in "${EXPORT_NAMES[@]}"; do
-    [[ -f "$PATTERN_DIR/$name.md" ]] || {
-      ui_err "Pattern not found" "$name"
-      exit 1
-    }
     _pattern_hc_template "$name" "$EXPORT_AGENT" >"$dir/$name.md"
     ui_ok "$name" "$dir/$name.md (hc run $name \"<task>\")"
   done
 }
 
 _view_pattern() {
-  local pat_name="$1" pattern_file
+  local pat_name="$1" pattern_file known
   if [[ -z "$pat_name" ]]; then
     dot_usage_error "missing pattern name" "dot ai pattern show <name>"
   fi
-  pattern_file="$PATTERN_DIR/${pat_name}.md"
-  if [[ ! -f "$pattern_file" ]]; then
-    ui_err "Pattern not found" "$pat_name"
+  if ! pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$pat_name")" || [[ ! -f "$pattern_file" ]]; then
+    known="$(_pattern_names)"
+    ui_err "Pattern not found" "$pat_name${known:+ (there are: ${known//$'\n'/, })}"
     exit 1
   fi
   ui_header "Pattern: $pat_name"
@@ -103,22 +112,31 @@ _view_pattern() {
   fi
 }
 
+_edit_pattern() {
+  local pattern_file
+  if [[ -z "$1" ]]; then
+    dot_usage_error "missing pattern name" "dot ai pattern edit <name>"
+  fi
+  pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$1")" ||
+    dot_usage_error "'$1' cannot be a pattern name: leave out '/' and a dot at the start" "dot ai pattern edit <name>"
+  mkdir -p "$PATTERN_DIR"
+  ${EDITOR:-nvim} "$pattern_file"
+}
+
 case "$command" in
   list)
     ui_header "AI Steering Patterns"
-    _pattern_names | while read -r p; do
-      ui_bullet "$p"
-    done
+    names="$(_pattern_names)"
+    [[ -n "$names" ]] || ui_info "None" "dot ai pattern edit <name> writes one"
+    while read -r p; do
+      [[ -z "$p" ]] || ui_bullet "$p"
+    done <<<"$names"
     ;;
   view)
     _view_pattern "$name"
     ;;
   edit)
-    if [[ -z "$name" ]]; then
-      dot_usage_error "missing pattern name" "dot ai pattern edit <name>"
-    fi
-    pattern_file="$PATTERN_DIR/${name}.md"
-    ${EDITOR:-nvim} "$pattern_file"
+    _edit_pattern "$name"
     ;;
   export)
     shift

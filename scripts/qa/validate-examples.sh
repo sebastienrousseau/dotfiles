@@ -89,17 +89,23 @@ run_example() {
   [ "$rc" -eq 0 ] || failed=$((failed + 1))
 }
 
-found=0
 failed=0
-while IFS= read -r -d '' example; do
-  found=1
-  run_example "$example"
-done < <(find "$EXAMPLES_DIR" -maxdepth 1 -type f -name "*.sh" -print0 | sort -z)
-
-if [ "$found" -eq 0 ]; then
-  echo "No executable examples found in $EXAMPLES_DIR" >&2
-  exit 1
-fi
+# run_examples: every example; not one of them when they cannot all be listed.
+run_examples() {
+  local example examples
+  examples="$(find "$EXAMPLES_DIR" -maxdepth 1 -type f -name "*.sh" | sort)" || {
+    echo "The examples in $EXAMPLES_DIR could not all be listed, so none was run." >&2
+    exit 1
+  }
+  if [ -z "$examples" ]; then
+    echo "No executable examples found in $EXAMPLES_DIR" >&2
+    exit 1
+  fi
+  while IFS= read -r example; do
+    run_example "$example"
+  done <<<"$examples"
+}
+run_examples
 
 if [ "$failed" -ne 0 ]; then
   printf '%s example(s) failed.\n' "$failed" >&2

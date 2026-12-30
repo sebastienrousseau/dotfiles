@@ -1,0 +1,12 @@
+apply,echo,a	apply	echo,a
+probe	ask	probe
+apply	refused	-
+gone,x	ask	gone,x
+ask,,a  b	ask	,a  b
+audit,apply,echo	audit	apply,echo
+echo,,-n,z	ask	echo,,-n,z
+probe,n,n	ask	probe,n,n
+ask,--,x	ask	--,x
+probe,--args,x	ask	probe,--args,x
+,x	ask	,x
+apply,ask	apply	ask

@@ -72,8 +72,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "    Output: $output"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass default generates 3 blocks
@@ -96,8 +95,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: password generated (block count may vary)"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass with custom block count
@@ -119,8 +117,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: password generated with custom blocks"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass with single block
@@ -142,8 +139,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: password generated"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass with custom separator
@@ -164,8 +160,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "    Password: $password"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass with colon separator
@@ -186,8 +181,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "    Password: $password"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass returns exit code 0
@@ -199,8 +193,7 @@ if command -v openssl >/dev/null 2>&1; then
   )
   assert_equals "0" "$?" "exit code should be 0"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass shows INFO message
@@ -218,8 +211,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should show INFO message"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass passwords are unique
@@ -242,8 +234,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: passwords should be unique"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass password length with blocks
@@ -267,8 +258,7 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: password generated with length $length"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 # Test: genpass contains special characters (high entropy)
@@ -295,11 +285,10 @@ if command -v openssl >/dev/null 2>&1; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: password generated (special chars optional)"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (openssl not available)"
+  test_skip "openssl is not installed"
 fi
 
 echo ""
 echo "Genpass function tests completed."
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

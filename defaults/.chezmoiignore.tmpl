@@ -61,10 +61,10 @@ _build/**
 # Language/tool local state dirs that sometimes land in the source tree
 .pnpm-store
 .pnpm-store/**
-# (Note: we DO deploy ~/.claude/CLAUDE.md from dot_claude/ — no blanket
-# .claude/** ignore. Claude Code's other per-machine state under ~/.claude/
-# (agents, cache, .update.lock, etc.) is naturally outside chezmoi's purview
-# because there are no corresponding dot_claude/* source files for it.)
+# (Note: no blanket .claude/** ignore, as dot_claude/ holds skills to deploy.
+# Claude Code's other per-machine state under ~/.claude/ (agents, cache,
+# .update.lock, etc.) is naturally outside chezmoi's purview because there are
+# no corresponding dot_claude/* source files for it.)
 
 # Node packaging metadata (never deployed to $HOME)
 package.json
@@ -188,8 +188,7 @@ Library/**
 {{- end }}
 
 # waybar is a Wayland bar: its config stays off macOS and Windows. On Linux
-# it deploys whatever features.waybar says (the flag is reserved, and
-# hosts already rely on the config being there).
+# it always deploys: hosts already rely on the config being there.
 {{- if ne .chezmoi.os "linux" }}
 .config/waybar
 .config/waybar/**
@@ -284,12 +283,27 @@ Dockerfile*
 coverage
 nightly-reports
 node_modules
-# dot-ui Go tests never belong in $HOME (`go build .` ignores them). The
-# `_test.go` glob covers main/pick/table/theme; `run_test.go` additionally
-# collides with chezmoi's `run_` prefix — chezmoi strips it to target
-# `test.go` and tries to EXECUTE it (exec format error) — so ignore that too.
-.local/share/dot-ui/*_test.go
-.local/share/dot-ui/test.go
+# A program is compiled in $HOME from its sources; its tests and their data
+# stay in the repository. In src/, chezmoi must see no file whose name starts
+# with one of its own words (`run_`, `create_`): it would run or change it.
+.local/share/dot-ui/tests
+.local/share/dot-ui/clippy.toml
+.local/share/dot-ui/rustfmt.toml
+.local/share/dot-ai-tui/tests
+.local/share/dot-ai-tui/fuzz
+.local/share/dot-ai-tui/clippy.toml
+.local/share/dot-ai-tui/rustfmt.toml
+# Tests inside src/. dot_helper_source_digest (lib/dot/install-go-helper.sh)
+# and helper-source-hashes leave out the same files.
+.local/share/dot-ai-tui/src/**/tests
+.local/share/dot-ai-tui/src/**/tests.rs
+.local/share/dot-ai-tui/src/**/*_tests.rs
+.local/share/dot-ai-tui/src/**/testing.rs
+.local/share/dot-ai-tui/src/test_folder.rs
+.local/share/dot-ai-tui/src/fuzzing.rs
+# What cargo leaves in a checkout.
+.local/share/dot-ui/target
+.local/share/dot-ai-tui/target
 # Same for the MCP server: `go build .` ignores its tests, and the card-truth
 # tests reference .well-known/, which is not deployed either.
 .local/share/dot-mcp/*_test.go
@@ -329,7 +343,23 @@ Gemfile.lock
 # so an apply never rolls a newer release back to defaults/Code's text.
 # glob changes into the destination, so a destination not yet created
 # (a fresh host) skips the rule: it holds no ~/Code file to keep.
-{{- if stat .chezmoi.destDir }}
+# None of them, nor the maintainer's other rules and jobs, is for anyone else.
+{{- if not .features.maintainer }}
+Code
+Code/**
+.claude/CLAUDE.md
+.codex/AGENTS.md
+.perplexity
+.perplexity/**
+.config/mise/conf.d/22-standards.toml
+.config/zsh/rc.d/45-standards.zsh
+.local/bin/corralctl-sync.sh
+{{-   if not .features.corral_gitea_mirror }}
+.local/bin/corralctl-daily-run.sh
+.local/bin/corralctl-gitea-mirror.sh
+.config/systemd/user/corralctl.*
+{{-   end }}
+{{- else if stat .chezmoi.destDir }}
 {{-   range $src := glob (joinPath .chezmoi.sourceDir "Code" "*.md") }}
 {{-     $f := base $src }}
 {{-     with lstat (joinPath $.chezmoi.destDir "Code" $f) }}

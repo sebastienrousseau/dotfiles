@@ -42,7 +42,7 @@ tar -czf ~/mackup-post-uninstall-$(date +%F).tar.gz -C "$HOME" \
 
 ## 2. Install and move secrets out of cloud storage
 
-Run the verified release installer (`docs/guides/INSTALL.md`), bring
+Do step 1 (download and check) of `docs/guides/INSTALL.md` in this terminal and run the installer, bring
 your custom app configs under management, and encrypt tokens instead of
 leaving them in iCloud Drive or Dropbox. The install writes this
 framework's defaults over your files, so take each one you want to keep

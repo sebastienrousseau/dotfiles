@@ -3,13 +3,16 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 
 histfile="${HISTFILE:-$HOME/.zsh_history}"
-db="${DOTFILES_HISTORY_DB:-$HOME/.local/share/dotfiles/history.sqlite}"
+# A command line can hold a password, so the copy that is counted stays in
+# memory; DOTFILES_HISTORY_DB names a file to keep it in.
+db="${DOTFILES_HISTORY_DB:-:memory:}"
 
 # summarise_history <histfile> <database>: load zsh's extended history into
 # the database, then print the most used commands and folders.
@@ -21,9 +24,7 @@ import re
 from pathlib import Path
 
 histfile = Path(sys.argv[1])
-db = Path(sys.argv[2])
-
-conn = sqlite3.connect(db)
+conn = sqlite3.connect(sys.argv[2])
 cur = conn.cursor()
 cur.execute("CREATE TABLE IF NOT EXISTS history (ts INTEGER, cmd TEXT)")
 cur.execute("DELETE FROM history")
@@ -72,8 +73,8 @@ PY
 ui_init
 
 if [[ ! -f "$histfile" ]]; then
-  ui_err "History file" "not found: $histfile" >&2
-  exit 1
+  ui_info "History" "none yet: your shell writes $histfile"
+  exit 0
 fi
 
 if ! command -v python3 >/dev/null; then
@@ -85,7 +86,8 @@ if ! command -v python3 >/dev/null; then
   exit 1
 fi
 
-mkdir -p "$(dirname "$db")"
+umask 077
+[[ "$db" == :memory: ]] || mkdir -p "$(dirname "$db")"
 
 ui_header "History Analysis"
 

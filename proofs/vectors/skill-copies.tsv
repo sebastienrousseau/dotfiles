@@ -1,0 +1,18 @@
+empty	empty	yes	0 1
+empty	empty	no	0 1
+empty	same	yes	0
+empty	same	no	0
+empty	other	yes	0 1
+empty	other	no	refused
+same	empty	yes	1
+same	empty	no	1
+same	same	yes	
+same	same	no	
+same	other	yes	1
+same	other	no	refused
+other	empty	yes	0 1
+other	empty	no	refused
+other	same	yes	0
+other	same	no	refused
+other	other	yes	0 1
+other	other	no	refused

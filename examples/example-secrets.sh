@@ -6,16 +6,16 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# --- dot secrets commands (age-encrypted; never committed in plaintext) ---
-printf 'Initialise the age keypair:       dot secrets-init\n'
-printf 'Create a new encrypted secret:    dot secrets-create\n'
-printf 'Edit encrypted secrets in $EDITOR: dot secrets\n'
-printf 'Verify encryption is in place:    dot encrypt-check\n'
+# --- dot secret commands (age-encrypted; never committed in plaintext) ---
+printf 'Initialise the age keypair:       dot secret init\n'
+printf 'Create a new encrypted secret:    dot secret new\n'
+printf 'Edit encrypted secrets in $EDITOR: dot secret edit\n'
+printf 'Is this disk encrypted?           dot security disk\n'
 
 # --- Load a secrets bucket into the environment (shell-dialect aware) ---
-printf 'bash/zsh:  eval "$(dot secrets load ai)"\n'
-printf 'fish:      dot secrets load ai --shell fish | source\n'
-printf 'nushell:   load-env (dot secrets load ai --shell nu | from nuon)\n'
+printf 'bash/zsh:  eval "$(dot secret export ai)"\n'
+printf 'fish:      dot secret export ai --shell fish | source\n'
+printf 'nushell:   load-env (dot secret export ai --shell nu | from nuon)\n'
 
 # --- Underlying secrets scripts (repo source of truth) ---
 printf 'Secrets manager:   %s\n' "$repo_root/scripts/security/manage-secrets.sh"

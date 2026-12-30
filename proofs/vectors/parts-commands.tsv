@@ -1,0 +1,88 @@
+agent status	ok ok	yes
+agent status	ok unknown	no
+agent status	fail ok	no
+agent status	fail unknown	no
+agent check	ok ok	yes
+agent check	ok fail	no
+agent check	fail ok	no
+agent check	fail fail	no
+agent check	unknown ok	no
+agent check	unknown fail	no
+agent card check	ok ok	yes
+agent card check	ok warn	yes
+agent card check	unknown ok	no
+agent card check	unknown warn	no
+agent card check --strict	ok ok	yes
+agent card check --strict	ok warn	no
+agent card check --strict	unknown ok	no
+agent card check --strict	unknown warn	no
+ai check	ok ok	yes
+ai check	ok warn	yes
+ai check	ok fail	no
+ai check	warn ok	yes
+ai check	warn warn	yes
+ai check	warn fail	no
+ai check	unknown ok	no
+ai check	unknown warn	no
+ai check	unknown fail	no
+cli hook status	ok ok	yes
+cli hook status	ok unknown	no
+cli hook status	unknown ok	no
+cli hook status	unknown unknown	no
+config status	ok	yes
+config status	warn	yes
+config status	unknown	no
+config check --check	ok ok	yes
+config check --check	ok fail	no
+config check --check	ok unknown	no
+config check --check	fail ok	no
+config check --check	fail fail	no
+config check --check	fail unknown	no
+config check --check	unknown ok	no
+config check --check	unknown fail	no
+config check --check	unknown unknown	no
+fleet status	ok	yes
+fleet status	warn	yes
+fleet status	unknown	no
+mcp check	ok ok ok	yes
+mcp check	ok ok unknown	no
+mcp check	ok unknown ok	no
+mcp check	ok unknown unknown	no
+mcp check	fail ok ok	no
+mcp check	fail ok unknown	no
+mcp check	fail unknown ok	no
+mcp check	fail unknown unknown	no
+mcp check	unknown ok ok	no
+mcp check	unknown ok unknown	no
+mcp check	unknown unknown ok	no
+mcp check	unknown unknown unknown	no
+secret check	ok ok ok	yes
+secret check	ok ok fail	no
+secret check	ok ok unknown	no
+secret check	ok fail ok	no
+secret check	ok fail fail	no
+secret check	ok fail unknown	no
+secret check	unknown ok ok	no
+secret check	unknown ok fail	no
+secret check	unknown ok unknown	no
+secret check	unknown fail ok	no
+secret check	unknown fail fail	no
+secret check	unknown fail unknown	no
+system icloud status	ok ok ok	yes
+system icloud status	ok ok warn	yes
+system icloud status	ok ok fail	no
+system icloud status	ok warn ok	yes
+system icloud status	ok warn warn	yes
+system icloud status	ok warn fail	no
+system icloud status	ok fail ok	no
+system icloud status	ok fail warn	no
+system icloud status	ok fail fail	no
+system icloud status	unknown ok ok	no
+system icloud status	unknown ok warn	no
+system icloud status	unknown ok fail	no
+system icloud status	unknown warn ok	no
+system icloud status	unknown warn warn	no
+system icloud status	unknown warn fail	no
+system icloud status	unknown fail ok	no
+system icloud status	unknown fail warn	no
+system icloud status	unknown fail fail	no

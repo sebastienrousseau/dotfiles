@@ -39,3 +39,5 @@ assert_equals "DOTFILES_AI=1" "$(dot_status)" "unset DOTFILES_AI reaches chezmoi
 
 test_start "dot_keeps_an_explicit_DOTFILES_AI_0"
 assert_equals "DOTFILES_AI=0" "$(dot_status 0)" "an explicit 0 is kept"
+
+print_summary

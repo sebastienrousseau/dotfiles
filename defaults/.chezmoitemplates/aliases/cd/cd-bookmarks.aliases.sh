@@ -13,6 +13,45 @@ bookmark_list() {
   fi
 }
 
+# _bookmark_valid <name> <directory>: 0 when both can be saved; says why not.
+_bookmark_valid() {
+  if [[ ! "$1" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+    echo "Error: Bookmark name can only contain letters, numbers, underscores and hyphens"
+    return 1
+  fi
+  if [[ ! -d "$2" ]]; then
+    echo "Error: Cannot bookmark non-existent directory '$2'"
+    return 1
+  fi
+  if [[ ! -r "$2" ]] || [[ ! -x "$2" ]]; then
+    echo "Error: Cannot bookmark inaccessible directory '$2'"
+    return 1
+  fi
+}
+
+# _bookmark_path <directory>: its full path, which holds from anywhere.
+_bookmark_path() { (CDPATH='' cd -- "$1" && pwd); }
+
+# _bookmark_known <name>: 0 when the file has it; says so when it has not.
+_bookmark_known() {
+  if [[ ! -f "${BOOKMARK_FILE}" ]]; then
+    echo "No bookmarks found."
+    return 1
+  fi
+  [[ -n "$(_bookmark_dir "$1")" ]]
+}
+
+# _bookmark_drop <name> [directory]: the file without the name, or with the
+# directory in its place. Not sed: `&` and `|` are letters of a path here.
+_bookmark_drop() {
+  local lines
+  lines="$(NAME="$1" DIR="${2:-}" awk -F: '
+    $1 != ENVIRON["NAME"] { print; next }
+    ENVIRON["DIR"] != "" { print $1 ":" ENVIRON["DIR"] }' "${BOOKMARK_FILE}")" || return 1
+  printf '%s' "${lines:+$lines
+}" >|"${BOOKMARK_FILE}"
+}
+
 # Create a bookmark
 bookmark() {
   if [[ -z "$1" ]]; then
@@ -24,23 +63,8 @@ bookmark() {
 
   local name="$1"
   local dir="${2:-$PWD}"
-
-  # Validate bookmark name (no spaces or special characters)
-  if [[ ! "${name}" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-    echo "Error: Bookmark name can only contain letters, numbers, underscores and hyphens"
-    return 1
-  fi
-
-  # Validate directory
-  if [[ ! -d "${dir}" ]]; then
-    echo "Error: Cannot bookmark non-existent directory '${dir}'"
-    return 1
-  fi
-
-  if [[ ! -r "${dir}" ]] || [[ ! -x "${dir}" ]]; then
-    echo "Error: Cannot bookmark inaccessible directory '${dir}'"
-    return 1
-  fi
+  _bookmark_valid "${name}" "${dir}" || return 1
+  dir="$(_bookmark_path "${dir}")" || return 1
 
   # Create bookmark file if it doesn't exist
   touch "${BOOKMARK_FILE}" 2>/dev/null || {
@@ -49,7 +73,7 @@ bookmark() {
   }
 
   # Check if bookmark already exists
-  if grep -q "^${name}:" "${BOOKMARK_FILE}"; then
+  if _bookmark_known "${name}"; then
     echo "Bookmark '${name}' already exists. Use 'bookmark_update' to update it."
     return 1
   fi
@@ -72,45 +96,15 @@ bookmark_update() {
 
   local name="$1"
   local dir="${2:-$PWD}"
+  _bookmark_valid "${name}" "${dir}" || return 1
+  dir="$(_bookmark_path "${dir}")" || return 1
 
-  # Validate bookmark name
-  if [[ ! "${name}" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-    echo "Error: Bookmark name can only contain letters, numbers, underscores and hyphens"
-    return 1
-  fi
-
-  # Validate directory
-  if [[ ! -d "${dir}" ]]; then
-    echo "Error: Cannot bookmark non-existent directory '${dir}'"
-    return 1
-  fi
-
-  if [[ ! -r "${dir}" ]] || [[ ! -x "${dir}" ]]; then
-    echo "Error: Cannot bookmark inaccessible directory '${dir}'"
-    return 1
-  fi
-
-  # Check if bookmark file exists
-  if [[ ! -f "${BOOKMARK_FILE}" ]]; then
-    echo "No bookmarks found."
-    return 1
-  fi
-
-  # Check if bookmark exists
-  if ! grep -q "^${name}:" "${BOOKMARK_FILE}"; then
+  if ! _bookmark_known "${name}"; then
     echo "Bookmark '${name}' does not exist. Use 'bookmark' to create it."
     return 1
   fi
 
-  # Update bookmark
-  if [[ "${DOTFILES_OS}" == "Darwin"* ]]; then
-    # macOS version of sed requires a backup extension
-    sed -i '' "s|^${name}:.*$|${name}:${dir}|" "${BOOKMARK_FILE}"
-  else
-    # Linux version can use -i without an extension
-    sed -i "s|^${name}:.*$|${name}:${dir}|" "${BOOKMARK_FILE}"
-  fi
-
+  _bookmark_drop "${name}" "${dir}" || return 1
   echo "Bookmark '${name}' updated to '${dir}'"
 }
 
@@ -122,28 +116,12 @@ bookmark_remove() {
   fi
 
   local name="$1"
-
-  # Check if bookmark file exists
-  if [[ ! -f "${BOOKMARK_FILE}" ]]; then
-    echo "No bookmarks found."
-    return 1
-  fi
-
-  # Check if bookmark exists
-  if ! grep -q "^${name}:" "${BOOKMARK_FILE}"; then
+  if ! _bookmark_known "${name}"; then
     echo "Bookmark '${name}' does not exist."
     return 1
   fi
 
-  # Remove bookmark
-  if [[ "${DOTFILES_OS}" == "Darwin"* ]]; then
-    # macOS version of sed
-    sed -i '' "/^${name}:/d" "${BOOKMARK_FILE}"
-  else
-    # Linux version
-    sed -i "/^${name}:/d" "${BOOKMARK_FILE}"
-  fi
-
+  _bookmark_drop "${name}" || return 1
   echo "Bookmark '${name}' removed"
 }
 
@@ -166,7 +144,7 @@ goto() {
 
   # Get bookmark path
   local dir
-  dir=$(grep "^${name}:" "${BOOKMARK_FILE}" | cut -d':' -f2)
+  dir="$(_bookmark_dir "${name}")"
 
   if [[ -z "${dir}" ]]; then
     echo "Bookmark '${name}' not found."

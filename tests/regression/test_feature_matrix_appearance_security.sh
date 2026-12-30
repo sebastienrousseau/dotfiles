@@ -31,7 +31,7 @@ fm_sandbox_setup
 
 # ── theme (read-only rows) ─────────────────────────────────────────────────
 
-test_fm_theme() {
+test_fm_theme_changes_nothing_without_a_choice() {
   # With no subcommand `dot theme` opens the picker. The harness captures
   # stderr, so ui_pick sees no tty, runs no selector (fzf/gum are gated on
   # `-t 2`, dot-ui on DOTFILES_NO_TUI) and reports that nothing changed —
@@ -55,11 +55,10 @@ test_fm_theme_list() {
   fm_expect_nonempty
   test_start "fm_theme_list_has_a_source_column"
   fm_expect_out_matches '^  WALLPAPER +SOURCE$'
-  # WALLPAPER_DIR resolves under the sandbox HOME, which has no Pictures/
-  # Wallpapers, so every family is "System" here and the active one carries
-  # the ◀ marker.
+  # The sandbox home has no themes of its own, so every family is "Shipped"
+  # here and the active one says "(current)".
   test_start "fm_theme_list_marks_the_current_family"
-  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +System ◀'
+  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +Shipped \(current\)'
   test_start "fm_theme_list_counts_the_families"
   fm_expect_out_matches 'Current +[a-z0-9]+-(dark|light) \([1-9][0-9]* wallpaper themes available\)'
 }
@@ -76,7 +75,7 @@ test_fm_theme_current() {
   configured="$(sed -n 's/^theme = "\(.*\)"/\1/p' \
     "$REPO_ROOT/defaults/.chezmoidata.toml" | head -1)"
   if [[ -z "$configured" ]]; then
-    fm_pass "skipped — no theme key in .chezmoidata.toml"
+    test_skip "no theme key in .chezmoidata.toml"
   elif [[ "$FM_OUT" == *"$configured"* ]]; then
     fm_pass "reported '$configured'"
   else
@@ -147,7 +146,7 @@ test_fm_fonts_patch_usage() {
 
 # ── security ───────────────────────────────────────────────────────────────
 
-test_fm_backup() {
+test_fm_backup_archives_the_source() {
   # DOTFILES_BACKUP_SRC/DIR keep the archive inside the sandbox instead of
   # tarring the developer's real home.
   local src="$FM_SANDBOX/work/backup-src"
@@ -225,7 +224,7 @@ test_fm_encrypt_check_undetermined() {
   rm -f "$FM_SANDBOX/bin/uname"
 }
 
-test_fm_telemetry() {
+test_fm_telemetry_refuses_without_consent() {
   # Opt-in by design: without DOTFILES_TELEMETRY=1 the command must refuse
   # with rc=1 and say how to enable it, rather than disabling OS services
   # silently. The variable is cleared explicitly so a developer shell that
@@ -249,30 +248,16 @@ test_fm_telemetry() {
   fm_stub sudo 'exit 0'
 }
 
-test_fm_policy() {
+test_fm_policy_shows_every_check() {
+  # Shows the policy and checks nothing: test_enforce_policies_fires.sh and
+  # test_enforce_policies_outcomes.sh cover the scan.
   test_start "fm_policy"
-  # Deps-only: this row checks the command is wired up and reports, not that
-  # the workspace is clean. A full pass walks every tracked file and shellchecks
-  # every tracked script (~85s), which does not fit a smoke test with a 120s
-  # budget — it began failing on the macOS runners once the script stopped
-  # treating a missing opa as fatal and started actually scanning.
-  #
-  # The scan itself is covered by test_enforce_policies_fires.sh, which plants
-  # violations and asserts the specific check that catches each one.
-  #
-  # Only grep/find/git are fatal dependencies and every runner has them;
-  # opa/gitleaks/shellcheck being absent is a WARN with the checks skipped,
-  # and with DEPS_ONLY the scan that could fail never runs — so rc=0 is the
-  # deterministic outcome. DOTFILES_POLICY_STRICT is cleared because it would
-  # turn a skipped optional tool into a hard error on a developer shell.
-  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run security policy show
+  fm_run security policy show
   fm_expect_rc 0
-  test_start "fm_policy_runs_the_dependency_check"
-  fm_expect_out "Dependency check complete"
-  test_start "fm_policy_deps_only_skips_the_scan"
-  fm_expect_out "no scan performed"
-  test_start "fm_policy_reports_the_dependency_verdict"
-  fm_expect_out "Dependencies checked"
+  test_start "fm_policy_shows_every_check"
+  fm_expect_out "Secrets scanning"
+  test_start "fm_policy_shows_the_last_check_too"
+  fm_expect_out "Sensitive files detection"
 }
 
 test_fm_policy_audit_log_location() {
@@ -287,7 +272,7 @@ test_fm_policy_audit_log_location() {
   log="$XDG_STATE_HOME/dot/security/security-audit.log"
   rm -f "$log"
   test_start "fm_policy_audit_log_location"
-  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/bin/dot" security policy show
+  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/scripts/security/enforce-policies.sh"
   fm_expect_rc 0
   test_start "fm_policy_audit_log_is_under_xdg_state"
   fm_expect_file "$log"
@@ -336,7 +321,7 @@ echo ""
 echo "── FEATURE-MATRIX: appearance + security ──"
 echo ""
 
-test_fm_theme
+test_fm_theme_changes_nothing_without_a_choice
 test_fm_theme_list
 test_fm_theme_current
 test_fm_theme_set_missing
@@ -352,11 +337,11 @@ test_fm_smoke_fonts
 test_fm_smoke_fonts_install
 test_fm_fonts_patch_usage
 test_fm_smoke_tune
-test_fm_backup
+test_fm_backup_archives_the_source
 test_fm_encrypt_check
 test_fm_encrypt_check_undetermined
-test_fm_telemetry
-test_fm_policy
+test_fm_telemetry_refuses_without_consent
+test_fm_policy_shows_every_check
 test_fm_policy_audit_log_location
 test_fm_smoke_firewall
 test_fm_smoke_telemetry_apply

@@ -42,7 +42,7 @@ assert_equals '${{ inputs.release_tag }}' "$(config_query "$SEC" 'sorted({s["env
 
 if ! runner_tools; then
   test_start "release_steps"
-  assert_true "true" "skipped: no bash 4 with GNU tools here, which the steps run on"
+  test_skip "no bash 4 with GNU tools here"
   print_summary
   exit 0
 fi

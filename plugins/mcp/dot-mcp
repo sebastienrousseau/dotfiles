@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-_MCP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_MCP_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_MCP_DIR" == /* ]] || _MCP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 case "${1:-}" in
   list) set -- registry "${@:2}" ;;

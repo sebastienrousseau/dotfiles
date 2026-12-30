@@ -204,7 +204,7 @@ HTML
 landing_quick_start() {
   cat <<HTML
     <h2>Quick start</h2>
-    <pre><code># Download and SHA256-verify the release installer per the install guide.
+    <pre><code># In this terminal, do step 1 (download and check) of the install guide first.
 bash "\$installer_dir/dotfiles-install.sh"
 dot doctor
 dot help tour</code></pre>

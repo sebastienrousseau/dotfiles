@@ -48,7 +48,7 @@ func terminalFixture(t *testing.T, stage, rollback bool) (*Engine, Plan, [][]byt
 	return e, p, data, id
 }
 
-func TestArchiveGenerations(t *testing.T) {
+func TestArchiveFreesTheRootForANewPlan(t *testing.T) {
 	for _, rollback := range []bool{false, true} {
 		t.Run(fmt.Sprint(rollback), func(t *testing.T) {
 			e, p, data, id := terminalFixture(t, true, rollback)
@@ -123,7 +123,7 @@ func archiveInterrupted(t *testing.T, stage, rollback bool, point string) {
 	}
 }
 
-func TestArchiveRefusals(t *testing.T) {
+func TestArchiveRefusesAnEditedTree(t *testing.T) {
 	for kind, spoil := range map[string]func(t *testing.T, e *Engine){
 		"target-edit": func(t *testing.T, e *Engine) { overwrite(t, e, "hello.txt", "user edit") },
 		"stage-edit":  func(t *testing.T, e *Engine) { overwrite(t, e, ".dot-stage/hello.txt", "changed") },

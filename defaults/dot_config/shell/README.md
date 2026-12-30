@@ -24,8 +24,8 @@ Welcome to your universally compatible, high-performance dotfiles configuration,
 
 ### Install
 
-Download and SHA256-verify the release-pinned installer using the root README,
-then run:
+Do step 1 (download and check) of `docs/guides/INSTALL.md`. Then, in the same
+terminal, run:
 
 ```bash
 bash "$installer_dir/dotfiles-install.sh"
