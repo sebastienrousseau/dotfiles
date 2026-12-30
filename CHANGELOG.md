@@ -24,6 +24,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - Undo covers files that git ignores, up to 1 MB each.
 - **`dot ai` takes a yes only once you saw the end**: the page of a question folds long lines, so nothing is hidden behind the right edge, and a yes counts from its last line on (`G`). Only Esc, Enter, `q` and `v` close it.
 - `dot ai` changes its colours at once when the desktop turns light or dark, in a terminal that reports it (mode 2031).
+- Codex in `dot ai` no longer asks for each part of a file under `~/` that it reads. It read the same file unasked when it was spelled `/home/...`.
 - "Auto-accept edits" means the same for every agent: Claude and Codex ran commands unasked with it, and now ask first.
 - `dot ai` shows a change it asks about as `-` and `+` lines, the same for every agent; Codex named only the file.
 - Codex asks before it changes a file instead of giving up, and always asks you, never a model of its own.

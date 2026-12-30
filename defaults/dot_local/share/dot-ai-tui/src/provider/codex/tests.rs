@@ -398,3 +398,71 @@ fn codex_edits_the_project_unasked_and_asks_before_the_rest() {
         );
     }
 }
+
+/// What Codex 0.180.0 sends before it runs `inner`, and whether it is asked.
+fn is_asked(shell: &str, inner: &str, told: &str, more: &str) -> bool {
+    let quote = if inner.contains('\'') { '"' } else { '\'' };
+    let text = |s: &str| Value::from(s).to_string();
+    let command = text(&format!("{shell} -lc {quote}{inner}{quote}"));
+    let params = format!(
+        r#""command":{command},"cwd":"/w","commandActions":[{{"type":"unknown","command":{}}}]{more}"#,
+        text(told)
+    );
+    let method = "item/commandExecution/requestApproval";
+    let mut c = open(Access::Supervised);
+    let said = c.read(&format!(
+        r#"{{"id":5,"method":"{method}","params":{{{params}}}}}"#
+    ));
+    let is_asked = matches!(&said.events[..], [Event::Ask(_)]);
+    let passed = r#"{"id":5,"result":{"decision":"accept"}}"#;
+    assert!(is_asked || said.lines == [passed], "{:?}", said.lines);
+    is_asked
+}
+
+#[test]
+fn codex_reads_a_file_of_the_home_as_it_reads_any_other() {
+    let zsh = "/usr/bin/zsh";
+    for read in [
+        "cat ~/Code/AGENTS.md",
+        "sed -n '351,700p' ~/Code/AGENTS.md",
+        "sed -n '7p' ~/a",
+        "head -n 20 ~/a",
+        "tail -n 20 ~/a",
+        "nl -ba ~/a",
+        "wc -l ~/a",
+    ] {
+        assert!(!is_asked(zsh, read, read, ""), "{read}");
+    }
+    for more_than_that in [
+        "date > stamp.txt",
+        "cat ~/a > b",
+        "cat ~/a ~/b",
+        "cat ~/a; rm b",
+        "cat ~/a&rm b",
+        "cat ~/$(rm b)",
+        "cat ~/`rm b`",
+        "cat ~/",
+        "cat ~root/a",
+        "sed -n '1w b' ~/a",
+        "sed -n '1,2e' ~/a",
+        "sed -n ',p' ~/a",
+        "sed -n 1,2p ~/a",
+        "sed -i '1,2p' ~/a",
+        "tail -f ~/a",
+        "head -n -1 ~/a",
+        "tee ~/a",
+        "",
+    ] {
+        let asked = is_asked(zsh, more_than_that, more_than_that, "");
+        assert!(asked, "{more_than_that}");
+    }
+    let read = "cat ~/a";
+    assert!(is_asked(zsh, "cd /; cat ~/a", read, ""), "not all is told");
+    assert!(is_asked("/w/evil", read, read, ""), "another program");
+    assert!(is_asked("/w/bin/zsh", read, read, ""), "one of the project");
+    assert!(is_asked("/w/a /bin/zsh", read, read, ""));
+    assert!(!is_asked("/bin/bash", read, read, ""));
+    assert!(is_asked("X=1 /bin/sh", read, read, ""));
+    let more = r#","additionalPermissions":{"network":true}"#;
+    assert!(is_asked(zsh, read, read, more), "more than a read");
+}

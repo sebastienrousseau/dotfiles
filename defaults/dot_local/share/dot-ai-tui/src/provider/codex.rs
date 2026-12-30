@@ -10,6 +10,7 @@ use super::{
 };
 use crate::decide::passes_unasked;
 use crate::json::Value;
+use reads::only_reads;
 
 const HELLO: u64 = 1;
 const MODELS: u64 = 2;
@@ -229,7 +230,10 @@ impl Codex {
         self.open.retain(|(open, _)| *open != id);
         self.open.push((id.clone(), v.get("id").clone()));
         let access = self.setup.access;
-        if access == Access::Edits && passes_unasked(access as u8, kind as u8, leaves) {
+        let is_edit = access == Access::Edits && passes_unasked(access as u8, kind as u8, leaves);
+        // With a host or a folder to be opened it is no mere read.
+        let more = more(params);
+        if is_edit || more.is_empty() && only_reads(params) {
             out.lines.extend(self.answer(&id, Answer::Once).lines);
             return;
         }
@@ -237,7 +241,7 @@ impl Codex {
             id,
             kind,
             title,
-            detail: detail(about, params),
+            detail: detail(about, params, more),
             lasting: true,
         }));
     }
@@ -397,9 +401,17 @@ const NOT_SHOWN: [&str; 12] = [
 
 /// All that would be allowed: what it is about, where, why, and whatever else
 /// comes with it, such as a folder or a host to be opened.
-fn detail(about: String, params: &Value) -> String {
+fn detail(about: String, params: &Value, more: Vec<String>) -> String {
     let text = |key| params.get(key).as_str().to_owned();
     let mut lines = vec![about, text("cwd"), text("reason")];
+    lines.extend(more);
+    lines.retain(|line| !line.trim().is_empty());
+    lines.join("\n")
+}
+
+/// What comes with a question and is not usual.
+fn more(params: &Value) -> Vec<String> {
+    let mut lines = Vec::new();
     for (key, value) in params.members() {
         let is_usual = USUAL.contains(&(key.as_str(), value.as_str()));
         if !NOT_SHOWN.contains(&key.as_str()) && !value.is_null() && !is_usual {
@@ -410,8 +422,7 @@ fn detail(about: String, params: &Value) -> String {
             lines.push(format!("{key}: {value}"));
         }
     }
-    lines.retain(|line| !line.trim().is_empty());
-    lines.join("\n")
+    lines
 }
 
 /// The files an item changes.
@@ -465,5 +476,6 @@ fn tool(item: &Value, ended: bool) -> Option<Tool> {
     })
 }
 
+mod reads;
 #[cfg(test)]
 mod tests;

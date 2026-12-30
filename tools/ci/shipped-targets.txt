@@ -501,6 +501,7 @@
 .local/share/dot-ai-tui/src/provider/claude.rs
 .local/share/dot-ai-tui/src/provider/claude/tests.rs
 .local/share/dot-ai-tui/src/provider/codex.rs
+.local/share/dot-ai-tui/src/provider/codex/reads.rs
 .local/share/dot-ai-tui/src/provider/codex/tests.rs
 .local/share/dot-ai-tui/src/provider/meter.rs
 .local/share/dot-ai-tui/src/provider/places.rs
