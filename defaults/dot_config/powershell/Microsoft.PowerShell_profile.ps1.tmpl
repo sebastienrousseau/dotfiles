@@ -113,8 +113,9 @@ if ([IO.Directory]::Exists($KimiCodeBin) -and (($env:PATH -split [IO.Path]::Path
 {{- /* From $HOME when they are there, as dotfiles-dir writes it for the other shells. */}}
 {{- $home := .chezmoi.homeDir }}
 {{- $tree := dir .chezmoi.sourceDir }}
-{{- $under := hasPrefix (printf "%s/" $home) $tree }}
-$DotfilesRoot = {{ if $under }}"$HOME" + {{ trimPrefix $home $tree | squote }}{{ else }}{{ squote $tree }}{{ end }}
+{{- $from := "" }}
+{{- if hasPrefix (printf "%s/" $home) $tree }}{{ $from = "$HOME" }}{{ $tree = trimPrefix $home $tree }}{{ end }}
+$DotfilesRoot = "{{ $from }}" + {{ $tree | squote }}
 if (-not [IO.Directory]::Exists($DotfilesRoot)) { $DotfilesRoot = $null }
 
 function Invoke-DotfilesCli {

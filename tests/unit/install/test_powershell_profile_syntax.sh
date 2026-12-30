@@ -77,8 +77,9 @@ if [[ "$pwsh_version" =~ ^[0-9]+$ ]]; then
   test_start "profile_parses_with_pwsh"
   # Render the template (strip chezmoi `{{ ... }}` blocks) then parse.
   rendered=$(mktemp -t pwsh-profile.XXXXXX.ps1)
-  # What chezmoi quotes itself (squote) becomes a string.
-  sed -E -e "s/\{\{[^}]+\| *squote *\}\}/'x'/g" -e 's/\{\{[^}]+\}\}/0.0.0-fallback/g' "$PROFILE" >"$rendered"
+  # What chezmoi quotes itself (squote) becomes a string; a line of nothing but
+  # actions is none in the profile.
+  sed -E -e '/^(\{\{[^}]+\}\})+$/d' -e "s/\{\{[^}]+\| *squote *\}\}/'x'/g" -e 's/\{\{[^}]+\}\}/0.0.0-fallback/g' "$PROFILE" >"$rendered"
   if pwsh -NoProfile -Command "
       \$ErrorActionPreference = 'Stop'
       try {

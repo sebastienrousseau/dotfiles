@@ -72,7 +72,7 @@ assert_contains "FAILS=1" "$out_bad" "and counted, which fails the run after the
 # 3. scripts/ops/chezmoi-update.sh:17,18 (--force deduplication and default addition)
 test_start "chezmoi_update_deduplicates_force_flag"
 CU_BIN="$WORK/cubin"
-mkdir -p "$CU_BIN"
+mkdir -p "$CU_BIN" "$WORK/cu_home"
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"%s/chezmoi.args"\n' "$WORK" >"$CU_BIN/chezmoi"
 chmod +x "$CU_BIN/chezmoi"
 

@@ -69,7 +69,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   test_start "powershell_writes_the_checkout_from_HOME_too"
   root_line() { render "$REPO_ROOT/defaults/dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl" "$@" | tr -d '\r' | grep '^\$DotfilesRoot = '; }
   assert_equals "\$DotfilesRoot = \"\$HOME\" + '$rel'" "$(root_line "$home")" "for one under the home directory"
-  assert_equals "\$DotfilesRoot = '$REPO_ROOT'" "$(root_line)" "any other is written as it is"
+  assert_equals "\$DotfilesRoot = \"\" + '$REPO_ROOT'" "$(root_line)" "any other is written as it is"
 
   if command -v zsh >/dev/null 2>&1; then
     test_start "zsh_no_longer_exports_a_dead_lib_path"
