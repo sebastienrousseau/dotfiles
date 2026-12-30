@@ -254,7 +254,7 @@ do-agent-run|agent run --no-sandbox claude probe|0|370|470
 do-agent-skill-install|agent skill install probe|0|290|370
 do-agent-suspend|agent suspend --all --dry-run|0|230|290
 do-ai-install|ai install claude --yes|0|230|300
-do-ai-login|ai login claude|0|210|270
+do-ai-login|ai login claude|1|210|270
 do-ai-pattern-edit|ai pattern edit fm-bench-pattern|0|130|160
 do-ai-run|ai run --no-sandbox claude probe|0|180|230
 do-ai-send|ai send claude-1 probe|0|130|170

@@ -211,17 +211,18 @@ _sbx_stores() {
 
 # _sbx_sockets: the Unix sockets other programs have open under the home
 # directory (Linux). A read-only mount does not stop a connection, and an
-# ssh-agent or a daemon behind one acts outside the sandbox.
+# ssh-agent or a daemon behind one acts outside the sandbox. A test names a
+# table of its own.
 _sbx_sockets() {
-  local path home
+  local path home table="${1:-/proc/net/unix}"
   home="$(_sbx_real "$HOME")"
-  [[ -r /proc/net/unix ]] || return 0
+  [[ -r "$table" ]] || return 0
   # grep picks the lines: a desktop has a thousand here, and to cut them up in
   # bash took a third of a second at every start of an agent.
   while IFS= read -r path; do
     path="$home/${path#*" $home/"}"
     [[ ! -S "$path" ]] || printf '%s\n' "$path"
-  done < <(LC_ALL=C command grep -F " $home/" /proc/net/unix) | sort -u
+  done < <(LC_ALL=C command grep -F " $home/" "$table") | sort -u
 }
 
 _sbx_plan() {

@@ -624,4 +624,14 @@ linked="$(cd "$H" && run_with_timeout 10 bash -c 'source "$1"; _sbx_real link/ne
 assert_equals "$(cd "$H" && pwd -P)/keys/new" "$linked" "a link in the folder dot runs in"
 rm -f "${H:?}/link"
 
+# Every start of an agent waits for this. In bash alone, 1,000 lines took a
+# third of a second.
+test_start "a_desktop_full_of_sockets_does_not_slow_the_start"
+awk 'BEGIN { for (i = 0; i < 20000; i++) print "0000000000000000: 00000003 00000000 00000000 0001 03 " i " /run/other/" i }' >"$H/table"
+printf '0000: 00000002 00000000 00010000 0001 01 7 %s\n' "$(cd "$H" && pwd -P)/gone.sock" >>"$H/table"
+found="$(cd "$H" && HOME="$H" run_with_timeout 2 bash -c 'source "$1"; _sbx_sockets "$2"' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh" "$H/table" 2>&1)"
+assert_equals "0" "$?" "20,000 sockets of others in less than two seconds"
+assert_equals "" "$found" "one that is not there any more is not hidden"
+rm -f "${H:?}/table"
+
 print_summary
