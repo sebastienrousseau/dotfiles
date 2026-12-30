@@ -8,10 +8,12 @@
 //! not the project's. The settings that could are turned off, and git is told
 //! where the project is instead of being asked.
 
+use crate::store;
 use std::ffi::OsStr;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Settings that name a program to run.
@@ -68,12 +70,36 @@ fn command(folder: &Path) -> Command {
 
 /// What it prints, or the last line of its complaint.
 fn answer(command: &mut Command) -> Result<String, String> {
-    let output = command.output().map_err(|error| error.to_string())?;
+    fed(command, "")
+}
+
+/// The same, for a command that reads `text`.
+fn fed(command: &mut Command, text: &str) -> Result<String, String> {
+    let output = run(command, text).map_err(|error| error.to_string())?;
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
     let said = String::from_utf8_lossy(&output.stderr);
     Err(said.lines().last().unwrap_or("git failed").to_owned())
+}
+
+/// Runs it, and gives it `text` meanwhile: it may answer before it has read
+/// all of it.
+fn run(command: &mut Command, text: &str) -> std::io::Result<Output> {
+    if text.is_empty() {
+        return command.output();
+    }
+    command.stdin(Stdio::piped());
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let stdin = child.stdin.take();
+    std::thread::scope(|scope| {
+        // One that fails says why itself.
+        scope.spawn(|| stdin.map(|mut to| to.write_all(text.as_bytes())));
+        child.wait_with_output()
+    })
 }
 
 /// Whether the repository `git`, which a file `.git` in `root` points to, says
@@ -128,6 +154,14 @@ impl Project {
             .env("GIT_DIR", &self.git)
             .env("GIT_COMMON_DIR", &self.common)
             .env("GIT_WORK_TREE", &self.root);
+        // What is written goes to a store of our own; what is there is read.
+        if let Some(store) = store::of(&self.common) {
+            let theirs = self.common.join("objects").to_string_lossy().into_owned();
+            let quoted = theirs.replace('\\', "\\\\").replace('"', "\\\"");
+            command
+                .env("GIT_OBJECT_DIRECTORY", store)
+                .env("GIT_ALTERNATE_OBJECT_DIRECTORIES", format!("\"{quoted}\""));
+        }
         if let Some(index) = index {
             command.env("GIT_INDEX_FILE", &index.path);
             set_all(&mut command, &index.settings);
@@ -147,14 +181,64 @@ impl Project {
         answer(self.command(Some(index)).args(words)).ok()
     }
 
+    /// What git prints for `words` at the top of the project.
+    #[must_use]
+    pub fn ask_from_the_top(&self, words: &[&str]) -> Option<String> {
+        let mut command = self.command(None);
+        answer(command.current_dir(&self.root).args(words)).ok()
+    }
+
+    /// Adds the files at `paths` to `index`, whether git ignores them or not.
+    /// One that has gone meanwhile is left out.
+    #[must_use]
+    pub fn add_to(&self, index: &Index, paths: &[String]) -> Option<()> {
+        if paths.is_empty() {
+            return Some(());
+        }
+        let mut command = self.command(Some(index));
+        command.current_dir(&self.root);
+        command.args(["update-index", "--add", "--remove", "-z", "--stdin"]);
+        fed(&mut command, &paths.join("\0")).ok().map(drop)
+    }
+
+    /// Notes `text` with a tree. The same two have the same name again.
+    #[must_use]
+    pub fn note(&self, tree: &str, text: &str) -> Option<String> {
+        let mut command = self.command(None);
+        for who in ["AUTHOR", "COMMITTER"] {
+            for (what, is) in [("NAME", "dot ai"), ("EMAIL", "none"), ("DATE", "@0 +0000")] {
+                command.env(format!("GIT_{who}_{what}"), is);
+            }
+        }
+        let name = fed(command.args(["commit-tree", tree]), &format!("{text}\n")).ok()?;
+        Some(name.trim_end().to_owned())
+    }
+
+    /// The text noted with a tree; "" when there is none.
+    #[must_use]
+    pub fn noted(&self, name: &str) -> String {
+        let commit = self.ask(&["cat-file", "commit", name]).unwrap_or_default();
+        let text = commit.split_once("\n\n").map(|(_, text)| text);
+        text.unwrap_or_default().trim_end_matches('\n').to_owned()
+    }
+
+    /// Makes sure that there is a place for what is written.
+    #[must_use]
+    pub fn prepare(&self) -> Option<()> {
+        store::prepare(&self.common)
+    }
+
     /// Writes the files at `paths` as they are in `tree`; the index stays as
-    /// it is.
+    /// it is. When they are `private`, only their owner can read them.
     ///
     /// # Errors
     ///
     /// What git says when it cannot.
-    pub fn restore(&self, tree: &str, paths: &[String]) -> Result<(), String> {
+    pub fn restore(&self, tree: &str, paths: &[String], private: bool) -> Result<(), String> {
         let mut command = self.command(None);
+        if private {
+            command = behind_a_mask(&command);
+        }
         set_all(&mut command, &self.no_filters());
         let source = format!("--source={tree}");
         command.args(["restore", "--worktree", &source, "--"]);
@@ -181,6 +265,23 @@ impl Project {
         let words = [&words[..], &["--get-regexp", names]].concat();
         own_filters(&self.ask(&words).unwrap_or_default())
     }
+}
+
+/// The same command, whose files nobody else can read from the start.
+fn behind_a_mask(git: &Command) -> Command {
+    let mut command = Command::new("/bin/sh");
+    command.args(["-c", r#"umask 077; exec git "$@""#, "git"]);
+    command.args(git.get_args()).stdin(Stdio::null());
+    if let Some(folder) = git.get_current_dir() {
+        command.current_dir(folder);
+    }
+    for (name, value) in git.get_envs() {
+        match value {
+            Some(value) => command.env(name, value),
+            None => command.env_remove(name),
+        };
+    }
+    command
 }
 
 /// The project's own among `list`, a scope and a name in turn, each turned off.

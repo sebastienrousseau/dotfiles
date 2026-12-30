@@ -23,6 +23,11 @@ pub(crate) fn git(folder: &Path, words: &[&str]) -> String {
         .args(words)
         .current_dir(folder)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        // To read our snapshots; it writes to its own.
+        .env(
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            folder.join(".git/dot-ai/objects"),
+        )
         .output()
         .unwrap();
     let said = String::from_utf8_lossy(&run.stderr);
@@ -57,7 +62,9 @@ fn home() -> (Folder, impl Fn(&Path) -> bool) {
     let holds = move |project: &Path| {
         let name = git(project, &["hash-object", key.to_str().unwrap()]);
         let (first, rest) = name.split_at(2);
-        project.join(".git/objects").join(first).join(rest).exists()
+        let stores = [".git/objects", ".git/dot-ai/objects"];
+        let mut stores = stores.map(|s| project.join(s)).into_iter();
+        stores.any(|store| store.join(first).join(rest).exists())
     };
     (home, holds)
 }
@@ -124,7 +131,7 @@ fn a_change_that_is_missing_is_not_fetched_by_a_program_of_the_project() {
     let after = snapshot(f).unwrap();
     let blob = git(f, &["rev-parse", &format!("{before}:a.txt")]);
     let (first, rest) = blob.trim().split_at(2);
-    fs::remove_file(f.join(".git/objects").join(first).join(rest)).unwrap();
+    fs::remove_file(f.join(".git/dot-ai/objects").join(first).join(rest)).unwrap();
     for (key, value) in [
         ("core.repositoryformatversion", "1"),
         ("extensions.partialClone", "origin"),

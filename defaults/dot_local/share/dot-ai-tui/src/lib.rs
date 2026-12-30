@@ -19,6 +19,7 @@ pub mod environment;
 pub mod format;
 #[cfg(any(test, fuzzing))]
 pub mod fuzzing;
+pub mod ignored;
 pub mod json;
 pub mod json_text;
 pub mod limit;
@@ -34,6 +35,7 @@ pub mod sanitise;
 pub mod screen;
 mod search;
 pub mod stay;
+pub mod store;
 #[cfg(test)]
 mod test_folder;
 pub mod threads;

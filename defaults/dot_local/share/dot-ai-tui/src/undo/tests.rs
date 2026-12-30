@@ -180,3 +180,106 @@ fn a_line_that_is_no_change_is_passed_over() {
         assert_eq!(change(line), None, "{line:?}");
     }
 }
+
+#[test]
+fn a_changed_list_of_what_git_ignores_costs_no_file() {
+    // What git no longer ignores was there before the turn.
+    let mut work = Work::new();
+    work.sh("echo built/ >>.gitignore; mkdir built; echo x >built/x");
+    work.turn("echo >.gitignore");
+    work.undo();
+    assert_eq!(work.read("secret"), "ignored\n");
+    assert_eq!(work.read("built/x"), "x\n");
+    // What it ignores since is still there, and may have changed.
+    let mut work = Work::new();
+    work.turn("echo gone.txt >>.gitignore");
+    work.sh("echo person >>gone.txt");
+    work.undo();
+    assert_eq!(work.read("gone.txt"), "still here\nperson\n");
+}
+
+#[test]
+fn a_file_only_its_owner_reads_stays_theirs() {
+    let mut work = Work::new();
+    work.sh("chmod 600 edited.txt");
+    work.turn("echo agent >>edited.txt");
+    work.undo();
+    let mode = fs::metadata(work.folder.at("edited.txt")).unwrap();
+    assert_eq!(mode.permissions().mode() & 0o777, 0o600);
+}
+
+#[test]
+fn what_git_ignores_goes_back_too() {
+    let mut work = Work::new();
+    work.sh(
+        "printf '.env\\nkeys/\\n*.log\\n' >.gitignore; mkdir -p keys/own
+        echo a=1 >.env; echo k >keys/own/key; ln -s key keys/own/link; chmod 600 .env keys/own/key",
+    );
+    let start = work.tree();
+    work.turn("echo a=2 >.env; rm -r keys; echo new >made.log");
+    let done = work.undo();
+    assert_eq!((work.tree(), done.kept), (start, Vec::new()));
+    assert_eq!(
+        (work.read(".env"), work.read("keys/own/link")),
+        ("a=1\n".into(), "k\n".into())
+    );
+    assert!(!work.folder.at("made.log").exists());
+    for name in [".env", "keys/own/key"] {
+        let mode = fs::metadata(work.folder.at(name)).unwrap().permissions();
+        assert_eq!(mode.mode() & 0o777, 0o600, "{name}");
+    }
+    let git = work.folder.at(".git/objects");
+    let count = |f: &Path| fs::read_dir(f).unwrap().count();
+    assert_eq!(
+        count(&git),
+        2,
+        "info and pack: nothing is among the project's own"
+    );
+}
+
+#[test]
+fn what_is_too_much_to_keep_is_left_as_it_is() {
+    let mut work = Work::new();
+    work.sh("printf 'big*\\nmany/\\nnested/\\n' >.gitignore; mkdir many; seq 101 | while read -r n; do : >many/$n; done
+        git init -q nested; echo x >nested/x; git -C nested -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m x; head -c 1048577 /dev/zero >big; cp big big2; echo x >big3");
+    work.turn("echo small >big; rm big2 many/7; echo y >nested/x; head -c 1048577 /dev/zero >big3; echo >.gitignore");
+    let changed = between(&work.folder.path, &work.turns[0].0, &work.turns[0].1);
+    let paths: Vec<_> = changed.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, [".gitignore", "big3"]);
+    let done = work.undo();
+    assert_eq!(done.kept, Vec::<String>::new());
+    assert_eq!(
+        (work.read("big"), work.read("nested/x")),
+        ("small\n".into(), "y\n".into())
+    );
+    assert!(work.folder.at("many/8").exists() && !work.folder.at("big2").exists());
+    assert_eq!(work.read("big3"), "x\n");
+}
+
+#[test]
+fn a_file_the_person_made_too_large_to_keep_is_left_alone() {
+    let mut work = Work::new();
+    work.turn("rm secret");
+    work.sh("head -c 1048577 /dev/zero >secret");
+    assert_eq!(work.undo().kept, ["secret"]);
+    assert_eq!(
+        fs::metadata(work.folder.at("secret")).unwrap().len(),
+        1_048_577
+    );
+}
+
+#[test]
+fn a_project_with_a_strange_name_goes_back_as_well() {
+    let mut work = Work::new();
+    let odd = work.folder.at("a:b \"c\" \\d");
+    fs::create_dir(&odd).unwrap();
+    work.sh("cp -R .git edited.txt a:b*/");
+    let before = snapshot(&odd).unwrap();
+    fs::write(odd.join("edited.txt"), "agent\n").unwrap();
+    work.turns = vec![(before, snapshot(&odd).unwrap())];
+    undo(&odd, &work.turns).unwrap();
+    assert_eq!(
+        fs::read_to_string(odd.join("edited.txt")).unwrap(),
+        "one\ntwo\n"
+    );
+}

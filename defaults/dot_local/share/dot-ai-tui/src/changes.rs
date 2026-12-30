@@ -4,6 +4,7 @@
 //! What a turn changed in the project, whichever agent made it: git's tree of
 //! the folder before and after, without touching the person's index.
 
+use crate::ignored::{Ignored, is_left_out, of_text, to_text};
 use crate::project::{Index, Project};
 use std::path::{Path, PathBuf};
 
@@ -20,15 +21,26 @@ pub struct File {
     pub removed: u64,
 }
 
-/// The tree of all in `folder` that git does not ignore, or `None` where
-/// there is no repository.
+/// The project of `folder` as it is, with the small files that git ignores and
+/// the names of what is left out; or `None` where there is no repository.
 #[must_use]
 pub fn snapshot(folder: &Path) -> Option<String> {
     let project = Project::of(folder)?;
+    project.prepare()?;
     let index = Index::beside(&project)?;
     project.ask_with(&index, &["add", "--all", "--", ":/"])?;
+    let ignored = Ignored::of(&project)?;
+    project.add_to(&index, &ignored.kept)?;
     let tree = project.ask_with(&index, &["write-tree"])?;
-    Some(tree.trim().to_owned())
+    project.note(tree.trim(), &to_text(&ignored.left_out))
+}
+
+/// What was not looked at in one of two snapshots, or in both: nobody knows
+/// whether it was made, changed or removed in between.
+pub(crate) fn left_out(project: &Project, before: &str, after: &str) -> Vec<String> {
+    let mut paths = of_text(&project.noted(before));
+    paths.extend(of_text(&project.noted(after)));
+    paths
 }
 
 /// What git says of `words` in the project of `folder`; "" when it fails.
@@ -49,8 +61,12 @@ pub fn between(folder: &Path, before: &str, after: &str) -> Vec<File> {
     if before == after || !is_tree(before) || !is_tree(after) {
         return Vec::new();
     }
+    let Some(project) = Project::of(folder) else {
+        return Vec::new();
+    };
     let words = ["diff", "--numstat", "-z", "--no-renames", before, after];
-    let list = ask(folder, &words);
+    let list = project.ask(&words).unwrap_or_default();
+    let out = left_out(&project, before, after);
     let read = |entry: &str| {
         let mut parts = entry.splitn(3, '\t');
         let (added, removed) = (parts.next()?, parts.next()?);
@@ -62,7 +78,8 @@ pub fn between(folder: &Path, before: &str, after: &str) -> Vec<File> {
             removed: count(removed),
         })
     };
-    list.split('\0').filter_map(read).collect()
+    let files = list.split('\0').filter_map(read);
+    files.filter(|f| !is_left_out(&out, &f.path)).collect()
 }
 
 /// The change of one file, or of all with `path` "", as a patch.

@@ -479,6 +479,7 @@
 .local/share/dot-ai-tui/src/environment.rs
 .local/share/dot-ai-tui/src/format.rs
 .local/share/dot-ai-tui/src/fuzzing.rs
+.local/share/dot-ai-tui/src/ignored.rs
 .local/share/dot-ai-tui/src/json.rs
 .local/share/dot-ai-tui/src/json_text.rs
 .local/share/dot-ai-tui/src/lib.rs
@@ -556,6 +557,7 @@
 .local/share/dot-ai-tui/src/search.rs
 .local/share/dot-ai-tui/src/stay.rs
 .local/share/dot-ai-tui/src/stay/tests.rs
+.local/share/dot-ai-tui/src/store.rs
 .local/share/dot-ai-tui/src/test_folder.rs
 .local/share/dot-ai-tui/src/threads.rs
 .local/share/dot-ai-tui/src/threads/tests.rs

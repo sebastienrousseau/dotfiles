@@ -156,6 +156,10 @@ fn a_model_that_is_off_or_silent_is_said() {
     assert!(told(&folder, &["{}"]).contains("beonux-assist setup"));
     // A socket that nobody listens on any more.
     drop(UnixListener::bind(folder.at("s")).unwrap());
+    // A process that another test starts at this moment has it for as long.
+    while UnixStream::connect(folder.at("s")).is_ok() {
+        std::thread::yield_now();
+    }
     assert!(told(&folder, &["{}"]).contains("systemctl --user status beonux-ai"));
 }
 

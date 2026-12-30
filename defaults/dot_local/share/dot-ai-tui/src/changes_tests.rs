@@ -24,7 +24,7 @@ fn a_turn_s_changes_are_counted_by_file() {
     assert_eq!(between(f, &before, &before), []);
     write(f.join("a.txt"), "one\n2\n3\n").unwrap();
     write(f.join("new ü\tfile"), "x\n").unwrap();
-    write(f.join("secret"), "not looked at").unwrap();
+    write(f.join("secret"), "ignored by git\n").unwrap();
     let after = snapshot(f).unwrap();
     let files = between(f, &before, &after);
     let is = |path: &str, added, removed| File {
@@ -32,7 +32,12 @@ fn a_turn_s_changes_are_counted_by_file() {
         added,
         removed,
     };
-    assert_eq!(files, [is("a.txt", 2, 1), is("new ü\tfile", 1, 0)]);
+    let all = [
+        is("a.txt", 2, 1),
+        is("new ü\tfile", 1, 0),
+        is("secret", 1, 0),
+    ];
+    assert_eq!(files, all);
     assert!(patch(f, &before, &after, "a.txt").contains("-two\n+2\n+3\n"));
     assert!(!patch(f, &before, &after, "a.txt").contains("new"));
     assert!(patch(f, &before, &after, "").contains("+x\n"));

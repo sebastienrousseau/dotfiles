@@ -137,7 +137,7 @@ After each turn the thread lists the files that changed, whichever agent changed
 - A file that you or someone else has changed since is left alone, and named.
 - Nothing is lost. The thread as it was is archived, and "Only the last change of files" in the same menu brings the files forth again.
 
-It needs a git repository, and does not touch your index or your commits. Files that git ignores are not covered, nor is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
+It needs a git repository, and does not touch your index or your commits. Files that git ignores, such as `.env`, go back too. Left as they are: such a file of more than 1 MB, an ignored folder of more than 100 files, such as `node_modules`, and what is over 500 ignored files or 16 MB in all. Copies are kept for 30 days in `.git/dot-ai`, which only you can read; you can delete that folder, and with it the way back. Not covered is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
 
 ### Limits
 

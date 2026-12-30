@@ -1407,7 +1407,7 @@ dot cli verify <plugin>
 | Category | Condition for a 9 | Closest rival, and what it has | `dot ai` on the branch | State |
 |---|---|---|---|---|
 | Many agents | Ten agents at once; the one that waits is on top with its reason within 1 s; answered from the list in two keys; 0 wrong agents in 100 answers | Antigravity: a list at the left, answers for commands only | 100 of 100 answers, in mixed order, reached the agent shown and no other; ten that asked were all on top within 0.7 s; `Space`, `y`. With stand-in agents | **9** |
-| Undo | Files back to the byte after an edit, a new, deleted or renamed file, a command, a helper; the person's later edit kept; undone again | Claude Code: files its own edit tool changed | All of it, tested on real repositories. Files git ignores and a turn that a crash cut off are not covered, and the guide says so for the first | **9** |
+| Undo | Files back to the byte after an edit, a new, deleted or renamed file, a command, a helper; the person's later edit kept; undone again | Claude Code: files its own edit tool changed | All of it, tested on real repositories, with the small files git ignores. A turn that a crash cut off is not covered, and the guide says so | **9** |
 | Commands and keys | Every command of Claude Code's cheatsheet works with every AI, or says what to do instead; no key approves by accident | Codex: the most of its own | All 36 names of the cheatsheet (read 2026-12-30) are there; 43 commands in all, and 24 more names say what to do instead; none is sent to an AI as a message | **9** |
 | Speed and size | First frame within 100 ms and a key within 16 ms (95%), at most 50 MB of its own, at most 10% growth over 8 hours, no load at rest | none publishes numbers | 3.1 ms to the last byte of the first frame, 2.1 ms a key, 0.00% over 20 s, on the owner's Linux computer. Memory 7.6 MB after 400 turns and 6.8 MB after 4,000 in 800 threads, in seven minutes. The AI CLIs come on top; four idle ones stay loaded at most | 8 hours by the clock to be measured |
 | Limits | Money, time and steps stop an agent at work, at most one call of the model over, also after a restart; the cost within 5% | none in interactive use | A limit of $0.01 stopped the real Claude Code after its first call, and the real Codex at $0.0109 after nine. The cost of a Claude session was what Claude Code said (0.0% off, three turns), that of a Codex session what its tokens cost at list prices; Codex names no sum of its own. Time, steps and the restart with stand-in agents. Refused where the cost is not known | **9** |
@@ -1424,7 +1424,7 @@ Five of ten categories have their 9. Speed needs a run of 8 hours; the others ne
 | Category | Condition for a 10 |
 |---|---|
 | Many agents | Every AI of the roster, with every access it has, in every tile of three displays: a turn, a question answered yes and no, a stop, and a turn after it. Runs in CI with stand-ins (`every_ai.rs`); the real Claude Code, Codex, Antigravity and Copilot did it once each |
-| Undo | The same with files that git ignores |
+| Undo | The same with files that git ignores: on the branch, up to 1 MB each. It found two faults of 0.2.581: undo deleted `.env` when the turn had changed `.gitignore`, and gave a private file to everybody |
 | Commands and keys | A person who knows one AI CLI finds every key in another without the help |
 | Speed and size | A key within 5 ms (95%) in the terminal of Beonux at every size; an agent started within 200 ms by `dot` |
 | Limits | The cost within 1% of what each provider says |

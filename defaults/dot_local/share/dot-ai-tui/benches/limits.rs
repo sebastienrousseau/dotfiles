@@ -8,11 +8,13 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+use dot_ai::changes::snapshot;
 use dot_ai::cli;
 use dot_ai::environment::Environment;
 use dot_ai::provider::{Setup, wire};
 use dot_ai::screen::{Agent, Screen, World};
 use dot_ai::threads::{Head, Item, Store};
+use dot_ai::undo::undo;
 use petitcarnets::testing::TestProgram;
 use petitcarnets::{Key, KeyCode};
 use std::fmt::Write as _;
@@ -21,7 +23,7 @@ use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{Command, ExitCode};
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
@@ -390,6 +392,38 @@ fn protocols(report: &mut Report) {
     }
 }
 
+/// What a turn costs beside the agent: the project as it is, before and after.
+fn files(report: &mut Report, folder: &Folder) {
+    let project = folder.0.join("project");
+    let git = |words: &[&str]| {
+        let mut git = Command::new("git");
+        let git = git.args(["-c", "user.name=t", "-c", "user.email=t@example.com"]);
+        let done = git.args(words).current_dir(&project).status();
+        assert!(done.is_ok_and(|status| status.success()), "git {words:?}");
+    };
+    for n in 0..2200 {
+        let of = if n < 2000 { "src" } else { "local" };
+        let path = project.join(format!("{of}/{}/{n}.txt", n % 20));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, format!("{n}\n").repeat(200)).unwrap();
+    }
+    fs::write(project.join(".gitignore"), "/local/*/*\n").unwrap();
+    git(&["init", "-q"]);
+    git(&["add", "--all"]);
+    git(&["commit", "-q", "-m", "x"]);
+    let before = snapshot(&project).expect("a repository");
+    report.time(
+        "a snapshot of 2,000 files, 200 ignored",
+        tenths(1000),
+        || timed(|| snapshot(&project)),
+    );
+    report.time("undo a turn", tenths(3000), || {
+        fs::write(project.join("local/3/2003.txt"), "agent\n").unwrap();
+        let turn = (before.clone(), snapshot(&project).unwrap());
+        timed(|| undo(&project, &[turn]).unwrap())
+    });
+}
+
 fn main() -> ExitCode {
     let mut report = Report::new();
     let folder = Folder::new();
@@ -397,6 +431,7 @@ fn main() -> ExitCode {
     conversation(&mut report, &folder);
     hostile(&mut report, &folder);
     commands(&mut report, &folder);
+    files(&mut report, &folder);
     protocols(&mut report);
     ExitCode::from(u8::from(report.is_over))
 }
