@@ -5,6 +5,7 @@
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -42,6 +43,22 @@ impl Folder {
         let path = self.at(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, text).unwrap();
+        path
+    }
+
+    /// Writes a program that can be run at once. Another process writes it:
+    /// a file that this one has open for writing is also open in whatever
+    /// another test starts at that moment, and the system runs no such file.
+    pub(crate) fn program(&self, name: &str, text: impl AsRef<str>) -> PathBuf {
+        let path = self.at(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let write = r#"printf %s "$2" >"$1" && chmod 700 "$1""#;
+        let mut shell = Command::new("/bin/sh");
+        shell
+            .args(["-c", write, "sh"])
+            .arg(&path)
+            .arg(text.as_ref());
+        assert!(shell.status().unwrap().success());
         path
     }
 }

@@ -8,7 +8,6 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::channel;
@@ -68,8 +67,12 @@ impl Window {
         fs::create_dir_all(home.join("bin")).unwrap();
         for program in ["claude", "dot"] {
             let path = home.join("bin").join(program);
-            fs::write(&path, STUBBORN).unwrap();
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+            // Another process writes it: what a second test starts meanwhile
+            // would else have it open, and the system runs no such file.
+            let write = r#"printf %s "$2" >"$1" && chmod 700 "$1""#;
+            let mut shell = Command::new("/bin/sh");
+            shell.args(["-c", write, "sh"]).arg(&path).arg(STUBBORN);
+            assert!(shell.status().unwrap().success());
         }
         let mut script = on_a_terminal(start, &home)
             .stdin(Stdio::piped())

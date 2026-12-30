@@ -228,11 +228,10 @@ fn a_notification_is_given_to_the_desktops_program() {
         "notify-send"
     };
     let told = folder.path("told");
-    let program = folder.write(
+    folder.program(
         &format!("bin/{name}"),
         format!("#!/bin/sh\nprintf '%s|' \"$@\" >{told}.new && mv {told}.new {told}\n"),
     );
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     let path = format!("{}:/usr/bin:/bin", folder.path("bin"));
     post(
         &world(&folder, &path),
@@ -415,8 +414,7 @@ fn a_watch_that_nobody_reads_ends_and_tells_the_desktop_before() {
     assert!(run(&environment, &mut closed).is_err());
     let told = folder.path("told");
     let name = notifier(cfg!(target_os = "macos"), String::new(), String::new()).0;
-    let program = folder.write(&format!("bin/{name}"), format!("#!/bin/sh\n: >{told}\n"));
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    folder.program(&format!("bin/{name}"), format!("#!/bin/sh\n: >{told}\n"));
     let environment = world(&folder, &format!("{}:/usr/bin:/bin", folder.path("bin")));
     let socket = folder.at("run/dot/agent-events.sock");
     let mut out = Reader(Vec::new(), 2, sender);

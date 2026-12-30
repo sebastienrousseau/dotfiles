@@ -146,8 +146,7 @@ mod tests {
     #[test]
     fn a_sqlite_that_cannot_be_run_says_why() {
         let folder = Folder::new();
-        let sqlite = folder.write("bin/sqlite3", "#!/no/such/shell\n");
-        fs::set_permissions(sqlite, Permissions::from_mode(0o755)).unwrap();
+        folder.program("bin/sqlite3", "#!/no/such/shell\n");
         let (home, bin) = (folder.path(""), folder.path("bin"));
         let variables = [("XDG_DATA_HOME", home.as_str()), ("PATH", &bin)];
         let environment = Environment::fixed(&variables, "box", UNIX_EPOCH);

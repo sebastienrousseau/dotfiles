@@ -7,7 +7,7 @@ use super::*;
 use crate::changes::{File, add_worktree, between, files, patch, snapshot};
 use crate::test_folder::Folder;
 use std::fs::write;
-use std::os::unix::fs::{PermissionsExt, symlink};
+use std::os::unix::fs::symlink;
 
 /// Git as the person has it, with nobody's settings.
 pub(crate) fn git(folder: &Path, words: &[&str]) -> String {
@@ -46,8 +46,7 @@ fn repository() -> Folder {
 fn trap(folder: &Folder) -> (String, PathBuf) {
     let sign = folder.path.join("ran");
     let text = format!("#!/bin/sh\ntouch '{}'\nexit 1\n", sign.display());
-    let script = folder.write("trap.sh", text);
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    let script = folder.program("trap.sh", text);
     (script.to_string_lossy().into_owned(), sign)
 }
 

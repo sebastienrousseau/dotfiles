@@ -3,7 +3,6 @@
 
 use super::*;
 use crate::test_folder::Folder;
-use std::os::unix::fs::PermissionsExt;
 use std::sync::mpsc::channel;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -11,8 +10,7 @@ use std::time::{Duration, UNIX_EPOCH};
 fn home(tmux: &str) -> (Folder, impl Fn(&[(&str, &str)]) -> Environment) {
     let folder = Folder::new();
     std::fs::create_dir(folder.path.join("bin")).unwrap();
-    let file = folder.write("bin/tmux", format!("#!/bin/sh\n{tmux}\n"));
-    std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o700)).unwrap();
+    folder.program("bin/tmux", format!("#!/bin/sh\n{tmux}\n"));
     let home = folder.path.to_string_lossy().into_owned();
     let path = format!("{home}/bin:/usr/bin:/bin");
     let make = move |more: &[(&str, &str)]| {

@@ -8,7 +8,6 @@ use crate::test_folder::Folder;
 use petitcarnets::Key;
 use petitcarnets::testing::TestProgram;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 
 /// A `dot` that acts as an agent: it answers with what the test says.
 pub(super) struct Stage {
@@ -20,9 +19,7 @@ impl Stage {
     pub(super) fn new(script: &str) -> Self {
         let folder = Folder::new();
         fs::create_dir(folder.path.join("harbor")).unwrap();
-        let dot = folder.path.join("dot");
-        fs::write(&dot, format!("#!/bin/sh\n{script}\n")).unwrap();
-        fs::set_permissions(&dot, fs::Permissions::from_mode(0o700)).unwrap();
+        folder.program("dot", format!("#!/bin/sh\n{script}\n"));
         Self { folder }
     }
 
