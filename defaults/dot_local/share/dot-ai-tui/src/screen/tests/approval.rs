@@ -10,6 +10,7 @@ use super::super::*;
 use super::stage::{
     AGENT, Stage, click, click_with, command, hides, press, send, settle, shows, text, wait,
 };
+use crate::provider::{Kind, Question};
 use petitcarnets::testing::TestProgram;
 
 /// A screen whose agent waits for an answer, that very moment.
@@ -271,4 +272,28 @@ fn enter_confirms_no_word_and_nothing_without_a_question() {
     test.type_text("y");
     assert!(test.model().answer_in_the_box().is_none());
     shows(&test, "⏎ send");
+}
+
+#[test]
+fn a_change_is_asked_for_as_lines_in_colour() {
+    let stage = Stage::new(AGENT);
+    let mut screen = Screen::new(stage.world(), "");
+    screen.size = petitcarnets::Size::new(100, 40);
+    let ask = |screen: &mut Screen, kind| {
+        let question = Question {
+            id: "q".into(),
+            kind,
+            title: "a.txt".into(),
+            detail: "a.txt\n-one\n+two".into(),
+            lasting: false,
+        };
+        screen.live[0].talk.questions = [question].into();
+        screen.question_lines(60, 20).0
+    };
+    let theme = screen.theme;
+    let [text, bad, good] = [theme.text, theme.bad, theme.good];
+    let painted = [text.paint("a.txt"), bad.paint("-one"), good.paint("+two")];
+    assert_eq!(ask(&mut screen, Kind::Edit), painted);
+    let plain = ["a.txt", "-one", "+two"].map(|line| text.paint(line));
+    assert_eq!(ask(&mut screen, Kind::Run), plain, "a command is no change");
 }

@@ -12,7 +12,7 @@ mod unasked;
 
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    asks, first_line, own_commands, text_of,
+    asks, change, first_line, own_commands, text_of,
 };
 use crate::decide::{self, passes_unasked};
 use crate::json::Value;
@@ -228,12 +228,7 @@ impl Acp {
             out.lines.extend(self.answer(&id, Answer::Once).lines);
             return;
         }
-        let given = call.get("rawInput");
-        let input = if given.is_null() {
-            String::new()
-        } else {
-            given.to_string()
-        };
+        let input = change::of_call(&self.setup.folder, asked.kind, call);
         let detail = [asked.output, input].into_iter().filter(|s| !s.is_empty());
         out.event(Event::Ask(Question {
             id,
@@ -401,15 +396,8 @@ fn add_paths<'a>(value: &'a Value, is_named: bool, paths: &mut Vec<&'a str>) {
         add_paths(item, is_named, paths);
     }
     for (key, value) in value.members() {
-        add_paths(value, names_a_file(key), paths);
+        add_paths(value, change::names_a_file(key), paths);
     }
-}
-
-/// Whether a member called `key` says which file, and not what is in it.
-fn names_a_file(key: &str) -> bool {
-    let key = key.to_lowercase();
-    let is_content = key.contains("text") || key.contains("content");
-    key.contains("path") || (key.contains("file") && !is_content)
 }
 
 /// Whether a call may touch more than the project's own files. One that names

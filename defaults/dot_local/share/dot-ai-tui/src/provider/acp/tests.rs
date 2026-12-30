@@ -412,7 +412,7 @@ fn an_acp_question_shows_its_input_and_nothing_empty() {
     let Event::Ask(question) = &open(Access::Supervised).read(ASK).events[0] else {
         panic!("it asks");
     };
-    assert_eq!(question.detail, r#"{"path":"a.txt"}"#);
+    assert_eq!(question.detail, "a.txt");
     let bare = ASK.replace(r#","rawInput":{"path":"a.txt"}"#, "");
     let Event::Ask(question) = &open(Access::Supervised).read(&bare).events[0] else {
         panic!("it asks");

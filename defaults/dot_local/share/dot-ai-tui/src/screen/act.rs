@@ -399,7 +399,7 @@ impl Screen {
 }
 
 /// How a line of a page is shown, which may be a patch.
-fn line_style(line: &str, theme: &Theme) -> Style {
+pub(super) fn line_style(line: &str, theme: &Theme) -> Style {
     if line.starts_with("+++") || line.starts_with("---") {
         return theme.muted;
     }

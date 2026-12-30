@@ -10,6 +10,7 @@
 pub mod acp;
 pub mod asks;
 pub mod beonux;
+mod change;
 pub mod claude;
 pub mod codex;
 mod meter;

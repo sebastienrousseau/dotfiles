@@ -6,7 +6,7 @@
 use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    first_line, own_commands, text_of,
+    change, first_line, own_commands, text_of,
 };
 use crate::json::Value;
 
@@ -52,7 +52,7 @@ impl Claude {
                 "text" if !self.streamed => {
                     out.event(Event::Text(block.get("text").as_str().to_owned()));
                 }
-                "tool_use" => out.event(Event::Tool(tool_started(block))),
+                "tool_use" => out.event(Event::Tool(tool_started(&self.setup.folder, block))),
                 _ => {}
             }
         }
@@ -85,8 +85,8 @@ impl Claude {
         out.event(Event::Ask(Question {
             id: id.to_owned(),
             kind: kind(name),
-            title: title(name, input),
-            detail: detail(input),
+            title: title(&self.setup.folder, name, input),
+            detail: change::input(&self.setup.folder, kind(name), input),
             lasting: !lasting.items().is_empty(),
         }));
     }
@@ -309,39 +309,25 @@ const TELLING: [&str; 8] = [
     "path",
 ];
 
-fn title(name: &str, input: &Value) -> String {
+fn title(folder: &str, name: &str, input: &Value) -> String {
     let telling = TELLING
         .iter()
         .map(|k| input.get(k).as_str())
         .find(|s| !s.is_empty());
     match (kind(name), telling) {
-        (Kind::Run | Kind::Edit | Kind::Read, Some(t)) => first_line(t, 200),
+        (Kind::Edit | Kind::Read, Some(t)) => first_line(change::short(folder, t), 200),
+        (Kind::Run, Some(t)) => first_line(t, 200),
         (_, Some(t)) => format!("{name}: {}", first_line(t, 200)),
         (_, None) => name.to_owned(),
     }
 }
 
-/// All a call was given, so that nobody allows what they could not read.
-fn detail(input: &Value) -> String {
-    let show = |(key, value): &(String, Value)| match value {
-        Value::String(s) if s.contains('\n') => format!("{key}:\n{s}"),
-        Value::String(s) => format!("{key}: {s}"),
-        other => format!("{key}: {other}"),
-    };
-    input
-        .members()
-        .iter()
-        .map(show)
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-fn tool_started(block: &Value) -> Tool {
+fn tool_started(folder: &str, block: &Value) -> Tool {
     let name = block.get("name").as_str();
     Tool {
         id: block.get("id").as_str().to_owned(),
         kind: kind(name),
-        title: title(name, block.get("input")),
+        title: title(folder, name, block.get("input")),
         output: String::new(),
         progress: Progress::Running,
     }

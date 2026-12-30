@@ -135,6 +135,34 @@ pub fn of_text(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_folder::Folder;
+    use std::os::unix::net::UnixListener;
+
+    #[test]
+    fn a_folder_counts_with_all_below_it() {
+        let folder = Folder::new();
+        folder.write("d/x", "12345");
+        folder.write("d/e/y", "12345");
+        folder.write("d/e/z", "12345");
+        for (bytes, is_kept) in [(14, false), (15, true)] {
+            let (mut found, mut space) = (Ignored::default(), (3, bytes));
+            found.add(&folder.path, "d/", &mut space);
+            assert_eq!(found.left_out.is_empty(), is_kept, "{bytes}");
+            assert_eq!(space, if is_kept { (0, 0) } else { (3, bytes) });
+        }
+        let (mut found, mut space) = (Ignored::default(), (2, 99));
+        found.add(&folder.path, "d/", &mut space);
+        assert_eq!(found.left_out, ["d/"], "too many files");
+    }
+
+    #[test]
+    fn only_a_small_file_or_a_link_can_be_kept() {
+        let folder = Folder::new();
+        assert_eq!(size(&folder.write("a", "12")), Some(2));
+        let _open = UnixListener::bind(folder.at("s")).unwrap();
+        assert_eq!(size(&folder.at("s")), None, "nothing is read from it");
+        assert_eq!(size(&folder.at("none")), None);
+    }
 
     #[test]
     fn a_list_of_paths_is_read_as_it_was_written() {

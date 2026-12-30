@@ -498,6 +498,7 @@
 .local/share/dot-ai-tui/src/provider/asks.rs
 .local/share/dot-ai-tui/src/provider/beonux.rs
 .local/share/dot-ai-tui/src/provider/beonux/tests.rs
+.local/share/dot-ai-tui/src/provider/change.rs
 .local/share/dot-ai-tui/src/provider/claude.rs
 .local/share/dot-ai-tui/src/provider/claude/tests.rs
 .local/share/dot-ai-tui/src/provider/codex.rs

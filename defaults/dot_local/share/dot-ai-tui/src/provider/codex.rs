@@ -6,7 +6,7 @@
 use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    first_line,
+    change, first_line,
 };
 use crate::json::Value;
 
@@ -57,7 +57,9 @@ impl Codex {
     /// When it asks, and what its own sandbox lets it write.
     fn limits(&self) -> (&'static str, &'static str) {
         match self.setup.access {
-            Access::Supervised => ("untrusted", "read-only"),
+            // It asks before every edit, and every command that does more than
+            // read. Told that all is read-only, it gave up instead.
+            Access::Supervised => ("untrusted", "workspace-write"),
             Access::Edits | Access::Auto => ("on-request", "workspace-write"),
             Access::Full => ("never", "danger-full-access"),
         }
@@ -70,9 +72,13 @@ impl Codex {
             ("approvalPolicy".to_owned(), approval.into()),
             ("sandbox".to_owned(), sandbox.into()),
         ];
-        if self.setup.access == Access::Auto {
-            members.push(("approvalsReviewer".to_owned(), "auto_review".into()));
-        }
+        // Always said: with some accounts it would ask a model otherwise.
+        let who = if self.setup.access == Access::Auto {
+            "auto_review"
+        } else {
+            "user"
+        };
+        members.push(("approvalsReviewer".to_owned(), who.into()));
         if !self.setup.model.is_empty() {
             members.push(("model".to_owned(), self.setup.model.as_str().into()));
         }
@@ -226,7 +232,9 @@ impl Codex {
     }
 
     fn remember_change(&mut self, item: &Value) {
-        let files = files_of(item).join("\n");
+        let changes = item.get("changes").items().iter();
+        let changes = changes.map(|c| change::of_codex(&self.setup.folder, c));
+        let files = changes.collect::<Vec<_>>().join("\n");
         if !files.is_empty() {
             let id = item.get("id").as_str();
             self.changes.retain(|(change, _)| change != id);
@@ -355,6 +363,9 @@ fn refusal(id: &Value) -> Value {
     Value::object([("id", id.clone()), ("error", error)])
 }
 
+/// What a question says of itself on every computer.
+const USUAL: [(&str, &str); 2] = [("kind", "command"), ("environmentId", "local")];
+
 /// What a question says that is only for the protocol, or shown already.
 const NOT_SHOWN: [&str; 12] = [
     "threadId",
@@ -378,7 +389,8 @@ fn detail(about: String, params: &Value) -> String {
     let text = |key| params.get(key).as_str().to_owned();
     let mut lines = vec![about, text("cwd"), text("reason")];
     for (key, value) in params.members() {
-        if !NOT_SHOWN.contains(&key.as_str()) && !value.is_null() {
+        let is_usual = USUAL.contains(&(key.as_str(), value.as_str()));
+        if !NOT_SHOWN.contains(&key.as_str()) && !value.is_null() && !is_usual {
             let value = match value {
                 Value::String(s) => s.clone(),
                 other => other.to_string(),

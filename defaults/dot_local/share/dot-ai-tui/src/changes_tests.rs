@@ -108,3 +108,15 @@ fn a_folder_without_git_has_no_snapshot() {
     assert_eq!(Project::of(&folder.path), None);
     assert_eq!(files(&folder.path, 9), Vec::<String>::new());
 }
+
+#[test]
+fn a_tree_has_a_long_name_of_hexadecimal_digits() {
+    for (name, is) in [
+        ("0123456789abcdef".repeat(3), true),
+        ("0123456789".repeat(4), true),
+        ("012345678".repeat(4), false),
+        ("x".repeat(40), false),
+    ] {
+        assert_eq!(is_tree(&name), is, "{name}");
+    }
+}

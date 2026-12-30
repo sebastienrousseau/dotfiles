@@ -4,6 +4,7 @@
 //! What stands below the conversation: the menu, the agent's question, what
 //! waits, and the box to write in.
 
+use super::act::line_style;
 use super::frame::{Click, Part};
 use super::layout::Layout;
 use super::menu::{Entry, Menu, SHOWN, Source};
@@ -57,7 +58,13 @@ impl Screen {
             return (Vec::new(), 0);
         };
         let text = shown(&marked(&question.text()));
-        let lines = flow(&[span(text, self.theme.text)], columns.saturating_sub(2));
+        let line = |line: &str| {
+            let is_change = question.kind == Kind::Edit;
+            let own = is_change.then(|| line_style(line, &self.theme));
+            span(line, own.unwrap_or(self.theme.text))
+        };
+        let spans: Vec<_> = text.split_inclusive('\n').map(line).collect();
+        let lines = flow(&spans, columns.saturating_sub(2));
         let answers = answers(question.lasting, columns).len();
         let room = rows.saturating_sub(1 + answers);
         // In a high window the conversation it is about stays in sight.

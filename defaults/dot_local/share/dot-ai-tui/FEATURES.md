@@ -53,6 +53,7 @@ or when a row names none.
 | an answer typed too soon is confirmed by Enter | `enter_confirms_an_answer_that_came_too_soon` `enter_confirms_no_word_and_nothing_without_a_question` |
 | a message during a turn steers the agent, or waits | `a_message_during_a_turn_steers_or_waits_its_turn` `a_message_during_a_codex_turn_steers_it` `what_is_written_to_a_busy_agent_that_cannot_be_steered_waits` |
 | `Esc` stops it, within two seconds also when the agent does not listen; what waited comes back to the box | `escape_stops_the_turn` `a_person_does_not_wait_for_an_agent_that_does_not_listen` `a_stopped_turn_leaves_no_tool_running` `what_waited_comes_back_to_the_box_after_a_stop` |
+| a change is asked for as its lines, `-` and `+`, the same for each agent, and all that was given is there | `a_change_reads_the_same_whichever_agent_asks` `only_what_changes_is_shown_with_the_lines_beside_it` `a_change_that_the_protocol_tells_is_shown_once` `a_change_of_codex_is_shown_with_its_file` `nothing_an_agent_gives_is_left_out` `a_file_outside_the_project_is_named_in_full` `a_change_is_asked_for_as_lines_in_colour` |
 | the diff of the turn, of the project only | `the_diff_of_a_turn_is_shown` `a_turn_s_changes_are_counted_by_file` `a_snapshot_leaves_the_person_s_index_as_it_was` |
 | a bell for a person who looks elsewhere | `a_person_who_looks_elsewhere_hears_a_bell` |
 | leaving while an agent works is asked twice | `leaving_while_an_agent_works_is_asked_twice` `a_closed_thread_ends_its_process` |

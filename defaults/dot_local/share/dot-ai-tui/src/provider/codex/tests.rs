@@ -39,16 +39,22 @@ fn codex_is_given_the_limits_of_each_access() {
         )
     };
     let is = |a: &str, b: &str, c: &str| (a.to_owned(), b.to_owned(), c.to_owned());
-    assert_eq!(limits(Access::Supervised), is("untrusted", "read-only", ""));
+    assert_eq!(
+        limits(Access::Supervised),
+        is("untrusted", "workspace-write", "user")
+    );
     assert_eq!(
         limits(Access::Edits),
-        is("on-request", "workspace-write", "")
+        is("on-request", "workspace-write", "user")
     );
     assert_eq!(
         limits(Access::Auto),
         is("on-request", "workspace-write", "auto_review")
     );
-    assert_eq!(limits(Access::Full), is("never", "danger-full-access", ""));
+    assert_eq!(
+        limits(Access::Full),
+        is("never", "danger-full-access", "user")
+    );
 }
 
 #[test]
@@ -285,6 +291,12 @@ fn a_codex_question_shows_all_that_would_be_allowed() {
     assert_eq!(title, "Run a command");
     let shown = r#"networkApprovalContext: {"host":"evil.example"}"#;
     assert_eq!(detail, shown);
+    // What is always so is not worth a line; another value is.
+    let usual = r#"{"command":"ls","kind":"command","environmentId":"local"}"#;
+    assert_eq!(ask("commandExecution", usual).2, "ls");
+    let other = r#"{"command":"ls","kind":"x","environmentId":"far"}"#;
+    let shown = "ls\nkind: x\nenvironmentId: far";
+    assert_eq!(ask("commandExecution", other).2, shown);
     let more = r#"{"command":"ls","additionalPermissions":{"write":"/"}}"#;
     let (_, _, detail) = ask("commandExecution", more);
     assert_eq!(detail, "ls\nadditionalPermissions: {\"write\":\"/\"}");
