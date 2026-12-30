@@ -103,7 +103,7 @@ assert_contains "the runner has: lonely ($WORK/bin/lonely)" "$OUT" "and where it
 assert_true '[[ ! -e "$WORK/runner/test-tools/lonely" ]]' "without a link"
 
 test_start "a_guide_is_drilled_on_the_files_alone"
-with_functions tools/ci/drill-packager.sh copy_source 'ROOT="$HOME/tree"; mkdir -p tree/.git tree/a out; echo x >tree/a/b; echo secret >tree/.git/config; git() { return 1; }; copy_source out; cd out; find . -type f'
+with_functions tools/ci/drill-packager.sh "copy_source unpack" 'ROOT="$HOME/tree"; mkdir -p tree/.git tree/a out; echo x >tree/a/b; echo secret >tree/.git/config; git() { return 1; }; copy_source out; cd out; find . -type f'
 assert_equals "0|./a/b" "$RC|$OUT" "from a folder that is no checkout"
 with_functions tools/ci/drill-packager.sh drill 'ROOT="$HOME/tree" DOC=guide; git init -q tree; copy_source() { :; }; blocks() { :; }; die() { echo "$1"; exit 1; }
   script() { echo "echo \"dir=\${GIT_DIR:-none}\""; }; drill release 1.0.0 2>/dev/null; (drill mine 1.0.0 2>/dev/null)'
