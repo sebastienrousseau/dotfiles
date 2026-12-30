@@ -114,6 +114,10 @@ jobs:
           chezmoi status || true
           chezmoi diff --no-pager 2>/dev/null | head -n 120 || true
           tail -n 40 "$HOME/.local/state/dot/system/last-run.log" || true
+          # An installer that makes ~/.bash_profile hides ~/.profile from bash.
+          for file in .bash_profile .bash_login .profile; do
+            [[ ! -e "$HOME/$file" ]] || { ls -l "$HOME/$file" && grep -n PATH "$HOME/$file"; } || true
+          done
 
   scoop:
     name: Install routes / Scoop

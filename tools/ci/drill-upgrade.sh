@@ -106,7 +106,7 @@ login() (
 # version_in SHELL: what `dot --version` says in a new login; what it warns of
 # is in $WORK/warned.
 version_in() {
-  rm -f "$WORK/said"
+  rm -f "$WORK/said" "$WORK/warned" # our zsh writes over no file (noclobber)
   login "$1" "dot --version >'$WORK/said' 2>'$WORK/warned'" >"$WORK/login.log" 2>&1 || true
   [[ ! -s "$WORK/said" ]] || { cat "$WORK/said" && return; }
   cat "$WORK/warned" "$WORK/login.log" 2>/dev/null | tail -n 5

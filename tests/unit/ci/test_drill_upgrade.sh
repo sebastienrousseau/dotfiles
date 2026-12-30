@@ -98,6 +98,7 @@ echo 1.0.0 >"$HOME/.fake/version"
 echo old >"$HOME/.config/app"
 chmod 644 "$HOME/.config/app"
 echo 'export PATH="$HOME/.local/bin:$PATH"' | tee "$HOME/.zprofile" >"$HOME/.bash_profile"
+echo 'setopt noclobber # as in our own zsh' >>"$HOME/.zprofile"
 [ "$(cat "$HOME/.wrong")" != install ] || echo 0.9.0 >"$HOME/.fake/version"
 EOF
 cat >"$WORK/mise" <<'EOF'
