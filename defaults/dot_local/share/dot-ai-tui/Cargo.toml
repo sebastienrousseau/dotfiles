@@ -44,3 +44,4 @@ unused_must_use = "deny"
 [lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }
+cognitive_complexity = "deny"

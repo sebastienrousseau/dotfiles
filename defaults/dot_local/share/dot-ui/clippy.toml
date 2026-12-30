@@ -1,0 +1,3 @@
+# The limits of tools/ci/complexity.py, for Rust. Cargo.toml turns the lints on.
+cognitive-complexity-threshold = 15
+too-many-lines-threshold = 60
