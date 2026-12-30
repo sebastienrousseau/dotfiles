@@ -7,10 +7,13 @@ use dot_ai::cli::{self, Next};
 use dot_ai::environment::Environment;
 use dot_ai::roster;
 use dot_ai::screen::Screen;
+use dot_ai::stay::{self, Ask};
 use dot_ai::world::world;
 use petitcarnets as tea;
 use std::io::IsTerminal;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::{Duration, Instant};
 
 fn main() -> ExitCode {
     let words = std::env::args_os()
@@ -21,7 +24,7 @@ fn main() -> ExitCode {
     let answer = cli::run(&words, &environment, &mut std::io::stdout());
     let answer = answer.and_then(|next| match next {
         Next::Done => Ok(()),
-        Next::OpenScreen => open_screen(&environment),
+        Next::OpenScreen(ask) => open_screen(&environment, ask),
     });
     answer.map_or_else(
         |why| {
@@ -33,12 +36,43 @@ fn main() -> ExitCode {
 }
 
 /// Shows the threads until the person leaves.
-fn open_screen(environment: &Environment) -> Result<(), String> {
+fn open_screen(environment: &Environment, ask: Ask) -> Result<(), String> {
     if !std::io::stdout().is_terminal() {
         return Err("the screen needs a terminal; `dot ai list` prints the agents".to_owned());
     }
     let folder = std::env::current_dir().map_err(|e| format!("this folder is gone: {e}"))?;
-    let screen = Screen::new(world(environment, folder, roster::TOOLS), "");
+    let program = std::env::current_exe().map_err(|e| format!("this program is gone: {e}"))?;
+    // Who comes home, as over SSH, is given what is there.
+    let is_home = environment.variable("HOME").map(Path::new) == Some(&folder);
+    let wanted = if is_home && ask == Ask::Here {
+        Ask::Any
+    } else {
+        ask
+    };
+    if let Some(mut window) = stay::window(environment, &program, ask, &folder) {
+        let _ = stay::ask(environment, wanted, &folder);
+        let start = Instant::now();
+        let ended = window.status().is_ok_and(|s| s.success());
+        if stay::is_there(environment) {
+            println!("Your agents go on. `dot ai` shows them again.");
+            return Ok(());
+        }
+        if ended || start.elapsed() > Duration::from_secs(2) {
+            return Ok(());
+        }
+        eprintln!("dot-ai-tui: tmux did not start; agents end with this window");
+    }
+    show(environment, ask, folder)
+}
+
+/// The screen itself.
+fn show(environment: &Environment, ask: Ask, folder: PathBuf) -> Result<(), String> {
+    let mut screen = Screen::new(world(environment, folder.clone(), roster::TOOLS), "");
+    screen.show_what_is_asked(ask, folder);
+    if stay::stays_in(environment).is_some() {
+        // Without it a second window shows the same all the same.
+        let _ = stay::hear(environment, screen.ear());
+    }
     let link = screen.link();
     let program = tea::Program::new(screen);
     Screen::wake_with(&link, program.sender());

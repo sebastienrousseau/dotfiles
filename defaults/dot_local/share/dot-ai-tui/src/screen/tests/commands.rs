@@ -150,6 +150,13 @@ fn what_needs_the_terminal_is_given_it() {
     assert_eq!(words(Command::PullRequest), "gh pr create");
     let own = format!("{} ai start claude", stage.world().program);
     assert_eq!(words(Command::Native), own);
+    let login = format!("{} ai login claude", stage.world().program);
+    assert_eq!(words(Command::Login), login);
+    assert!(words(Command::Memory).ends_with(" true CLAUDE.md"));
+    let mut screen = Screen::new(stage.world(), "");
+    screen.live[0].talk.head.agent = "codex".into();
+    let memory = screen.program_of(Command::Memory);
+    assert_eq!(memory.get_args().last().unwrap(), "AGENTS.md");
 }
 
 #[test]

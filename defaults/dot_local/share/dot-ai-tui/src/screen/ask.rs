@@ -33,7 +33,7 @@ const OFFERED: usize = 200;
 impl Screen {
     pub(super) fn ask_for(&mut self, command: Command, words: &str) {
         match command {
-            Command::Plan | Command::Init | Command::Simplify => {
+            Command::Plan | Command::Init | Command::Simplify | Command::Review => {
                 let text = told(command, &self.talk().head.agent, words);
                 self.send(&text);
             }
@@ -49,10 +49,10 @@ impl Screen {
                 "A second thread from here. The first one goes on without it."
                     .clone_into(&mut self.notice);
             }
-            Command::Rename => {
-                words.clone_into(&mut self.live[self.at].talk.head.title);
-                self.keep(self.at);
+            Command::Rename if words.is_empty() => {
+                self.menu = Some(Menu::new("Name", Source::Own, Vec::new()));
             }
+            Command::Rename => self.rename(words.to_owned()),
             Command::Export => self.export(words),
             Command::Feedback => self.notice = format!("Say it at {ISSUES}"),
             Command::Help => self.show_page("Commands and keys", &help()),
@@ -81,10 +81,16 @@ impl Screen {
     /// Has the agent shorten what it remembers, in the way it has for it.
     fn compact(&mut self, words: &str) {
         let now = (self.world.now)();
-        let live = &mut self.live[self.at];
+        let live = &self.live[self.at];
         if live.talk.is_busy() || live.counting {
             "The agent works: stop it first, or wait.".clone_into(&mut self.notice);
-        } else if let Some(steps) = live.talk.compact() {
+            return;
+        }
+        if !self.may_begin() {
+            return;
+        }
+        let live = &mut self.live[self.at];
+        if let Some(steps) = live.talk.compact() {
             live.talk.head.updated = now;
             self.up = 0;
             self.begin(steps, now);
@@ -211,6 +217,12 @@ fn told(command: Command, agent: &str, words: &str) -> String {
         Command::Init => {
             "Look at this project and write an AGENTS.md for coding agents: what it is, how to \
              build and test it, and the rules it follows. Improve the file if there is one."
+        }
+        Command::Review if own => "/review",
+        Command::Review => {
+            "Review the changes in this project that are not committed yet, or else those of this \
+             branch. Change nothing. Name each fault, the worst first, with the file and the \
+             line, what goes wrong and when; also what an attacker could use."
         }
         Command::Simplify if own => "/simplify",
         Command::Simplify => {

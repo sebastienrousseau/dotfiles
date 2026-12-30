@@ -95,6 +95,34 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 
 Write a message and press Enter. While the agent works you can write on: the message goes to it at once where the agent can take it, and else waits for its turn. Several threads can work at the same time; the list says which one works, is done, or needs you.
 
+### Agents that go on
+
+With tmux installed, close the window, or lose the SSH connection, and your agents go on. `dot ai` in any window shows the same screen again, in the size of that window: a quarter of a display, or a phone over SSH. `Ctrl+D` closes the window; when no agent works the screen ends too.
+
+| Command | What it shows |
+| :--- | :--- |
+| `dot ai` | This folder. From your home folder, as after SSH: what was shown |
+| `dot ai -c` | The latest thread of this folder |
+| `dot ai -r` | The list of all threads |
+
+An agent with nothing to do is unloaded once four others have finished after it, so that they do not fill the memory; its thread goes on with the same session at your next message. What it had left running, such as a development server, ends then.
+
+The agents do not outlive a restart of the computer; the threads do, and a message takes one up again. `DOT_AI_TMUX=0` opens the screen without tmux. To do without the screen, set [`features.dot_ai`](reference/FEATURES.md) to `false`: the next `dot apply` removes it and keeps your threads.
+
+### On your phone
+
+`/phone` offers two ways.
+
+**All your agents, over SSH.** It shows the line to write in an SSH app such as Termius, with this computer's address in your network and in your Tailscale network, if you have one:
+
+```
+ssh -t you@192.168.1.20 .local/bin/dot ai
+```
+
+The phone shows the same screen in its own size, with the same commands and keys, and no other company between. `/phone` also asks this computer's SSH server which key exchanges it takes, and says what to change where it is off or not post-quantum only.
+
+**One thread, in its AI's own app.** Claude Code and Antigravity can show a session in their maker's app, through their maker's servers. `/phone` opens the thread there, still in the sandbox, and shows what the agent says about it. Until `/phone` takes it back the thread takes no message here, and `/limit` does not count what it uses. It needs tmux, and a thread that has begun. Codex shows a whole computer rather than a thread, from a service outside the sandbox: start it yourself with `codex remote-control start`.
+
 ### Any agent
 
 The agent, the model and the access stand in the box; click on one, or use its key. A thread goes on when you change its agent: the new one is told what was said so far. Each agent starts through `dot ai start`, so the [sandbox](#sandbox) and the [policy](#enforced-policy) hold here as on the command line.
@@ -115,7 +143,28 @@ A new thread starts supervised: the agent asks before it runs a command or chang
 
 After each turn the thread lists the files that changed, whichever agent changed them, from what git sees before and after. `/diff` opens the diff. Commit, push and pull request open git's and `gh`'s own questions, and need no agent. A new thread in a worktree gets a branch and a folder of its own beside the project.
 
+### Go back
+
+`/rewind`, or `Esc` twice in an empty box, lists your messages, the latest first, with how many files changed since. Choose one, then what goes back: the files, the conversation, or both.
+
+- The files are as they were to the byte, whatever changed them: an edit, a command the agent ran, or one of its helpers. Files it made are gone, files it deleted or renamed are back.
+- A file that you or someone else has changed since is left alone, and named.
+- Nothing is lost. The thread as it was is archived, and "Only the last change of files" in the same menu brings the files forth again.
+
+It needs a git repository, and does not touch your index or your commits. Files that git ignores are not covered, nor is anything outside the project, such as a package the agent installed.
+
+### Limits
+
+`/limit $5`, `/limit 30m` and `/limit 50 steps` stop the agent of a thread once it has used that much, counted from now; several together stop it at the first. `/limit` alone shows what was used and offers some, `/limit off` ends it. A step is one call of a tool.
+
+- The agent is stopped while it works, whether or not you look. One that has not stopped after 5 seconds is ended. The thread then stands under "Needs you" with the reason, and takes no message until you set another limit.
+- The limit and what was used stay with the thread, also after a restart.
+- Money is counted after each call of the model, so one call can go over. It is an estimate from the list prices, corrected by Claude Code's own sum after each turn. On a subscription it is what the tokens would have cost, not a bill.
+- Money works with Claude Code and Codex, and with an agent that says what it costs. With any other, `dot ai` refuses the limit rather than promise what it cannot keep; time and steps work with all but those that only print an answer, which have time alone.
+
 ### Keys
+
+The list shows first the agents that need you, with the reason and since when: a question, then a failure, then a result you have not seen. Below stand those at work and what each one does. The title of the window begins with how many need you.
 
 The commands and keys are Claude Code's, and do the same whichever AI is loaded. `/` in an empty box lists every command, and below them those the AI has of its own; `?` shows all commands and keys. Where an AI has another way, `dot ai` translates: `/compact` is a request of its protocol to Codex, `/init` and `/simplify` are written out for an AI that does not know them. An AI that cannot do it says so.
 
@@ -123,6 +172,8 @@ The commands and keys are Claude Code's, and do the same whichever AI is loaded.
 | :--- | :--- |
 | `/clear`, `/resume` | A new thread; your agents and threads |
 | `/ai`, `/model`, `/permissions` | The AI, its model, what it may do unasked; also with the choice after it: `/ai codex` |
+| `/phone` | Go on from your phone; also `/remote-control` |
+| `/rewind`, `/limit` | Go back to an earlier point, files too; stop the agent after so much money, time or steps |
 | `/plan`, `/btw`, `/branch`, `/worktree` | A plan first; a question beside the work; a second thread from here; a thread in a copy of the project |
 | `/diff`, `/commit`, `/push`, `/pr` | The changes, and what becomes of them |
 | `/compact`, `/context`, `/init`, `/memory` | What the AI remembers, and the instructions it reads |
@@ -136,6 +187,8 @@ The commands and keys are Claude Code's, and do the same whichever AI is loaded.
 | `Enter`; `Shift+Enter` or `Ctrl+J` | Send; a new line |
 | `@`, `$`, `/`, `?` | A file, a skill, a command, help |
 | `Left`, `Tab` or `Ctrl+B` | Your agents and threads: type to search, Enter opens |
+| In the list: `Space` | Look at the thread, answer or write, and come back |
+| In the list: `Ctrl+X`, `Ctrl+T`, `Ctrl+R` | Stop the agent, and at the second time delete the thread; keep it on top; rename it |
 | `Alt+1` to `Alt+9`, `Alt+Up`, `Alt+Down` | The thread at that place; the one above or below |
 | `Alt+P`, `Shift+Tab` | The model, the access |
 | `Ctrl+R`, `Ctrl+G` | An earlier message; write the message in your editor |

@@ -6,6 +6,7 @@
 
 #![cfg(unix)]
 
+use dot_ai::phone::Away;
 use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -46,6 +47,7 @@ fn on_a_terminal(start: &str, home: &Path) -> Command {
         .env("PATH", path)
         .env("PROGRAM", env!("CARGO_BIN_EXE_dot-ai-tui"))
         .env("SHELL", "/bin/sh")
+        .env("DOT_AI_TMUX", "0")
         .env("TERM", "xterm-256color")
         .current_dir(home);
     // cargo llvm-cov says there where the counts go.
@@ -58,6 +60,11 @@ fn on_a_terminal(start: &str, home: &Path) -> Command {
 impl Window {
     /// The screen in a new window, with a message sent to the agent.
     fn open(name: &str) -> Self {
+        Self::open_with(name, r#"echo "$$" > "$HOME/screen"; exec "$PROGRAM""#)
+    }
+
+    /// The same, started by `start`, a line for the shell.
+    fn open_with(name: &str, start: &str) -> Self {
         let home = std::env::temp_dir().join(format!("dot-ai-{name}-{}", std::process::id()));
         fs::create_dir_all(home.join("bin")).unwrap();
         for program in ["claude", "dot"] {
@@ -65,7 +72,6 @@ impl Window {
             fs::write(&path, STUBBORN).unwrap();
             fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
         }
-        let start = r#"echo "$$" > "$HOME/screen"; exec "$PROGRAM""#;
         let mut script = on_a_terminal(start, &home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -117,7 +123,7 @@ impl Drop for Window {
     }
 }
 
-fn wait_for(what: &str, is_so: impl Fn() -> bool) {
+fn wait_for(what: &str, mut is_so: impl FnMut() -> bool) {
     let start = Instant::now();
     while !is_so() {
         assert!(start.elapsed() < Duration::from_secs(20), "{what}");
@@ -193,4 +199,144 @@ fn a_screen_in_a_folder_that_is_gone_says_so() {
     fs::remove_dir_all(&home).unwrap();
     let said = String::from_utf8(answer.unwrap().stdout).unwrap();
     assert!(said.contains("dot-ai-tui: this folder is gone: "), "{said}");
+}
+
+/// The arguments that reach the tmux of a test, which is its home's own.
+const OWN_TMUX: &str = r#"export DOT_AI_TMUX= TMUX_TMPDIR="$HOME"; "#;
+
+fn has_tmux() -> bool {
+    let found = Command::new("tmux").arg("-V").output();
+    found.is_ok_and(|o| o.status.success())
+}
+
+/// Ends the tmux of a test, however the test ends.
+struct OwnTmux(PathBuf);
+
+impl OwnTmux {
+    fn run(&self, words: &[&str]) -> String {
+        let mut tmux = Command::new("tmux");
+        tmux.args(["-L", "dot-ai"]).args(words);
+        let done = tmux.env("TMUX_TMPDIR", &self.0).env_remove("TMUX").output();
+        String::from_utf8(done.unwrap().stdout).unwrap()
+    }
+}
+
+impl Drop for OwnTmux {
+    fn drop(&mut self) {
+        self.run(&["kill-server"]);
+    }
+}
+
+#[test]
+fn an_agent_goes_on_when_its_window_closes_and_another_window_shows_it() {
+    if !has_tmux() {
+        eprintln!("skipped: there is no tmux");
+        return;
+    }
+    let start = format!(r#"{OWN_TMUX}exec "$PROGRAM""#);
+    let mut window = Window::open_with("stays", &start);
+    let tmux = OwnTmux(window.home.clone());
+    let agent = window.id("agent");
+    // The terminal is gone, as when SSH breaks off.
+    window.script.kill().unwrap();
+    window.script.wait().unwrap();
+    wait_for("the window is gone", || {
+        tmux.run(&["list-clients"]).is_empty()
+    });
+    assert!(is_alive(&agent), "the agent goes on");
+    // A phone: small, and in another folder.
+    let elsewhere = window.home.join("elsewhere");
+    fs::create_dir(&elsewhere).unwrap();
+    let start = format!(r#"stty cols 40 rows 15; {OWN_TMUX}exec "$PROGRAM" -r"#);
+    let mut phone = on_a_terminal(&start, &window.home)
+        .current_dir(&elsewhere)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    wait_for("the list in the size of the phone", || {
+        let shown = tmux.run(&["capture-pane", "-p", "-t", "dot-ai"]);
+        shown.contains("Working") && shown.lines().all(|l| l.chars().count() <= 40)
+    });
+    // Leaving closes the window alone.
+    phone.stdin.as_mut().unwrap().write_all(b"\x04").unwrap();
+    wait_for("the phone has left", || phone.try_wait().unwrap().is_some());
+    assert!(is_alive(&agent), "and the agent still goes on");
+}
+
+#[test]
+fn a_screen_where_nobody_works_ends_with_its_tmux() {
+    if !has_tmux() {
+        eprintln!("skipped: there is no tmux");
+        return;
+    }
+    let home = std::env::temp_dir().join(format!("dot-ai-rests-{}", std::process::id()));
+    fs::create_dir_all(&home).unwrap();
+    let tmux = OwnTmux(home.clone());
+    let start = format!(r#"stty cols 90 rows 20; {OWN_TMUX}exec "$PROGRAM""#);
+    let mut window = on_a_terminal(&start, &home)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    wait_for("the screen", || {
+        let shown = tmux.run(&["capture-pane", "-p", "-t", "dot-ai"]);
+        shown.contains("What should we build")
+    });
+    window.stdin.as_mut().unwrap().write_all(b"\x04").unwrap();
+    let done = window.wait_with_output().unwrap();
+    let said = String::from_utf8_lossy(&done.stdout);
+    assert!(done.status.success() && !said.contains("go on"), "{said}");
+    assert_eq!(tmux.run(&["list-sessions"]), "", "nothing stays");
+    drop(tmux);
+    fs::remove_dir_all(&home).unwrap();
+}
+
+#[test]
+fn a_tmux_that_does_not_start_is_done_without() {
+    let start = r#"printf '#!/bin/sh\nexit 1\n' >"$HOME/bin/tmux"; chmod +x "$HOME/bin/tmux"
+echo "$$" > "$HOME/screen"; DOT_AI_TMUX= "$PROGRAM" 2>"$HOME/said""#;
+    let window = Window::open_with("no-tmux", start);
+    window.id("agent");
+    let said = fs::read_to_string(window.home.join("said")).unwrap();
+    assert!(said.contains("tmux did not start"), "{said}");
+}
+
+#[test]
+fn a_thread_in_its_ais_own_app_runs_where_nobody_has_to_look() {
+    if !has_tmux() {
+        eprintln!("skipped: there is no tmux");
+        return;
+    }
+    let home = std::env::temp_dir().join(format!("dot-ai-away-{}", std::process::id()));
+    fs::create_dir_all(&home).unwrap();
+    let tmux = OwnTmux(home.clone());
+    let own = home.join("tmux");
+    let script = "#!/bin/sh\nTMUX= TMUX_TMPDIR=\"${0%/*}\" exec tmux -L dot-ai \"$@\"\n";
+    fs::write(&own, script).unwrap();
+    fs::set_permissions(&own, fs::Permissions::from_mode(0o700)).unwrap();
+    let own = own.to_string_lossy();
+    let words = [
+        "sh",
+        "-c",
+        "echo \"$1\"; exec cat",
+        "sh",
+        "two  words; $HOME",
+    ];
+    let (away, longer) = (Away::of(&own, "a"), Away::of(&own, "a1"));
+    longer
+        .open(&words.map(str::to_owned), "/")
+        .expect("a session is opened");
+    assert!(longer.is_open());
+    assert!(
+        !away.is_open(),
+        "a name that only begins the same is another"
+    );
+    assert_eq!(longer.shows(150), "two  words; $HOME");
+    let again = longer.open(&words.map(str::to_owned), "/").unwrap_err();
+    assert!(again.contains("duplicate session"), "{again}");
+    longer.close();
+    assert!(!longer.is_open());
+    drop(tmux);
+    fs::remove_dir_all(&home).unwrap();
 }

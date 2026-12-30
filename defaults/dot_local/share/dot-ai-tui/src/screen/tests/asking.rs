@@ -46,7 +46,8 @@ fn every_command_of_claude_code_that_makes_sense_here_is_one() {
     let cheatsheet = "help init clear reset new compact btw model cost usage context memory \
         permissions allowed-tools config settings plan diff copy export mcp agents hooks skills \
         simplify status doctor checkup feedback bug resume continue login logout exit quit \
-        background bg branch fork rename stop";
+        background bg branch fork rename stop \
+        rewind undo checkpoint review security-review tasks remote-control rc mobile";
     for name in cheatsheet.split_whitespace() {
         assert!(Command::named(name).is_some(), "/{name}");
     }
@@ -224,7 +225,7 @@ fn a_prompt_is_in_the_words_the_agent_has_for_it() {
 fn a_command_that_needs_words_waits_for_them() {
     let stage = Stage::new("");
     let mut test = thread(&stage, &said());
-    for name in ["plan", "btw", "rename"] {
+    for name in ["plan", "btw"] {
         command(&mut test, name);
         assert_eq!(test.model().composer.value(), format!("/{name} "));
         press(&mut test, "ctrl+c");
@@ -470,4 +471,97 @@ fn the_skills_are_a_command_too() {
     let mut test = Stage::new("").open(120, 50);
     command(&mut test, "skills");
     shows(&test, "› review");
+}
+
+#[test]
+fn an_editor_that_cannot_be_used_leaves_the_message_alone() {
+    let stage = Stage::new("");
+    let mut world = stage.world();
+    // It takes the file away.
+    world.editor = "rm".into();
+    let mut screen = Screen::new(world, "");
+    screen.ticks = 987_654;
+    let name = format!("dot-ai-{}-{}.md", std::process::id(), screen.ticks);
+    let path = std::env::temp_dir().join(name);
+    let mut test = TestProgram::new(screen, 120, 50);
+    test.type_text("a draft");
+    press(&mut test, "ctrl+g");
+    shows(&test, "What you wrote cannot be read: ");
+    fs::write(&path, "somebody else's").unwrap();
+    press(&mut test, "ctrl+g");
+    shows(&test, "The editor was not opened: ");
+    assert_eq!(fs::read_to_string(&path).unwrap(), "somebody else's");
+    fs::remove_file(path).unwrap();
+    assert_eq!(test.model().composer.value(), "a draft");
+}
+
+#[test]
+fn the_history_ends_after_two_hundred_messages() {
+    let stage = Stage::new("");
+    let mut screen = Screen::new(stage.world(), "");
+    screen.live[0].talk.items = (0..300).map(|n| Item::User(n.to_string())).collect();
+    let menu = screen.history_menu();
+    let first = &menu.found()[0].label;
+    assert_eq!((menu.found().len(), first.as_str()), (200, "299"));
+}
+
+#[test]
+fn a_thread_without_a_name_is_written_all_the_same() {
+    let stage = Stage::new(AGENT);
+    let mut test = thread(&stage, &said());
+    command(&mut test, "rename ???");
+    command(&mut test, "export");
+    assert!(stage.world().folder.join("thread.md").exists());
+    command(&mut test, "feedback");
+    shows(&test, "Say it at https://");
+    command(&mut test, "rename");
+    shows(&test, "Write the new name of the thread");
+    press(&mut test, "esc");
+    send(&mut test, "wait");
+    wait(&mut test, "Working on it");
+    command(&mut test, "compact");
+    shows(&test, "stop it first, or wait");
+}
+
+#[test]
+fn a_row_of_the_table_is_what_it_was_given() {
+    let made = std::hint::black_box(super::super::commands::row)(
+        Command::Help,
+        "help",
+        &["h"],
+        "Shows help",
+        "?",
+    );
+    assert_eq!((made.command, made.name), (Command::Help, "help"));
+    assert_eq!(
+        (made.others, made.says, made.key),
+        (&["h"][..], "Shows help", "?")
+    );
+}
+
+#[test]
+fn a_command_of_claude_code_that_is_done_elsewhere_says_how() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(160, 40);
+    let all = "add-dir effort fast theme color tui vim sandbox ide desktop app keybindings \
+        statusline terminal-setup focus teleport remote-env web-setup schedule loop pr-comments \
+        autofix-pr release-notes voice";
+    for name in all.split_whitespace() {
+        test.type_text(&format!("/{name} words"));
+        press(&mut test, "enter");
+        assert_ne!(test.model().notice, "", "/{name}");
+        assert_eq!(test.model().talk().items, [], "/{name} is no message");
+        press(&mut test, "ctrl+c");
+    }
+    send(&mut test, "!ls");
+    shows(&test, "Nothing is run from here.");
+    press(&mut test, "ctrl+c");
+    // An agent that has such a command of its own does it.
+    let own = crate::provider::Own {
+        name: "vim".into(),
+        says: String::new(),
+    };
+    let mut screen = Screen::new(stage.world(), "");
+    screen.live[0].talk.commands.push(own);
+    assert!(!screen.is_elsewhere("/vim") && !screen.is_elsewhere("/unknown"));
 }

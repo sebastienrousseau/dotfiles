@@ -383,7 +383,9 @@ _ai_refuse_near_verb() {
 _ai_other_verb() {
   case "${1:-}" in
     # Bare `dot ai` → the screen of threads (or the launcher fallback).
-    "" | dashboard | dash) _ai_cockpit cmd_ai_status ;;
+    "" | dashboard | dash) _ai_cockpit ;;
+    -c | --continue | -r | --resume) _ai_cockpit "$1" ;;
+    open) _ai_cockpit "${@:2}" ;;
     tools)
       shift
       if [[ "${1:-}" == install ]]; then

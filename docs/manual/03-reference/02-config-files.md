@@ -107,6 +107,7 @@ To change a key for one machine, put it under `[data]` in the per-host file belo
 | `features.dms` | `true` | Linux desktop: installs the settings of Dank Material Shell and matugen. |
 | `features.zellij` | `false` | Installs Zellij's settings, and Zellij on Linux. |
 | `features.rust_dev_tools` | `false` | Also builds the Rust development tools. About 16 minutes. |
+| `features.dot_ai` | `true` | The screen of `dot ai`: many agents side by side. `false` removes it and keeps your threads. |
 | `features.static_sites` | `false` | Also installs the tool that builds the static websites. About 8 minutes. |
 | `features.extra_runtimes` | `false` | Also installs Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc. |
 | `features.go_dev_tools` | `false` | Also builds the Go development tools. Up to 4 minutes. |

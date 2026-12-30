@@ -9,6 +9,7 @@ obj|ai cost|show|@ai|spend by agent and model
 obj|ai gateway|show||the local Claude gateway
 obj|ai inventory|show||installed agents and versions
 obj|ai policy|show||the enforced AI policy
+cmd|ai open|@ai open|read|Open the screen of your agents, or go back to it
 cmd|ai list|@ai list|read|Installed agents
 cmd|ai install|@ai install|write|Install agents
 cmd|ai update|@ai update|write|Update the AI tools to their newest releases
@@ -33,6 +34,9 @@ cmd|ai send|@ai send|write|Give a background agent text and submit it
 cmd|ai wait|@ai wait|read|Wait until a background agent stops working
 run|ai install --interactive|@ai install --interactive||
 run|ai status --watch|@ai status --watch||
+flag|ai open|json|||Print each agent's state instead (cli/agent-event.v1)
+flag|ai open|continue|c||At the latest thread of this folder
+flag|ai open|resume|r||At the list of all threads
 flag|ai install|yes|y||Install what is missing without asking
 usage|ai install|[all | <agent>...] [--yes]
 flag|ai update|check|||List the pins with a newer release; change nothing
@@ -87,6 +91,7 @@ usage|ai send|<name> <text...>
 pass|ai send|words||
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
 usage|ai wait|[<name>] [--timeout <seconds>]
+opt|ai|open||
 alias|ai-setup|removed|ai install --interactive|0.2.538
 alias|ai-query|removed|ai ask|0.2.538
 alias|patterns|removed|ai pattern|0.2.538

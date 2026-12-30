@@ -251,6 +251,24 @@ pub const fn urgency(state: u8, unseen: bool) -> u8 {
     }
 }
 
+/// How soon a thread stands in the list, whether pinned or not: first those
+/// that wait for an answer, then what failed and then what is done, until the
+/// person has seen it, then what works, and last (4) all the others.
+#[must_use]
+pub const fn turn_in_list(state: u8, unseen: bool) -> u8 {
+    if state == ASKING {
+        0
+    } else if state == WORKING {
+        3
+    } else if !unseen {
+        4
+    } else if state == FAILED {
+        1
+    } else {
+        2
+    }
+}
+
 /// Where a thread stands in the list: the pinned ones first, the settled ones
 /// last among their own.
 #[must_use]
@@ -436,6 +454,12 @@ pub const fn cut_back(length: u64, end: u64, written: u64) -> Option<u64> {
         return None;
     }
     end.checked_sub(written)
+}
+
+/// Whether so much used has reached a limit; a limit of 0 is none.
+#[must_use]
+pub const fn is_reached(used: u64, limit: u64) -> bool {
+    limit > 0 && used >= limit
 }
 
 /// A flag of a thread that two screens may show: `was` when this one read it,

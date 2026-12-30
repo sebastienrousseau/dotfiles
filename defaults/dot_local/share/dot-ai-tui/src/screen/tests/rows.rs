@@ -161,16 +161,16 @@ fn the_agent_of_the_thread_is_marked_in_its_menu() {
 #[test]
 fn a_menu_for_a_word_keeps_its_place_until_the_word_changes() {
     let mut screen = screen();
-    let row = |screen: &Screen| screen.menu.as_ref().map(|m| (m.title, m.row));
+    let row = |screen: &Screen| screen.menu.as_ref().map(|m| (m.title.clone(), m.row));
     screen.files = vec!["a1".into(), "a2".into()];
     screen.composer.set_value("@a");
     screen.follow_word();
     screen.menu.as_mut().unwrap().move_by(1);
     screen.follow_word();
-    assert_eq!(row(&screen), Some(("Files", 1)));
+    assert_eq!(row(&screen), Some(("Files".into(), 1)));
     screen.composer.set_value("$r");
     screen.follow_word();
-    assert_eq!(row(&screen), Some(("Skills", 0)));
+    assert_eq!(row(&screen), Some(("Skills".into(), 0)));
 }
 
 #[test]

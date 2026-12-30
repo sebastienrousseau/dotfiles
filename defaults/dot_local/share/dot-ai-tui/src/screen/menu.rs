@@ -4,10 +4,13 @@
 //! A list to choose from, made smaller by typing: commands, agents, models,
 //! files and skills.
 
-use super::Screen;
 use super::commands::{Command, TABLE};
+use super::phone::Way;
+use super::{Screen, What};
 use crate::decide::first_shown;
+use crate::limit::Amounts;
 use crate::provider::{Access, accesses};
+use std::borrow::Cow;
 
 /// The most entries shown at once.
 pub(super) const SHOWN: usize = 10;
@@ -21,6 +24,16 @@ pub(super) enum Choice {
     Access(Access),
     /// Puts text in the place of the word that opened the menu.
     Insert(String),
+    /// Names the thread.
+    Name(String),
+    /// Goes on from a phone.
+    Phone(Way),
+    /// Limits what the thread may use.
+    Limit(Amounts),
+    /// Asks what goes back to before an item.
+    Rewind(usize),
+    /// Goes back there.
+    GoBack(usize, What),
     /// Writes this in the box.
     Write(String),
 }
@@ -47,7 +60,7 @@ pub(super) enum Source {
 }
 
 pub(super) struct Menu {
-    pub title: &'static str,
+    pub title: Cow<'static, str>,
     pub source: Source,
     pub typed: String,
     pub row: usize,
@@ -55,9 +68,9 @@ pub(super) struct Menu {
 }
 
 impl Menu {
-    pub fn new(title: &'static str, source: Source, entries: Vec<Entry>) -> Self {
+    pub fn new(title: impl Into<Cow<'static, str>>, source: Source, entries: Vec<Entry>) -> Self {
         Self {
-            title,
+            title: title.into(),
             source,
             typed: String::new(),
             row: 0,

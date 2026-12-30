@@ -7,6 +7,8 @@
 
 use super::super::*;
 use super::stage::Stage;
+use crate::changes::File;
+use crate::conversation::State;
 use crate::provider::{Kind, Model, Progress, Question, Tool};
 use crate::threads::Item;
 use petitcarnets::style::strip_ansi;

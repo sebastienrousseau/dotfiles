@@ -346,7 +346,7 @@ fn the_chosen_thread_of_many_is_in_sight_among_its_neighbours() {
                 "{shown:?}"
             );
             let text = lines[..rows.min(lines.len())].join("\n");
-            for (name, at) in [("Pinned", 0), ("Settled", 60)] {
+            for (name, at) in [("Pinned", 0), ("Archived", 60)] {
                 let is_new = shown.contains(&at) && first < at;
                 assert!(!is_new || text.contains(name), "{rows}: {row}\n{text}");
                 assert!(shown.contains(&at) || !text.contains(name), "{text}");

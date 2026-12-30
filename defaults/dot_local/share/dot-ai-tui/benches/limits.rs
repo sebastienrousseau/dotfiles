@@ -118,6 +118,8 @@ impl Folder {
             }],
             skills: Vec::new(),
             editor: "true".into(),
+            stays_in: None,
+            login: ("ada".into(), "dot".into()),
             palette: String::new(),
             plain: false,
             still: true,

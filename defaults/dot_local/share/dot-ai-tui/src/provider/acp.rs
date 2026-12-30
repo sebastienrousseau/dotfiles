@@ -6,14 +6,16 @@
 //! The protocol has no word for "edits need no asking", so the answer to such
 //! a question is given here, by what the agent says the call is.
 
+use super::meter::Meter;
+mod places;
+
 use super::{
     Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire, first_line,
     own_commands, text_of,
 };
 use crate::decide::{self, passes_unasked};
 use crate::json::Value;
-use std::fs;
-use std::path::{Component, Path, PathBuf};
+use places::is_outside;
 
 const HELLO: u64 = 1;
 const SESSION: u64 = 2;
@@ -34,6 +36,7 @@ pub struct Acp {
     replaying: bool,
     /// The questions open: the id to answer, and the choices there are.
     open: Vec<(String, Value, Value)>,
+    meter: Meter,
 }
 
 impl Acp {
@@ -50,6 +53,7 @@ impl Acp {
             waiting: None,
             replaying: false,
             open: Vec::new(),
+            meter: Meter::default(),
         }
     }
 
@@ -153,7 +157,7 @@ impl Acp {
         message.to_owned()
     }
 
-    fn update(&self, update: &Value, out: &mut Reply) {
+    fn update(&mut self, update: &Value, out: &mut Reply) {
         if self.replaying {
             return;
         }
@@ -171,6 +175,12 @@ impl Acp {
                 let (used, size) = (update.get("used").as_u64(), update.get("size").as_u64());
                 if let (Some(used), Some(size)) = (used, size) {
                     out.event(Event::Context(used, size));
+                }
+                let cost = update.get("cost");
+                if cost.get("currency").as_str() == "USD" {
+                    let is_new = self.setup.session.is_empty();
+                    out.events
+                        .extend(self.meter.sum(cost.get("amount"), is_new));
                 }
             }
             _ => {}
@@ -395,55 +405,6 @@ fn outcome(reason: &str) -> Outcome {
         "max_tokens" => Outcome::Failed("The answer hit its size limit.".to_owned()),
         _ => Outcome::Finished,
     }
-}
-
-/// Whether `path` is not one of the project's own files: outside `folder`, or
-/// in git's, where a change can make git run a program. An agent may take `..`
-/// as it is written or as the system does, behind a link: neither may leave.
-fn is_outside(folder: &str, path: &str) -> bool {
-    let path = path.strip_prefix("file://").unwrap_or(path);
-    if path.starts_with('~') {
-        return true;
-    }
-    let folder = Path::new(folder);
-    let real = fs::canonicalize(folder).unwrap_or_else(|_| folder.to_owned());
-    let whole = folder.join(path);
-    let is_own = |place: PathBuf| {
-        let inside = place.strip_prefix(folder).or(place.strip_prefix(&real));
-        inside.is_ok_and(|inside| !is_of_git(inside))
-    };
-    !is_own(as_written(&whole)) || !followed(&whole).is_some_and(is_own)
-}
-
-fn is_of_git(path: &Path) -> bool {
-    let mut parts = path.components();
-    parts.any(|part| part.as_os_str().eq_ignore_ascii_case(".git"))
-}
-
-/// `path` without its `..`, and without a look at what is there.
-fn as_written(path: &Path) -> PathBuf {
-    path.components().fold(PathBuf::new(), step)
-}
-
-fn step(mut place: PathBuf, part: Component) -> PathBuf {
-    if part == Component::ParentDir {
-        place.pop();
-    } else {
-        place.push(part);
-    }
-    place
-}
-
-/// Where `path` leads once each link in it is followed, as far as there is
-/// something; `None` for a link that leads nowhere yet.
-fn followed(path: &Path) -> Option<PathBuf> {
-    path.components().try_fold(PathBuf::new(), |place, part| {
-        let place = step(place, part);
-        match fs::canonicalize(&place) {
-            Ok(real) => Some(real),
-            Err(_) => fs::symlink_metadata(&place).is_err().then_some(place),
-        }
-    })
 }
 
 /// The models a new session offers, the one in use, and whether they come as

@@ -339,6 +339,11 @@ fn acp_updates_become_events() {
         read("usage_update", r#""used":5,"size":10"#),
         [Event::Context(5, 10)]
     );
+    let costs = r#""used":5,"size":10,"cost":{"amount":0.25,"currency":"USD"}"#;
+    assert_eq!(
+        read("usage_update", costs),
+        [Event::Context(5, 10), Event::Spent(Some(250_000))]
+    );
     assert_eq!(read("plan", r#""entries":[]"#), []);
     for (kind, ours) in [
         ("read", Kind::Read),

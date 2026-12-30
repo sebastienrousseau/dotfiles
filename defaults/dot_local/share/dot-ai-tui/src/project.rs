@@ -147,6 +147,20 @@ impl Project {
         answer(self.command(Some(index)).args(words)).ok()
     }
 
+    /// Writes the files at `paths` as they are in `tree`; the index stays as
+    /// it is.
+    ///
+    /// # Errors
+    ///
+    /// What git says when it cannot.
+    pub fn restore(&self, tree: &str, paths: &[String]) -> Result<(), String> {
+        let mut command = self.command(None);
+        set_all(&mut command, &self.no_filters());
+        let source = format!("--source={tree}");
+        command.args(["restore", "--worktree", &source, "--"]);
+        answer(command.args(paths)).map(drop)
+    }
+
     /// Makes a worktree at `path` on a new branch.
     ///
     /// # Errors

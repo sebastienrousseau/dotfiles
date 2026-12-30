@@ -5,26 +5,13 @@
 
 use super::frame::{Click, Part};
 use super::rich::{ends, fill, shown_in_line};
-use super::{Command, Focus, Screen, status};
+use super::roster::status;
+use super::{Command, Focus, Screen};
 use crate::conversation::State;
 use crate::threads::Head;
 use petitcarnets::style::Style;
 
 impl Screen {
-    /// The threads that hold each word searched for.
-    pub(super) fn found(&self) -> Vec<&Head> {
-        let search = self.search.to_lowercase();
-        let words: Vec<&str> = search.split_whitespace().collect();
-        let holds = |h: &&Head| {
-            let text = || format!("{} {} {} {}", h.title, h.folder, h.branch, h.agent);
-            words.is_empty() || {
-                let text = text().to_lowercase();
-                words.iter().all(|w| text.contains(w))
-            }
-        };
-        self.heads.iter().filter(holds).collect()
-    }
-
     /// The list, `columns` wide and `rows` high.
     pub(super) fn sidebar_part(&self, columns: usize, rows: usize) -> Part {
         let theme = &self.theme;
@@ -77,16 +64,22 @@ impl Screen {
     ) -> (Part, usize) {
         let (mut part, mut end) = (Part::new(columns), 0);
         let from = chosen.saturating_sub(room);
-        let mut section = from.checked_sub(1).map_or("", |i| place(found[i]));
+        let mut section = from.checked_sub(1).map_or("", |i| self.place(found[i]));
         for (i, head) in found
             .iter()
             .enumerate()
             .skip(from)
             .take(chosen - from + room)
         {
-            let name = place(head);
-            if name != section && !name.is_empty() {
-                part.line(&self.theme.muted.paint(&format!(" {name}")));
+            let name = self.place(head);
+            // Where all threads are at rest, no word has to say so.
+            if name != section && !(section.is_empty() && name == "Threads") {
+                let style = if name == "Needs you" {
+                    self.theme.warning
+                } else {
+                    self.theme.muted
+                };
+                part.line(&style.paint(&format!(" {name}")));
             }
             section = name;
             let is_chosen = self.focus == Focus::Threads && i == self.row;
@@ -153,25 +146,26 @@ impl Screen {
             vec![entry_row(format!("{badge}{space}{title}"), right)]
         } else {
             let project = ink(theme.muted).paint(&plain(head.project()));
-            let branch = ink(theme.muted).paint(&plain(&head.branch));
+            // What it needs or does, and since when; else where it was.
+            let (left, end) = match (self.reason(head), self.live_of(head)) {
+                (Some(reason), Some(live)) => {
+                    let since = (self.world.now)().saturating_sub(live.since);
+                    (ink(theme.text).paint(&plain(&reason)), age(since))
+                }
+                _ => (
+                    ink(theme.muted).paint(&plain(&head.branch)),
+                    head.agent.clone(),
+                ),
+            };
             vec![
                 entry_row(format!("{badge}{space}{project}"), right),
                 entry_row(title, String::new()),
-                entry_row(branch, ink(theme.muted).paint(&head.agent)),
+                entry_row(left, ink(theme.muted).paint(&end)),
             ]
         };
         for row in rows {
             part.click(&row, Click::Thread(head.id.clone()));
         }
-    }
-}
-
-/// What stands above the threads that are kept in one place.
-const fn place(head: &Head) -> &'static str {
-    match (head.pinned, head.settled) {
-        (true, _) => "Pinned",
-        (_, true) => "Settled",
-        _ => "",
     }
 }
 

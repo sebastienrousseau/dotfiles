@@ -5,7 +5,7 @@
 //! screens show one thread.
 
 use super::super::*;
-use super::stage::{AGENT, Stage, finish, press, send, shows, wait};
+use super::stage::{AGENT, Stage, finish, hides, press, send, shows, wait};
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
 use std::fs::{self, Permissions};
@@ -130,4 +130,82 @@ fn a_thread_taken_up_again_is_as_the_other_screen_left_it() {
     press(&mut test, "tab");
     press(&mut test, "enter");
     assert_eq!(test.model().talk().head, head);
+}
+
+#[test]
+fn a_turn_that_was_cut_off_says_so_and_the_thread_goes_on() {
+    let stage = Stage::new(AGENT);
+    let store = stage.world().store;
+    let mut head = Stage::head("cut", "Cut off", 60);
+    head.folder = stage.world().folder.to_string_lossy().into_owned();
+    head.session = "s1".into();
+    store.save(&head).unwrap();
+    store
+        .append(
+            "cut",
+            &[Item::User("one".into()), Item::Agent("I be".into())],
+        )
+        .unwrap();
+    let mut test = stage.open(120, 40);
+    press(&mut test, "left");
+    press(&mut test, "enter");
+    shows(&test, "This turn was cut off, or another window has it.");
+    send(&mut test, "go on");
+    finish(&mut test);
+    let log = std::fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
+    assert!(log.contains("--resume s1"), "{log}");
+    // A turn that ended says nothing.
+    let mut test = stage.open(120, 40);
+    press(&mut test, "left");
+    press(&mut test, "enter");
+    hides(&test, "cut off, or");
+}
+
+#[test]
+fn only_the_latest_agents_with_nothing_to_do_stay_loaded() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    let loaded = |screen: &Screen| -> Vec<String> {
+        let all = screen.live.iter().filter(|l| l.process.is_some());
+        all.map(|l| l.talk.head.title.clone()).collect()
+    };
+    send(&mut test, "wait here");
+    wait(&mut test, "Working on it");
+    for n in 0..7 {
+        test.type_text("/clear");
+        press(&mut test, "enter");
+        send(&mut test, &format!("hello {n}"));
+        for _ in 0..4000 {
+            let live = test.model().live.last().unwrap();
+            if !live.talk.is_busy() && !live.counting {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+            test.advance(Duration::from_millis(5));
+        }
+    }
+    // The one at work, the one shown, and four at rest.
+    let want = [
+        "wait here",
+        "hello 2",
+        "hello 3",
+        "hello 4",
+        "hello 5",
+        "hello 6",
+    ];
+    assert_eq!(loaded(test.model()), want);
+    // One that rests goes on with what it knew.
+    press(&mut test, "left");
+    test.type_text("hello 0");
+    press(&mut test, "enter");
+    send(&mut test, "and more");
+    for _ in 0..4000 {
+        if !test.model().talk().is_busy() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        test.advance(Duration::from_millis(5));
+    }
+    let log = fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
+    assert!(log.lines().last().unwrap().contains("--resume s1"), "{log}");
 }

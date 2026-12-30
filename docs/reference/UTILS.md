@@ -60,6 +60,7 @@ Install, route and run coding agents.
 
 | Command | Description | Was |
 |---------|-------------|-----|
+| `dot ai open` | Open the screen of your agents, or go back to it | `dot ai` |
 | `dot ai list` | Installed agents | `dot ai tools` |
 | `dot ai install` | Install agents |  |
 | `dot ai update` | Move AI tool pins to their newest releases and install them |  |

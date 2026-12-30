@@ -7,19 +7,19 @@
  Keep in sight                    │                                                                                │ Active   now
  feat/offline-sync         claude │  Worked for 1m 15s ›                                                           │
                                   │  ────────────────────────────────────────────────────────────────────────────  │ Changes                   +71 −7
- HA harbor                    now │  Plan                                                                          │ Commit the changes
- Faster parser                    │                                                                                │ Push the branch
- feat/offline-sync         claude │  It has two parts and code, see docs.                                          │ Open a pull request
+ Threads                          │  Plan                                                                          │ Commit the changes
+ HA harbor                    now │                                                                                │ Push the branch
+ Faster parser                    │  It has two parts and code, see docs.                                          │ Open a pull request
+ feat/offline-sync         claude │                                                                                │
+                                  │  • one                                                                         │
+ HA harbor                     2h │  ☑ done                                                                        │
+ Fix the build                    │    1. in                                                                       │
+ feat/offline-sync         claude │  │ said                                                                        │
                                   │                                                                                │
- HA harbor                     2h │  • one                                                                         │
- Fix the build                    │  ☑ done                                                                        │
- feat/offline-sync         claude │    1. in                                                                       │
-                                  │  │ said                                                                        │
- Settled                          │                                                                                │
- HA harbor                     2d │  Name        Size                                                              │
- Old work                         │  ────────────────                                                              │
- feat/offline-sync         claude │  a           10                                                                │
-                                  │  long name   2                                                                 │
+ Archived                         │  Name        Size                                                              │
+ HA harbor                     2d │  ────────────────                                                              │
+ Old work                         │  a           10                                                                │
+ feat/offline-sync         claude │  long name   2                                                                 │
                                   │                                                                                │
                                   │    make                                                                        │
                                   │  ────────────────────────────────────────────────────────────────────────────  │
@@ -40,7 +40,7 @@
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
                                   │   enter send   / commands   ← agents   ? help                                  │
 cursor Some((39, 36))
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  18/0-34 Thread("s")  19/0-34 Thread("s")  26/37-113 Row(Diff(6, 0))  27/37-113 Row(Diff(6, 0))  28/37-113 Row(Diff(6, 1))  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  11/0-34 Thread("a")  13/0-34 Thread("b")  14/0-34 Thread("b")  15/0-34 Thread("b")  18/0-34 Thread("s")  19/0-34 Thread("s")  20/0-34 Thread("s")  26/37-113 Row(Diff(6, 0))  27/37-113 Row(Diff(6, 0))  28/37-113 Row(Diff(6, 1))  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == a conversation, 100x26
  dot ai            + New │ HA harbor / Faster parser
@@ -51,26 +51,26 @@ cursor Some((39, 36))
  Keep in sight           │
  feat/offline-sy… claude │  Name        Size
                          │  ────────────────
- HA harbor           now │  a           10
- Faster parser           │  long name   2
+ Threads                 │  a           10
+ HA harbor           now │  long name   2
+ Faster parser           │
+ feat/offline-sy… claude │    make
+                         │  ──────────────────────────────────────────────────────────────────────
+ HA harbor            2h │  End.
+ Fix the build           │
+ feat/offline-sy… claude │  2 changed files  +71 −7                                      Open diff
+                         │    src/parser.rs                                                 +71 −2
+ Archived                │    notes.md                                                       +0 −5
+ HA harbor            2d │
+ Old work                │  The agent is Codex CLI now.
  feat/offline-sy… claude │
-                         │    make
- HA harbor            2h │  ──────────────────────────────────────────────────────────────────────
- Fix the build           │  End.
- feat/offline-sy… claude │
-                         │  2 changed files  +71 −7                                      Open diff
- Settled                 │    src/parser.rs                                                 +71 −2
- HA harbor            2d │    notes.md                                                       +0 −5
- Old work                │
- feat/offline-sy… claude │  The agent is Codex CLI now.
-                         │
                          │  ╭────────────────────────────────────────────────────────────────────╮
                          │  │ Ask anything. @ files, $ skills, / commands                        │
                          │  │ Claude Code · Big 9 · Supervised                                   │
                          │  ╰────────────────────────────────────────────────────────────────────╯
                          │   enter send   / commands   ← agents   ? help
 cursor Some((30, 22))
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  8/0-25 Thread("a")  9/0-25 Thread("a")  10/0-25 Thread("a")  12/0-25 Thread("b")  13/0-25 Thread("b")  14/0-25 Thread("b")  15/28-98 Row(Diff(6, 0))  16/28-98 Row(Diff(6, 0))  17/0-25 Thread("s")  17/28-98 Row(Diff(6, 1))  18/0-25 Thread("s")  19/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  9/0-25 Thread("a")  10/0-25 Thread("a")  11/0-25 Thread("a")  13/0-25 Thread("b")  14/0-25 Thread("b")  15/0-25 Thread("b")  15/28-98 Row(Diff(6, 0))  16/28-98 Row(Diff(6, 0))  17/28-98 Row(Diff(6, 1))  18/0-25 Thread("s")  19/0-25 Thread("s")  20/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == a conversation, 72x13
  HA harbor / Faster parser
@@ -114,19 +114,19 @@ cursor Some((3, 9))
  Keep in sight                    │                                                                                │ Active   now
  feat/offline-sync         claude │  Worked for 1m 15s ⌄                                                           │
                                   │  ────────────────────────────────────────────────────────────────────────────  │ Changes                   +71 −7
- HA harbor                    now │  I look at the parser first.                                                   │ Commit the changes
- Faster parser                    │                                                                                │ Push the branch
- feat/offline-sync         claude │  ✓ Read src/parser.rs                                                          │ Open a pull request
-                                  │  ✗ Run cargo test                                                              │
- HA harbor                     2h │    line 1                                                                      │
- Fix the build                    │    line 2                                                                      │
- feat/offline-sync         claude │    line 3                                                                      │
-                                  │    line 4                                                                      │
- Settled                          │    line 5                                                                      │
- HA harbor                     2d │    line 6                                                                      │
- Old work                         │    line 7                                                                      │
- feat/offline-sync         claude │    line 8                                                                      │
-                                  │    line 9                                                                      │
+ Threads                          │  I look at the parser first.                                                   │ Commit the changes
+ HA harbor                    now │                                                                                │ Push the branch
+ Faster parser                    │  ✓ Read src/parser.rs                                                          │ Open a pull request
+ feat/offline-sync         claude │  ✗ Run cargo test                                                              │
+                                  │    line 1                                                                      │
+ HA harbor                     2h │    line 2                                                                      │
+ Fix the build                    │    line 3                                                                      │
+ feat/offline-sync         claude │    line 4                                                                      │
+                                  │    line 5                                                                      │
+ Archived                         │    line 6                                                                      │
+ HA harbor                     2d │    line 7                                                                      │
+ Old work                         │    line 8                                                                      │
+ feat/offline-sync         claude │    line 9                                                                      │
                                   │    line 10                                                                     │
                                   │    line 11                                                                     │
                                   │    line 12                                                                     │
@@ -147,7 +147,7 @@ cursor Some((3, 9))
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
                                   │   enter send   / commands   ← agents   ? help                                  │
 cursor Some((39, 36))
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  11/37-113 Row(Fold(3))  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  18/0-34 Thread("s")  19/0-34 Thread("s")  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  11/0-34 Thread("a")  11/37-113 Row(Fold(3))  13/0-34 Thread("b")  14/0-34 Thread("b")  15/0-34 Thread("b")  18/0-34 Thread("s")  19/0-34 Thread("s")  20/0-34 Thread("s")  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == scrolled to the start, an output unfolded, 100x26
  dot ai            + New │ HA harbor / Faster parser                                     ↓ 31 below
@@ -158,26 +158,26 @@ cursor Some((39, 36))
  Keep in sight           │
  feat/offline-sy… claude │  Worked for 1m 15s ⌄
                          │  ──────────────────────────────────────────────────────────────────────
- HA harbor           now │  I look at the parser first.
- Faster parser           │
- feat/offline-sy… claude │  ✓ Read src/parser.rs
-                         │  ✗ Run cargo test
- HA harbor            2h │    line 1
- Fix the build           │    line 2
- feat/offline-sy… claude │    line 3
-                         │    line 4
- Settled                 │    line 5
- HA harbor            2d │    line 6
- Old work                │    line 7
- feat/offline-sy… claude │    line 8
-                         │    line 9
+ Threads                 │  I look at the parser first.
+ HA harbor           now │
+ Faster parser           │  ✓ Read src/parser.rs
+ feat/offline-sy… claude │  ✗ Run cargo test
+                         │    line 1
+ HA harbor            2h │    line 2
+ Fix the build           │    line 3
+ feat/offline-sy… claude │    line 4
+                         │    line 5
+ Archived                │    line 6
+ HA harbor            2d │    line 7
+ Old work                │    line 8
+ feat/offline-sy… claude │    line 9
                          │  ╭────────────────────────────────────────────────────────────────────╮
                          │  │ Ask anything. @ files, $ skills, / commands                        │
                          │  │ Claude Code · Big 9 · Supervised                                   │
                          │  ╰────────────────────────────────────────────────────────────────────╯
                          │   enter send   / commands   ← agents   ? help
 cursor Some((30, 22))
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  6/28-98 Row(Fold(0))  8/0-25 Thread("a")  9/0-25 Thread("a")  10/0-25 Thread("a")  11/28-98 Row(Fold(3))  12/0-25 Thread("b")  13/0-25 Thread("b")  14/0-25 Thread("b")  17/0-25 Thread("s")  18/0-25 Thread("s")  19/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  6/28-98 Row(Fold(0))  9/0-25 Thread("a")  10/0-25 Thread("a")  11/0-25 Thread("a")  11/28-98 Row(Fold(3))  13/0-25 Thread("b")  14/0-25 Thread("b")  15/0-25 Thread("b")  18/0-25 Thread("s")  19/0-25 Thread("s")  20/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == scrolled to the start, an output unfolded, 72x13
  HA harbor / Faster parser                                   ↓ 41 below
@@ -221,19 +221,19 @@ cursor Some((3, 9))
  Keep in sight                    │                                                                                │ Active   now
  feat/offline-sync         claude │  Worked for 1m 15s ›                                                           │
                                   │  ────────────────────────────────────────────────────────────────────────────  │ Changes                   +71 −7
- HA harbor                    now │  Plan                                                                          │ Commit the changes
- Faster parser                    │                                                                                │ Push the branch
- feat/offline-sync         claude │  It has two parts and code, see docs.                                          │ Open a pull request
+ Threads                          │  Plan                                                                          │ Commit the changes
+ HA harbor                    now │                                                                                │ Push the branch
+ Faster parser                    │  It has two parts and code, see docs.                                          │ Open a pull request
+ feat/offline-sync         claude │                                                                                │
+                                  │  • one                                                                         │
+ HA harbor                     2h │  ☑ done                                                                        │
+ Fix the build                    │    1. in                                                                       │
+ feat/offline-sync         claude │  │ said                                                                        │
                                   │                                                                                │
- HA harbor                     2h │  • one                                                                         │
- Fix the build                    │  ☑ done                                                                        │
- feat/offline-sync         claude │    1. in                                                                       │
-                                  │  │ said                                                                        │
- Settled                          │                                                                                │
- HA harbor                     2d │  Name        Size                                                              │
- Old work                         │  ────────────────                                                              │
- feat/offline-sync         claude │  a           10                                                                │
-                                  │  long name   2                                                                 │
+ Archived                         │  Name        Size                                                              │
+ HA harbor                     2d │  ────────────────                                                              │
+ Old work                         │  a           10                                                                │
+ feat/offline-sync         claude │  long name   2                                                                 │
                                   │                                                                                │
                                   │    make                                                                        │
                                   │  ────────────────────────────────────────────────────────────────────────────  │
@@ -252,9 +252,9 @@ cursor Some((3, 9))
                                   │  │ Ask anything. @ files, $ skills, / commands                              │  │
                                   │  │ Claude Code · Big 9 · Supervised                                         │  │
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
-                                  │   ↑↓ choose   enter open   esc back                                            │
+                                  │   ↑↓ choose   enter open   space look   esc back                               │
 cursor None
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  18/0-34 Thread("s")  19/0-34 Thread("s")  26/37-113 Row(Diff(6, 0))  27/37-113 Row(Diff(6, 0))  28/37-113 Row(Diff(6, 1))  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  11/0-34 Thread("a")  13/0-34 Thread("b")  14/0-34 Thread("b")  15/0-34 Thread("b")  18/0-34 Thread("s")  19/0-34 Thread("s")  20/0-34 Thread("s")  26/37-113 Row(Diff(6, 0))  27/37-113 Row(Diff(6, 0))  28/37-113 Row(Diff(6, 1))  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == the threads, 100x26
  dot ai            + New │ HA harbor / Faster parser
@@ -265,26 +265,26 @@ cursor None
  Keep in sight           │
  feat/offline-sy… claude │  Name        Size
                          │  ────────────────
- HA harbor           now │  a           10
- Faster parser           │  long name   2
+ Threads                 │  a           10
+ HA harbor           now │  long name   2
+ Faster parser           │
+ feat/offline-sy… claude │    make
+                         │  ──────────────────────────────────────────────────────────────────────
+ HA harbor            2h │  End.
+ Fix the build           │
+ feat/offline-sy… claude │  2 changed files  +71 −7                                      Open diff
+                         │    src/parser.rs                                                 +71 −2
+ Archived                │    notes.md                                                       +0 −5
+ HA harbor            2d │
+ Old work                │  The agent is Codex CLI now.
  feat/offline-sy… claude │
-                         │    make
- HA harbor            2h │  ──────────────────────────────────────────────────────────────────────
- Fix the build           │  End.
- feat/offline-sy… claude │
-                         │  2 changed files  +71 −7                                      Open diff
- Settled                 │    src/parser.rs                                                 +71 −2
- HA harbor            2d │    notes.md                                                       +0 −5
- Old work                │
- feat/offline-sy… claude │  The agent is Codex CLI now.
-                         │
                          │  ╭────────────────────────────────────────────────────────────────────╮
                          │  │ Ask anything. @ files, $ skills, / commands                        │
                          │  │ Claude Code · Big 9 · Supervised                                   │
                          │  ╰────────────────────────────────────────────────────────────────────╯
-                         │   ↑↓ choose   enter open   esc back
+                         │   ↑↓ choose   enter open   space look   esc back
 cursor None
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  8/0-25 Thread("a")  9/0-25 Thread("a")  10/0-25 Thread("a")  12/0-25 Thread("b")  13/0-25 Thread("b")  14/0-25 Thread("b")  15/28-98 Row(Diff(6, 0))  16/28-98 Row(Diff(6, 0))  17/0-25 Thread("s")  17/28-98 Row(Diff(6, 1))  18/0-25 Thread("s")  19/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  9/0-25 Thread("a")  10/0-25 Thread("a")  11/0-25 Thread("a")  13/0-25 Thread("b")  14/0-25 Thread("b")  15/0-25 Thread("b")  15/28-98 Row(Diff(6, 0))  16/28-98 Row(Diff(6, 0))  17/28-98 Row(Diff(6, 1))  18/0-25 Thread("s")  19/0-25 Thread("s")  20/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == the threads, 72x13
  dot ai                                                           + New
@@ -292,16 +292,16 @@ cursor None
 
  Pinned
  HA Keep in sight                                                    1m
+ Threads
  HA Faster parser                                                   now
  HA Fix the build                                                    2h
- Settled
+ Archived
  HA Old work                                                         2d
 
 
 
-
 cursor None
-0/0-72 Command(Clear)  1/0-72 Command(Threads)  4/0-72 Thread("p")  5/0-72 Thread("a")  6/0-72 Thread("b")  8/0-72 Thread("s")
+0/0-72 Command(Clear)  1/0-72 Command(Threads)  4/0-72 Thread("p")  6/0-72 Thread("a")  7/0-72 Thread("b")  9/0-72 Thread("s")
 
 == the threads, 44x12
  dot ai                               + New
@@ -309,39 +309,39 @@ cursor None
 
  Pinned
  HA Keep in sight                        1m
+ Threads
  HA Faster parser                       now
  HA Fix the build                        2h
- Settled
+ Archived
  HA Old work                             2d
 
 
-
 cursor None
-0/0-44 Command(Clear)  1/0-44 Command(Threads)  4/0-44 Thread("p")  5/0-44 Thread("a")  6/0-44 Thread("b")  8/0-44 Thread("s")
+0/0-44 Command(Clear)  1/0-44 Command(Threads)  4/0-44 Thread("p")  6/0-44 Thread("a")  7/0-44 Thread("b")  9/0-44 Thread("s")
 
 == a short question, 150x40
  dot ai                     + New │ HA harbor / Faster parser                                                      │
  / Search                         │────────────────────────────────────────────────────────────────────────────────│ Folder   harbor
                                   │                                                                                │ Branch   feat/offline-sync
- Pinned                           │                                                                                │ Agent    claude
- HA harbor                     1m │  Plan                                                                          │ Context  25% of 200k
- Keep in sight                    │                                                                                │ Active   now
- feat/offline-sync         claude │  It has two parts and code, see docs.                                          │
+ Needs you                        │                                                                                │ Agent    claude
+ HA harbor               Approval │  Plan                                                                          │ Context  25% of 200k
+ Faster parser                    │                                                                                │ Active   now
+ Run make install             11d │  It has two parts and code, see docs.                                          │
                                   │                                                                                │ Changes                   +71 −7
- HA harbor               Approval │  • one                                                                         │ Commit the changes
- Faster parser                    │  ☑ done                                                                        │ Push the branch
- feat/offline-sync         claude │    1. in                                                                       │ Open a pull request
-                                  │  │ said                                                                        │
- HA harbor                     2h │                                                                                │
- Fix the build                    │  Name        Size                                                              │
- feat/offline-sync         claude │  ────────────────                                                              │
-                                  │  a           10                                                                │
- Settled                          │  long name   2                                                                 │
- HA harbor                     2d │                                                                                │
- Old work                         │    make                                                                        │
- feat/offline-sync         claude │  ────────────────────────────────────────────────────────────────────────────  │
-                                  │  End.                                                                          │
+ Pinned                           │  • one                                                                         │ Commit the changes
+ HA harbor                     1m │  ☑ done                                                                        │ Push the branch
+ Keep in sight                    │    1. in                                                                       │ Open a pull request
+ feat/offline-sync         claude │  │ said                                                                        │
                                   │                                                                                │
+ Threads                          │  Name        Size                                                              │
+ HA harbor                     2h │  ────────────────                                                              │
+ Fix the build                    │  a           10                                                                │
+ feat/offline-sync         claude │  long name   2                                                                 │
+                                  │                                                                                │
+ Archived                         │    make                                                                        │
+ HA harbor                     2d │  ────────────────────────────────────────────────────────────────────────────  │
+ Old work                         │  End.                                                                          │
+ feat/offline-sync         claude │                                                                                │
                                   │  2 changed files  +71 −7                                            Open diff  │
                                   │    src/parser.rs                                                       +71 −2  │
                                   │    notes.md                                                             +0 −5  │
@@ -361,37 +361,37 @@ cursor None
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
                                   │   esc stop   / commands   ← agents                                             │
 cursor Some((39, 36))
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  18/0-34 Thread("s")  19/0-34 Thread("s")  22/37-113 Row(Diff(6, 0))  23/37-113 Row(Diff(6, 0))  24/37-113 Row(Diff(6, 1))  31/37-113 Question  32/37-113 Question  33/37-51 Answer(Once)  33/53-79 Answer(Session)  33/81-92 Answer(Decline)  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("a")  5/0-34 Thread("a")  6/0-34 Thread("a")  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("p")  9/116-150 Command(Push)  10/0-34 Thread("p")  10/116-150 Command(PullRequest)  11/0-34 Thread("p")  14/0-34 Thread("b")  15/0-34 Thread("b")  16/0-34 Thread("b")  19/0-34 Thread("s")  20/0-34 Thread("s")  21/0-34 Thread("s")  22/37-113 Row(Diff(6, 0))  23/37-113 Row(Diff(6, 0))  24/37-113 Row(Diff(6, 1))  31/37-113 Question  32/37-113 Question  33/37-51 Answer(Once)  33/53-79 Answer(Session)  33/81-92 Answer(Decline)  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == a short question, 100x26
  dot ai            + New │ HA harbor / Faster parser
  / Search                │──────────────────────────────────────────────────────────────────────────
                          │
- Pinned                  │
- HA harbor            1m │    make
- Keep in sight           │  ──────────────────────────────────────────────────────────────────────
- feat/offline-sy… claude │  End.
+ Needs you               │
+ HA harbor      Approval │    make
+ Faster parser           │  ──────────────────────────────────────────────────────────────────────
+ Run make install    11d │  End.
                          │
- HA harbor      Approval │  2 changed files  +71 −7                                      Open diff
- Faster parser           │    src/parser.rs                                                 +71 −2
- feat/offline-sy… claude │    notes.md                                                       +0 −5
-                         │
- HA harbor            2h │  The agent is Codex CLI now.
+ Pinned                  │  2 changed files  +71 −7                                      Open diff
+ HA harbor            1m │    src/parser.rs                                                 +71 −2
+ Keep in sight           │    notes.md                                                       +0 −5
+ feat/offline-sy… claude │
+                         │  The agent is Codex CLI now.
+ Threads                 │
+ HA harbor            2h │  ⠋ Working for 1m 5s
  Fix the build           │
- feat/offline-sy… claude │  ⠋ Working for 1m 5s
-                         │
- Settled                 │  Approval needed: run a command                                  1 of 2
- HA harbor            2d │    command: make install
- Old work                │    reason: to try it
- feat/offline-sy… claude │  [y Allow once]  [a Allow for this session]  [n Decline]
-                         │
-                         │  ╭────────────────────────────────────────────────────────────────────╮
+ feat/offline-sy… claude │  Approval needed: run a command                                  1 of 2
+                         │    command: make install
+ Archived                │    reason: to try it
+ HA harbor            2d │  [y Allow once]  [a Allow for this session]  [n Decline]
+ Old work                │
+ feat/offline-sy… claude │  ╭────────────────────────────────────────────────────────────────────╮
                          │  │ Ask anything. @ files, $ skills, / commands                        │
                          │  │ Claude Code · Big 9 · Supervised                            ■ stop │
                          │  ╰────────────────────────────────────────────────────────────────────╯
                          │   esc stop   / commands   ← agents
 cursor Some((30, 22))
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  8/0-25 Thread("a")  8/28-98 Row(Diff(6, 0))  9/0-25 Thread("a")  9/28-98 Row(Diff(6, 0))  10/0-25 Thread("a")  10/28-98 Row(Diff(6, 1))  12/0-25 Thread("b")  13/0-25 Thread("b")  14/0-25 Thread("b")  17/0-25 Thread("s")  17/28-98 Question  18/0-25 Thread("s")  18/28-98 Question  19/0-25 Thread("s")  19/28-42 Answer(Once)  19/44-70 Answer(Session)  19/72-83 Answer(Decline)  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("a")  5/0-25 Thread("a")  6/0-25 Thread("a")  8/28-98 Row(Diff(6, 0))  9/0-25 Thread("p")  9/28-98 Row(Diff(6, 0))  10/0-25 Thread("p")  10/28-98 Row(Diff(6, 1))  11/0-25 Thread("p")  14/0-25 Thread("b")  15/0-25 Thread("b")  16/0-25 Thread("b")  17/28-98 Question  18/28-98 Question  19/0-25 Thread("s")  19/28-42 Answer(Once)  19/44-70 Answer(Session)  19/72-83 Answer(Decline)  20/0-25 Thread("s")  21/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == a short question, 72x13
  HA harbor / Faster parser
@@ -430,25 +430,25 @@ cursor Some((3, 9))
  dot ai                     + New │ HA harbor / Faster parser                                                      │
  / Search                         │────────────────────────────────────────────────────────────────────────────────│ Folder   harbor
                                   │                                                                                │ Branch   feat/offline-sync
- Pinned                           │                                                                                │ Agent    claude
- HA harbor                     1m │    make                                                                        │ Context  25% of 200k
- Keep in sight                    │  ────────────────────────────────────────────────────────────────────────────  │ Active   now
- feat/offline-sync         claude │  End.                                                                          │
+ Needs you                        │                                                                                │ Agent    claude
+ HA harbor               Approval │    make                                                                        │ Context  25% of 200k
+ Faster parser                    │  ────────────────────────────────────────────────────────────────────────────  │ Active   now
+ Run make install             11d │  End.                                                                          │
                                   │                                                                                │ Changes                   +71 −7
- HA harbor               Approval │  2 changed files  +71 −7                                            Open diff  │ Commit the changes
- Faster parser                    │    src/parser.rs                                                       +71 −2  │ Push the branch
- feat/offline-sync         claude │    notes.md                                                             +0 −5  │ Open a pull request
-                                  │                                                                                │
- HA harbor                     2h │  The agent is Codex CLI now.                                                   │
+ Pinned                           │  2 changed files  +71 −7                                            Open diff  │ Commit the changes
+ HA harbor                     1m │    src/parser.rs                                                       +71 −2  │ Push the branch
+ Keep in sight                    │    notes.md                                                             +0 −5  │ Open a pull request
+ feat/offline-sync         claude │                                                                                │
+                                  │  The agent is Codex CLI now.                                                   │
+ Threads                          │                                                                                │
+ HA harbor                     2h │  ⠋ Working for 1m 5s                                                           │
  Fix the build                    │                                                                                │
- feat/offline-sync         claude │  ⠋ Working for 1m 5s                                                           │
-                                  │                                                                                │
- Settled                          │  Approval needed: run a command                                                │
- HA harbor                     2d │    make install                                                                │
- Old work                         │    step 1                                                                      │
- feat/offline-sync         claude │    step 2                                                                      │
-                                  │    step 3                                                                      │
-                                  │    step 4                                                                      │
+ feat/offline-sync         claude │  Approval needed: run a command                                                │
+                                  │    make install                                                                │
+ Archived                         │    step 1                                                                      │
+ HA harbor                     2d │    step 2                                                                      │
+ Old work                         │    step 3                                                                      │
+ feat/offline-sync         claude │    step 4                                                                      │
                                   │    step 5                                                                      │
                                   │    step 6                                                                      │
                                   │    step 7                                                                      │
@@ -468,37 +468,37 @@ cursor Some((3, 9))
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
                                   │   esc stop   / commands   ← agents                                             │
 cursor Some((39, 36))
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/37-113 Row(Diff(6, 0))  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/37-113 Row(Diff(6, 0))  9/116-150 Command(Push)  10/0-34 Thread("a")  10/37-113 Row(Diff(6, 1))  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  17/37-113 Question  18/0-34 Thread("s")  18/37-113 Question  19/0-34 Thread("s")  19/37-113 Question  20/37-113 Question  21/37-113 Question  22/37-113 Question  23/37-113 Question  24/37-113 Question  25/37-113 Question  26/37-113 Question  27/37-113 Question  28/37-113 Question  29/37-113 Question  30/37-113 Question  31/37-113 Question  32/37-113 Question  33/37-51 Answer(Once)  33/53-64 Answer(Decline)  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("a")  5/0-34 Thread("a")  6/0-34 Thread("a")  7/116-150 Command(Diff)  8/37-113 Row(Diff(6, 0))  8/116-150 Command(Commit)  9/0-34 Thread("p")  9/37-113 Row(Diff(6, 0))  9/116-150 Command(Push)  10/0-34 Thread("p")  10/37-113 Row(Diff(6, 1))  10/116-150 Command(PullRequest)  11/0-34 Thread("p")  14/0-34 Thread("b")  15/0-34 Thread("b")  16/0-34 Thread("b")  17/37-113 Question  18/37-113 Question  19/0-34 Thread("s")  19/37-113 Question  20/0-34 Thread("s")  20/37-113 Question  21/0-34 Thread("s")  21/37-113 Question  22/37-113 Question  23/37-113 Question  24/37-113 Question  25/37-113 Question  26/37-113 Question  27/37-113 Question  28/37-113 Question  29/37-113 Question  30/37-113 Question  31/37-113 Question  32/37-113 Question  33/37-51 Answer(Once)  33/53-64 Answer(Decline)  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == a question that is cut, 100x26
  dot ai            + New │ HA harbor / Faster parser
  / Search                │──────────────────────────────────────────────────────────────────────────
                          │
- Pinned                  │    notes.md                                                       +0 −5
- HA harbor            1m │
- Keep in sight           │  The agent is Codex CLI now.
- feat/offline-sy… claude │
-                         │  ⠋ Working for 1m 5s
+ Needs you               │    notes.md                                                       +0 −5
  HA harbor      Approval │
- Faster parser           │  Approval needed: run a command
- feat/offline-sy… claude │    make install
-                         │    step 1
- HA harbor            2h │    step 2
- Fix the build           │    step 3
- feat/offline-sy… claude │    step 4
-                         │    step 5
- Settled                 │    step 6
- HA harbor            2d │    step 7
- Old work                │    … v shows 32 more
- feat/offline-sy… claude │  [y Allow once]  [n Decline]
-                         │
-                         │  ╭────────────────────────────────────────────────────────────────────╮
+ Faster parser           │  The agent is Codex CLI now.
+ Run make install    11d │
+                         │  ⠋ Working for 1m 5s
+ Pinned                  │
+ HA harbor            1m │  Approval needed: run a command
+ Keep in sight           │    make install
+ feat/offline-sy… claude │    step 1
+                         │    step 2
+ Threads                 │    step 3
+ HA harbor            2h │    step 4
+ Fix the build           │    step 5
+ feat/offline-sy… claude │    step 6
+                         │    step 7
+ Archived                │    … v shows 32 more
+ HA harbor            2d │  [y Allow once]  [n Decline]
+ Old work                │
+ feat/offline-sy… claude │  ╭────────────────────────────────────────────────────────────────────╮
                          │  │ Ask anything. @ files, $ skills, / commands                        │
                          │  │ Claude Code · Big 9 · Supervised                            ■ stop │
                          │  ╰────────────────────────────────────────────────────────────────────╯
                          │   esc stop   / commands   ← agents
 cursor Some((30, 22))
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  3/28-98 Row(Diff(6, 1))  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  8/0-25 Thread("a")  9/0-25 Thread("a")  10/0-25 Thread("a")  10/28-98 Question  11/28-98 Question  12/0-25 Thread("b")  12/28-98 Question  13/0-25 Thread("b")  13/28-98 Question  14/0-25 Thread("b")  14/28-98 Question  15/28-98 Question  16/28-98 Question  17/0-25 Thread("s")  17/28-98 Question  18/0-25 Thread("s")  18/28-98 Question  19/0-25 Thread("s")  19/28-42 Answer(Once)  19/44-55 Answer(Decline)  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  3/28-98 Row(Diff(6, 1))  4/0-25 Thread("a")  5/0-25 Thread("a")  6/0-25 Thread("a")  9/0-25 Thread("p")  10/0-25 Thread("p")  10/28-98 Question  11/0-25 Thread("p")  11/28-98 Question  12/28-98 Question  13/28-98 Question  14/0-25 Thread("b")  14/28-98 Question  15/0-25 Thread("b")  15/28-98 Question  16/0-25 Thread("b")  16/28-98 Question  17/28-98 Question  18/28-98 Question  19/0-25 Thread("s")  19/28-42 Answer(Once)  19/44-55 Answer(Decline)  20/0-25 Thread("s")  21/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == a question that is cut, 72x13
  HA harbor / Faster parser
@@ -537,25 +537,25 @@ cursor Some((3, 9))
  dot ai                     + New │ HA harbor / Faster parser                                                      │
  / Search                         │────────────────────────────────────────────────────────────────────────────────│ Folder   harbor
                                   │                                                                                │ Branch   feat/offline-sync
- Pinned                           │  ⠋ Fetch docs.rs                                                               │ Agent    claude
- HA harbor                     1m │                                                                                │ Context  25% of 200k
- Keep in sight                    │  Plan                                                                          │ Active   now
- feat/offline-sync         claude │                                                                                │
+ Working                          │  ⠋ Fetch docs.rs                                                               │ Agent    claude
+ HA harbor                Working │                                                                                │ Context  25% of 200k
+ Faster parser                    │  Plan                                                                          │ Active   now
+ Fetch docs.rs                11d │                                                                                │
                                   │  It has two parts and code, see docs.                                          │ Changes                   +71 −7
- HA harbor                Working │                                                                                │ Commit the changes
- Faster parser                    │  • one                                                                         │ Push the branch
- feat/offline-sync         claude │  ☑ done                                                                        │ Open a pull request
-                                  │    1. in                                                                       │
- HA harbor                     2h │  │ said                                                                        │
- Fix the build                    │                                                                                │
- feat/offline-sync         claude │  Name        Size                                                              │
-                                  │  ────────────────                                                              │
- Settled                          │  a           10                                                                │
- HA harbor                     2d │  long name   2                                                                 │
- Old work                         │                                                                                │
- feat/offline-sync         claude │    make                                                                        │
-                                  │  ────────────────────────────────────────────────────────────────────────────  │
-                                  │  End.                                                                          │
+ Pinned                           │                                                                                │ Commit the changes
+ HA harbor                     1m │  • one                                                                         │ Push the branch
+ Keep in sight                    │  ☑ done                                                                        │ Open a pull request
+ feat/offline-sync         claude │    1. in                                                                       │
+                                  │  │ said                                                                        │
+ Threads                          │                                                                                │
+ HA harbor                     2h │  Name        Size                                                              │
+ Fix the build                    │  ────────────────                                                              │
+ feat/offline-sync         claude │  a           10                                                                │
+                                  │  long name   2                                                                 │
+ Archived                         │                                                                                │
+ HA harbor                     2d │    make                                                                        │
+ Old work                         │  ────────────────────────────────────────────────────────────────────────────  │
+ feat/offline-sync         claude │  End.                                                                          │
                                   │                                                                                │
                                   │  2 changed files  +71 −7                                            Open diff  │
                                   │    src/parser.rs                                                       +71 −2  │
@@ -575,37 +575,37 @@ cursor Some((3, 9))
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
                                   │   esc stop   / commands   ← agents                                             │
 cursor Some((50, 36))
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  18/0-34 Thread("s")  19/0-34 Thread("s")  23/37-113 Row(Diff(6, 0))  24/37-113 Row(Diff(6, 0))  25/37-113 Row(Diff(6, 1))  34/37-113 Composer  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("a")  5/0-34 Thread("a")  6/0-34 Thread("a")  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("p")  9/116-150 Command(Push)  10/0-34 Thread("p")  10/116-150 Command(PullRequest)  11/0-34 Thread("p")  14/0-34 Thread("b")  15/0-34 Thread("b")  16/0-34 Thread("b")  19/0-34 Thread("s")  20/0-34 Thread("s")  21/0-34 Thread("s")  23/37-113 Row(Diff(6, 0))  24/37-113 Row(Diff(6, 0))  25/37-113 Row(Diff(6, 1))  34/37-113 Composer  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == messages that wait, 100x26
  dot ai            + New │ HA harbor / Faster parser
  / Search                │──────────────────────────────────────────────────────────────────────────
                          │
- Pinned                  │  long name   2
- HA harbor            1m │
- Keep in sight           │    make
- feat/offline-sy… claude │  ──────────────────────────────────────────────────────────────────────
-                         │  End.
+ Working                 │  long name   2
  HA harbor       Working │
- Faster parser           │  2 changed files  +71 −7                                      Open diff
- feat/offline-sy… claude │    src/parser.rs                                                 +71 −2
-                         │    notes.md                                                       +0 −5
+ Faster parser           │    make
+ Fetch docs.rs       11d │  ──────────────────────────────────────────────────────────────────────
+                         │  End.
+ Pinned                  │
+ HA harbor            1m │  2 changed files  +71 −7                                      Open diff
+ Keep in sight           │    src/parser.rs                                                 +71 −2
+ feat/offline-sy… claude │    notes.md                                                       +0 −5
+                         │
+ Threads                 │  The agent is Codex CLI now.
  HA harbor            2h │
- Fix the build           │  The agent is Codex CLI now.
+ Fix the build           │  ⠋ Working for 1m 5s
  feat/offline-sy… claude │
-                         │  ⠋ Working for 1m 5s
- Settled                 │
- HA harbor            2d │   next: first
- Old work                │   next: second
- feat/offline-sy… claude │   next: third
-                         │  ╭────────────────────────────────────────────────────────────────────╮
-                         │  │ one line                                                           │
+                         │   next: first
+ Archived                │   next: second
+ HA harbor            2d │   next: third
+ Old work                │  ╭────────────────────────────────────────────────────────────────────╮
+ feat/offline-sy… claude │  │ one line                                                           │
                          │  │ and another                                                        │
                          │  │ Claude Code · Big 9 · Supervised                            ⏎ next │
                          │  ╰────────────────────────────────────────────────────────────────────╯
                          │   esc stop   / commands   ← agents
 cursor Some((41, 22))
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  8/0-25 Thread("a")  9/0-25 Thread("a")  9/28-98 Row(Diff(6, 0))  10/0-25 Thread("a")  10/28-98 Row(Diff(6, 0))  11/28-98 Row(Diff(6, 1))  12/0-25 Thread("b")  13/0-25 Thread("b")  14/0-25 Thread("b")  17/0-25 Thread("s")  18/0-25 Thread("s")  19/0-25 Thread("s")  20/28-98 Composer  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("a")  5/0-25 Thread("a")  6/0-25 Thread("a")  9/0-25 Thread("p")  9/28-98 Row(Diff(6, 0))  10/0-25 Thread("p")  10/28-98 Row(Diff(6, 0))  11/0-25 Thread("p")  11/28-98 Row(Diff(6, 1))  14/0-25 Thread("b")  15/0-25 Thread("b")  16/0-25 Thread("b")  19/0-25 Thread("s")  20/0-25 Thread("s")  20/28-98 Composer  21/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == messages that wait, 72x13
  HA harbor / Faster parser
@@ -649,19 +649,19 @@ cursor Some((14, 9))
  Keep in sight                    │    1. in                                                                       │ Active   now
  feat/offline-sync         claude │  │ said                                                                        │
                                   │                                                                                │ Changes                   +71 −7
- HA harbor                    now │  Name        Size                                                              │ Commit the changes
- Faster parser                    │  ────────────────                                                              │ Push the branch
- feat/offline-sync         claude │  a           10                                                                │ Open a pull request
-                                  │  long name   2                                                                 │
- HA harbor                     2h │                                                                                │
- Fix the build                    │    make                                                                        │
- feat/offline-sync         claude │  ────────────────────────────────────────────────────────────────────────────  │
-                                  │  End.                                                                          │
- Settled                          │                                                                                │
- HA harbor                     2d │  2 changed files  +71 −7                                            Open diff  │
- Old work                         │    src/parser.rs                                                       +71 −2  │
- feat/offline-sync         claude │    notes.md                                                             +0 −5  │
+ Threads                          │  Name        Size                                                              │ Commit the changes
+ HA harbor                    now │  ────────────────                                                              │ Push the branch
+ Faster parser                    │  a           10                                                                │ Open a pull request
+ feat/offline-sync         claude │  long name   2                                                                 │
                                   │                                                                                │
+ HA harbor                     2h │    make                                                                        │
+ Fix the build                    │  ────────────────────────────────────────────────────────────────────────────  │
+ feat/offline-sync         claude │  End.                                                                          │
+                                  │                                                                                │
+ Archived                         │  2 changed files  +71 −7                                            Open diff  │
+ HA harbor                     2d │    src/parser.rs                                                       +71 −2  │
+ Old work                         │    notes.md                                                             +0 −5  │
+ feat/offline-sync         claude │                                                                                │
                                   │  The agent is Codex CLI now.                                                   │
                                   │                                                                                │
                                   │  Commands                                            enter choose   esc close  │
@@ -682,7 +682,7 @@ cursor Some((14, 9))
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
                                   │   enter send   / commands   ← agents   ? help                                  │
 cursor Some((39, 36))
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  17/37-113 Row(Diff(6, 0))  18/0-34 Thread("s")  18/37-113 Row(Diff(6, 0))  19/0-34 Thread("s")  19/37-113 Row(Diff(6, 1))  24/37-113 Entry(0)  25/37-113 Entry(1)  26/37-113 Entry(2)  27/37-113 Entry(3)  28/37-113 Entry(4)  29/37-113 Entry(5)  30/37-113 Entry(6)  31/37-113 Entry(7)  32/37-113 Entry(8)  33/37-113 Entry(9)  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  11/0-34 Thread("a")  13/0-34 Thread("b")  14/0-34 Thread("b")  15/0-34 Thread("b")  17/37-113 Row(Diff(6, 0))  18/0-34 Thread("s")  18/37-113 Row(Diff(6, 0))  19/0-34 Thread("s")  19/37-113 Row(Diff(6, 1))  20/0-34 Thread("s")  24/37-113 Entry(0)  25/37-113 Entry(1)  26/37-113 Entry(2)  27/37-113 Entry(3)  28/37-113 Entry(4)  29/37-113 Entry(5)  30/37-113 Entry(6)  31/37-113 Entry(7)  32/37-113 Entry(8)  33/37-113 Entry(9)  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == the commands, 100x26
  dot ai            + New │ HA harbor / Faster parser
@@ -693,26 +693,26 @@ cursor Some((39, 36))
  Keep in sight           │    notes.md                                                       +0 −5
  feat/offline-sy… claude │
                          │  The agent is Codex CLI now.
- HA harbor           now │
- Faster parser           │  Commands                                      enter choose   esc close
- feat/offline-sy… claude │    /clear        Start a new thread
-                         │    /resume       Go to your agents and threads                   ctrl+b
- HA harbor            2h │    /ai           Choose the AI: Claude Code, Codex, others
- Fix the build           │    /model        Choose the model                                 alt+p
- feat/offline-sy… claude │    /permissions  Choose what the agent may do unasked         shift+tab
-                         │    /plan         Ask for a plan first, with nothing changed
- Settled                 │    /diff         Show what the last turn changed
- HA harbor            2d │    /commit       Commit the changes
- Old work                │    /push         Push the branch
- feat/offline-sy… claude │  › /pr           Open a pull request
-                         │
+ Threads                 │
+ HA harbor           now │  Commands                                      enter choose   esc close
+ Faster parser           │    /clear        Start a new thread
+ feat/offline-sy… claude │    /resume       Go to your agents and threads                   ctrl+b
+                         │    /ai           Choose the AI: Claude Code, Codex, others
+ HA harbor            2h │    /model        Choose the model                                 alt+p
+ Fix the build           │    /permissions  Choose what the agent may do unasked         shift+tab
+ feat/offline-sy… claude │    /plan         Ask for a plan first, with nothing changed
+                         │    /diff         Show what the last turn changed
+ Archived                │    /commit       Commit the changes
+ HA harbor            2d │    /push         Push the branch
+ Old work                │  › /pr           Open a pull request
+ feat/offline-sy… claude │
                          │  ╭────────────────────────────────────────────────────────────────────╮
                          │  │ Ask anything. @ files, $ skills, / commands                        │
                          │  │ Claude Code · Big 9 · Supervised                                   │
                          │  ╰────────────────────────────────────────────────────────────────────╯
                          │   enter send   / commands   ← agents   ? help
 cursor Some((30, 22))
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  3/28-98 Row(Diff(6, 0))  4/0-25 Thread("p")  4/28-98 Row(Diff(6, 0))  5/0-25 Thread("p")  5/28-98 Row(Diff(6, 1))  6/0-25 Thread("p")  8/0-25 Thread("a")  9/0-25 Thread("a")  10/0-25 Thread("a")  10/28-98 Entry(0)  11/28-98 Entry(1)  12/0-25 Thread("b")  12/28-98 Entry(2)  13/0-25 Thread("b")  13/28-98 Entry(3)  14/0-25 Thread("b")  14/28-98 Entry(4)  15/28-98 Entry(5)  16/28-98 Entry(6)  17/0-25 Thread("s")  17/28-98 Entry(7)  18/0-25 Thread("s")  18/28-98 Entry(8)  19/0-25 Thread("s")  19/28-98 Entry(9)  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  3/28-98 Row(Diff(6, 0))  4/0-25 Thread("p")  4/28-98 Row(Diff(6, 0))  5/0-25 Thread("p")  5/28-98 Row(Diff(6, 1))  6/0-25 Thread("p")  9/0-25 Thread("a")  10/0-25 Thread("a")  10/28-98 Entry(0)  11/0-25 Thread("a")  11/28-98 Entry(1)  12/28-98 Entry(2)  13/0-25 Thread("b")  13/28-98 Entry(3)  14/0-25 Thread("b")  14/28-98 Entry(4)  15/0-25 Thread("b")  15/28-98 Entry(5)  16/28-98 Entry(6)  17/28-98 Entry(7)  18/0-25 Thread("s")  18/28-98 Entry(8)  19/0-25 Thread("s")  19/28-98 Entry(9)  20/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == the commands, 72x13
  HA harbor / Faster parser
@@ -756,19 +756,19 @@ cursor Some((3, 9))
  Keep in sight                    │                                                                                │ Active   now
  feat/offline-sync         claude │  Worked for 1m 15s ›                                                           │
                                   │  ────────────────────────────────────────────────────────────────────────────  │ Changes                   +71 −7
- HA harbor                    now │  Plan                                                                          │ Commit the changes
- Faster parser                    │                                                                                │ Push the branch
- feat/offline-sync         claude │  It has two parts and code, see docs.                                          │ Open a pull request
+ Threads                          │  Plan                                                                          │ Commit the changes
+ HA harbor                    now │                                                                                │ Push the branch
+ Faster parser                    │  It has two parts and code, see docs.                                          │ Open a pull request
+ feat/offline-sync         claude │                                                                                │
+                                  │  • one                                                                         │
+ HA harbor                     2h │  ☑ done                                                                        │
+ Fix the build                    │    1. in                                                                       │
+ feat/offline-sync         claude │  │ said                                                                        │
                                   │                                                                                │
- HA harbor                     2h │  • one                                                                         │
- Fix the build                    │  ☑ done                                                                        │
- feat/offline-sync         claude │    1. in                                                                       │
-                                  │  │ said                                                                        │
- Settled                          │                                                                                │
- HA harbor                     2d │  Name        Size                                                              │
- Old work                         │  ────────────────                                                              │
- feat/offline-sync         claude │  a           10                                                                │
-                                  │  long name   2                                                                 │
+ Archived                         │  Name        Size                                                              │
+ HA harbor                     2d │  ────────────────                                                              │
+ Old work                         │  a           10                                                                │
+ feat/offline-sync         claude │  long name   2                                                                 │
                                   │                                                                                │
                                   │    make                                                                        │
                                   │  ────────────────────────────────────────────────────────────────────────────  │
@@ -789,7 +789,7 @@ cursor Some((3, 9))
                                   │  ╰──────────────────────────────────────────────────────────────────────────╯  │
                                   │   enter send   / commands   ← agents   ? help                                  │
 cursor Some((39, 36))
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  18/0-34 Thread("s")  19/0-34 Thread("s")  26/37-113 Row(Diff(6, 0))  27/37-113 Row(Diff(6, 0))  28/37-113 Row(Diff(6, 1))  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  6/37-113 Row(Fold(0))  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  11/0-34 Thread("a")  13/0-34 Thread("b")  14/0-34 Thread("b")  15/0-34 Thread("b")  18/0-34 Thread("s")  19/0-34 Thread("s")  20/0-34 Thread("s")  26/37-113 Row(Diff(6, 0))  27/37-113 Row(Diff(6, 0))  28/37-113 Row(Diff(6, 1))  35/37-113 Composer  36/37-113 Composer  37/37-53 Command(Agent)  37/53-58 Command(Model)  37/58-61 Command(Agent)  37/61-71 Command(Access)  37/71-113 Command(Agent)  38/37-113 Composer  39/35-115 Command(Threads)
 
 == a model by its name, 100x26
  dot ai            + New │ HA harbor / Faster parser
@@ -800,26 +800,26 @@ cursor Some((39, 36))
  Keep in sight           │  a           10
  feat/offline-sy… claude │  long name   2
                          │
- HA harbor           now │    make
- Faster parser           │  ──────────────────────────────────────────────────────────────────────
- feat/offline-sy… claude │  End.
-                         │
- HA harbor            2h │  2 changed files  +71 −7                                      Open diff
- Fix the build           │    src/parser.rs                                                 +71 −2
- feat/offline-sy… claude │    notes.md                                                       +0 −5
-                         │
- Settled                 │  The agent is Codex CLI now.
- HA harbor            2d │
- Old work                │  Model none such▏                              enter choose   esc close
- feat/offline-sy… claude │    Enter uses this name
-                         │
+ Threads                 │    make
+ HA harbor           now │  ──────────────────────────────────────────────────────────────────────
+ Faster parser           │  End.
+ feat/offline-sy… claude │
+                         │  2 changed files  +71 −7                                      Open diff
+ HA harbor            2h │    src/parser.rs                                                 +71 −2
+ Fix the build           │    notes.md                                                       +0 −5
+ feat/offline-sy… claude │
+                         │  The agent is Codex CLI now.
+ Archived                │
+ HA harbor            2d │  Model none such▏                              enter choose   esc close
+ Old work                │    Enter uses this name
+ feat/offline-sy… claude │
                          │  ╭────────────────────────────────────────────────────────────────────╮
                          │  │ Ask anything. @ files, $ skills, / commands                        │
                          │  │ Claude Code · Big 9 · Supervised                                   │
                          │  ╰────────────────────────────────────────────────────────────────────╯
                          │   enter send   / commands   ← agents   ? help
 cursor Some((30, 22))
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  8/0-25 Thread("a")  9/0-25 Thread("a")  10/0-25 Thread("a")  12/0-25 Thread("b")  12/28-98 Row(Diff(6, 0))  13/0-25 Thread("b")  13/28-98 Row(Diff(6, 0))  14/0-25 Thread("b")  14/28-98 Row(Diff(6, 1))  17/0-25 Thread("s")  18/0-25 Thread("s")  19/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  9/0-25 Thread("a")  10/0-25 Thread("a")  11/0-25 Thread("a")  12/28-98 Row(Diff(6, 0))  13/0-25 Thread("b")  13/28-98 Row(Diff(6, 0))  14/0-25 Thread("b")  14/28-98 Row(Diff(6, 1))  15/0-25 Thread("b")  18/0-25 Thread("s")  19/0-25 Thread("s")  20/0-25 Thread("s")  21/28-98 Composer  22/28-98 Composer  23/28-44 Command(Agent)  23/44-49 Command(Model)  23/49-52 Command(Agent)  23/52-62 Command(Access)  23/62-98 Command(Agent)  24/28-98 Composer  25/26-100 Command(Threads)
 
 == a model by its name, 72x13
  HA harbor / Faster parser
@@ -863,15 +863,16 @@ cursor Some((3, 9))
  Keep in sight                    │ --- a                                                                          │ Active   now
  feat/offline-sync         claude │ +++ b                                                                          │
                                   │ @@ -1 +1 @@                                                                    │ Changes                   +71 −7
- HA harbor                    now │ -old                                                                           │ Commit the changes
- Faster parser                    │ +new                                                                           │ Push the branch
- feat/offline-sync         claude │  same                                                                          │ Open a pull request
+ Threads                          │ -old                                                                           │ Commit the changes
+ HA harbor                    now │ +new                                                                           │ Push the branch
+ Faster parser                    │  same                                                                          │ Open a pull request
+ feat/offline-sync         claude │                                                                                │
                                   │                                                                                │
  HA harbor                     2h │                                                                                │
  Fix the build                    │                                                                                │
  feat/offline-sync         claude │                                                                                │
                                   │                                                                                │
- Settled                          │                                                                                │
+ Archived                         │                                                                                │
  HA harbor                     2d │                                                                                │
  Old work                         │                                                                                │
  feat/offline-sync         claude │                                                                                │
@@ -893,10 +894,9 @@ cursor Some((3, 9))
                                   │                                                                                │
                                   │                                                                                │
                                   │                                                                                │
-                                  │                                                                                │
                                   │ ↑↓ scroll   esc back                                                           │
 cursor None
-0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  7/116-150 Command(Diff)  8/0-34 Thread("a")  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  12/0-34 Thread("b")  13/0-34 Thread("b")  14/0-34 Thread("b")  17/0-34 Thread("s")  18/0-34 Thread("s")  19/0-34 Thread("s")
+0/0-34 Command(Clear)  1/0-34 Command(Threads)  4/0-34 Thread("p")  5/0-34 Thread("p")  6/0-34 Thread("p")  7/116-150 Command(Diff)  8/116-150 Command(Commit)  9/0-34 Thread("a")  9/116-150 Command(Push)  10/0-34 Thread("a")  10/116-150 Command(PullRequest)  11/0-34 Thread("a")  13/0-34 Thread("b")  14/0-34 Thread("b")  15/0-34 Thread("b")  18/0-34 Thread("s")  19/0-34 Thread("s")  20/0-34 Thread("s")
 
 == a patch and a notice, 100x26
  dot ai            + New │ HA harbor / Faster parser
@@ -907,15 +907,16 @@ cursor None
  Keep in sight           │ --- a
  feat/offline-sy… claude │ +++ b
                          │ @@ -1 +1 @@
- HA harbor           now │ -old
- Faster parser           │ +new
- feat/offline-sy… claude │  same
+ Threads                 │ -old
+ HA harbor           now │ +new
+ Faster parser           │  same
+ feat/offline-sy… claude │
                          │
  HA harbor            2h │
  Fix the build           │
  feat/offline-sy… claude │
                          │
- Settled                 │
+ Archived                │
  HA harbor            2d │
  Old work                │
  feat/offline-sy… claude │
@@ -923,10 +924,9 @@ cursor None
                          │
                          │
                          │
-                         │
                          │ ↑↓ scroll   esc back
 cursor None
-0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  8/0-25 Thread("a")  9/0-25 Thread("a")  10/0-25 Thread("a")  12/0-25 Thread("b")  13/0-25 Thread("b")  14/0-25 Thread("b")  17/0-25 Thread("s")  18/0-25 Thread("s")  19/0-25 Thread("s")
+0/0-25 Command(Clear)  1/0-25 Command(Threads)  4/0-25 Thread("p")  5/0-25 Thread("p")  6/0-25 Thread("p")  9/0-25 Thread("a")  10/0-25 Thread("a")  11/0-25 Thread("a")  13/0-25 Thread("b")  14/0-25 Thread("b")  15/0-25 Thread("b")  18/0-25 Thread("s")  19/0-25 Thread("s")  20/0-25 Thread("s")
 
 == a patch and a notice, 72x13
  HA harbor / Faster parser

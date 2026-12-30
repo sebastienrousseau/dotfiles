@@ -13,6 +13,8 @@ use crate::provider::{
 use crate::threads::{Head, Item};
 use std::collections::VecDeque;
 
+mod limits;
+
 /// The most of a conversation that a new agent is told, in bytes: more would
 /// not fit in one argument of a program on Linux (128 KiB).
 const HANDOVER: usize = 90_000;
@@ -77,6 +79,8 @@ pub struct Conversation {
     pub context: Option<(u64, u64)>,
     /// What it is doing.
     pub state: State,
+    /// Whether the agent's cost can be told, once that is seen.
+    priced: Option<bool>,
     /// How many items are on disk.
     pub kept: usize,
     wire: Option<Box<dyn Wire>>,
@@ -101,6 +105,7 @@ impl Conversation {
             commands: Vec::new(),
             context: None,
             state: State::Idle,
+            priced: None,
             wire: None,
             known: false,
         }
@@ -266,6 +271,7 @@ impl Conversation {
         self.models.clear();
         self.commands.clear();
         self.context = None;
+        self.priced = None;
         if !self.items.is_empty() {
             self.items.push(Item::Note(format!("Now with {agent}")));
         }
@@ -349,6 +355,10 @@ impl Conversation {
                 self.questions.retain(|q| q.id != id);
                 self.state = self.state.with_questions(self.questions.len());
             }
+            Event::Spent(more) => {
+                self.head.used.money += more.unwrap_or_default();
+                self.priced = Some(more.is_some());
+            }
             Event::Done(outcome) => self.end_turn(outcome),
         }
     }
@@ -364,6 +374,7 @@ impl Conversation {
                 _ => None,
             });
         let Some(old) = old else {
+            self.head.used.steps += 1;
             return self.items.push(Item::Tool(new));
         };
         old.progress = new.progress;
@@ -390,6 +401,8 @@ impl Conversation {
         }
         self.questions.clear();
         self.state = State::Idle;
+        // It had its turn to say what it cost.
+        self.priced = Some(self.knows_its_cost());
         match outcome {
             Outcome::Finished => {}
             Outcome::Stopped => self.items.push(Item::Note("Stopped".to_owned())),

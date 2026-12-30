@@ -3,6 +3,7 @@
 
 //! Claude Code: JSON lines both ways, with its questions as control requests.
 
+use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
     first_line, own_commands, text_of,
@@ -19,6 +20,7 @@ pub struct Claude {
     stopping: bool,
     /// The questions open, with what an answer has to give back.
     open: Vec<(String, Value, Value)>,
+    meter: Meter,
 }
 
 impl Claude {
@@ -31,6 +33,7 @@ impl Claude {
             streamed: false,
             stopping: false,
             open: Vec::new(),
+            meter: Meter::default(),
         }
     }
 
@@ -99,6 +102,9 @@ impl Claude {
     }
 
     fn result(&mut self, v: &Value, out: &mut Reply) {
+        let is_new = self.setup.session.is_empty();
+        let sum = self.meter.sum(v.get("total_cost_usd"), is_new);
+        out.events.extend(sum);
         let outcome = if self.stopping {
             Outcome::Stopped
         } else if v.get("is_error").is_true() || v.get("subtype").as_str().starts_with("error") {
@@ -154,6 +160,7 @@ impl Wire for Claude {
         let Some(v) = Value::parse(line) else {
             return out;
         };
+        out.events.extend(self.meter.claude(&v));
         // What a helper of the agent's says is the helper's own talk.
         if v.get("parent_tool_use_id").is_null() {
             self.talk(&v, &mut out);

@@ -5,6 +5,7 @@
 # shrinks. A folder that leads to an allowed path needs no line of its own.
 *	.cache/dot/cli/commands.txt	the command table, merged once from the manifests and read again by the next command
 *	.local/state/dot/*/log.jsonl	the event log: that a command ran, when and how it ended, a value whose name is a secret's is written as ***
+ai open	.cache/dotfiles/ai/status.tsv	without a terminal it prints the list of agents, which keeps the same file
 ai list	.cache/dotfiles/ai/status.tsv	which agents are installed, kept for a short time because asking each takes seconds
 ai ask	.claude/*	it starts an agent, whose missing settings are made first, empty, so that the sandbox can lock them
 ai ask	.local/state/dot/cli/agents	it starts an agent, whose hooks say there what it is doing

@@ -458,6 +458,11 @@ agent|card|check|zz|a b	entry|agent|card|check|zz|a b	-
 agent|card|checkq	entry|agent|card|checkq	-
 agent|card|check|--help	shown	-
 agent|card|check|--|--help	entry|agent|card|check|--|--help	-
+ai|open	entry|ai|open	-
+ai|open|zz|a b	entry|ai|open|zz|a b	-
+ai|openq	entry|ai|openq	-
+ai|open|--help	shown	-
+ai|open|--|--help	entry|ai|open|--|--help	-
 ai|list	entry|ai|list	-
 ai|list|zz|a b	entry|ai|list|zz|a b	-
 ai|listq	entry|ai|listq	-
@@ -2292,6 +2297,9 @@ agent|mode|run|--|-Z	entry|agent|mode|run|--|-Z	-
 agent|card|check|--no-such-option	refused|64	-
 agent|card|check|a|-Z	refused|64	-
 agent|card|check|--|-Z	entry|agent|card|check|--|-Z	-
+ai|open|--no-such-option	refused|64	-
+ai|open|a|-Z	refused|64	-
+ai|open|--|-Z	entry|ai|open|--|-Z	-
 ai|list|--no-such-option	refused|64	-
 ai|list|a|-Z	refused|64	-
 ai|list|--|-Z	entry|ai|list|--|-Z	-
@@ -2769,7 +2777,7 @@ ui|table|show|--|-Z	entry|ui|table|show|--|-Z	-
 agent|--json	refused|64	-
 agent|-n|x	refused|64	-
 agent|--yes=1	refused|64	-
-ai|--json	refused|64	-
+ai|--json	entry|ai|--json	-
 ai|-n|x	refused|64	-
 ai|--yes=1	refused|64	-
 attest|--json	entry|attest|--json	-
@@ -2912,6 +2920,22 @@ agent|card|check|--strict=-Z|x	entry|agent|card|check|--strict=-Z|x	-
 agent|card|check|--strictx	refused|64	-
 agent|card|check|-s	entry|agent|card|check|-s	-
 agent|card|check|y|-s|x	entry|agent|card|check|y|-s|x	-
+ai|open|--json	entry|ai|open|--json	-
+ai|open|--json|-Z	refused|64	-
+ai|open|--json=-Z|x	entry|ai|open|--json=-Z|x	-
+ai|open|--jsonx	refused|64	-
+ai|open|--continue	entry|ai|open|--continue	-
+ai|open|--continue|-Z	refused|64	-
+ai|open|--continue=-Z|x	entry|ai|open|--continue=-Z|x	-
+ai|open|--continuex	refused|64	-
+ai|open|-c	entry|ai|open|-c	-
+ai|open|y|-c|x	entry|ai|open|y|-c|x	-
+ai|open|--resume	entry|ai|open|--resume	-
+ai|open|--resume|-Z	refused|64	-
+ai|open|--resume=-Z|x	entry|ai|open|--resume=-Z|x	-
+ai|open|--resumex	refused|64	-
+ai|open|-r	entry|ai|open|-r	-
+ai|open|y|-r|x	entry|ai|open|y|-r|x	-
 ai|install|--yes	entry|ai|install|--yes	ai
 ai|install|--yes|-Z	refused|64	-
 ai|install|--yes=-Z|x	entry|ai|install|--yes=-Z|x	ai
@@ -3921,6 +3945,8 @@ agent|mode|run|--plain	entry|agent|mode|run	-
 agent|mode|run|-q|x|--no-color|--|--quiet	entry|agent|mode|run|x|--no-color|--|--quiet	-
 agent|card|check|--plain	entry|agent|card|check	-
 agent|card|check|-q|x|--no-color|--|--quiet	entry|agent|card|check|x|--|--quiet	-
+ai|open|--plain	entry|ai|open	-
+ai|open|-q|x|--no-color|--|--quiet	entry|ai|open|x|--|--quiet	-
 ai|list|--plain	entry|ai|list	-
 ai|list|-q|x|--no-color|--|--quiet	entry|ai|list|x|--|--quiet	-
 ai|install|--plain	entry|ai|install	ai

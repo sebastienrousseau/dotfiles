@@ -37,6 +37,12 @@ pub enum Command {
     Aside,
     /// Goes on from here in a second thread.
     Branch,
+    /// Says how to go on from a phone.
+    Phone,
+    /// Limits what the thread may use.
+    Limit,
+    /// Goes back to an earlier point.
+    Rewind,
     /// Begins a thread in a worktree of its own.
     Worktree,
     /// Names the thread.
@@ -59,6 +65,8 @@ pub enum Command {
     Init,
     /// Has the last changes made simpler.
     Simplify,
+    /// Has the agent review the changes.
+    Review,
     /// Opens the project's instructions for the agent.
     Memory,
     /// Offers the skills.
@@ -99,7 +107,7 @@ pub(super) struct Row {
     pub key: &'static str,
 }
 
-const fn row(
+pub(super) const fn row(
     command: Command,
     name: &'static str,
     others: &'static [&'static str],
@@ -116,7 +124,7 @@ const fn row(
 }
 
 /// All, in the order of the menu.
-pub(super) const TABLE: [Row; 39] = [
+pub(super) const TABLE: [Row; 43] = [
     row(
         Command::Clear,
         "clear",
@@ -186,6 +194,27 @@ pub(super) const TABLE: [Row; 39] = [
         "",
     ),
     row(
+        Command::Phone,
+        "phone",
+        &["remote-control", "rc", "mobile"],
+        "Go on from your phone",
+        "",
+    ),
+    row(
+        Command::Limit,
+        "limit",
+        &["budget"],
+        "Stop the agent after so much money or time",
+        "",
+    ),
+    row(
+        Command::Rewind,
+        "rewind",
+        &["undo", "checkpoint"],
+        "Go back to an earlier point, files too",
+        "esc esc",
+    ),
+    row(
         Command::Branch,
         "branch",
         &["fork"],
@@ -242,6 +271,13 @@ pub(super) const TABLE: [Row; 39] = [
         "init",
         &[],
         "Describe the project for the agent",
+        "",
+    ),
+    row(
+        Command::Review,
+        "review",
+        &["code-review", "security-review"],
+        "Have the agent review your changes",
         "",
     ),
     row(
@@ -315,7 +351,7 @@ pub(super) const TABLE: [Row; 39] = [
 ];
 
 /// The keys that are no command's, for the help.
-pub(super) const KEYS: [(&str, &str); 14] = [
+pub(super) const KEYS: [(&str, &str); 18] = [
     (
         "enter",
         "send; while the agent works: tell it, or wait in line",
@@ -326,12 +362,16 @@ pub(super) const KEYS: [(&str, &str); 14] = [
     ("alt+1 to 9", "open that thread of the list"),
     ("alt+up, down", "the thread above, the one below"),
     ("y  a  n  v", "yes, for this session, no, read all of it"),
-    ("esc", "stop the agent; twice: empty the box"),
+    ("esc", "stop the agent; twice: empty the box, or go back"),
     ("up", "the last message again"),
     ("ctrl+o", "the work of a turn, or its short form"),
     ("ctrl+l", "draw the screen anew"),
     ("pgup, pgdown", "scroll; the wheel does too"),
     ("tab", "in a menu: write the command, to add to it"),
+    ("in the list:", ""),
+    ("space", "look at it, answer or write, and come back"),
+    ("ctrl+x", "stop it; twice: delete it"),
+    ("ctrl+t ctrl+r", "keep it on top; rename it"),
     ("ctrl+c", "close, empty the box, stop, then leave"),
 ];
 
@@ -370,15 +410,18 @@ impl Command {
                 Self::Agent
                     | Self::Model
                     | Self::Access
+                    | Self::Limit
                     | Self::Compact
                     | Self::Export
+                    | Self::Rename
                     | Self::Init
                     | Self::Simplify
+                    | Self::Review
             )
     }
 
     /// Whether it means nothing without them.
     pub(super) const fn needs_words(self) -> bool {
-        matches!(self, Self::Plan | Self::Aside | Self::Rename)
+        matches!(self, Self::Plan | Self::Aside)
     }
 }

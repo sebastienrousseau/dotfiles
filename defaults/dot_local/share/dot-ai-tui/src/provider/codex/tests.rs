@@ -241,6 +241,9 @@ fn codex_text_thought_models_and_room_are_told() {
     );
     let usage = r#"{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"totalTokens":5},"modelContextWindow":10}}}"#;
     assert_eq!(events(usage), [Event::Context(5, 10)]);
+    // A helper's use costs too, and does not fill the thread's own memory.
+    let helper = r#"{"method":"thread/tokenUsage/updated","params":{"threadId":"h","tokenUsage":{"last":{"outputTokens":5},"modelContextWindow":10}}}"#;
+    assert_eq!(events(helper), [Event::Spent(None)]);
     let models = r#"{"id":2,"result":{"data":[{"model":"x","displayName":"X"},{"model":"h","hidden":true}]}}"#;
     let shown = Model {
         id: "x".into(),

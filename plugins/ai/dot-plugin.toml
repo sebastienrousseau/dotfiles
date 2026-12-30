@@ -13,6 +13,8 @@ default = "tui"
 [entry]
 command = "dot-ai"
 fallback = true
+# The word alone runs this, so it takes its options.
+options = "open"
 
 [[objects]]
 name = "pattern"
@@ -39,6 +41,26 @@ default = "show"
 name = "policy"
 summary = "the enforced AI policy"
 default = "show"
+
+[[commands]]
+verb = "open"
+effect = "read"
+output = "cli/agent-event.v1"
+summary = "Open the screen of your agents, or go back to it"
+
+[[commands.flags]]
+long = "json"
+summary = "Print each agent's state instead (cli/agent-event.v1)"
+
+[[commands.flags]]
+long = "continue"
+short = "c"
+summary = "At the latest thread of this folder"
+
+[[commands.flags]]
+long = "resume"
+short = "r"
+summary = "At the list of all threads"
 
 [[commands]]
 verb = "list"

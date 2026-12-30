@@ -1010,3 +1010,8 @@ matrix: dot agent card show: --a2a	Dotfiles.Dispatch.command_runs_its_handler	di
 matrix: dot agent card show: --a2a --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias export: cheatsheet (prints it; writes no file)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: proxy / local (names of `dot ai gateway serve` until 0.2.582)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai open	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+option: ai open --continue	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai open --resume	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+flag: dot_ai	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
+option: ai open --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

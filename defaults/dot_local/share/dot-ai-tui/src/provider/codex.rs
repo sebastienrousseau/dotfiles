@@ -3,6 +3,7 @@
 
 //! Codex: its app server, JSON-RPC by lines.
 
+use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
     first_line,
@@ -28,6 +29,7 @@ pub struct Codex {
     /// The files of each change of this turn, by the change's id: a question
     /// about one names the id alone.
     changes: Vec<(String, String)>,
+    meter: Meter,
 }
 
 impl Codex {
@@ -43,6 +45,7 @@ impl Codex {
             stop_asked: false,
             open: Vec::new(),
             changes: Vec::new(),
+            meter: Meter::default(),
         }
     }
 
@@ -117,7 +120,11 @@ impl Codex {
             Some(THREAD) if failed.is_empty() => {
                 result.at("thread.id").as_str().clone_into(&mut self.thread);
                 out.event(Event::Session(self.thread.clone()));
-                out.event(Event::Model(result.get("model").as_str().to_owned()));
+                result
+                    .get("model")
+                    .as_str()
+                    .clone_into(&mut self.setup.model);
+                out.event(Event::Model(self.setup.model.clone()));
                 for text in std::mem::take(&mut self.waiting) {
                     let line = self.turn_line(&text);
                     out.line(&line);
@@ -142,6 +149,18 @@ impl Codex {
         }));
     }
 
+    /// The tokens of the thread, or of one of its helpers.
+    fn usage(&mut self, params: &Value, out: &mut Reply) {
+        let (thread, usage) = (params.get("threadId").as_str(), params.get("tokenUsage"));
+        let is_own = thread.is_empty() || thread == self.thread;
+        let is_old = is_own && self.turn.is_empty();
+        let spent = self.meter.codex(thread, &self.setup.model, usage, is_old);
+        out.events.extend(spent);
+        if is_own {
+            out.events.extend(context(usage));
+        }
+    }
+
     fn notification(&mut self, method: &str, params: &Value, out: &mut Reply) {
         let delta = || params.get("delta").as_str().to_owned();
         match method {
@@ -161,9 +180,7 @@ impl Codex {
                     out.event(Event::Tool(tool));
                 }
             }
-            "thread/tokenUsage/updated" => {
-                out.events.extend(context(params.get("tokenUsage")));
-            }
+            "thread/tokenUsage/updated" => self.usage(params, out),
             _ => {}
         }
     }

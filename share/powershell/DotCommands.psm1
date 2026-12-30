@@ -1369,6 +1369,18 @@ function New-DotTool {
     dot tool new @Arguments
 }
 
+function Open-DotAi {
+    <#
+    .SYNOPSIS
+    Open the screen of your agents, or go back to it
+    .DESCRIPTION
+    Runs `dot ai open`: Open the screen of your agents, or go back to it. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ai open @Arguments
+}
+
 function Open-DotSession {
     <#
     .SYNOPSIS
@@ -2228,6 +2240,7 @@ Export-ModuleMember -Function @(
     'New-DotSecretKey'
     'New-DotSession'
     'New-DotTool'
+    'Open-DotAi'
     'Open-DotSession'
     'Push-DotFleet'
     'Remove-DotCli'

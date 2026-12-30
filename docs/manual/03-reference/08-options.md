@@ -46,6 +46,9 @@ These work with every command:
 | `dot agent mode run` | `--no-network` | Give it no network (in the sandbox) |
 | `dot agent card check` | `--json`, `-j` | Print the result as JSON |
 | `dot agent card check` | `--strict`, `-s` | Fail on a warning too |
+| `dot ai open` | `--json` | Print each agent's state instead (cli/agent-event.v1) |
+| `dot ai open` | `--continue`, `-c` | At the latest thread of this folder |
+| `dot ai open` | `--resume`, `-r` | At the list of all threads |
 | `dot ai install` | `--yes`, `-y` | Install what is missing without asking |
 | `dot ai update` | `--check` | List the pins with a newer release; change nothing |
 | `dot ai update` | `--yes`, `-y` | Update every installed AI tool without asking |

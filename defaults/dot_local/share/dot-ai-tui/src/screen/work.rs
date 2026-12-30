@@ -15,6 +15,10 @@ use std::path::PathBuf;
 /// The files offered after `@`, at most.
 const FILES: usize = 20_000;
 
+/// How many agents with nothing to do stay loaded besides the one shown: an
+/// AI CLI takes some hundred megabytes, and starts again in a moment.
+const AT_REST: usize = 4;
+
 impl Screen {
     /// Sends the person's message in the thread shown.
     pub(super) fn send(&mut self, text: &str) {
@@ -25,6 +29,11 @@ impl Screen {
             return;
         }
         let steers = live.talk.is_busy();
+        if !steers && !self.may_begin() {
+            self.composer.set_value(text);
+            return;
+        }
+        let live = &mut self.live[self.at];
         let steps = live.talk.send(text);
         live.talk.head.updated = now;
         if live.talk.head.id.is_empty() {
@@ -49,6 +58,7 @@ impl Screen {
         }
         let run = live.run;
         live.began = now;
+        live.clock(now);
         live.held = Some(steps);
         let folder = PathBuf::from(&live.talk.head.folder);
         self.apart(move || News::Before(run, changes::snapshot(&folder)));
@@ -113,7 +123,9 @@ impl Screen {
     fn thread_of(&self, news: &News) -> Option<usize> {
         self.live.iter().position(|l| match news {
             News::Agent(run, _) | News::Before(run, _) => l.run == *run,
-            News::Changed(id, ..) | News::Branch(id, _) => l.talk.head.id == *id,
+            News::Changed(id, ..) | News::Branch(id, _) | News::Undone(id, ..) => {
+                l.talk.head.id == *id
+            }
             _ => false,
         })
     }
@@ -138,7 +150,9 @@ impl Screen {
                 self.notice.clear();
                 self.show_page(&title, &text);
             }
+            (Some(at), News::Undone(_, item, what, done)) => self.went_back(at, item, what, done),
             (_, News::Worktree(made)) => self.worktree_made(made),
+            (_, News::Asked(ask, folder)) => self.show_what_is_asked(ask, folder),
             // Of a thread that is gone.
             _ => {}
         }
@@ -158,11 +172,13 @@ impl Screen {
             }
         }
         let after = self.live[at].talk.state;
+        self.live[at].clock((self.world.now)());
         let (before, after) = (before as u8, after as u8);
         if decide::is_over(before, after) {
             self.finished(at);
         } else {
             self.keep(at);
+            self.keep_the_limit(at);
         }
         let is_seen = self.focused && at == self.at;
         if decide::rings(before, after, is_seen) {
@@ -176,7 +192,9 @@ impl Screen {
     pub(super) fn finished(&mut self, at: usize) {
         let now = (self.world.now)();
         let shown = at == self.at && self.focused;
+        self.unload_the_oldest();
         let live = &mut self.live[at];
+        live.clock(now);
         live.held = None;
         live.talk
             .items
@@ -205,9 +223,31 @@ impl Screen {
         self.keep(at);
     }
 
+    /// Ends the processes of all but the latest agents with nothing to do. A
+    /// message goes on with their session; one without a session stays.
+    fn unload_the_oldest(&mut self) {
+        let rests = |(at, live): &(usize, &Live)| {
+            let is_idle = !live.talk.is_busy() && !live.counting && *at != self.at;
+            is_idle && live.process.is_some() && !live.talk.head.session.is_empty()
+        };
+        let all = self.live.iter().enumerate().filter(rests);
+        let mut all: Vec<(u64, u64, usize)> = all
+            .map(|(at, live)| (live.talk.head.updated, live.run, at))
+            .collect();
+        all.sort_unstable();
+        let many = all.len().saturating_sub(AT_REST);
+        for (_, _, at) in all.into_iter().take(many) {
+            let steps = self.live[at].talk.close();
+            self.take(at, steps);
+        }
+    }
+
     /// Stops the turn of the thread shown.
     pub(super) fn stop(&mut self) {
-        let at = self.at;
+        self.stop_at(self.at);
+    }
+
+    pub(super) fn stop_at(&mut self, at: usize) {
         let live = &mut self.live[at];
         if !live.talk.is_busy() {
             return;
@@ -262,7 +302,10 @@ impl Screen {
         self.next_in_queue(at);
     }
 
-    fn next_in_queue(&mut self, at: usize) {
+    pub(super) fn next_in_queue(&mut self, at: usize) {
+        if self.over(at).is_some() {
+            return self.return_queue(at);
+        }
         let Some(text) = self.live[at].talk.queue.pop_front() else {
             return;
         };
@@ -321,6 +364,18 @@ impl Screen {
             self.live.len() - 1
         });
         self.arrive();
+        if self.was_cut_off() {
+            "This turn was cut off, or another window has it. A message goes on from here."
+                .clone_into(&mut self.notice);
+        }
+    }
+
+    /// Whether the last turn of the thread shown has no end, though no agent
+    /// works: the computer or the program went away during it.
+    fn was_cut_off(&self) -> bool {
+        let talk = self.talk();
+        let ends = |i: &Item| matches!(i, Item::Worked(_) | Item::Changes(..) | Item::Note(_));
+        !talk.is_busy() && talk.items.last().is_some_and(|last| !ends(last))
     }
 
     /// Shows a new thread, in `folder` when one is given.
@@ -359,6 +414,7 @@ impl Screen {
         self.files.clear();
         self.up = 0;
         self.page = None;
+        self.looking = false;
         self.redraw();
     }
 

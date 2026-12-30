@@ -7,7 +7,7 @@ use super::frame::{self, Click};
 use super::layout::Layout;
 use super::menu::{Choice, Source};
 use super::timeline::Action;
-use super::{Command, EMPTY, Focus, LEAVE, Message, Screen};
+use super::{BACK, Command, EMPTY, Focus, LEAVE, Message, Screen};
 use crate::decide;
 use crate::threads::Item;
 use petitcarnets as tea;
@@ -79,7 +79,7 @@ impl Screen {
         if name == "ctrl+c" {
             return self.cancel();
         }
-        if !matches!(name.as_str(), "ctrl+d" | "esc") {
+        if !matches!(name.as_str(), "ctrl+d" | "ctrl+x" | "esc") {
             self.again = "";
         }
         if self.menu.is_some() {
@@ -116,7 +116,10 @@ impl Screen {
             "?" if free => Some(Command::Help),
             "left" | "tab" if free => Some(Command::Threads),
             "?" | "left" | "tab" => None,
-            "ctrl+d" if !empty => None,
+            // Of the thread chosen there.
+            "ctrl+t" | "ctrl+r" if self.focus == Focus::Threads => None,
+            // There it deletes a letter.
+            "ctrl+d" if self.focus == Focus::Composer && !empty => None,
             _ => Command::of_key(name),
         }
     }
@@ -132,7 +135,7 @@ impl Screen {
             return tea::Cmd::none();
         }
         if self.again == LEAVE {
-            return tea::quit();
+            return self.quit("Ctrl+C");
         }
         // An agent may not heed the stop: the second time leaves all the same.
         self.stop();
@@ -145,8 +148,12 @@ impl Screen {
     fn take_entry(&mut self) -> tea::Cmd<Message> {
         let choice = self.menu.as_ref().and_then(|menu| {
             // A model that is not on the list can be named.
-            let is_name = menu.title == "Model" && !menu.typed.is_empty();
-            let named = is_name.then(|| Choice::Model(menu.typed.clone()));
+            let typed = Some(menu.typed.clone()).filter(|t| !t.trim().is_empty());
+            let named = match menu.title.as_ref() {
+                "Model" => typed.map(Choice::Model),
+                "Name" => typed.map(Choice::Name),
+                _ => None,
+            };
             menu.chosen().or(named)
         });
         let Some(choice) = choice else {
@@ -227,11 +234,13 @@ impl Screen {
         true
     }
 
-    /// Leaves the list, stops the turn, or, at the second time, empties the
-    /// box.
+    /// Leaves the list or goes back to it, stops the turn, or, at the second
+    /// time, empties the box or goes back to an earlier point.
     fn go_back(&mut self) {
         if self.focus == Focus::Threads {
             self.focus_composer();
+        } else if self.looking {
+            self.back_to_the_list();
         } else if self.talk().is_busy() {
             self.stop();
         } else if self.again == EMPTY {
@@ -240,6 +249,12 @@ impl Screen {
         } else if !self.composer.value().is_empty() {
             self.again = EMPTY;
             "Esc again empties the box.".clone_into(&mut self.notice);
+        } else if self.again == BACK {
+            self.again = "";
+            self.menu = Some(self.rewind_menu());
+        } else if self.offers(Command::Rewind) {
+            self.again = BACK;
+            "Esc again goes back to an earlier point.".clone_into(&mut self.notice);
         }
     }
 
@@ -271,31 +286,6 @@ impl Screen {
         true
     }
 
-    fn threads_key(&mut self, name: &str, key: &tea::Key) {
-        let count = self.found().len();
-        match name {
-            "up" => self.row = self.row.saturating_sub(1),
-            "down" => self.row = (self.row + 1).min(count.saturating_sub(1)),
-            "enter" => {
-                let head = self.found().get(self.row).map(|h| (*h).clone());
-                if let Some(head) = head {
-                    self.show(&head);
-                    self.focus_composer();
-                }
-            }
-            "tab" | "right" => self.focus_composer(),
-            "backspace" => {
-                self.search.pop();
-                self.row = 0;
-            }
-            _ if !key.text.is_empty() => {
-                self.search.push_str(&key.text);
-                self.row = 0;
-            }
-            _ => {}
-        }
-    }
-
     fn composer_key(&mut self, name: &str, key: tea::Key) -> tea::Cmd<Message> {
         let empty = self.composer.value().trim().is_empty();
         match name {
@@ -304,8 +294,14 @@ impl Screen {
                 if let Some(cmd) = self.run_text(&text) {
                     return cmd;
                 }
+                if self.is_elsewhere(&text) {
+                    return tea::Cmd::none();
+                }
                 self.composer.set_value("");
                 self.send(text.trim());
+                if self.looking {
+                    self.back_to_the_list();
+                }
             }
             "enter" => {}
             "shift+enter" | "alt+enter" | "ctrl+j" => self.composer.insert_string("\n"),

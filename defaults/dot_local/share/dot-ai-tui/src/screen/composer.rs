@@ -192,8 +192,9 @@ impl Screen {
         self.menu_head(menu, part);
         let found = menu.found();
         if found.is_empty() {
-            let none = match (menu.title, menu.typed.is_empty()) {
-                ("Model", false) => "  Enter uses this name",
+            let none = match (menu.title.as_ref(), menu.typed.is_empty()) {
+                ("Model" | "Name", false) => "  Enter uses this name",
+                ("Name", true) => "  Write the new name of the thread",
                 ("Files", _) if self.files.is_empty() => "  Reading the files…",
                 _ => "  Nothing found",
             };
@@ -220,7 +221,7 @@ impl Screen {
         } else {
             "enter choose   esc close"
         };
-        let head = format!("{} {typed}", self.theme.strong.paint(menu.title));
+        let head = format!("{} {typed}", self.theme.strong.paint(&menu.title));
         let keys = self.theme.muted.paint(keys);
         part.line(&ends(&head, &keys, part.columns, Style::new()));
     }

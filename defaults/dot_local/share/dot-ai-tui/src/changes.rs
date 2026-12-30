@@ -39,7 +39,7 @@ fn ask(folder: &Path, words: &[&str]) -> String {
 
 /// Whether `name` is a tree's own name. One from a thread's file could be an
 /// option instead, and git has options that write files.
-fn is_tree(name: &str) -> bool {
+pub(crate) fn is_tree(name: &str) -> bool {
     name.len() >= 40 && name.bytes().all(|b| b.is_ascii_hexdigit())
 }
 

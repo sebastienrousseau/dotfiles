@@ -95,6 +95,7 @@ def contracts : List Contract :=
    { command := "agent delegate list" },
    { command := "agent context check" },
    { command := "agent card check" },
+   { command := "ai open" },
    { command := "ai list" },
    { command := "ai gateway serve", needs := [.dotAiProxy] },
    { command := "ai check", needs := [.sandbox] },

@@ -11,6 +11,7 @@
 use crate::changes::File;
 use crate::decide::{cut_back, joined, later, rank};
 use crate::json::Value;
+use crate::limit::Amounts;
 use crate::provider::{Access, Kind, Progress, Tool};
 use crate::runlog::is_agent_name;
 use std::fs::{self, OpenOptions, Permissions};
@@ -62,6 +63,10 @@ pub struct Head {
     pub settled: bool,
     /// When something last happened, in seconds since 1970.
     pub updated: u64,
+    /// What it may use before its agent is stopped.
+    pub limit: Amounts,
+    /// What it has used since the limit was set, or since it began.
+    pub used: Amounts,
 }
 
 impl Head {
@@ -104,6 +109,16 @@ impl Head {
             pinned: joined(was.pinned, self.pinned, theirs.pinned),
             settled: joined(was.settled, self.settled, theirs.settled),
             updated: later(self.updated, theirs.updated),
+            limit: if self.limit == was.limit {
+                theirs.limit
+            } else {
+                self.limit
+            },
+            used: if self.used == was.used {
+                theirs.used
+            } else {
+                self.used
+            },
         }
     }
 
@@ -119,6 +134,8 @@ impl Head {
             ("pinned", self.pinned.into()),
             ("settled", self.settled.into()),
             ("updated", self.updated.into()),
+            ("limit", self.limit.value()),
+            ("used", self.used.value()),
         ])
     }
 
@@ -136,6 +153,8 @@ impl Head {
             pinned: v.get("pinned").is_true(),
             settled: v.get("settled").is_true(),
             updated: v.get("updated").as_u64().unwrap_or_default(),
+            limit: Amounts::from_value(v.get("limit")),
+            used: Amounts::from_value(v.get("used")),
         };
         // It becomes a word of a command, so it has to be a name.
         is_agent_name(&head.agent).then_some(head)

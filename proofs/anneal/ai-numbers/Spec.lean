@@ -107,6 +107,12 @@ def firstShown (chosen shown first : Nat) : Prop :=
   (0 < shown → shown ≤ chosen → first + shown = chosen + 1) ∧
   (chosen < shown → first = 0)
 
+/-- A limit of 0 is none. Any other is reached exactly when as much was used,
+and stays reached whatever more is. -/
+def isReached (used limit : Nat) (reached : Bool) : Prop :=
+  (limit = 0 → reached = false) ∧
+  (0 < limit → (reached = true ↔ limit ≤ used))
+
 /-- What went to the disk is counted, up to the most there is, and nothing
 else is. -/
 def keptAfter (kept more : Nat) (written : Bool) (now : Nat) : Prop :=
@@ -183,6 +189,10 @@ def firstShown : List Val → Val → Prop
     Claim.firstShown (value chosen) (value shown) (value r)
   | _, _ => False
 
+def isReached : List Val → Val → Prop
+  | [.scalar used, .scalar limit], .bool r => Claim.isReached (value used) (value limit) r
+  | _, _ => False
+
 def keptAfter : List Val → Val → Prop
   | [.scalar kept, .scalar more, .bool written], .scalar r =>
     Claim.keptAfter (value kept) (value more) written (value r)
@@ -209,7 +219,8 @@ def claims (p : Program) : Prop :=
   Meets p "rust-path-v1::kept_in_place" [size, size, size] size keptInPlace ∧
   Meets p "rust-path-v1::first_shown" [size, size] size firstShown ∧
   Meets p "rust-path-v1::kept_after" [size, size, .bool] size keptAfter ∧
-  Meets p "rust-path-v1::cut_back" [n64, n64, n64] (.option n64) cutBack
+  Meets p "rust-path-v1::cut_back" [n64, n64, n64] (.option n64) cutBack ∧
+  Meets p "rust-path-v1::is_reached" [n64, n64] .bool isReached
 
 def specs : SpecsV2 where
   property := claims

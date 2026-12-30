@@ -24,7 +24,8 @@
       "kept_in_place",
       "first_shown",
       "kept_after",
-      "cut_back"
+      "cut_back",
+      "is_reached"
     ]
   },
   "proof": {

@@ -114,6 +114,9 @@ lib/**
 .config/zellij
 .config/zellij/**
 {{- end }}
+{{- if not .features.dot_ai }}
+.local/share/dot-ai-tui
+{{- end }}
 {{- if not .features.static_sites }}
 .config/mise/conf.d/10-static-sites.toml
 {{- end }}

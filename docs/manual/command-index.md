@@ -37,6 +37,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot agent context apply` | Render the context file for every harness |
 | `dot agent mode run` | Run a command under a mode |
 | `dot agent card check` | Check the card against the A2A spec |
+| `dot ai open` | Open the screen of your agents, or go back to it |
 | `dot ai list` | Installed agents |
 | `dot ai install` | Install agents |
 | `dot ai update` | Update the AI tools to their newest releases |

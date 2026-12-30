@@ -20,6 +20,7 @@ These flags control shell behavior and terminal tools.
 | `extra_runtimes` | `false` | Install Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc (`~/.config/mise/conf.d/20-runtimes.toml`). A host that already has them keeps them. |
 | `go_dev_tools` | `false` | Build the Go development tools on `--provision`: gopls, dlv, gofumpt, goimports, govulncheck and others, compiled from source. A host that already has them keeps them. |
 | `infra_tools` | `false` | Install podman, terraform, tflint, trivy, packer, vagrant and ansible on Linux, and ansible-lint, checkov and molecule on both systems. |
+| `dot_ai` | `true` | The screen of `dot ai`: many agents side by side, in tmux. `false` removes the program and its source and keeps your threads. |
 | `static_sites` | `false` | Deploy the static-site toolchain (ssg, pinned in `~/.config/mise/conf.d/10-static-sites.toml`) for the hosts that build the static websites. mise compiles ssg from source, about 8 minutes. |
 | `ai_theme_sync` | `true` | Let `dot-theme-sync` update AI CLI appearance settings to match the theme |
 

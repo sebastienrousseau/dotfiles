@@ -12,13 +12,20 @@ mod act;
 mod ask;
 mod commands;
 mod composer;
+mod door;
+mod elsewhere;
 mod frame;
 mod keys;
 mod layout;
+mod limits;
 pub mod markdown;
 mod menu;
+mod news;
+mod phone;
 mod question;
+mod rewind;
 pub mod rich;
+mod roster;
 mod sidebar;
 pub mod theme;
 pub mod timeline;
@@ -26,20 +33,23 @@ mod work;
 
 pub use commands::Command;
 
-use crate::changes::File;
-use crate::conversation::{Conversation, State, Step};
+use crate::conversation::State;
+use crate::conversation::{Conversation, Step};
 use crate::decide;
-use crate::process::{Process, Signal};
+use crate::process::Process;
 use crate::provider::Access;
 use crate::threads::{Head, Store};
 use menu::Menu;
+pub use news::News;
+use news::Outlet;
 use petitcarnets as tea;
 use petitcarnets::bubbles::textarea;
 use question::Asked;
+pub use rewind::What;
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use theme::Theme;
@@ -75,27 +85,12 @@ pub struct World {
     pub plain: bool,
     /// Nothing moves by itself: no sign, no count of seconds, no blinking.
     pub still: bool,
+    /// The tmux the screen stays in when its window closes, if it does.
+    pub stays_in: Option<String>,
+    /// The person's name on this computer, and where `dot` is from their home.
+    pub login: (String, String),
     /// The time, in seconds since 1970.
     pub now: fn() -> u64,
-}
-
-/// News from the threads that wait for something.
-#[derive(Debug)]
-pub enum News {
-    /// A process of a run said something.
-    Agent(u64, Signal),
-    /// The project as it was before a turn.
-    Before(u64, Option<String>),
-    /// What the turn of a thread changed: the trees and the files.
-    Changed(String, String, String, Vec<File>),
-    /// The files of the project, for `@`.
-    Files(Vec<String>),
-    /// Text to read: its title and the text.
-    Page(String, String),
-    /// The branch of a folder, asked anew.
-    Branch(String, String),
-    /// A worktree is there, or why not.
-    Worktree(Result<PathBuf, String>),
 }
 
 /// A message to the screen.
@@ -132,6 +127,12 @@ struct Live {
     held: Option<Vec<Step>>,
     before: Option<String>,
     began: u64,
+    /// Since when it does what it does.
+    since: u64,
+    /// What that is, when it was last noted.
+    was: State,
+    /// Since when it is being stopped for its limit.
+    halted: Option<u64>,
     /// The turn is over and its changes are being counted.
     counting: bool,
     /// It ended while the person looked elsewhere.
@@ -150,6 +151,9 @@ impl Live {
             held: None,
             before: None,
             began: 0,
+            since: 0,
+            was: State::Idle,
+            halted: None,
             counting: false,
             unseen: false,
             draft: String::new(),
@@ -163,6 +167,7 @@ impl Live {
         own.title.clone_from(&head.title);
         (own.pinned, own.settled) = (head.pinned, head.settled);
         own.updated = head.updated;
+        (own.limit, own.used) = (head.limit, head.used);
         self.saved = own.clone();
     }
 }
@@ -183,27 +188,6 @@ struct Panes {
     panel: bool,
 }
 
-/// Where threads leave their news. The screen is woken once for all there is:
-/// an agent that writes fast costs one frame, not a hundred.
-#[derive(Clone)]
-struct Outlet {
-    to: Sender<News>,
-    woken: Arc<AtomicBool>,
-    wake: Arc<OnceLock<tea::Sender<Message>>>,
-}
-
-impl Outlet {
-    fn send(&self, news: News) {
-        let _ = self.to.send(news);
-        if self.woken.swap(true, Ordering::AcqRel) {
-            return;
-        }
-        if let Some(wake) = self.wake.get() {
-            wake.send(Message::News);
-        }
-    }
-}
-
 /// The whole screen.
 pub struct Screen {
     world: World,
@@ -221,6 +205,9 @@ pub struct Screen {
     open: HashSet<usize>,
     /// Rows between the end of the conversation and the screen's last.
     up: usize,
+    /// The person looks at a thread from the list, and goes back to it with
+    /// an answer.
+    looking: bool,
     /// The list: what is searched for, and the place in what is found.
     search: String,
     row: usize,
@@ -244,6 +231,9 @@ const LEAVE: &str = "leave";
 
 /// The key again empties the box.
 const EMPTY: &str = "empty";
+
+/// The key again goes back to an earlier point.
+const BACK: &str = "back";
 
 /// The sign of a turn that runs, where nothing may move.
 const STILL: &str = "•";
@@ -289,6 +279,7 @@ impl Screen {
             timeline: Timeline::default(),
             open: HashSet::new(),
             up: 0,
+            looking: false,
             search: String::new(),
             row: 0,
             panes: Panes {
@@ -380,6 +371,9 @@ impl Screen {
         if self.sees_the_question() {
             self.asked.shown = self.asked.shown.saturating_add(1);
         }
+        for at in 0..self.live.len() {
+            self.keep_the_limit(at);
+        }
     }
 
     /// Gives the box its size, when the window has another one.
@@ -455,7 +449,10 @@ impl tea::Model for Screen {
                 // First the sign, then the news: what comes between wakes again.
                 self.news.woken.store(false, Ordering::Release);
                 let news = self.heard.try_iter().collect();
-                self.hear(news)
+                let chosen = self.chosen_in_list();
+                let cmd = self.hear(news);
+                self.choose_in_list(chosen.as_deref());
+                cmd
             }
             tea::Msg::App(Message::Tick) => {
                 self.ticked();
@@ -473,30 +470,15 @@ impl tea::Model for Screen {
 
     fn view(&self) -> tea::View {
         let frame = frame::draw(self);
-        let title = match self.talk().head.title.as_str() {
-            "" => "dot ai".to_owned(),
-            title => format!("{} · dot ai", rich::shown_in_line(title)),
-        };
         let mut view = tea::View::new(frame.lines.join("\n"))
             .with_alt_screen(true)
             .with_report_focus(true)
             .with_mouse_mode(tea::MouseMode::CellMotion)
-            .with_window_title(title);
+            .with_window_title(self.window_title());
         if let Some((x, y)) = frame.cursor {
             view = view.with_cursor(tea::Cursor::new(x, y).with_blink(!self.world.still));
         }
         view
-    }
-}
-
-/// What a thread's line says at its end, and whether it asks for the person.
-fn status(state: State, unseen: bool) -> Option<&'static str> {
-    match decide::urgency(state as u8, unseen) {
-        decide::AN_ANSWER => Some("Approval"),
-        decide::A_FAILURE => Some("Failed"),
-        decide::A_RESULT => Some("Done"),
-        decide::PATIENCE => Some("Working"),
-        _ => None,
     }
 }
 

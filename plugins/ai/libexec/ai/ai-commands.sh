@@ -76,14 +76,19 @@ _ai_invoke_provider() {
   return "$rc"
 }
 
-# _ai_cockpit <fallback-cmd…> — open the screen of threads (dot-ai-tui)
-# when it is built and we're on a TTY; otherwise run the fallback (the plain
-# roster launcher for CI, pipes, --plain, or before the binary is built).
+# _ai_cockpit [-c|-r|--json]: open the screen of threads (dot-ai-tui), at the latest
+# thread of this folder (-c) or at the list (-r), when it is built and we're
+# on a TTY; otherwise the plain roster (CI, pipes, --plain, or before the
+# binary is built).
 _ai_cockpit() {
-  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
-    exec dot-ai-tui
+  if [[ "${1:-}" == --json ]]; then
+    cmd_ai_agent_status --json
+    return
   fi
-  "$@"
+  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
+    exec dot-ai-tui "$@"
+  fi
+  cmd_ai_status
 }
 
 # _ai_oneshot [tool] <prompt…> — run a one-shot. An optional leading tool

@@ -170,6 +170,18 @@ def urgency (state : Nat) (unseen : Bool) (place : Nat) : Prop :=
   (place = 3 → unseen = true) ∧
   (place = 0 → unseen = false)
 
+/-- In the list an open question stands before all else, whether or not it was
+seen, and nothing that was seen stands among what needs the person. A failure
+nobody saw stands before a result nobody saw, and those before an agent at
+work; 4 is all that is at rest. -/
+def turnInList (state : Nat) (unseen : Bool) (turn : Nat) : Prop :=
+  turn ≤ 4 ∧
+  (turn = 0 ↔ state = Thread.asking) ∧
+  (turn = 3 ↔ state = Thread.working) ∧
+  (turn = 1 ↔ state = Thread.failed ∧ unseen = true) ∧
+  (turn = 2 → unseen = true) ∧
+  (turn = 4 → unseen = false)
+
 end Claim
 
 /-! ## The claims, on what the program is given and gives back -/
@@ -221,6 +233,10 @@ def urgency : List Val → Val → Prop
   | [.scalar state, .bool unseen], .scalar r => Claim.urgency (value state) unseen (value r)
   | _, _ => False
 
+def turnInList : List Val → Val → Prop
+  | [.scalar state, .bool unseen], .scalar r => Claim.turnInList (value state) unseen (value r)
+  | _, _ => False
+
 def isRead : List Val → Val → Prop
   | [.bool opened, .scalar lines, .scalar room], .bool r =>
     Claim.isRead opened (value lines) (value room) r
@@ -253,7 +269,8 @@ noncomputable def specs : Specs := ContractSpecs [
   entry "rust-path-v1::is_busy" [n8] .bool isBusy,
   entry "rust-path-v1::is_over" [n8, n8] .bool isOver,
   entry "rust-path-v1::rings" [n8, n8, .bool] .bool rings,
-  entry "rust-path-v1::urgency" [n8, .bool] n8 urgency]
+  entry "rust-path-v1::urgency" [n8, .bool] n8 urgency,
+  entry "rust-path-v1::turn_in_list" [n8, .bool] n8 turnInList]
 
 end Spec
 

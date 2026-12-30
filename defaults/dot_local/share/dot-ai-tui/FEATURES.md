@@ -60,7 +60,7 @@ or when a row names none.
 
 | Feature | Tests |
 | :--- | :--- |
-| Claude Code's commands, one meaning each | `every_command_of_claude_code_that_makes_sense_here_is_one` `the_agents_own_commands_stand_below` |
+| Claude Code's commands, one meaning each | `every_command_of_claude_code_that_makes_sense_here_is_one` `a_command_of_claude_code_that_is_done_elsewhere_says_how` `the_agents_own_commands_stand_below` |
 | they do the same with every agent, in the words it has | `a_command_does_the_same_with_every_agent` `a_prompt_is_in_the_words_the_agent_has_for_it` `an_agent_shortens_what_it_remembers_in_its_own_way` `codex_is_asked_to_shorten_in_its_protocol` `codex_shortens_its_thread_once_there_is_one` `an_agent_says_which_commands_it_has` |
 | a message is never taken for a command | `a_command_is_found_by_its_names_alone` `a_command_with_words_it_has_no_use_for_is_not_done` |
 | words after a command | `tab_writes_the_command_to_add_words_to_it` `a_command_that_needs_words_waits_for_them` |
@@ -69,6 +69,44 @@ or when a row names none.
 | `/export`, `/copy`, `/context`, `/skills` | `a_thread_is_written_to_a_file_that_was_not_there` `the_last_answer_is_copied` `how_full_the_memory_is_is_said_when_it_is_known` `the_skills_are_a_command_too` |
 | `/usage`, `/status`, `/doctor`, `/mcp` show what `dot` says | `dot_is_asked_and_its_answer_is_a_page` |
 | your editor, and earlier messages | `a_message_is_written_in_the_persons_editor` `an_earlier_message_is_found_also_from_another_thread` |
+
+## Agents at work
+
+| Feature | Tests |
+| :--- | :--- |
+| who needs the person stands first, with the reason and since when | `what_needs_the_person_stands_first_until_it_was_seen` `who_needs_the_person_stands_first_with_the_reason` `what_an_agent_does_or_needs_is_one_line` `what_an_agent_did_is_one_line_until_it_was_seen` |
+| the title of the window begins with how many need the person | `who_needs_the_person_stands_first_with_the_reason` |
+| a look from the list: answer or write, and the list is back | `a_look_from_the_list_answers_and_comes_back` `a_message_from_a_look_is_sent_and_the_list_is_back` `a_look_ends_with_esc_and_stops_nobody` `after_a_look_the_same_thread_is_chosen_when_nobody_asks` |
+| stop, delete, pin and rename in the list | `an_agent_is_stopped_in_the_list_and_a_thread_deleted_at_the_second_time` `the_second_time_has_to_be_at_the_same_thread` `a_thread_is_pinned_and_renamed_in_the_list` |
+| the screen and its agents stay when a window closes, and any window shows them in its own size | `an_agent_goes_on_when_its_window_closes_and_another_window_shows_it` `agents_go_on_when_the_window_is_left` `the_screen_ends_when_nobody_works` `a_window_starts_the_screen_or_shows_the_one_there_is` `there_is_no_window_without_tmux_or_in_the_screen_itself` `tmux_says_whether_the_screen_runs_on` `a_screen_where_nobody_works_ends_with_its_tmux` `a_tmux_that_does_not_start_is_done_without` |
+| who comes back sees the folder they are in, its latest thread or the list | `who_comes_back_sees_what_they_asked_for` `what_is_asked_in_one_window_is_heard_by_the_screen` `what_makes_no_sense_is_not_heard` |
+| only the latest agents with nothing to do stay loaded; the others go on with their session | `only_the_latest_agents_with_nothing_to_do_stay_loaded` |
+| of ten agents that ask, the one answered is the one shown | `of_ten_agents_the_one_answered_is_always_the_one_that_was_shown` |
+| a turn that a crash cut off says so, and the thread goes on | `a_turn_that_was_cut_off_says_so_and_the_thread_goes_on` |
+| news never moves the choice | `news_moves_the_threads_but_not_the_choice` |
+
+## On a phone
+
+| Feature | Tests |
+| :--- | :--- |
+| the way over SSH, and what this computer lacks for it | `the_way_over_ssh_is_a_page` `the_page_says_what_to_write_on_the_phone_and_what_is_missing` `a_tailnet_is_known_by_its_addresses` |
+| whether the SSH server is post-quantum only, as it says itself | `a_server_says_itself_whether_it_is_post_quantum_only` `what_is_no_ssh_server_is_not_taken_for_one` |
+| a thread in its AI's own app: one of two may go on with it, never both | `a_thread_goes_to_its_ais_own_app_and_comes_back` `a_thread_in_its_ais_own_app_runs_where_nobody_has_to_look` `only_an_agent_with_an_app_of_its_own_and_a_session_is_shown_there` `a_thread_at_work_stays_where_it_is` |
+| what does not open says why | `an_app_that_does_not_open_says_why` `a_tmux_that_is_not_there_is_an_error` |
+
+## Going back and limits
+
+| Feature | Tests |
+| :--- | :--- |
+| the files go back to the byte, whatever changed them, and forth again | `every_file_is_as_it_was_whatever_changed_it` `the_undoing_can_be_undone` `the_files_and_the_conversation_go_back_and_forth` `many_files_and_a_folder_below_the_top_are_no_matter` |
+| what the person changed is left alone and named, and so is their index | `what_the_person_changed_since_is_left_alone` `what_the_person_changed_between_two_turns_is_left_alone` `the_index_of_the_person_is_not_touched` `the_files_alone_go_back_and_the_persons_own_stay` |
+| the conversation alone goes back; the thread as it was is archived | `the_conversation_alone_goes_back` |
+| what cannot go back says why, and nothing goes back under an agent at work | `what_cannot_be_undone_says_why` `files_that_cannot_go_back_say_why` `a_file_that_cannot_be_written_is_an_error_and_what_was_done_is_told` `what_went_back_is_told_in_a_line` `nothing_goes_back_under_an_agent_at_work` |
+| an agent over its limit of money, time or steps is stopped, or ended | `money_stops_the_agent_at_work_and_nothing_goes_on_after_it` `steps_stop_it_too_and_the_list_says_why` `an_agent_that_does_not_listen_is_ended` `the_limit_reached_is_named` |
+| a limit is kept over a restart, and is set from a menu or in words | `it_is_the_same_after_a_restart` `a_limit_is_chosen_from_a_menu_which_says_what_was_used` `a_limit_is_read_as_it_is_said` `a_limit_that_is_not_understood_is_none` |
+| what an agent costs is known after each call, once, and corrected by its own sum | `a_call_of_claude_is_counted_once_however_often_it_is_told` `the_agents_own_sum_corrects_the_estimate` `codex_pays_for_what_its_totals_grew_by` |
+| a limit of money or steps is refused where they are not known | `money_is_not_promised_where_the_cost_is_not_known` `steps_are_not_promised_where_they_are_not_told` `what_costs_nothing_or_has_no_price_says_so` |
+| the time the person takes to answer is not counted | `the_time_the_person_takes_to_answer_is_theirs` `a_limit_set_while_it_works_counts_from_then` |
 
 ## Writing and reading
 

@@ -8,8 +8,18 @@ This file documents all notable changes to this project. The format follows [Kee
 
 - SSH uses post-quantum key exchange only. The classical `curve25519` was still a fallback, and what is recorded over it can be read once a quantum computer exists. GitHub, GitLab, Codeberg and Bitbucket have it. A server that does not is refused; `~/.ssh/config.d/*.conf` can name it as an exception with `KexAlgorithms +curve25519-sha256`.
 
+### Added
+
+- `/phone` in `dot ai`: the line for an SSH app on your phone that shows the same screen, and whether this computer's SSH server is post-quantum only. A thread of Claude Code or Antigravity also opens in their own app, and comes back.
+- `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
+- `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.
+- `/limit $5`, `/limit 30m` or `/limit 50 steps` in `dot ai`: the agent of a thread is stopped at work once it has used that much, whether or not you look. An agent whose cost is not known gets no limit of money, and `dot ai` says so.
+
 ### Changed
 
+- Agents in `dot ai` go on when its window closes or an SSH connection breaks off. `dot ai` in any window shows the same screen in that window's size, `dot ai -c` the latest thread of the folder and `dot ai -r` the list. It needs tmux; `DOT_AI_TMUX=0` opens the screen without it.
+- `features.dot_ai = false` takes the screen of `dot ai` away and keeps your threads. The other `dot ai` commands work without it.
+- `dot ai` lists the agents that need you first, with the reason and since when, then those at work and what each one does. `Space` looks at one: answer or write, and you are back in the list. `Ctrl+X` stops it and `Ctrl+T` pins it there; the window's title begins with how many need you.
 - `dot ai` has Claude Code's commands and keys, and they do the same whichever AI is loaded: `/clear`, `/model`, `/compact`, `/btw`, `/usage` and more, with the AI's own commands below them. Where an AI has another way, `dot ai` translates. `Ctrl+N`, `Ctrl+P`, `Ctrl+K`, `Ctrl+G`, `Ctrl+B` and `Ctrl+D` no longer mean what they did: `?` shows the keys.
 - The `~/Code` standards follow release 0.0.33: section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
 - The maintainer's rules for AI agents say how much work to run at once, by the cores, memory and graphics chip of the computer they run on.

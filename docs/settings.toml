@@ -178,6 +178,7 @@ DOTFILES_AI_STATUS_TTL = ["300", "Seconds `dot ai list` remembers which tools ar
 DOTFILES_AI_PROBE_JOBS = ["(one per processor)", "How many tools `dot ai list` looks at together."]
 DOT_AI_PROBE_SECONDS = ["8", "Seconds that `dot ai list` waits for a tool to say its version."]
 DOTFILES_OLLAMA_MODEL = ["qwen3.5:4b", "Model that `dot ai run ollama` starts."]
+DOT_AI_TMUX = ["1", "`0` opens the screen of `dot ai` without tmux: its agents then end with the window."]
 DOT_AI_RAW = ["unset", "Any value leaves out the banner of the `dot ai` commands."]
 DOT_AI_POLICY = ["~/.config/dotfiles/ai-policy.toml", "Policy file that says what agents may do."]
 DOT_AGENT_PROFILE = ["(the mode you set last)", "Mode of an agent. It wins over what `dot agent mode set` kept."]
@@ -266,6 +267,7 @@ DOTFILES_RELEASE_TIMEOUT = ["3600", "Seconds after which it stops waiting for a 
 DOT_MUTATION_UNSANDBOXED = ["0", "`1` runs the mutation tests outside their sandbox."]
 
 [internal]
+"the screen of `dot ai` gets it from the tmux that `dot ai` starts" = ["DOT_AI_STAYS"]
 "set by dot itself for the programs it starts" = [
   "DOTFILES_LOGO_PRINTED", "DOTFILES_NVIM_UPGRADE", "DOTFILES_PROVISION_BESIDE", "DOTFILES_SOURCE_DIR",
   "DOT_COMMAND", "DOT_DOMAIN", "DOT_GENERATION", "DOT_HOOK_INTERACTIVE", "DOT_LOCKED", "DOT_LOG_DOMAIN",
@@ -321,6 +323,7 @@ signingkey = "Key that signs your Git commits."
 "features.dms" = "Linux desktop: installs the settings of Dank Material Shell and matugen."
 "features.zellij" = "Installs Zellij's settings, and Zellij on Linux."
 "features.rust_dev_tools" = "Also builds the Rust development tools. About 16 minutes."
+"features.dot_ai" = "The screen of `dot ai`: many agents side by side. `false` removes it and keeps your threads."
 "features.static_sites" = "Also installs the tool that builds the static websites. About 8 minutes."
 "features.extra_runtimes" = "Also installs Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc."
 "features.go_dev_tools" = "Also builds the Go development tools. Up to 4 minutes."

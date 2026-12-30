@@ -116,6 +116,13 @@ fn an_answer_is_wanted_before_all_else() {
 }
 
 #[test]
+fn what_needs_the_person_stands_first_until_it_was_seen() {
+    let states = [ASKING, FAILED, IDLE, WORKING];
+    assert_eq!(states.map(|s| turn_in_list(s, true)), [0, 1, 2, 3]);
+    assert_eq!(states.map(|s| turn_in_list(s, false)), [0, 4, 4, 3]);
+}
+
+#[test]
 fn pinned_ranks_before_all_and_settled_after() {
     let ranks = [(true, false), (true, true), (false, false), (false, true)];
     assert_eq!(ranks.map(|(p, s)| rank(p, s)), [0, 1, 2, 3]);

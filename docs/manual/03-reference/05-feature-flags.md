@@ -20,6 +20,7 @@ go_dev_tools = false
 infra_tools = false
 maintainer = false
 static_sites = false
+dot_ai = true
 gui_apps = false
 ai_theme_sync = true
 linux_desktop = false
@@ -110,6 +111,10 @@ When `true`, chezmoi deploys `~/.config/mise/conf.d/10-static-sites.toml`, which
 
 Requires: rustup, which `--provision` installs.
 
+### `dot_ai`: The Screen of `dot ai`
+
+When `true` (the default), chezmoi deploys the source of the screen, and installs the program once `DOTFILES_AI=1` asks for the AI tools. When `false`, the next `dot apply` removes the program and its source. Your threads stay in `~/.local/state/dot-ai`, and `dot ai run`, `dot ai start` and the other commands work without it.
+
 ### `fuzzel`, `foot`, `kanshi`: Wayland Tools
 
 When `true`, deploys `~/.config/fuzzel/`, `~/.config/foot/` or `~/.config/kanshi/` respectively. The Fuzzel and Foot configs take their colours from the active theme. No effect on macOS.
@@ -173,6 +178,7 @@ go_dev_tools = false
 infra_tools = false
 maintainer = false
 static_sites = false
+dot_ai = true
 zellij = false
 
 [ai_theme_providers]

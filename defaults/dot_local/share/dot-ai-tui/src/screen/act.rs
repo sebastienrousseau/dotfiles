@@ -4,9 +4,9 @@
 //! What the person can have done, from the menu, a key or a click.
 
 use super::commands::Command;
-use super::menu::{Choice, Source};
+use super::menu::Choice;
 use super::theme::Theme;
-use super::{Focus, LEAVE, Message, News, Page, Screen};
+use super::{Focus, Message, News, Page, Screen};
 use crate::changes;
 use crate::provider::{Access, Answer, Kind, accesses};
 use crate::sanitise::marked;
@@ -15,6 +15,9 @@ use petitcarnets as tea;
 use petitcarnets::style::Style;
 use std::path::PathBuf;
 use std::process::Command as Program;
+
+/// The key again deletes the thread.
+pub(super) const DELETE: &str = "delete";
 
 /// Opens the file `$2` in the editor `$1`, which may have options.
 pub(super) const EDIT: &str = "exec $1 \"$2\"";
@@ -35,7 +38,9 @@ impl Screen {
             Command::Pin | Command::Settle | Command::Rename => kept,
             Command::Delete => kept && !talk.is_busy(),
             Command::Copy => answered(),
-            Command::Export | Command::Branch | Command::Compact => !talk.items.is_empty(),
+            Command::Export | Command::Branch | Command::Compact | Command::Rewind => {
+                !talk.items.is_empty()
+            }
             Command::Skills => !self.world.skills.is_empty(),
             _ => true,
         }
@@ -125,6 +130,9 @@ impl Screen {
             Command::Diff => self.open_diff(None),
             Command::Sidebar | Command::Panel => self.toggle(command),
             Command::Stop => self.stop(),
+            Command::Limit => self.limit(words),
+            Command::Phone => self.menu = Some(self.phone_menu()),
+            Command::Rewind => self.menu = Some(self.rewind_menu()),
             Command::History => self.menu = Some(self.history_menu()),
             Command::Skills => {
                 self.focus_composer();
@@ -146,8 +154,9 @@ impl Screen {
         self.redraw();
     }
 
-    fn focus_threads(&mut self) {
+    pub(super) fn focus_threads(&mut self) {
         self.focus = Focus::Threads;
+        self.looking = false;
         self.panes.sidebar = true;
         self.search.clear();
         self.row = 0;
@@ -155,32 +164,20 @@ impl Screen {
         self.redraw();
     }
 
-    /// Leaves with `key`. While an agent works, only at the second time.
-    pub(super) fn quit(&mut self, key: &str) -> tea::Cmd<Message> {
-        let busy = self.live.iter().filter(|l| l.talk.is_busy()).count();
-        if busy == 0 || self.again == LEAVE {
-            return tea::quit();
-        }
-        self.again = LEAVE;
-        let word = if busy == 1 {
-            "agent works"
-        } else {
-            "agents work"
-        };
-        self.notice = format!("{busy} {word} still. {key} again stops and leaves.");
-        tea::Cmd::none()
-    }
-
     pub(super) fn choose(&mut self, choice: Choice) -> tea::Cmd<Message> {
-        let from_word = self.menu.take().is_some_and(|m| m.source != Source::Own);
+        self.menu = None;
         match choice {
             Choice::Command(command) => {
-                if from_word {
-                    self.composer.set_value("");
-                }
+                // The word that found it.
+                self.composer.set_value("");
                 return self.run(command);
             }
             Choice::Insert(text) => self.insert(&text),
+            Choice::Name(name) => self.rename(name),
+            Choice::Phone(way) => self.go_to_the_phone(way),
+            Choice::Limit(limit) => self.set_limit(limit),
+            Choice::Rewind(at) => self.rewind_to(at),
+            Choice::GoBack(at, what) => self.go_back_to(at, what),
             Choice::Write(text) => {
                 self.focus_composer();
                 self.composer.set_value(&text);
@@ -204,7 +201,12 @@ impl Screen {
         tea::Cmd::none()
     }
 
-    fn may_change(&mut self) -> bool {
+    pub(super) fn rename(&mut self, name: String) {
+        self.live[self.at].talk.head.title = name;
+        self.keep(self.at);
+    }
+
+    pub(super) fn may_change(&mut self) -> bool {
         let busy = self.talk().is_busy();
         if busy {
             "The agent works: stop it first, or wait.".clone_into(&mut self.notice);
@@ -233,7 +235,7 @@ impl Screen {
 
     /// Ends the process, so that the next message starts one with what was
     /// chosen; the session goes on.
-    fn renew(&mut self) {
+    pub(super) fn renew(&mut self) {
         let steps = self.live[self.at].talk.close();
         self.take(self.at, steps);
         self.keep(self.at);
@@ -246,7 +248,10 @@ impl Screen {
         }
         // The next question may look the same, and is another one.
         self.asked.question = None;
-        let steps = self.live[self.at].talk.answer(answer);
+        let now = (self.world.now)();
+        let live = &mut self.live[self.at];
+        let steps = live.talk.answer(answer);
+        live.clock(now);
         self.take(self.at, steps);
         self.keep(self.at);
     }

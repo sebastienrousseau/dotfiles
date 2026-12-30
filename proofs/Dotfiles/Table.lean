@@ -116,6 +116,7 @@ def commands : List Row :=
    ⟨"agent context apply", "@agent context apply", "write", "Render the context file for every harness"⟩,
    ⟨"agent mode run", "@agent mode run", "write", "Run a command under a mode"⟩,
    ⟨"agent card check", "@agent card check", "read", "Check the card against the A2A spec"⟩,
+   ⟨"ai open", "@ai open", "read", "Open the screen of your agents, or go back to it"⟩,
    ⟨"ai list", "@ai list", "read", "Installed agents"⟩,
    ⟨"ai install", "@ai install", "write", "Install agents"⟩,
    ⟨"ai update", "@ai update", "write", "Update the AI tools to their newest releases"⟩,
@@ -447,6 +448,9 @@ def options : List Row :=
    ⟨"agent mode run", "no-network", "", ""⟩,
    ⟨"agent card check", "json", "j", ""⟩,
    ⟨"agent card check", "strict", "s", ""⟩,
+   ⟨"ai open", "json", "", ""⟩,
+   ⟨"ai open", "continue", "c", ""⟩,
+   ⟨"ai open", "resume", "r", ""⟩,
    ⟨"ai install", "yes", "y", ""⟩,
    ⟨"ai update", "check", "", ""⟩,
    ⟨"ai update", "yes", "y", ""⟩,
@@ -667,7 +671,8 @@ def passes : List Row :=
 
 /-- The `opt` records -/
 def defaults : List Row :=
-  [⟨"doctor", "check", "", ""⟩,
+  [⟨"ai", "open", "", ""⟩,
+   ⟨"doctor", "check", "", ""⟩,
    ⟨"mcp", "check", "", ""⟩]
 
 /-- `lib/dot/data/routes.txt` -/
@@ -725,6 +730,7 @@ def flags : List (String × Bool) :=
    ("dms", true),
    ("zellij", false),
    ("rust_dev_tools", false),
+   ("dot_ai", true),
    ("static_sites", false),
    ("extra_runtimes", false),
    ("go_dev_tools", false),

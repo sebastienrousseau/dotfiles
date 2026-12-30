@@ -51,6 +51,11 @@ zellij = false
 #   rust_dev_tools = true
 rust_dev_tools = false
 
+# The screen of `dot ai`: many agents side by side, in tmux. false takes it
+# away again; your threads stay, and `dot ai run` and `dot ai start` work
+# without it.
+dot_ai = true
+
 # The static-site toolchain (ssg, compiled from source by mise: about 8
 # minutes), for the hosts that build the static websites. Enable per host
 # under [data.features] in that host's chezmoi config, as above:

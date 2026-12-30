@@ -306,7 +306,8 @@ pub(super) fn footer(screen: &Screen, margin: usize, part: &mut Part) {
         return part.line(&format!("{lead} {}", theme.warning.paint(&notice)));
     }
     let hints: &[&str] = match (screen.talk().is_busy(), screen.focus) {
-        (_, Focus::Threads) => &["↑↓ choose", "enter open", "esc back"],
+        (_, Focus::Threads) => &["↑↓ choose", "enter open", "space look", "esc back"],
+        _ if screen.looking => &["esc back to the list", "enter send"],
         (true, _) => &["esc stop", "/ commands", "← agents"],
         (false, _) => &["enter send", "/ commands", "← agents", "? help"],
     };
@@ -341,6 +342,9 @@ pub(super) fn panel_part(screen: &Screen, columns: usize) -> Part {
             "Context",
             &format!("{}% of {}k", decide::percent(used, size), size / 1000),
         ));
+    }
+    if let Some((name, usage)) = screen.usage_line() {
+        part.line(&label(name, &usage));
     }
     if talk.head.updated > 0 {
         part.line(&label(

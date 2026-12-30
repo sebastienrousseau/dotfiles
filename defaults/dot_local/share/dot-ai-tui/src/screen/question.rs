@@ -85,6 +85,9 @@ impl Screen {
             self.open_question();
         } else {
             self.answer(answer);
+            if self.looking && self.talk().questions.is_empty() {
+                self.back_to_the_list();
+            }
         }
     }
 

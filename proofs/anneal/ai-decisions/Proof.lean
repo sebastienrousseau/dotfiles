@@ -129,6 +129,13 @@ theorem urgency :
   in_numbers [Spec.urgency]
   cases b <;> simp [Claim.urgency, Thread.working, Thread.asking, Thread.failed] <;> omega
 
+theorem turn_in_list :
+    BodyContractSatisfied Captured.program 14 Captured.body_14 (returns Spec.turnInList) := by
+  follow [n8, .bool]
+  intro a la b
+  in_numbers [Spec.turnInList]
+  cases b <;> simp [Claim.turnInList, Thread.working, Thread.asking, Thread.failed] <;> omega
+
 /-! ## All of them -/
 
 def zero (w : IntWidth) : Val := .scalar ⟨w, false, 0⟩
@@ -151,7 +158,8 @@ theorem each (i : DefId) (body : Body)
   | 11, found => cases found; exact verified rfl state_with_questions _
   | 12, found => cases found; exact verified rfl sends_the_next _
   | 13, found => cases found; exact verified rfl urgency _
-  | _ + 14, found => cases found
+  | 14, found => cases found; exact verified rfl turn_in_list _
+  | _ + 15, found => cases found
 
 theorem property : specs.property Captured.program :=
   ⟨rfl,
@@ -170,6 +178,7 @@ theorem property : specs.property Captured.program :=
     entry_met [zero .i8, zero .i8] is_over rfl rfl rfl,
     entry_met [zero .i8, zero .i8, .bool false] rings rfl rfl rfl,
     entry_met [zero .i8, .bool false] urgency rfl rfl rfl,
+    entry_met [zero .i8, .bool false] turn_in_list rfl rfl rfl,
     trivial⟩
 
 public theorem verify : Expected.claim :=
