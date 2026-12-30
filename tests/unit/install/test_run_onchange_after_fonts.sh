@@ -42,6 +42,8 @@ STUB
 cat >"$WORK/bin/fc-list" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "${FC_LIST_OUT:-DejaVu Sans}"
+# More fonts than a pipe holds, as many computers have.
+[[ -z "${FC_LIST_LONG:-}" ]] || printf 'DejaVu Sans %s\n' {1..9000}
 STUB
 chmod +x "$WORK/bin/gum" "$WORK/bin/fc-list"
 
@@ -79,6 +81,12 @@ rc=0
 run_pty pty GUM_CONFIRM_RC=1 || rc=$?
 assert_equals "0" "$rc" "answering No to gum confirm exits 0 instead of failing chezmoi apply"
 assert_contains "gum confirm" "$(cat "$WORK/calls")" "the interactive prompt ran"
+
+test_start "a_font_among_thousands_is_found"
+rc=0
+run_pty pty FC_LIST_OUT="FiraCode Nerd Font" FC_LIST_LONG=1 || rc=$?
+assert_equals "0" "$rc" "the run ends well"
+assert_not_contains "gum confirm" "$(cat "$WORK/calls")" "nobody is asked to install what is there"
 
 test_start "closed_stdin_skips_font_prompt"
 rc=0

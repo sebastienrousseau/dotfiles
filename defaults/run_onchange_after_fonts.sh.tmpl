@@ -24,7 +24,9 @@ source "$SOURCE_ROOT/install/lib/installers.sh"
 
 if [ -t 0 ] && [ -t 1 ] && [ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ] && command -v gum >/dev/null 2>&1; then
   gum style --bold --border double --align center --width 50 "Font Check"
-  if ! fc-list | grep -qi "Nerd Font"; then
+  # Not grep -q: it closes the pipe at the first match, fc-list then fails, and
+  # with pipefail a font that is there counted as missing.
+  if ! fc-list | grep -i "Nerd Font" >/dev/null; then
     if gum confirm "Nerd Font not found. Install 'FiraCode Nerd Font'?"; then
       tmp_dir="$(umask 077 && mktemp -d)"
       trap 'rm -rf "$tmp_dir"' EXIT
