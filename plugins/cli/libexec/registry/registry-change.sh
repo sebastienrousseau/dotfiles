@@ -161,12 +161,15 @@ _registry_other_records() {
 ## its record does not say: only a list without it (jq's 1) is a no.
 _registry_shared() {
   local record rc
+  # A list, not < <( ): the first match ends this, and a writer would then
+  # complain of a broken pipe.
   while IFS= read -r record; do
+    [[ -n "$record" ]] || continue
     rc=0
     jq -e --arg f "$HOME/$2" 'if (.files | type) == "array" then .files | index($f) else error end' \
       "$record" >/dev/null 2>&1 || rc=$?
     [[ "$rc" == 1 ]] || return 0
-  done < <(_registry_other_records "$1")
+  done <<<"$(_registry_other_records "$1")"
   return 1
 }
 
