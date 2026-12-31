@@ -80,6 +80,12 @@ _doctor_chezmoi_state() {
   fi
 }
 
+# _unprovisioned: what to do about a tool that --provision would install. An
+# account without a source has no install.sh, so nothing is advised there.
+_unprovisioned() {
+  dot_home_without_source || printf ' (toolchain not provisioned: install.sh --provision)'
+}
+
 # _missing <cmd>: report a toolchain command that is not installed.
 _missing() {
   if _toolchain_installing; then
@@ -87,7 +93,7 @@ _missing() {
   elif _toolchain_provisioned; then
     _fail "$1" "missing"
   else
-    _warn "$1" "not installed (toolchain not provisioned: install.sh --provision)"
+    _warn "$1" "not installed$(_unprovisioned)"
   fi
 }
 
@@ -127,7 +133,7 @@ _doctor_mise_pins() {
   if _toolchain_provisioned; then
     _fail "mise tools" "not installed: $missing. Install them: cd ~ && mise install"
   else
-    _warn "mise tools" "not installed: $missing (toolchain not provisioned: install.sh --provision)"
+    _warn "mise tools" "not installed: $missing$(_unprovisioned)"
   fi
 }
 

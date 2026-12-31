@@ -143,6 +143,22 @@ in_home bash "$ROLLBACK" --force
 assert_equals "$BEFORE" "$(home_is)" "so a rollback gives it back"
 
 # A cp that fails, as on a full disk.
+test_start "an_account_without_a_source_has_nothing_to_apply"
+KEPT="$H"
+H="$WORK/no-source"
+mkdir -p "$H"
+echo mine >"$H/.bashrc"
+in_home bash "$REPO_ROOT/scripts/ops/chezmoi-apply.sh"
+assert_equals "1" "$RC" "it fails"
+assert_contains "nothing to apply" "$OUT" "and says why"
+assert_contains "dot config init" "$OUT" "and what sets it up"
+assert_not_contains "DOTFILES_BACKUP_ON_APPLY" "$OUT" "it does not advise to go without a backup"
+assert_not_contains "no such file" "$OUT" "nor shows chezmoi's own error"
+assert_equals "mine" "$(cat "$H/.bashrc")" "nothing changed"
+in_home bash "$REPO_ROOT/scripts/ops/chezmoi-apply.sh" --source="$WORK/source1/defaults" --dry-run
+assert_not_contains "nothing to apply" "$OUT" "a source on the command line is used"
+H="$KEPT"
+
 test_start "nothing_is_applied_when_it_cannot_be_saved"
 printf '#!/bin/sh\necho "No space left on device" >&2\nexit 1\n' >"$WORK/bin/cp"
 chmod +x "${WORK:?}/bin/cp"

@@ -34,6 +34,8 @@ niri() {
   return "${FAKE_NIRI_VALIDATE_RC:-0}"
 }
 
+chezmoi() { printf '%s\n' "$WORK"; } # the account has a source
+
 source "$REPO_ROOT/lib/dot/doctor-desktop.sh"
 
 test_start "doctor_desktop_resource_guard_is_idempotent"
@@ -90,6 +92,14 @@ rm -f "$XDG_CONFIG_HOME/DankMaterialShell"
 FAKE_NIRI_VALIDATE_RC=0
 _doctor_desktop
 assert_contains "WARN:DMS config link:missing" "$(cat "$EVENTS")" "warns when symlink absent"
+
+test_start "doctor_desktop_misses_no_link_that_the_dotfiles_never_made"
+: >"$EVENTS"
+(
+  chezmoi() { printf '%s\n' "$WORK/not-there"; }
+  _doctor_desktop
+)
+assert_not_contains "DMS config link" "$(cat "$EVENTS")" "an account without a source"
 
 test_start "doctor_desktop_skips_niri_validate_without_niri"
 : >"$EVENTS"

@@ -321,6 +321,18 @@ _apply_locked() {
   ui_info "Shell reload" "Run 'exec zsh' or restart your terminal to reload aliases/functions."
 }
 
+# _apply_needs_source ARG...: without a source there is nothing to apply, which
+# is no failed backup. A source named on the command line is chezmoi's matter.
+_apply_needs_source() {
+  local a
+  for a in "$@"; do
+    [[ "$a" != --source* && "$a" != -S* ]] || return 0
+  done
+  dot_home_without_source || return 0
+  ui_err "Dotfiles source" "none in this account, so there is nothing to apply. 'dot config init <github-user>' sets it up"
+  exit 1
+}
+
 # --- main ---
 case "${1:-}" in
   -h | --help)
@@ -330,6 +342,7 @@ case "${1:-}" in
 esac
 
 _apply_check_flags "$@"
+_apply_needs_source "$@"
 _apply_build_args "$@"
 _apply_interactive
 ui_init

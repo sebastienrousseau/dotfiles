@@ -54,6 +54,23 @@ assert_equals "FAIL:mise tools:not installed: bat, fd. Install them: cd ~ && mis
 assert_equals "" "$(pins "" 0)" "none is no finding"
 assert_equals "" "$(pins "bat" 1)" "and neither is a mise that gave no answer"
 
+# From here on chezmoi names $SOURCE, which is there unless a test says so.
+SOURCE="$WORK"
+chezmoi() { [[ "$1" != source-path ]] || printf '%s\n' "$SOURCE"; }
+
+test_start "an_account_without_a_source_gets_no_advice_to_run_install_sh"
+: >"$EVENTS"
+rm -rf "${XDG_STATE_HOME:?}"
+SOURCE="$WORK/not-there"
+_missing "starship"
+(
+  _toolchain_installing() { return 1; }
+  dot_mise_missing() { printf 'bat'; }
+  FAKE_PRESENT=mise _doctor_mise_pins
+)
+SOURCE="$WORK"
+assert_equals $'WARN:starship:not installed\nWARN:mise tools:not installed: bat' "$(cat "$EVENTS")" "only what is missing is named"
+
 test_start "doctor_toolchain_missing_warns_before_provision_and_fails_after"
 : >"$EVENTS"
 rm -rf "$XDG_STATE_HOME"
