@@ -135,24 +135,24 @@ assert_equals "1" "$?" "in the keychain"
 secret dot_secrets_get_plain_enc k
 assert_equals "1" "$?" "and with no key to open the file"
 
-# ── scripts/ops/rollback.sh, scripts/theme/switch.sh ────────────────────────
+# ── plugins/doctor/libexec/rollback.sh, plugins/theme/libexec/switch.sh ────────────────────────
 test_start "a_backup_that_leads_elsewhere_is_not_restored"
 backup="$XDG_DATA_HOME/dotfiles/backups/backup_20260101_000000"
 mkdir -p "$backup" "$WORK/elsewhere" "$HOME/dir"
 echo planted >"$WORK/elsewhere/file"
 echo mine >"$HOME/dir/file"
 ln -s "$WORK/elsewhere" "$backup/dir"
-out="$(bash "$REPO_ROOT/scripts/ops/rollback.sh" --dry-run restore dir/file 2>&1)"
+out="$(bash "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" --dry-run restore dir/file 2>&1)"
 assert_contains "Path traversal detected" "$out" "a link out of the backup is refused"
 assert_not_contains "Would restore" "$out" "before anything is planned"
-bash "$REPO_ROOT/scripts/ops/rollback.sh" --force restore dir/file >/dev/null 2>&1
+bash "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" --force restore dir/file >/dev/null 2>&1
 assert_equals "mine" "$(cat "$HOME/dir/file")" "and the file is as it was"
 
 mkdir -p "$WORK/theme/.theme-manifest"
 printf 'elsewhere\n' >"$WORK/theme/.chezmoiroot"
 printf 'theme = "one-dark"\n' >"$WORK/theme/.chezmoidata.toml"
 printf '[themes.one-dark]\nfamily = "one"\nmode = "dark"\n' >"$WORK/theme/.theme-manifest/themes.toml"
-theme() { CHEZMOI_SOURCE_DIR="$WORK/theme" bash "$REPO_ROOT/scripts/theme/switch.sh" "$@" 2>&1 </dev/null; }
+theme() { CHEZMOI_SOURCE_DIR="$WORK/theme" bash "$REPO_ROOT/plugins/theme/libexec/switch.sh" "$@" 2>&1 </dev/null; }
 test_start "a_chezmoiroot_that_is_not_there_is_not_followed"
 assert_contains "one-dark" "$(theme current)" "the files beside it are used"
 

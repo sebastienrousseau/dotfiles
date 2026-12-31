@@ -118,7 +118,7 @@ assert_equals "" "$(_scan '\$\{[^}]*/[^/}]+/\\?~\}')" "a path is shortened with 
 
 # ── bash 4 associative arrays ────────────────────────────────────────
 # A script may legitimately use them if it declares the requirement and
-# re-execs under a newer bash (scripts/theme/rebuild-themes.sh does).
+# re-execs under a newer bash (plugins/theme/libexec/rebuild-themes.sh does).
 # Those carry a BASH_VERSINFO guard, so exempt them; everything else
 # has to work on 3.2 as-is.
 test_start "no_associative_arrays"

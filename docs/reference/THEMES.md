@@ -67,9 +67,9 @@ Custom wallpapers in `~/Pictures/Wallpapers/` ship as Apple-compatible dynamic H
 To merge separate dark + light pairs into a single dynamic HEIC:
 
 ```bash
-bash scripts/theme/merge-wallpaper.sh           # merge all pairs in ~/Pictures/Wallpapers/
-bash scripts/theme/merge-wallpaper.sh tahoe     # merge a specific family
-bash scripts/theme/merge-wallpaper.sh --dry-run # preview only
+bash plugins/theme/libexec/merge-wallpaper.sh           # merge all pairs in ~/Pictures/Wallpapers/
+bash plugins/theme/libexec/merge-wallpaper.sh tahoe     # merge a specific family
+bash plugins/theme/libexec/merge-wallpaper.sh --dry-run # preview only
 ```
 
 ## Generated Theme Schema
@@ -117,8 +117,8 @@ Every generated catalog is checked independently of the generator:
 
 ```bash
 make audit-palettes
-python3 scripts/theme/audit-palettes.py --json
-python3 scripts/theme/audit-palettes.py --theme maui-dark
+python3 plugins/theme/libexec/audit-palettes.py --json
+python3 plugins/theme/libexec/audit-palettes.py --theme maui-dark
 ```
 
 The versioned report checks body and semantic text contrast, focus and

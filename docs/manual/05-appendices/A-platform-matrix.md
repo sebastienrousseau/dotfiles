@@ -94,7 +94,7 @@ and checked on Ubuntu.
 | Shell configs (zsh/fish/bash/nu) | ✓ | ✓ | ✓ |
 | Terminal emulator configs | ✓ | ✓ | ✗ (host handles) |
 | Theme engine (K-Means) | ✓ | ✓ | ✓ |
-| Dynamic HEIC dark/light | ✓ native | ⚠ PNG frames from `scripts/theme/extract-heic-frames.sh` | ✗ |
+| Dynamic HEIC dark/light | ✓ native | ⚠ PNG frames from `plugins/theme/libexec/extract-heic-frames.sh` | ✗ |
 | Neovim + LSP | ✓ | ✓ | ✓ |
 | AI tools (Claude, Codex, etc.) | ✓ | ✓ | ✓ |
 | MCP policy and registry inspection (`dot mcp`) | ✓ | ✓ | ✓ |

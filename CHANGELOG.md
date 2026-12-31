@@ -10,6 +10,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- The scripts behind `dot agent`, `attest`, `doctor`, `fleet`, `mcp`, `secret`, `security`, `shell`, `system`, `theme` and `tool` are now in `plugins/<part>/libexec/`, no longer in `scripts/`. The commands are the same. This lets each part move to a repository of its own.
 - A program that has a repository of its own can be installed from there. The
   dotfiles name the one file they accept, so neither mise nor cosign is needed.
 

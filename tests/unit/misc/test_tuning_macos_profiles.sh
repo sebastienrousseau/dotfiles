@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Guard and apply tests for scripts/tuning/macos.sh.
+# Guard and apply tests for plugins/system/libexec/tuning/macos.sh.
 #
 # The script writes real macOS defaults and restarts Finder and the
 # Dock, so the apply path runs with PATH pointing at recording shims
@@ -21,7 +21,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-TUNING_FILE="$REPO_ROOT/scripts/tuning/macos.sh"
+TUNING_FILE="$REPO_ROOT/plugins/system/libexec/tuning/macos.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Guard and analysis tests for scripts/diagnostics/history-analysis.sh.
+# Guard and analysis tests for plugins/shell/libexec/history-analysis.sh.
 #
 # The script indexes a zsh history file into a SQLite database and
 # prints the top commands and directories. Every case runs against a
@@ -21,7 +21,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-HA_FILE="$REPO_ROOT/scripts/diagnostics/history-analysis.sh"
+HA_FILE="$REPO_ROOT/plugins/shell/libexec/history-analysis.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

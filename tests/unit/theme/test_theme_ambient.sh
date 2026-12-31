@@ -11,7 +11,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/cmd_test_helpers.sh"
 
-SWITCH_SH="$REPO_ROOT/scripts/theme/switch.sh"
+SWITCH_SH="$REPO_ROOT/plugins/theme/libexec/switch.sh"
 
 # --- Sandbox -----------------------------------------------------------------
 TMPHOME="$(mktemp -d)"

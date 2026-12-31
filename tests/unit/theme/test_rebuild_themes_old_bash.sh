@@ -31,8 +31,8 @@ cp "$WORK/new/bash" "$WORK/brew/bin/bash"
 ln -s "$OLD" "$WORK/none/bash"
 # The two folders it looks in first, empty: a Mac of a developer has them.
 sed -e "s|/opt/homebrew/|$WORK/opt/|" -e "s|/usr/local/|$WORK/local/|" -e "s|BASH_VERSINFO|$VERSION|g" \
-  "$REPO_ROOT/scripts/theme/rebuild-themes.sh" >"$WORK/rebuild.sh"
-trace_as "$WORK/rebuild.sh" "$REPO_ROOT/scripts/theme/rebuild-themes.sh"
+  "$REPO_ROOT/plugins/theme/libexec/rebuild-themes.sh" >"$WORK/rebuild.sh"
+trace_as "$WORK/rebuild.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild-themes.sh"
 
 # rebuild FOLDER [NAME=VALUE]: sets OUT, ERR and RC. The messages are passed on:
 # with them goes the trace of a bash that has no other place for it.

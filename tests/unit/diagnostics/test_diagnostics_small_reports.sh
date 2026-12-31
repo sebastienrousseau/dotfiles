@@ -4,10 +4,10 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Behavioural tests for the small diagnostic reports:
 #
-#   scripts/diagnostics/conflicts.sh      alias/command conflict report
-#   scripts/diagnostics/snapshot.sh       system + tooling snapshot
-#   scripts/diagnostics/verify_state.sh   final environment verification
-#   scripts/diagnostics/smoke-test.sh     post-install toolchain smoke test
+#   plugins/doctor/libexec/conflicts.sh      alias/command conflict report
+#   plugins/doctor/libexec/snapshot.sh       system + tooling snapshot
+#   plugins/doctor/libexec/verify_state.sh   final environment verification
+#   plugins/doctor/libexec/smoke-test.sh     post-install toolchain smoke test
 #
 # Each runs against a synthetic source tree or a controlled PATH inside the
 # sandbox, so no host state is read or written.
@@ -19,10 +19,10 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-CONFLICTS="$REPO_ROOT/scripts/diagnostics/conflicts.sh"
-SNAPSHOT="$REPO_ROOT/scripts/diagnostics/snapshot.sh"
-VERIFY="$REPO_ROOT/scripts/diagnostics/verify_state.sh"
-SMOKE="$REPO_ROOT/scripts/diagnostics/smoke-test.sh"
+CONFLICTS="$REPO_ROOT/plugins/doctor/libexec/conflicts.sh"
+SNAPSHOT="$REPO_ROOT/plugins/doctor/libexec/snapshot.sh"
+VERIFY="$REPO_ROOT/plugins/doctor/libexec/verify_state.sh"
+SMOKE="$REPO_ROOT/plugins/doctor/libexec/smoke-test.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
 trap cov_teardown_sandbox EXIT
@@ -68,7 +68,7 @@ run() {
 # ===========================================================================
 CONF_HOME="$WORK/conflicts-home"
 mkdir -p "$CONF_HOME/.dotfiles/scripts/diagnostics"
-MANIFEST="$CONF_HOME/.dotfiles/scripts/diagnostics/aliases-manifest.sh"
+MANIFEST="$CONF_HOME/.dotfiles/plugins/shell/libexec/aliases-manifest.sh"
 
 write_manifest() {
   cat >"$MANIFEST" <<EOF
@@ -119,8 +119,8 @@ chmod +x "$MANIFEST"
 test_start "conflicts_resolves_the_source_from_the_environment"
 ENVSRC="$WORK/conflicts-envsrc"
 mkdir -p "$ENVSRC/scripts/diagnostics"
-cp "$MANIFEST" "$ENVSRC/scripts/diagnostics/aliases-manifest.sh"
-chmod +x "$ENVSRC/scripts/diagnostics/aliases-manifest.sh"
+cp "$MANIFEST" "$ENVSRC/plugins/shell/libexec/aliases-manifest.sh"
+chmod +x "$ENVSRC/plugins/shell/libexec/aliases-manifest.sh"
 rc=0
 PATH="$BIN:/usr/bin:/bin" HOME="$WORK/empty-home" CHEZMOI_SOURCE_DIR="$ENVSRC" \
   "$REAL_BASH" "$CONFLICTS" >"$OUT" 2>"$ERR" || rc=$?
@@ -131,8 +131,8 @@ assert_file_contains "$OUT" "Alias & Command Conflicts" "the report is produced"
 test_start "conflicts_resolves_the_legacy_source_location"
 LEGACY="$WORK/conflicts-legacy"
 mkdir -p "$LEGACY/.local/share/chezmoi/scripts/diagnostics"
-cp "$MANIFEST" "$LEGACY/.local/share/chezmoi/scripts/diagnostics/aliases-manifest.sh"
-chmod +x "$LEGACY/.local/share/chezmoi/scripts/diagnostics/aliases-manifest.sh"
+cp "$MANIFEST" "$LEGACY/.local/share/chezmoi/plugins/shell/libexec/aliases-manifest.sh"
+chmod +x "$LEGACY/.local/share/chezmoi/plugins/shell/libexec/aliases-manifest.sh"
 rc=0
 PATH="$BIN:/usr/bin:/bin" HOME="$LEGACY" CHEZMOI_SOURCE_DIR="" \
   "$REAL_BASH" "$CONFLICTS" >"$OUT" 2>"$ERR" || rc=$?

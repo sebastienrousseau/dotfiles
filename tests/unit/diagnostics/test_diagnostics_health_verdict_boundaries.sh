@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Verdict-boundary tests for print_summary in scripts/diagnostics/health.sh.
+# Verdict-boundary tests for print_summary in plugins/doctor/libexec/health.sh.
 #
 # Found by mutation testing. Two mutants on the summary survived because
 # every existing health scenario is either near-perfect (score 100) or bare
@@ -31,7 +31,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-HEALTH_FILE="$REPO_ROOT/scripts/diagnostics/health.sh"
+HEALTH_FILE="$REPO_ROOT/plugins/doctor/libexec/health.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
 TMP="$(mktemp -d -t dotfiles-health-verdict.XXXXXX)"

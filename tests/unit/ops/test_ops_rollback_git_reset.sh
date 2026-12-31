@@ -20,7 +20,7 @@ _tmp="$(cd "$(mktemp -d -t dotfiles-rollback.XXXXXX)" && pwd -P)"
 trap 'rm -rf "$_tmp"' EXIT
 source "$SCRIPT_DIR/../../framework/throwaway_tree.sh"
 throwaway_tree "$_tmp/code"
-ROLLBACK_FILE="$_tmp/code/scripts/ops/rollback.sh"
+ROLLBACK_FILE="$_tmp/code/plugins/doctor/libexec/rollback.sh"
 cd "$_tmp" || exit 1
 
 # Build a fresh sandbox: tagged commit, one local commit ahead, optional

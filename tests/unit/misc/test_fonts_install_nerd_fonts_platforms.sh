@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Platform tests for scripts/fonts/install-nerd-fonts.sh.
+# Platform tests for plugins/theme/libexec/fonts/install-nerd-fonts.sh.
 #
 # The script downloads release archives from GitHub and installs fonts
 # with unzip + fc-cache on Linux or Homebrew casks on macOS. Every case
@@ -24,7 +24,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-FONTS_FILE="$REPO_ROOT/scripts/fonts/install-nerd-fonts.sh"
+FONTS_FILE="$REPO_ROOT/plugins/theme/libexec/fonts/install-nerd-fonts.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

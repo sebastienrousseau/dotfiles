@@ -34,10 +34,10 @@ assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_dot-ai-proxy" "
 # 3. perf diagnostics — help path.
 (
   set +e
-  bash "$REPO_ROOT/scripts/diagnostics/perf.sh" --help
+  bash "$REPO_ROOT/plugins/doctor/libexec/perf.sh" --help
 ) >/dev/null 2>&1 || true
 test_start "perf_help_exercised"
-assert_file_exists "$REPO_ROOT/scripts/diagnostics/perf.sh" "perf exercised"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/perf.sh" "perf exercised"
 
 # 4. dot command dispatchers — help/list paths through bin/dot (exercises the
 #    dispatcher plus each command file's usage/help branch). All read-only.

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Branch coverage for scripts/security/backup.sh: the success path
+# Branch coverage for plugins/doctor/libexec/backup.sh: the success path
 # archives a small sandbox source tree, and the failure path uses a
 # `tar` shim that exits non-zero so the partial archive is removed.
 #
@@ -19,7 +19,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-SCRIPT_FILE="$REPO_ROOT/scripts/security/backup.sh"
+SCRIPT_FILE="$REPO_ROOT/plugins/doctor/libexec/backup.sh"
 BASH_BIN="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT

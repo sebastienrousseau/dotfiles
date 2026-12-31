@@ -237,7 +237,7 @@ restore_latest() {
   fi
   log_info "Restoring from: $latest"
   ! $DRY_RUN || args=(--dry-run)
-  exec bash "$SCRIPT_DIR/../../../scripts/ops/rollback.sh" "${args[@]}" rollback
+  exec bash "$SCRIPT_DIR/../../../plugins/doctor/libexec/rollback.sh" "${args[@]}" rollback
 }
 
 # Parse every flag before acting, so `--git REF --dry-run` is a dry run.

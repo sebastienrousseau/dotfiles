@@ -93,7 +93,7 @@ assert_equals "0|nightly does nothing: its program is gone (/gone). Repair: dot 
 1" "$RC|$OUT" "one that has it, or needs none, is not"
 
 test_start "a_tool_is_asked_once_when_it_answers"
-with_functions scripts/diagnostics/smoke-test.sh verify_cmd 'declare -i passed=0 failed=0; check_cmd() { :; }; ui_ok() { echo "ok $1"; }; ui_fail() { echo "$1 $2"; }
+with_functions plugins/doctor/libexec/smoke-test.sh verify_cmd 'declare -i passed=0 failed=0; check_cmd() { :; }; ui_ok() { echo "ok $1"; }; ui_fail() { echo "$1 $2"; }
   tool() { echo "$1" >>asked; [[ "$1" == "$KNOWS" ]] && echo "tool 1"; }
   KNOWS=--version; verify_cmd tool "tool 1"; KNOWS=version; verify_cmd tool "tool 1"; KNOWS=none; verify_cmd tool "tool 1"; tr "\n" " " <asked'
 assert_equals "0|ok tool
@@ -107,17 +107,17 @@ with_lib defaults/.chezmoitemplates/functions/misc/last.sh 'command() { echo "co
 assert_equals "0|command last tty5" "$RC|$OUT" "though it ends in a number"
 
 test_start "a_list_of_themes_says_whose_it_is"
-with_functions scripts/theme/rebuild-themes.sh _rt_header 'SHIPPED=true; _rt_header | sed -n 2p; SHIPPED=false; _rt_header | sed -n 1p'
+with_functions plugins/theme/libexec/rebuild-themes.sh _rt_header 'SHIPPED=true; _rt_header | sed -n 2p; SHIPPED=false; _rt_header | sed -n 1p'
 assert_equals "0|# Theme Manifest — Auto-generated from wallpaper dominant colors
 # Your own themes, made from your wallpapers by \`dot theme rebuild\`, which" "$RC|$OUT" "ours, or yours"
 
 test_start "status_without_a_source_shows_no_git"
 status='log_step() { :; }; log_info() { echo "$1"; }; log_success() { echo "$1"; }; log_warn() { echo "$1"; }; dot_gen_pending() { :; }; list_backups() { echo backups; }
   chezmoi() { :; }; git() { echo 1a2b; }; ROLLBACK_LOG=none; '
-with_functions scripts/ops/rollback.sh show_status "$status"'mkdir plain; DOTFILES_SOURCE="$HOME/plain"; show_status || :'
+with_functions plugins/doctor/libexec/rollback.sh show_status "$status"'mkdir plain; DOTFILES_SOURCE="$HOME/plain"; show_status || :'
 assert_not_contains "Git" "$OUT" "a release that mise installed has no history"
 assert_contains "backups" "$OUT" "and the rest is shown"
-with_functions scripts/ops/rollback.sh show_status "$status"'mkdir -p clone/.git; DOTFILES_SOURCE="$HOME/clone"; show_status || :'
+with_functions plugins/doctor/libexec/rollback.sh show_status "$status"'mkdir -p clone/.git; DOTFILES_SOURCE="$HOME/clone"; show_status || :'
 assert_contains "Git commit: 1a2b" "$OUT" "a checkout has"
 
 test_start "a_bench_case_gets_one_commit_to_go_back_to"

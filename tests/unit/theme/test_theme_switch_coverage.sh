@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC2034
-# Behavioural coverage for scripts/theme/switch.sh — the state-changing
+# Behavioural coverage for plugins/theme/libexec/switch.sh — the state-changing
 # subcommands: mode, sync, ambient (run/enable/disable/status), rotate,
 # plan, undo, history, preview, random and the family quick-switch.
 #
@@ -17,7 +17,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-SCRIPT_FILE="$REPO_ROOT/scripts/theme/switch.sh"
+SCRIPT_FILE="$REPO_ROOT/plugins/theme/libexec/switch.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/theme-switch-cov.XXXXXX")"

@@ -56,7 +56,7 @@ $H/other" "$RC|$OUT" "by the name a person gave it, or the one that is set when 
 test_start "a_repair_waits_for_a_yes"
 heal='log_warn() { :; }; source "$ROOT/lib/dot/ui.sh"; ui_init; DOTFILES_NONINTERACTIVE=0 DRY_RUN=0 FORCE=0; '
 for answer in 0 1 2; do
-  with_functions scripts/ops/heal.sh _confirm_heal "$heal"'ui_confirm() { return '"$answer"'; }; _confirm_heal; echo goes on'
+  with_functions plugins/doctor/libexec/heal.sh _confirm_heal "$heal"'ui_confirm() { return '"$answer"'; }; _confirm_heal; echo goes on'
   case "$answer" in
     0) assert_equals "0|
 goes on" "$RC|$OUT" "yes" ;;

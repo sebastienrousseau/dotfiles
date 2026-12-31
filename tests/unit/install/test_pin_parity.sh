@@ -10,7 +10,7 @@
 #     and of [ai_tools], and [ai_tools] pins only roster packages;
 #   - the repository's own mise.toml (exactly, or inside a fuzzy conf.d
 #     version such as node "26");
-#   - what scripts/ops/heal-tools.sh installs (_mise_tool_specs, run);
+#   - what plugins/doctor/libexec/heal-tools.sh installs (_mise_tool_specs, run);
 #   - the wasmtime CI installs in .github/workflows/rust.yml and the version
 #     lib/wasm-tools/README.md documents.
 # A "latest" in conf.d accepts any version. Before this test six sources
@@ -28,7 +28,7 @@ trap 'rm -rf "$WORK"' EXIT
 # heal_specs <repo>: "<tool>@<version>" for every tool heal-tools installs
 # through mise, from its own spec function.
 heal_specs() {
-  bash -c 'source "$1/scripts/ops/heal-tools.sh" >/dev/null 2>&1
+  bash -c 'source "$1/plugins/doctor/libexec/heal-tools.sh" >/dev/null 2>&1
     for t in nushell pueue wasmtime sops yazi zellij; do _mise_tool_specs "$t"; done' _ "$1" 2>/dev/null
 }
 

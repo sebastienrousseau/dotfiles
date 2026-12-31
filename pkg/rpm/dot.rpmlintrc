@@ -13,10 +13,10 @@ addFilter(r"non-executable-script /usr/lib/dotfiles/defaults/")
 addFilter(r"hidden-file-or-dir /usr/lib/dotfiles/(\.chezmoiroot|defaults/)")
 addFilter(r"zero-length /usr/lib/dotfiles/defaults/(.*/)?(remove_[^/]+|\.keep)$")
 
-# lib/dot/ and scripts/tuning/ are sourced or run as `bash <file>`, never
+# lib/dot/ and plugins/system/libexec/tuning/ are sourced or run as `bash <file>`, never
 # executed; .pre-commit-config.yaml exempts them from
 # check-shebang-scripts-are-executable for the same reason.
-addFilter(r"non-executable-script /usr/lib/dotfiles/(lib/dot|scripts/tuning)/")
+addFilter(r"non-executable-script /usr/lib/dotfiles/(lib/dot|plugins/system/libexec/tuning)/")
 
 # What `dot cli new` fills in to write a plugin: a script only once written.
 addFilter(r"non-executable-script /usr/lib/dotfiles/plugins/cli/templates/.*\.tmpl ")

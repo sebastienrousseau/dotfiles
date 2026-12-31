@@ -21,7 +21,7 @@ if ! chezmoi --version >/dev/null 2>&1; then
   exit 0
 fi
 
-ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh"
+ROLLBACK="$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-routes.XXXXXX")"
 WORK="$(cd "$WORK" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT

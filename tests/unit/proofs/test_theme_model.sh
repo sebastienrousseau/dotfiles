@@ -19,7 +19,7 @@ export XDG_STATE_HOME="$WORK/state" XDG_CACHE_HOME="$WORK/cache" NO_COLOR=1 DOTF
 mkdir -p "$HOME"
 
 contrast_rows() {
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$1" <<'PY'
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$1" <<'PY'
 import sys
 
 import aaa
@@ -37,7 +37,7 @@ proof_differences theme-contrast "$WORK/contrast"
 # What the theorems take for granted: the walk has 200 steps, and no surface
 # of a theme lies between the luminances 0.1 and 0.3.
 catalogue() {
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$REPO_ROOT/defaults/.theme-manifest/themes.toml" <<'PY'
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$REPO_ROOT/defaults/.theme-manifest/themes.toml" <<'PY'
 import sys
 import tomllib
 

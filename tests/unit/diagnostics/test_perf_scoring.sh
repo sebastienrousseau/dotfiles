@@ -13,7 +13,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
-PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
+PERF="$REPO_ROOT/plugins/doctor/libexec/perf.sh"
 REAL_BASH="$(command -v bash)"
 REAL_PY="$(command -v python3)"
 WORK="$(mktemp -d)"

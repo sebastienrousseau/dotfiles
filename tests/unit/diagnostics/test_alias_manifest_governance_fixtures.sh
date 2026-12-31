@@ -30,8 +30,8 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-MANIFEST="$REPO_ROOT/scripts/diagnostics/aliases-manifest.sh"
-GOVERNANCE="$REPO_ROOT/scripts/diagnostics/alias-governance.sh"
+MANIFEST="$REPO_ROOT/plugins/shell/libexec/aliases-manifest.sh"
+GOVERNANCE="$REPO_ROOT/plugins/shell/libexec/alias-governance.sh"
 BASH_BIN="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT
@@ -188,7 +188,7 @@ assert_equals 0 "$_rc" "gated override exits 0"
 assert_contains "OK: risky overrides are gated" "$_out" "override check passes"
 
 test_start "governance_flags_an_expired_deprecated_alias"
-# scripts/dot/data/alias-deprecations.tsv lists dlogsf as removable
+# plugins/shell/data/alias-deprecations.tsv lists dlogsf as removable
 # since v0.2.487; the repo is past that, so a tree that still defines
 # the alias must fail the deprecation window.
 _root="$(_tree g-deprecated)"

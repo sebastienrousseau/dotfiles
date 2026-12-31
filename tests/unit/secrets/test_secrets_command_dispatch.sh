@@ -84,7 +84,7 @@ chmod +x "$BIN/pass" "$BIN/bash" "$BIN/chezmoi" "$BIN/security"
 # bucket, so the policy-env and bucket-key paths have real data to read.
 SRC="$WORK/src"
 mkdir -p "$SRC/lib/dot" "$SRC/plugins/secret/libexec/secret" \
-  "$SRC/scripts/secrets" "$SRC/scripts/security"
+  "$SRC/plugins/secret/libexec"
 for lib in ui.sh ui-ask.sh ui-steps.sh ui-table.sh ui-progress.sh utils.sh sdk.sh platform.sh ai-roster.sh data preflight.sh probe.sh log.sh verified-download.sh; do
   ln -sf "$REPO_ROOT/lib/dot/$lib" "$SRC/lib/dot/$lib"
 done

@@ -13,7 +13,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/terminal.sh"
 
-ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh"
+ROLLBACK="$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
 unset VERBOSE # the caller's own setting must not leak in
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/rb-contract.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

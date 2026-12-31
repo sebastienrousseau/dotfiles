@@ -61,14 +61,14 @@ assert_equals "0" "$RC" "removing it still passes"
 assert_contains "baselined edge(s) gone: run --write-baseline" "$OUT" "and asks for the ratchet"
 
 test_start "a_script_of_the_host_or_of_another_plugin_is_an_edge"
-root="$(tree reach 'run_script "scripts/ops/heal.sh" "Heal" "$@"' 'bash "$ROOT/plugins/other/libexec/x.sh"')"
+root="$(tree reach 'run_script "plugins/doctor/libexec/heal.sh" "Heal" "$@"' 'bash "$ROOT/plugins/other/libexec/x.sh"')"
 gate "$root"
 assert_equals "1" "$RC" "in a repository of its own neither file is there"
-assert_contains "new edge: plugins/demo/libexec/demo.sh path:scripts/ops/heal.sh" "$OUT" "the host's script is named"
+assert_contains "new edge: plugins/demo/libexec/demo.sh path:plugins/doctor/libexec/heal.sh" "$OUT" "the host's script is named"
 assert_contains "new edge: plugins/demo/libexec/demo.sh path:plugins/other/libexec/x.sh" "$OUT" "and the other plugin's file"
 
 test_start "a_comment_and_its_own_files_are_no_edge"
-root="$(tree own '# moved from scripts/ops/heal.sh' 'bash "$ROOT/plugins/demo/libexec/x.sh"' 'cd "$HOME/my-scripts/ops"')"
+root="$(tree own '# moved from plugins/doctor/libexec/heal.sh' 'bash "$ROOT/plugins/demo/libexec/x.sh"' 'cd "$HOME/my-scripts/ops"')"
 gate "$root"
 assert_equals "0" "$RC" "a comment, its own file and another folder that ends in scripts pass"
 

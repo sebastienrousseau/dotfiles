@@ -18,7 +18,7 @@ ROWS="$WORK/rows"
 _ok() { printf 'ok|%s|%s\n' "$1" "${2:-}" >>"$ROWS"; }
 _warn() { printf 'warn|%s|%s\n' "$1" "${2:-}" >>"$ROWS"; }
 _fail() { printf 'fail|%s|%s\n' "$1" "${2:-}" >>"$ROWS"; }
-source "$REPO_ROOT/scripts/diagnostics/doctor/platform.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/platform.sh"
 
 # row <os> <status output> [rc]: the row _doctor_icloud_links records.
 row() {

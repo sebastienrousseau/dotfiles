@@ -22,13 +22,13 @@ dot_ui_command_banner "Theme" "theme" "$@"
 theme_wallpaper_set() {
   case "${1:-}" in
     rotate)
-      run_script "scripts/theme/wallpaper-rotate.sh" "Wallpaper rotate script" "${@:2}"
+      run_own_script "wallpaper-rotate.sh" "Wallpaper rotate script" "${@:2}"
       ;;
     sync)
-      run_script "scripts/theme/wallpaper-sync.sh" "Wallpaper sync script" "${@:2}"
+      run_own_script "wallpaper-sync.sh" "Wallpaper sync script" "${@:2}"
       ;;
     *)
-      run_script "scripts/theme/wallpaper-sync.sh" "Wallpaper sync script" "$@"
+      run_own_script "wallpaper-sync.sh" "Wallpaper sync script" "$@"
       ;;
   esac
 }
@@ -38,31 +38,31 @@ theme_wallpaper_set() {
 theme_font_install() {
   case "${1:-}" in
     patch)
-      run_script "scripts/fonts/patch-fonts.sh" "Font patch helper" "${@:2}"
+      run_own_script "fonts/patch-fonts.sh" "Font patch helper" "${@:2}"
       ;;
     install)
-      run_script "scripts/fonts/install-nerd-fonts.sh" "Font install script" "${@:2}"
+      run_own_script "fonts/install-nerd-fonts.sh" "Font install script" "${@:2}"
       ;;
     *)
-      run_script "scripts/fonts/install-nerd-fonts.sh" "Font install script" "$@"
+      run_own_script "fonts/install-nerd-fonts.sh" "Font install script" "$@"
       ;;
   esac
 }
 
 case "${1:-} ${2:-}" in
   "show "*)
-    run_script "scripts/theme/switch.sh" "Theme switcher" current "${@:2}"
+    run_own_script "switch.sh" "Theme switcher" current "${@:2}"
     ;;
   "wallpaper set")
     theme_wallpaper_set "${@:3}"
     ;;
   "font list")
-    run_script "scripts/fonts/list-fonts.sh" "Font list script" "${@:3}"
+    run_own_script "fonts/list-fonts.sh" "Font list script" "${@:3}"
     ;;
   "font install")
     theme_font_install "${@:3}"
     ;;
   *)
-    run_script "scripts/theme/switch.sh" "Theme switcher" "$@"
+    run_own_script "switch.sh" "Theme switcher" "$@"
     ;;
 esac

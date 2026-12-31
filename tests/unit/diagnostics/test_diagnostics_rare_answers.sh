@@ -17,43 +17,43 @@ say='_ok() { echo "ok|$1|$2"; }; _warn() { echo "warn|$1|$2"; }; _fail() { echo 
 test_start "a_check_that_this_installation_lacks_is_named"
 mkdir -p "$WORK/part/scripts/diagnostics" "$WORK/part/lib"
 ln -s "$REPO_ROOT/lib/dot" "$WORK/part/lib/dot"
-trace_copy "$REPO_ROOT/scripts/diagnostics/doctor-unified.sh" "$WORK/part/scripts/diagnostics/doctor-unified.sh"
+trace_copy "$REPO_ROOT/plugins/doctor/libexec/doctor-unified.sh" "$WORK/part/plugins/doctor/libexec/doctor-unified.sh"
 RC=0
-OUT="$(NO_COLOR=1 "$BASH" "$WORK/part/scripts/diagnostics/doctor-unified.sh" --benchmark 2>&1)" || RC=$?
+OUT="$(NO_COLOR=1 "$BASH" "$WORK/part/plugins/doctor/libexec/doctor-unified.sh" --benchmark 2>&1)" || RC=$?
 assert_equals "1" "$RC" "it fails"
 assert_contains "Script not found" "$OUT" "and says why"
 assert_contains "tests/benchmark.sh" "$OUT" "with the file"
 
 test_start "json_has_no_headings"
-with_functions scripts/diagnostics/health.sh _health_title 'JSON_OUTPUT=true UI_ENABLED=0; _health_title ui_header bold plain; JSON_OUTPUT=false; _health_title ui_header bold plain'
+with_functions plugins/doctor/libexec/health.sh _health_title 'JSON_OUTPUT=true UI_ENABLED=0; _health_title ui_header bold plain; JSON_OUTPUT=false; _health_title ui_header bold plain'
 assert_equals "0|bold" "$RC|$OUT" "and words have them"
 
 test_start "hooks_that_cannot_be_wired_are_a_warning"
-with_functions scripts/diagnostics/doctor.sh _doctor_agent_hooks "$say"'; mkdir .claude; SCRIPT_DIR=here; bash() { [[ "$2" != unwired ]] || return 1; }; _doctor_agent_hooks'
+with_functions plugins/doctor/libexec/diagnose.sh _doctor_agent_hooks "$say"'; mkdir .claude; SCRIPT_DIR=here; bash() { [[ "$2" != unwired ]] || return 1; }; _doctor_agent_hooks'
 assert_equals "0|warn|agent hooks|not all wired; dot cli hook install says why" "$RC|$OUT" "not a pass"
 
 test_start "a_busy_machine_is_not_timed"
-with_functions scripts/diagnostics/doctor/performance.sh _doctor_perf_startup_latency "$say"'; _toolchain_installing() { :; }; hyperfine() { echo timed; }; bash() { echo timed; }; _doctor_perf_startup_latency'
+with_functions plugins/doctor/libexec/diagnose/performance.sh _doctor_perf_startup_latency "$say"'; _toolchain_installing() { :; }; hyperfine() { echo timed; }; bash() { echo timed; }; _doctor_perf_startup_latency'
 assert_equals "0|ok|startup latency|not measured while the setup is still installing" "$RC|$OUT" "and the report says so"
 
 test_start "an_unknown_package_count_is_not_nought"
-with_functions scripts/diagnostics/doctor/platform.sh "_doctor_mac_memory _doctor_mac_packages _doctor_detect_macos" '_arch=arm64; command() { return 1; }
+with_functions plugins/doctor/libexec/diagnose/platform.sh "_doctor_mac_memory _doctor_mac_packages _doctor_detect_macos" '_arch=arm64; command() { return 1; }
   sw_vers() { echo 15.0; }; sysctl() { echo 0; }; system_profiler() { :; }; vm_stat() { :; }; _doctor_detect_macos 2>/dev/null; echo "$_os, packages: $_packages"'
 assert_equals "0|macOS 15.0, packages: n/a" "$RC|$OUT" "on a Mac without Homebrew"
 
 test_start "a_homebrew_that_fails_does_not_end_the_report"
-with_functions scripts/diagnostics/doctor/platform.sh "_doctor_mac_memory _doctor_mac_packages _doctor_detect_macos" 'set -euo pipefail; _arch=arm64; brew() { return 1; }
+with_functions plugins/doctor/libexec/diagnose/platform.sh "_doctor_mac_memory _doctor_mac_packages _doctor_detect_macos" 'set -euo pipefail; _arch=arm64; brew() { return 1; }
   sw_vers() { echo 15.0; }; sysctl() { echo 0; }; system_profiler() { :; }; vm_stat() { :; }; _doctor_detect_macos 2>/dev/null; echo "$_os, packages: $_packages"'
 assert_equals "0|macOS 15.0, packages: 0 (brew)" "$RC|$OUT" "it counts nothing"
 
 test_start "a_file_that_hides_our_profile_from_bash_is_named"
 hides='_doctor_login_bash; echo "export A=1 # not .bashrc" >.bash_login; _doctor_login_bash; echo ". ~/.bashrc" >.bash_profile; _doctor_login_bash; echo "# . ~/.bashrc" >.bash_profile; _doctor_login_bash'
-with_functions scripts/diagnostics/doctor/platform.sh _doctor_login_bash "$say"'; pretty_path() { echo "~/${1##*/}"; }; '"$hides"
+with_functions plugins/doctor/libexec/diagnose/platform.sh _doctor_login_bash "$say"'; pretty_path() { echo "~/${1##*/}"; }; '"$hides"
 assert_equals "0|warn|login bash|~/.bash_login hides ~/.profile, so a new bash may not find dot; add this line to it: . ~/.profile
 warn|login bash|~/.bash_profile hides ~/.profile, so a new bash may not find dot; add this line to it: . ~/.profile" "$RC|$OUT" "the first one there, unless it reads ours"
 
 test_start "a_windows_folder_is_called_slow"
-with_functions scripts/diagnostics/doctor/platform.sh _doctor_check_wsl "$say"'; PWD=/mnt/c/work; _doctor_check_wsl; PWD=/home/a/mnt/c; _doctor_check_wsl'
+with_functions plugins/doctor/libexec/diagnose/platform.sh _doctor_check_wsl "$say"'; PWD=/mnt/c/work; _doctor_check_wsl; PWD=/home/a/mnt/c; _doctor_check_wsl'
 assert_contains "warn|WSL filesystem|/mnt causes IO latency" "$OUT" "under /mnt"
 assert_contains "ok|WSL filesystem|native" "$OUT" "and one with mnt further down is not"
 
@@ -88,11 +88,11 @@ healthy
 failed" "$RC|$OUT" "and nothing else"
 
 test_start "a_shell_without_a_target_has_the_general_one"
-with_functions scripts/diagnostics/perf.sh "shell_target_for invoke_shell" 'TARGET_MS=77; shell_target_for elvish; shell_target_for bash; rc=0; invoke_shell elvish || rc=$?; echo "$rc"'
+with_functions plugins/doctor/libexec/perf.sh "shell_target_for invoke_shell" 'TARGET_MS=77; shell_target_for elvish; shell_target_for bash; rc=0; invoke_shell elvish || rc=$?; echo "$rc"'
 assert_equals "0|77
 60
 1" "$RC|$OUT" "and is not started"
-with_functions scripts/diagnostics/perf.sh _perf_component 'now=(5 47); i=0; _perf_now_ms() { REPLY="${now[i++]}"; }; ui_kv() { echo "$1=$2"; }; UI_ENABLED=1; _perf_component git true'
+with_functions plugins/doctor/libexec/perf.sh _perf_component 'now=(5 47); i=0; _perf_now_ms() { REPLY="${now[i++]}"; }; ui_kv() { echo "$1=$2"; }; UI_ENABLED=1; _perf_component git true'
 assert_equals "0|git=42ms" "$RC|$OUT" "a part is shown as the rest is"
 
 test_start "a_system_without_a_release_file_says_its_kernel"
@@ -135,7 +135,7 @@ assert_equals "0" "$RC" "in an install by mise, with no checkout in the home"
 assert_contains "Version Locks" "$OUT" "they are shown"
 
 test_start "the_tree_that_was_applied_is_the_one_looked_at"
-with_functions scripts/diagnostics/health.sh _health_git_tree 'SCRIPT_DIR="$HOME"; check() { echo "$2|${3:-}"; }; dot_source_is_mise() { return 1; }
+with_functions plugins/doctor/libexec/health.sh _health_git_tree 'SCRIPT_DIR="$HOME"; check() { echo "$2|${3:-}"; }; dot_source_is_mise() { return 1; }
   git() { [[ "$2" != "$HOME/applied" ]] || echo " M file"; }; mkdir -p applied/.git; dot_applied_tree() { echo "$HOME/applied"; }
   _health_git_tree; dot_applied_tree() { return 1; }; _health_git_tree'
 assert_equals "0|pass|1 local change(s)

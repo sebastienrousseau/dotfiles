@@ -77,7 +77,7 @@ test_start "edge_apply_flock_guard"
 assert_file_contains "$REPO_ROOT/scripts/ops/chezmoi-apply.sh" "flock" "apply must use flock where available"
 
 test_start "edge_rollback_has_lock"
-assert_file_contains "$REPO_ROOT/scripts/ops/rollback.sh" "lock" "rollback must have lock mechanism"
+assert_file_contains "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" "lock" "rollback must have lock mechanism"
 
 # ═══════════════════════════════════════════════════════════════
 # 4. LARGE/DEGENERATE INPUT

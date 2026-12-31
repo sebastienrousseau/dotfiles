@@ -11,7 +11,7 @@ the file. A mutant that no test fails on has *survived*: that behaviour is
 unprotected.
 
     tools/ci/mutation-test.py --base origin/main --min-score 90   # PR gate
-    tools/ci/mutation-test.py --full scripts/ops/rollback.sh       # one file
+    tools/ci/mutation-test.py --full plugins/doctor/libexec/rollback.sh       # one file
     tools/ci/mutation-test.py --list-mutants --full FILE           # dry run
 
 Rules that keep the score honest:

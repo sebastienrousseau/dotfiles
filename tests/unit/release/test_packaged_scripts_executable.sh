@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 # made from it is the script, and `dot cli new` makes it executable.
 not_executable() {
   local file start
-  find "$1/plugins" "$1/scripts" "$1/bin" -type f ! -perm -u+x ! -path '*/scripts/tuning/*' \
+  find "$1/plugins" "$1/scripts" "$1/bin" -type f ! -perm -u+x ! -path '*/plugins/system/libexec/tuning/*' \
     ! -path '*/plugins/cli/templates/*.tmpl' 2>/dev/null |
     while IFS= read -r file; do
       IFS= read -r -n 2 start <"$file" || true
@@ -30,8 +30,8 @@ assert_equals "" "$(not_executable "$REPO_ROOT")" "every script with a #! line i
 test_start "a_script_that_cannot_be_run_is_named"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/packaged-scripts.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
-mkdir -p "$WORK/plugins/new" "$WORK/plugins/cli/templates" "$WORK/scripts/tuning"
-printf '#!/bin/sh\n' | tee "$WORK/plugins/new/a.sh" "$WORK/scripts/tuning/b.sh" "$WORK/plugins/cli/templates/entry.tmpl" >/dev/null
+mkdir -p "$WORK/plugins/new" "$WORK/plugins/cli/templates" "$WORK/plugins/system/libexec/tuning"
+printf '#!/bin/sh\n' | tee "$WORK/plugins/new/a.sh" "$WORK/plugins/system/libexec/tuning/b.sh" "$WORK/plugins/cli/templates/entry.tmpl" >/dev/null
 printf 'text\n' >"$WORK/plugins/new/notes.txt"
 assert_equals "plugins/new/a.sh" "$(not_executable "$WORK")" "not the sourced one, a template or a text file"
 

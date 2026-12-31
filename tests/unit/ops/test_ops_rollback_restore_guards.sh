@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh"
+ROLLBACK="$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/rb-guards.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 

@@ -143,7 +143,7 @@ apply_theme_configs() {
 
 # sync_ai_cli_themes: give the AI CLIs their provider themes; never fatal.
 sync_ai_cli_themes() {
-  local helper="$SRC_DIR/scripts/theme/sync-ai-cli-themes.py"
+  local helper="$SRC_DIR/plugins/theme/libexec/sync-ai-cli-themes.py"
   local result summary applied issues disabled
 
   if ! command -v python3 &>/dev/null || [[ ! -f "$helper" ]]; then

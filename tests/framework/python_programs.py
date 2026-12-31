@@ -15,7 +15,7 @@ import types
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-for folder in ("tools/ci", "tools/docs", "scripts/theme", "plugins/ai/libexec"):
+for folder in ("tools/ci", "tools/docs", "plugins/theme/libexec", "plugins/ai/libexec"):
     sys.path.insert(0, str(ROOT / folder))
 
 

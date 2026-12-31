@@ -70,7 +70,7 @@ holds() {
 # install_fonts WORDS...: run the script with the stand-ins.
 install_fonts() {
   env -i HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" WORK="$WORK" TMPDIR="$WORK" NO_COLOR=1 \
-    ${COV_ENV[@]+"${COV_ENV[@]}"} "$BASH" "$REPO_ROOT/scripts/fonts/install-nerd-fonts.sh" "$@" >"$WORK/out" 2>&1 </dev/null
+    ${COV_ENV[@]+"${COV_ENV[@]}"} "$BASH" "$REPO_ROOT/plugins/theme/libexec/fonts/install-nerd-fonts.sh" "$@" >"$WORK/out" 2>&1 </dev/null
 }
 
 # lay_out BEFORE: names and ways as files, and the older fonts.

@@ -139,7 +139,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot doctor` | --heal / -H | `test_fm_doctor_heal` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --audit / -a | `test_fm_doctor_audit` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --json / -j, --ai / -A passthrough | `test_fm_doctor_json` | `run:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot doctor` | --benchmark / -b | `test_fm_smoke_doctor_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs scripts/diagnostics/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
+| `dot doctor` | --benchmark / -b | `test_fm_smoke_doctor_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs plugins/doctor/libexec/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
 | `dot heal` → `dot doctor fix` | (default) | `test_fm_heal_status_matches_its_repairs` | `run:heal` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot heal` → `dot doctor fix` | --dry-run / -n | `test_fm_heal_dry_run` | `run:heal-dry-run` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot health` → `dot doctor status` | (default) | `test_fm_health_renders_the_dashboard` | `run:health` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
@@ -568,7 +568,7 @@ hunted through the table.
 
 | Command | Variant | Why it cannot be measured in CI |
 |---------|---------|----------------------------------|
-| `dot doctor` | --benchmark / -b | runs scripts/diagnostics/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
+| `dot doctor` | --benchmark / -b | runs plugins/doctor/libexec/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
 | `dot health` → `dot doctor status` | --fix / -f, --force / -F | --fix re-applies chezmoi and rewrites shell configs in $HOME |
 | `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | needs a pseudo-terminal |
 | `dot teleport` → `dot fleet push` | user@host | opens an SSH session to a remote host (network) |
@@ -643,7 +643,7 @@ is still clean:
 - `dot fleet policy set`: `defaults/dot_config/dotfiles/agent-profiles.json`
 
 `dot theme set` is NOT one of them, contrary to an earlier note here.
-scripts/theme/switch.sh and bin/dot-theme-sync resolve the data file from
+plugins/theme/libexec/switch.sh and bin/dot-theme-sync resolve the data file from
 `$CHEZMOI_SOURCE_DIR`, then `$HOME/.dotfiles`, then
 `$HOME/.local/share/chezmoi`, and refuse with "Dotfiles source not found"
 when none exists — measured by pointing `$HOME/.dotfiles` at a synthetic tree

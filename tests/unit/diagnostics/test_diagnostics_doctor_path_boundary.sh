@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Boundary test for the PATH-length verdict in scripts/diagnostics/doctor.sh.
+# Boundary test for the PATH-length verdict in plugins/doctor/libexec/diagnose.sh.
 #
 # Found by mutation testing (mutant D1): flipping the OK ceiling from
 # `-le 90` to `-lt 90` survived every existing doctor scenario, because they
@@ -25,7 +25,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-DOCTOR_FILE="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR_FILE="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 
 TMP="$(mktemp -d -t dotfiles-doctor-path.XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT

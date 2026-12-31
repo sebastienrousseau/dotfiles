@@ -28,7 +28,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 0
 fi
 
-WALLPAPER_SYNC="$REPO_ROOT/scripts/theme/wallpaper-sync.sh"
+WALLPAPER_SYNC="$REPO_ROOT/plugins/theme/libexec/wallpaper-sync.sh"
 
 # --- Sandbox: chezmoi-root layout + fake HOME + mock bin -------------------
 sandbox="$(mktemp -d -t wallpaper-sync-e2e.XXXXXX)"

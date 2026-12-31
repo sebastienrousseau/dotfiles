@@ -18,7 +18,7 @@ The pages of this manual write `~/.dotfiles` for the source. After an install wi
 | `~/.dotfiles/defaults/.chezmoidata.toml` | Global defaults: theme, profile, version, features, install pins |
 | `~/.dotfiles/defaults/.chezmoidata/hardware.toml` | `[hardware]` defaults and `[machines.<name>]` presets (macbook-t2, surface-pro, geekom-a9) |
 | `~/.dotfiles/defaults/.chezmoidata/keybinds.toml` | Modifier hierarchy matrix |
-| `~/.dotfiles/defaults/.chezmoidata/apple.toml` | **Generated** Apple palette data (`scripts/theme/apple.py --write-data`) |
+| `~/.dotfiles/defaults/.chezmoidata/apple.toml` | **Generated** Apple palette data (`plugins/theme/libexec/apple.py --write-data`) |
 | `~/.dotfiles/defaults/.chezmoidata/secrets-patterns.toml` | Atuin `history_filter` patterns |
 | `~/.dotfiles/defaults/.theme-manifest/themes.toml` | **Generated** theme palettes, do not edit |
 | `~/.dotfiles/defaults/.chezmoiignore.tmpl` | Paths excluded from `chezmoi apply`, per OS and feature flag |
@@ -173,7 +173,7 @@ Presets shipped: `macbook-t2`, `surface-pro`, `geekom-a9`. A preset replaces `[h
 
 ## `.theme-manifest/themes.toml` Schema
 
-**Generated: the shipped set by a maintainer (`scripts/theme/rebuild-themes.sh --shipped`), and your own, `~/.local/share/dotfiles/themes.toml`, by `dot theme rebuild`. Both have this shape. Do not edit them by hand.**
+**Generated: the shipped set by a maintainer (`plugins/theme/libexec/rebuild-themes.sh --shipped`), and your own, `~/.local/share/dotfiles/themes.toml`, by `dot theme rebuild`. Both have this shape. Do not edit them by hand.**
 
 ```toml
 [themes.<name>]

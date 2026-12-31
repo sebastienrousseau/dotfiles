@@ -39,7 +39,7 @@ release() {
   trace_copy "$REPO_ROOT/scripts/theme" "$R/scripts/theme"
   trace_copy "$REPO_ROOT/lib/dot" "$R/lib/dot"
   local copied
-  for copied in lib/dot/theme-catalog.sh scripts/theme/{switch,rebuild-themes}.sh scripts/theme/switch/picker.sh scripts/theme/rebuild/discover.sh; do
+  for copied in lib/dot/theme-catalog.sh scripts/theme/{switch,rebuild-themes}.sh plugins/theme/libexec/switch/picker.sh plugins/theme/libexec/rebuild/discover.sh; do
     trace_as "$R/$copied" "$REPO_ROOT/$copied"
   done
   echo defaults >"$R/.chezmoiroot"
@@ -51,7 +51,7 @@ release() {
   done >"$shipped_file"
   # Releases carry the date of their files, which can be older than a cache.
   touch -t 202001010000 "$shipped_file"
-  cat >"$R/scripts/theme/extract-theme.py" <<'PY'
+  cat >"$R/plugins/theme/libexec/extract-theme.py" <<'PY'
 import sys
 name, source = (sys.argv[sys.argv.index(o) + 1] for o in ("--name", "--source"))
 if name.startswith("bad"):
@@ -63,7 +63,7 @@ PY
 # theme <args>: `dot theme` of the release in $R; sets OUT and RC.
 theme() {
   OUT="$(cd "$H" && env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$W/tools:$PATH" TERM=dumb LANG=C.UTF-8 NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
-    bash "$R/scripts/theme/switch.sh" "$@" </dev/null 2>&1)"
+    bash "$R/plugins/theme/libexec/switch.sh" "$@" </dev/null 2>&1)"
   RC=$?
 }
 own="$H/.local/share/dotfiles/themes.toml"

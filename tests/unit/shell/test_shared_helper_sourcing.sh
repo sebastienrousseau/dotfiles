@@ -13,14 +13,14 @@
 #
 # That mistake was made once, on the theme reconciliation branch: five of
 # the six scripts lost their local copy and not one gained a source line.
-# `scripts/diagnostics/doctor.sh` emitted the error twelve times.
+# `plugins/doctor/libexec/diagnose.sh` emitted the error twelve times.
 #
 # The linter cannot see it either — SC1091 is about unresolvable source
 # paths, not undefined functions — and CI never invokes these diagnostics
 # scripts, so nothing else would catch it. Hence a static check here:
 # for every file that calls a shared helper, the helper must be defined in
 # that file's `source` closure, or in the closure of a script that sources
-# it (which is how partials such as scripts/ops/heal-tools.sh qualify).
+# it (which is how partials such as plugins/doctor/libexec/heal-tools.sh qualify).
 
 set -uo pipefail
 

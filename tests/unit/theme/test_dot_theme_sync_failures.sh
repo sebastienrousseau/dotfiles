@@ -307,7 +307,7 @@ assert_not_contains "mirrored config" "$OUT" "an identical copy is not written a
 test_start "ai_cli_adapter_results_are_reported"
 fixture_reset
 mkdir -p "$SRC/scripts/theme"
-HELPER="$SRC/scripts/theme/sync-ai-cli-themes.py"
+HELPER="$SRC/plugins/theme/libexec/sync-ai-cli-themes.py"
 for row in 'print("not json")|provider result could not be parsed' \
   'raise SystemExit(1)|provider configs could not be updated' \
   'print("{\"providers\": []}")|no provider configs found' \
@@ -322,7 +322,7 @@ fixture_reset
 mkdir -p "$SRC/scripts/theme"
 for row in "Applied via swww|Wallpaper    applied" "no wallpaper for this theme|no custom wallpaper" \
   "unexpected|sync unavailable"; do
-  printf 'echo "%s"\n' "${row%|*}" >"$SRC/scripts/theme/wallpaper-sync.sh"
+  printf 'echo "%s"\n' "${row%|*}" >"$SRC/plugins/theme/libexec/wallpaper-sync.sh"
   ts_run -- fix-dark --force
   assert_contains "${row#*|}" "$OUT" "'${row%|*}' means ${row#*|}"
 done

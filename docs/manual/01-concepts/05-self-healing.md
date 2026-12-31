@@ -26,7 +26,7 @@ render_with_liquid: false
 
 ## `dot doctor` — Detection
 
-`dot doctor check` (or plain `dot doctor`) runs `scripts/diagnostics/doctor.sh`, which reports its checks in these sections, in order: Core Shells, Modern CLI Tools, Infrastructure, AI CLIs, Environment, Platform, State, Pre-Push Audit Bypass, Atuin History Filter, Git Signing, Update Tooling and Performance. `dot doctor status` is the shorter health dashboard.
+`dot doctor check` (or plain `dot doctor`) runs `plugins/doctor/libexec/diagnose.sh`, which reports its checks in these sections, in order: Core Shells, Modern CLI Tools, Infrastructure, AI CLIs, Environment, Platform, State, Pre-Push Audit Bypass, Atuin History Filter, Git Signing, Update Tooling and Performance. `dot doctor status` is the shorter health dashboard.
 
 Exit codes:
 
@@ -44,7 +44,7 @@ Flags:
 
 ## `dot doctor fix` — Repair
 
-`dot doctor fix` (`scripts/ops/heal.sh`) asks for confirmation, backs up the core dotfiles (see [`dot doctor rollback`](#rollback)), then addresses these failure modes:
+`dot doctor fix` (`plugins/doctor/libexec/heal.sh`) asks for confirmation, backs up the core dotfiles (see [`dot doctor rollback`](#rollback)), then addresses these failure modes:
 
 ### 1. Missing Tools
 

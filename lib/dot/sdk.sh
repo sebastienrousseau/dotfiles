@@ -158,6 +158,13 @@ run_own_script() {
   exec bash "$dir/$file" "$@"
 }
 
+## dot_ask — Run another part's command, wherever that part is installed.
+## Usage: dot_ask <part> [args...]; its output and exit code are the command's,
+## and dot itself answers for a part that is not there.
+dot_ask() {
+  bash "$_DOT_SDK_DIR/../../bin/dot" "$@"
+}
+
 ## require_source_dir — Print source dir path or exit 1 if not found.
 require_source_dir() {
   local src_dir

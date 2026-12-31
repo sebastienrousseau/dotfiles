@@ -24,11 +24,11 @@ EOF
 }
 
 cmd_smoke_test() {
-  run_script "scripts/diagnostics/smoke-test.sh" "Smoke test script" "$@"
+  run_script "plugins/doctor/libexec/smoke-test.sh" "Smoke test script" "$@"
 }
 
 cmd_verify() {
-  run_script "scripts/diagnostics/verify.sh" "Verify script" "$@"
+  run_script "plugins/doctor/libexec/verify.sh" "Verify script" "$@"
 }
 
 cmd_chaos() {

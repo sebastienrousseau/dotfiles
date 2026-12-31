@@ -38,7 +38,7 @@ cmd_clean_cache() {
 }
 
 cmd_history() {
-  run_script "scripts/diagnostics/history-analysis.sh" "History analysis script" "$@"
+  run_own_script "history-analysis.sh" "History analysis script" "$@"
 }
 
 cmd_prewarm() {

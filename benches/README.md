@@ -5,13 +5,13 @@ numbers without failing CI. Two gates do fail it:
 `benches/test_perf_budgets.sh` (tiered command and startup budgets, run
 by the `Quality / Performance budgets` jobs in `.github/workflows/ci.yml`) and
 `tools/ci/dot-cli-startup-bench.sh` (the `dot` cold-start budget, run by
-`.github/workflows/dot-cli-bench.yml`). `scripts/diagnostics/perf.sh`
+`.github/workflows/dot-cli-bench.yml`). `plugins/doctor/libexec/perf.sh`
 (baseline comparison, run by `.github/workflows/perf-baseline.yml`)
 opens an issue on a regression.
 
 | Script | Measures | Run by |
 |--------|----------|--------|
-| `bench.sh` | Shell startup latency per shell (hyperfine), quick pass/fail against target thresholds. Invoked by `dot doctor` when hyperfine is installed. | `scripts/diagnostics/doctor.sh` |
+| `bench.sh` | Shell startup latency per shell (hyperfine), quick pass/fail against target thresholds. Invoked by `dot doctor` when hyperfine is installed. | `plugins/doctor/libexec/diagnose.sh` |
 | `test_perf_budgets.sh` | Every performance budget in one place, tiered, with a runner-calibration factor. **Gating.** | `.github/workflows/ci.yml` (`quality-performance`) |
 | `zsh-bench.sh` | First-prompt and first-command lag of the deployed interactive zsh, through a pty, via [romkatv/zsh-bench](https://github.com/romkatv/zsh-bench) (MIT) fetched at a pinned commit and SHA-256. Median of 16 iterations. **Gating:** fails on >25% and >15 ms over the recorded baseline. zsh only. | `.github/workflows/perf-baseline.yml` |
 | `dot_command_bench.sh` | Every routed command's `--help`, and with `--full` every case of `run-cases.txt`, which has the exit status and the budget of each case, for Linux and for macOS. A `do-` case changes something, in a home and a repository of its own (`changing-cases.sh`). **Gating** on both. | `.github/workflows/dot-cli-bench.yml` (`sweep`; uploads the times as JSON) |

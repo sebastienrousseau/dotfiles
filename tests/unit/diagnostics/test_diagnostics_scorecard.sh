@@ -9,7 +9,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
-TEST_SCRIPT="$REPO_ROOT/scripts/diagnostics/scorecard.sh"
+TEST_SCRIPT="$REPO_ROOT/plugins/doctor/libexec/scorecard.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
@@ -22,8 +22,8 @@ assert_file_exists "$TEST_SCRIPT" "scorecard.sh should exist"
 FX="$DOTFILES_COV_TMPDIR/scorecard-fx"
 mkdir -p "$FX/scripts/diagnostics" "$FX/bin"
 ln -s "$REPO_ROOT/lib" "$FX/lib"
-ln -s "$TEST_SCRIPT" "$FX/scripts/diagnostics/scorecard.sh"
-trace_as "$FX/scripts/diagnostics/scorecard.sh" "$TEST_SCRIPT"
+ln -s "$TEST_SCRIPT" "$FX/plugins/doctor/libexec/scorecard.sh"
+trace_as "$FX/plugins/doctor/libexec/scorecard.sh" "$TEST_SCRIPT"
 probe() {
   printf '#!/usr/bin/env bash\ncat <<'"'"'JSON'"'"'\n%s\nJSON\n' "$2" >"$FX/scripts/diagnostics/$1"
 }
@@ -36,7 +36,7 @@ chmod +x "$FX/bin/chezmoi"
 test_start "scorecard_health_failure_verdict_stays_on_stdout"
 # The Health verdict is a result row: stdout, not stderr (ui_fail).
 sc_rc=0
-sc_out="$(NO_COLOR=1 PATH="$FX/bin:$PATH" bash "$FX/scripts/diagnostics/scorecard.sh" 2>"$FX/stderr" </dev/null)" || sc_rc=$?
+sc_out="$(NO_COLOR=1 PATH="$FX/bin:$PATH" bash "$FX/plugins/doctor/libexec/scorecard.sh" 2>"$FX/stderr" </dev/null)" || sc_rc=$?
 assert_equals "0" "$sc_rc" "the scorecard renders"
 assert_contains "Failures detected (run 'dot doctor fix')" "$sc_out" "the failed Health verdict is on stdout"
 assert_equals "0" "$(grep -v '^+' "$FX/stderr" | grep -c 'Failures detected' || true)" "and not on stderr"
@@ -44,7 +44,7 @@ assert_equals "0" "$(grep -v '^+' "$FX/stderr" | grep -c 'Failures detected' || 
 # run_sc: the fixture scorecard; stdout in sc_out, status in sc_rc.
 run_sc() {
   sc_rc=0
-  sc_out="$(NO_COLOR=1 PATH="$FX/bin:$PATH" bash "$FX/scripts/diagnostics/scorecard.sh" 2>&1 </dev/null)" || sc_rc=$?
+  sc_out="$(NO_COLOR=1 PATH="$FX/bin:$PATH" bash "$FX/plugins/doctor/libexec/scorecard.sh" 2>&1 </dev/null)" || sc_rc=$?
 }
 
 test_start "scorecard_health_verdict_follows_warnings"
@@ -63,7 +63,7 @@ assert_equals "0" "$sc_rc" "the scorecard still renders"
 assert_contains "100/100" "$sc_out" "with the scores"
 assert_contains "unknown" "$sc_out" "the drift is unknown, not 0"
 assert_contains 'chezmoi: template: "x" fails' "$sc_out" "and the reason is shown"
-json="$(PATH="$FX/bin:$PATH" bash "$FX/scripts/diagnostics/scorecard.sh" --json 2>/dev/null </dev/null)"
+json="$(PATH="$FX/bin:$PATH" bash "$FX/plugins/doctor/libexec/scorecard.sh" --json 2>/dev/null </dev/null)"
 assert_equals 'None chezmoi: template: "x" fails' \
   "$(python3 -c 'import json,sys; d=json.load(sys.stdin)["drift"]; print(d["count"], d["error"])' <<<"$json")" \
   "the JSON is valid and says so too"
@@ -81,7 +81,7 @@ test_start "scorecard_needs_python"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 dot_fixture_basebin "$FX/base"
 sc_rc=0
-sc_out="$(NO_COLOR=1 PATH="$FX/base" bash "$FX/scripts/diagnostics/scorecard.sh" 2>&1 </dev/null)" || sc_rc=$?
+sc_out="$(NO_COLOR=1 PATH="$FX/base" bash "$FX/plugins/doctor/libexec/scorecard.sh" 2>&1 </dev/null)" || sc_rc=$?
 assert_equals "1" "$sc_rc" "it does not guess without it"
 assert_contains "python3" "$sc_out" "and names what is missing"
 

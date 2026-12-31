@@ -49,14 +49,14 @@ c15 = "#ffffff"
 accent = "#2ecc71"
 EOF
 
-# The preview program lives in scripts/theme/switch/preview.awk and the
+# The preview program lives in plugins/theme/libexec/switch/preview.awk and the
 # picker runs it with `awk -f`; this runs the same file. A copy drifts
 # silently in both directions: on 2026-09-19 the shipped program used gawk's
 # three-argument match(), which macOS awk rejects outright, and this file's
 # copy had the same bug, so the test "agreed" with the code while the preview
 # was dead on macOS for every user.
 _render_preview() {
-  awk -v F="$1" -v M="$2" -f "$REPO_ROOT/scripts/theme/switch/preview.awk" "$3"
+  awk -v F="$1" -v M="$2" -f "$REPO_ROOT/plugins/theme/libexec/switch/preview.awk" "$3"
 }
 
 # ---------------------------------------------------------------------------

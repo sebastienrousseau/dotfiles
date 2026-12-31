@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Behavioural coverage for scripts/diagnostics/benchmark.sh. Every mode
+# Behavioural coverage for plugins/doctor/libexec/benchmark.sh. Every mode
 # (--help, bad flag, basic timing, hyperfine timing with each performance
 # rating, --detailed, --waterfall, --profile, --compare) runs against a
 # sandboxed HOME with PATH-shadowing shims for zsh, hyperfine, the tool
@@ -23,7 +23,7 @@ source "$SCRIPT_DIR/../../framework/host_path.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-BENCH="$REPO_ROOT/scripts/diagnostics/benchmark.sh"
+BENCH="$REPO_ROOT/plugins/doctor/libexec/benchmark.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

@@ -51,8 +51,8 @@ case_is 0 "an_unrelated_command_after_it" 'hyperfine --runs 5 "zsh -i"; rm out.j
 case_is 0 "a_check_for_the_tool" 'command -v hyperfine || true'
 
 test_start "bench_scan_covers_scripts_and_workflows"
-mkdir -p "$WORK/repo/scripts/diagnostics" "$WORK/repo/.github/workflows"
-printf 'hyperfine -i zsh\n' >"$WORK/repo/scripts/diagnostics/benchmark.sh"
+mkdir -p "$WORK/repo/plugins/doctor/libexec" "$WORK/repo/.github/workflows"
+printf 'hyperfine -i zsh\n' >"$WORK/repo/plugins/doctor/libexec/benchmark.sh"
 printf '        run: |\n          hyperfine -N zsh || true\n' >"$WORK/repo/.github/workflows/nightly.yml"
 err="$(python3 "$CHECK" --repo "$WORK/repo" 2>&1)"
 assert_contains "benchmark.sh:1: hyperfine with -i" "$err" "the benchmark a user runs"

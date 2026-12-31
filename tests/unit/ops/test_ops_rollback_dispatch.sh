@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Dispatch and status tests for scripts/ops/rollback.sh.
+# Dispatch and status tests for plugins/doctor/libexec/rollback.sh.
 #
 # rollback.sh is a subcommand dispatcher over a backup directory. Every
 # case below runs it against a private HOME whose ~/.dotfiles is a
@@ -27,7 +27,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-ROLLBACK_FILE="$REPO_ROOT/scripts/ops/rollback.sh"
+ROLLBACK_FILE="$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

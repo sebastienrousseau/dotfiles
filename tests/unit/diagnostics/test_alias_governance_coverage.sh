@@ -3,11 +3,11 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Behavioural coverage for scripts/diagnostics/alias-governance.sh.
+# Behavioural coverage for plugins/shell/libexec/alias-governance.sh.
 #
 # The gate reads its manifest generator, deprecation table and package.json
 # relative to its own directory. Each case builds a mktemp tree whose
-# scripts/diagnostics/alias-governance.sh is a symlink to the real script,
+# plugins/shell/libexec/alias-governance.sh is a symlink to the real script,
 # with a stub aliases-manifest.sh that prints a canned manifest, so every
 # verdict (strict/standard policy, gated/ungated overrides, hardcoded paths,
 # expired deprecations, with and without ripgrep) is decided by the fixture.
@@ -19,7 +19,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
-GOV_REAL="$REPO_ROOT/scripts/diagnostics/alias-governance.sh"
+GOV_REAL="$REPO_ROOT/plugins/shell/libexec/alias-governance.sh"
 WORK="$(mktemp -d -t ag-cov.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -31,10 +31,10 @@ new_tree() {
   local t="$WORK/$1"
   mkdir -p "$t/scripts/diagnostics" "$t/scripts/dot/data" \
     "$t/defaults/.chezmoitemplates/aliases/gnu"
-  ln -s "$GOV_REAL" "$t/scripts/diagnostics/alias-governance.sh"
+  ln -s "$GOV_REAL" "$t/plugins/shell/libexec/alias-governance.sh"
   printf '%b' "$2" >"$t/manifest.tsv"
-  printf '#!/bin/sh\ncat "%s"\n' "$t/manifest.tsv" >"$t/scripts/diagnostics/aliases-manifest.sh"
-  chmod +x "$t/scripts/diagnostics/aliases-manifest.sh"
+  printf '#!/bin/sh\ncat "%s"\n' "$t/manifest.tsv" >"$t/plugins/shell/libexec/aliases-manifest.sh"
+  chmod +x "$t/plugins/shell/libexec/aliases-manifest.sh"
   printf '%s\n' "$t"
 }
 
@@ -53,14 +53,14 @@ gov() {
   # Relative invocation: the coverage runner maps a relative trace path
   # onto the repository's copy, while SCRIPT_DIR still resolves to the tree.
   OUT="$(cd "$t" && env -u CI -u DOTFILES_ALIAS_POLICY PATH="$path" "$@" \
-    "${BASH:-bash}" scripts/diagnostics/alias-governance.sh 2>&1)" || RC=$?
+    "${BASH:-bash}" plugins/shell/libexec/alias-governance.sh 2>&1)" || RC=$?
 }
 
 test_start "alias_governance_requires_manifest_script"
 mkdir -p "$WORK/nomanifest/scripts/diagnostics"
-ln -s "$GOV_REAL" "$WORK/nomanifest/scripts/diagnostics/alias-governance.sh"
+ln -s "$GOV_REAL" "$WORK/nomanifest/plugins/shell/libexec/alias-governance.sh"
 RC=0
-OUT="$(cd "$WORK/nomanifest" && "${BASH:-bash}" scripts/diagnostics/alias-governance.sh 2>&1)" || RC=$?
+OUT="$(cd "$WORK/nomanifest" && "${BASH:-bash}" plugins/shell/libexec/alias-governance.sh 2>&1)" || RC=$?
 assert_equals 1 "$RC" "missing manifest generator exits 1"
 assert_contains "aliases-manifest.sh not found or not executable" "$OUT" "missing generator named"
 
@@ -80,7 +80,7 @@ printf 'oldal\techo old\t%s\t3\n' "$risky" >>"$T/manifest.tsv"
 printf 'oldfn() {\n  :\n}\n' >"$T/defaults/.chezmoitemplates/aliases/legacy.sh"
 printf '{\n  "version": "1.2.3"\n}\n' >"$T/package.json"
 printf '# alias\treplacement\tremove_in\n\noldal\tnewal\t1.0.0\noldfn\tnewfn\tv1.2.0\nfuture\tx\t9.0.0\ngone\tx\t1.0.0\nsamever\tx\t1.2.3\n' \
-  >"$T/scripts/dot/data/alias-deprecations.tsv"
+  >"$T/plugins/shell/data/alias-deprecations.tsv"
 
 for mode in rg basebin; do
   test_start "alias_governance_strict_ci_fails_every_rule_$mode"
@@ -111,7 +111,7 @@ T="$(new_tree clean "$clean_rows")"
 gated="$T/defaults/.chezmoitemplates/aliases/gated.aliases.sh"
 printf 'if [ "${DOTFILES_SAFE_RM:-0}" = 1 ]; then alias rm="rm -i"; fi\n' >"$gated"
 printf 'rm\trm -i\t%s\t1\n' "$gated" >>"$T/manifest.tsv"
-printf 'gone\tx\t0.0.1\n' >"$T/scripts/dot/data/alias-deprecations.tsv"
+printf 'gone\tx\t0.0.1\n' >"$T/plugins/shell/data/alias-deprecations.tsv"
 
 test_start "alias_governance_standard_policy_passes_clean_tree"
 gov "$T" --basebin DOTFILES_ALIAS_POLICY=standard

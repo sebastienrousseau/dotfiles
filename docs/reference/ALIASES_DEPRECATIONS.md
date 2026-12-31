@@ -24,7 +24,7 @@ These old words ended with the release in the last column. They run nothing, pri
 
 ## Shell aliases
 
-This table mirrors `scripts/dot/data/alias-deprecations.tsv`, the record `dot shell alias show <alias>` reads to report an alias as deprecated.
+This table mirrors `plugins/shell/data/alias-deprecations.tsv`, the record `dot shell alias show <alias>` reads to report an alias as deprecated.
 
 | Alias | Replacement | Remove In | Note |
 |-------|-------------|-----------|------|

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Which dotfiles tree a script outside the command line reads its data from.
-# Sourced by scripts/theme/{switch,wallpaper-sync,rebuild-themes}.sh; inherits
+# Sourced by plugins/theme/libexec/{switch,wallpaper-sync,rebuild-themes}.sh; inherits
 # set -euo pipefail. Bash 3.2 compatible; defines functions only.
 
 [[ -n "${_DOT_SOURCE_TREE_LOADED:-}" ]] && return 0

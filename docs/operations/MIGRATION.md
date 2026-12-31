@@ -80,7 +80,7 @@ If you are upgrading from v0.2.500 or earlier, note these changes:
 
 1. **`themes.toml` is now generated** — do not hand-edit. `dot theme rebuild` makes themes from your own wallpapers, in a file of their own
 2. **Theme names changed** — old hand-crafted names (e.g. `catppuccin-mocha`, `macos-tahoe-dark` with hardcoded palettes) are replaced by wallpaper-derived names. The picker only shows paired wallpaper themes.
-3. **Wallpaper format** — custom wallpapers should be dynamic HEIC (single file, both appearances). Use `bash scripts/theme/merge-wallpaper.sh` to merge separate dark/light pairs.
+3. **Wallpaper format** — custom wallpapers should be dynamic HEIC (single file, both appearances). Use `bash plugins/theme/libexec/merge-wallpaper.sh` to merge separate dark/light pairs.
 4. **Build caches relocated** — Cargo/Go/pip/uv/Zig now write to `/tmp/builds/`. Restart your shell after upgrade so `mise [env]` picks up the new paths.
 
 If you are upgrading from v0.2.497 or earlier:

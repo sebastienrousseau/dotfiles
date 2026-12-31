@@ -24,7 +24,7 @@ _toolchain_installing() { return 1; }
 _ok() { echo "ok \$*"; }
 _warn() { echo "warn \$*"; }
 source "$REPO_ROOT/lib/dot/probe.sh"
-source "$REPO_ROOT/scripts/diagnostics/doctor/performance.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/performance.sh"
 _doctor_perf_startup_latency
 EOF
 

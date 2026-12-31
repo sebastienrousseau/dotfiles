@@ -126,7 +126,7 @@ class ManualSite(InAFolder):
 
 class Themes(InAFolder):
     def test_a_palette_file_is_judged_or_refused(self):
-        audit = load("scripts/theme/audit-palettes.py")
+        audit = load("plugins/theme/libexec/audit-palettes.py")
         for text, why in (("themes = 1\n", "catalog does not contain a [themes] table"),
                           ("[themes.a]\n", "unknown theme: b"), ("no toml", "Expected '=' after a key")):
             path = self.write("themes.toml", text)
@@ -136,13 +136,13 @@ class Themes(InAFolder):
             self.assertIn(why, out)
 
     def test_only_the_named_theme_is_judged(self):
-        audit = load("scripts/theme/audit-palettes.py")
+        audit = load("plugins/theme/libexec/audit-palettes.py")
         catalog = ROOT / "defaults/.theme-manifest/themes.toml"
         _, second, *_ = [theme["theme"] for theme in audit.build_report(catalog, None)["results"]]
         self.assertEqual([theme["theme"] for theme in audit.build_report(catalog, second)["results"]], [second])
 
     def test_the_machine_decides_over_the_defaults(self):
-        themes = load("scripts/theme/sync-ai-cli-themes.py")
+        themes = load("plugins/theme/libexec/sync-ai-cli-themes.py")
         defaults = self.write("defaults.toml", '[features]\nai_theme_sync = true\n[features.ai_theme_providers]\na = true\nb = true\n')
         machine = self.write("machine.toml", '[data.features]\nai_theme_sync = false\n[data.features.ai_theme_providers]\nb = false\nc = "yes"\n')
         self.assertEqual(themes.feature_policy(defaults, machine), (False, {"a": True, "b": False}))
@@ -153,18 +153,18 @@ class Themes(InAFolder):
         self.assertEqual(themes.feature_policy(broken, broken), (True, {}))
 
     def test_a_section_without_a_theme_gets_one(self):
-        themes = load("scripts/theme/sync-ai-cli-themes.py")
+        themes = load("plugins/theme/libexec/sync-ai-cli-themes.py")
         path = self.write("config.toml", '# mine\n[tui]\nnotifications = true\n[mcp]\ntheme = "x"\n')
         self.assertEqual(themes.set_codex_theme(path, path).status, "updated")
         self.assertEqual(path.read_text(), '# mine\n[tui]\ntheme = "dotfiles"\nnotifications = true\n[mcp]\ntheme = "x"\n')
 
     def test_a_program_without_settings_is_not_installed(self):
-        themes = load("scripts/theme/sync-ai-cli-themes.py")
+        themes = load("plugins/theme/libexec/sync-ai-cli-themes.py")
         theme = self.write("dotfiles.tmTheme", "x")
         self.assertEqual(themes.set_codex_theme(self.dir / "none.toml", theme).status, "not_installed")
 
     def test_a_folder_that_cannot_be_flushed_keeps_the_new_file(self):
-        themes = load("scripts/theme/sync-ai-cli-themes.py")
+        themes = load("plugins/theme/libexec/sync-ai-cli-themes.py")
         path = self.write("config.toml", "old\n")
         real = os.open
 
@@ -178,21 +178,21 @@ class Themes(InAFolder):
         self.assertEqual((path.read_text(), [p.name for p in self.dir.iterdir()]), ("new\n", ["config.toml"]))
 
     def test_the_sessions_of_the_apple_theme_are_written(self):
-        apple = load("scripts/theme/apple.py")
+        apple = load("plugins/theme/libexec/apple.py")
         data = self.write("defaults/.chezmoidata/apple.toml", "old\n")
-        with mock.patch.object(apple, "__file__", str(self.dir / "scripts/theme/apple.py")):
+        with mock.patch.object(apple, "__file__", str(self.dir / "plugins/theme/libexec/apple.py")):
             self.assertEqual(said(apple.main, []), (1, "apple.toml: stale\n"))
             self.assertEqual(said(apple.main, ["--write-data"]), (0, f"wrote {data.resolve()}\n"))
             self.assertEqual(said(apple.main, []), (0, "apple.toml: up to date\n"))
 
     def test_a_colour_no_screen_has_becomes_a_grey(self):
-        extract = load("scripts/theme/extract-theme.py")
+        extract = load("plugins/theme/libexec/extract-theme.py")
         lightness, a, b = extract._fit_lab_to_srgb((0.0, 128.0, 0.0))
         self.assertLess(max(abs(lightness), abs(a), abs(b)), 0.5)
         self.assertGreater(extract.lab_chroma(*extract._fit_lab_to_srgb((50.0, 30.0, 0.0))), 28)
 
     def test_a_theme_without_its_tables_is_left_alone(self):
-        contrast = load("scripts/theme/aaa.py")
+        contrast = load("plugins/theme/libexec/aaa.py")
         self.assertEqual(contrast._changes({"themes": {"a": 1, "b": {"term": {}}}}), {})
         colours = {"primary": "#ffffff"}
         contrast._secondary_container(colours, True)
@@ -212,7 +212,7 @@ class Wallpaper(InAFolder):
     def run_it(self):
         with mock.patch.dict(os.environ, HOME=str(self.dir)), \
                 mock.patch.object(sys, "argv", ["store", str(self.dir / "new.heic")]):
-            return said(runpy.run_path, str(ROOT / "scripts/theme/macos-wallpaper-store.py"))
+            return said(runpy.run_path, str(ROOT / "plugins/theme/libexec/macos-wallpaper-store.py"))
 
     def test_entries_of_another_shape_are_kept(self):
         data = {"A": {"Desktop": {"Content": 1}}, "B": {"Desktop": {"Content": {"Choices": []}}},
@@ -276,7 +276,7 @@ class Reports(InAFolder):
     def test_a_percentile_of_few_values_is_one_of_them(self):
         log = self.write("timings.jsonl", '{"label": "mise", "ms": 40, "shell": "zsh"}\n')
         with mock.patch.object(sys, "argv", ["by_tool", str(log)]), contextlib.redirect_stdout(io.StringIO()) as out:
-            report = runpy.run_path(str(ROOT / "scripts/diagnostics/perf/by_tool.py"))
+            report = runpy.run_path(str(ROOT / "plugins/doctor/libexec/perf/by_tool.py"))
         self.assertEqual(out.getvalue().splitlines()[-1].split(),
                          ["mise", "1", "40ms", "40ms", "40ms", "40ms", "40ms", "zsh"])
         self.assertEqual([report["percentile"](values, 50) for values in ([], [7], [1, 2, 9], [1, 2])], [0, 7, 2, 1.5])

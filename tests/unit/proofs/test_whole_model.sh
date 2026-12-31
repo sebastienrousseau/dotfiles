@@ -58,7 +58,7 @@ assert_equals "1:" "$rc:$(ls -A "$WORK/w/folder")" "and nothing is put into it"
 script() {
   env -i HOME="$WORK/files/home/u" PATH="$STUBS:$WORK/base" WORK="$WORK" XDG_STATE_HOME="$WORK/state" NO_COLOR=1 \
     TMPDIR="$WORK" ${COV_ENV[@]+"${COV_ENV[@]}"} ${SANDBOX_ENV[@]+"${SANDBOX_ENV[@]}"} \
-    "$BASH" "$REPO_ROOT/scripts/$1" "${@:2}" </dev/null >"$WORK/out" 2>&1
+    "$BASH" "$REPO_ROOT/plugins/doctor/libexec/$1" "${@:2}" </dev/null >"$WORK/out" 2>&1
 }
 
 # The time stands still, so that the name of a backup can be taken, and the
@@ -90,9 +90,9 @@ command_row() {
   printf '%s' "$3" >"$WORK/ends"
   SANDBOX_ENV=(DOTFILES_BACKUP_DIR="$WORK/disk")
   if [[ "$1" == backup ]]; then
-    script security/backup.sh || fails=yes
+    script backup.sh || fails=yes
   else
-    script diagnostics/snapshot.sh --baseline || fails=yes
+    script snapshot.sh --baseline || fails=yes
   fi
   after="$(content "$file")"
   # A whole snapshot ends with its last brace.
@@ -106,7 +106,7 @@ proof_replay whole-command command_row
 test_start "a_shell_with_a_strange_name_leaves_the_snapshot_readable"
 rm -rf "${WORK:?}/state" && printf 'writes' >"$WORK/ends"
 SANDBOX_ENV=('SHELL=/opt/a"b\c')
-script diagnostics/snapshot.sh --baseline
+script snapshot.sh --baseline
 assert_equals 'a"b\c' "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["shell"])' \
   "$WORK/state/dot/config/snapshots/baseline.json" 2>&1)" "it is JSON, with that name in it"
 
@@ -117,7 +117,7 @@ tar_row() {
 echo new; exit $2"
   rm -rf "${WORK:?}/disk"
   SANDBOX_ENV=(DOTFILES_BACKUP_DIR="$WORK/disk")
-  script security/backup.sh || kept=no
+  script backup.sh || kept=no
   [[ "$kept:$(ls -A "$WORK/disk")" != no:?* ]] || kept="no, but a file is left"
   printf '%s\t%s\t%s\n' "$1" "$2" "$kept"
 }
@@ -134,7 +134,7 @@ backup_row() {
     mkdir -p "$WORK/files/$(dirname "$file")" && echo x >"$WORK/files/$file"
   done
   SANDBOX_ENV=(DOTFILES_BACKUP_SRC="$WORK/files/$1" DOTFILES_BACKUP_DIR="$WORK/files/$2")
-  script security/backup.sh
+  script backup.sh
   archive="$(find "$WORK/files/$2" -maxdepth 1 -name 'dotfiles-backup-*.tgz')"
   [[ -z "$archive" ]] || tar -xzf "$archive" -C "$WORK/taken"
   for file in "${files[@]}"; do
@@ -150,7 +150,7 @@ test_start "a_home_that_is_a_link_is_saved_with_what_is_in_it"
 backup_row home/u disk >/dev/null
 rm -f "$WORK/files/disk"/* && ln -s "$WORK/files/home/u" "$WORK/files/link"
 SANDBOX_ENV=(HOME="$WORK/files/link" DOTFILES_BACKUP_DIR="$WORK/files/disk")
-script security/backup.sh
+script backup.sh
 assert_contains "files/home/u/a" "$(tar -tzf "$WORK/files/disk"/*.tgz)" "not the link alone"
 
 print_summary

@@ -12,11 +12,11 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-GOVERNANCE_SCRIPT="$REPO_ROOT/scripts/diagnostics/alias-governance.sh"
+GOVERNANCE_SCRIPT="$REPO_ROOT/plugins/shell/libexec/alias-governance.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
-MANIFEST_SCRIPT="$REPO_ROOT/scripts/diagnostics/aliases-manifest.sh"
+MANIFEST_SCRIPT="$REPO_ROOT/plugins/shell/libexec/aliases-manifest.sh"
 CD_INIT_FILE="$REPO_ROOT/defaults/.chezmoitemplates/aliases/cd/cd-init.aliases.sh"
 
 test_start "alias_governance_script_exists"

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural tests for scripts/ops/heal-chezmoi.sh, plus the one-line
+# Behavioural tests for plugins/doctor/libexec/heal-chezmoi.sh, plus the one-line
 # ops wrapper scripts/ops/chezmoi-diff.sh.
 #
 # heal-chezmoi.sh is a function library: heal.sh sources it and supplies
@@ -17,7 +17,7 @@ REPO_ROOT_REAL="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-HEAL_CHEZMOI="$REPO_ROOT_REAL/scripts/ops/heal-chezmoi.sh"
+HEAL_CHEZMOI="$REPO_ROOT_REAL/plugins/doctor/libexec/heal-chezmoi.sh"
 CHEZMOI_DIFF="$REPO_ROOT_REAL/scripts/ops/chezmoi-diff.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
@@ -28,7 +28,7 @@ WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"
 
 test_start "ops_scripts_exist"
-assert_file_exists "$HEAL_CHEZMOI" "scripts/ops/heal-chezmoi.sh must exist"
+assert_file_exists "$HEAL_CHEZMOI" "plugins/doctor/libexec/heal-chezmoi.sh must exist"
 assert_file_exists "$CHEZMOI_DIFF" "scripts/ops/chezmoi-diff.sh must exist"
 
 _pass() {
@@ -100,12 +100,12 @@ heal() {
 test_start "pre_heal_backup_is_taken_by_rollback"
 FAKE_REPO="$WORK/repo"
 mkdir -p "$FAKE_REPO/scripts/ops"
-cat >"$FAKE_REPO/scripts/ops/rollback.sh" <<EOF
+cat >"$FAKE_REPO/plugins/doctor/libexec/rollback.sh" <<EOF
 #!$REAL_BASH
 printf 'rollback %s\n' "\$*" >>"$CALLS"
 exit 0
 EOF
-chmod +x "$FAKE_REPO/scripts/ops/rollback.sh"
+chmod +x "$FAKE_REPO/plugins/doctor/libexec/rollback.sh"
 : >"$CALLS"
 rc="$(heal 'create_pre_heal_backup')"
 assert_equals "0" "$rc" "the backup step exits 0"

@@ -108,15 +108,15 @@ assert_equals "0|sudo systemctl disable --now apport.service
 
 # ── the backup ───────────────────────────────────────────────────────────────
 test_start "a_folder_is_inside_another_only_below_it"
-with_lib scripts/security/backup.sh 'for pair in "/ /home" "/ /" "/a /a/b" "/a /a" "/a /ab" "/a/b /a"; do
+with_lib plugins/doctor/libexec/backup.sh 'for pair in "/ /home" "/ /" "/a /a/b" "/a /a" "/a /ab" "/a/b /a"; do
   _backup_is_inside ${pair% *} ${pair#* } && echo "$pair"; done; true'
 assert_equals "0|/ /home
 /a /a/b" "$RC|$OUT" "not at it, beside it or above it"
 
 test_start "a_backup_without_a_place_of_its_own_fails"
-with_lib tests/framework/assertions.sh ': >file; rc=0; DOTFILES_BACKUP_DIR="$HOME/file/x" "$BASH" "$ROOT/scripts/security/backup.sh" 2>/dev/null || rc=$?; echo "$rc"'
+with_lib tests/framework/assertions.sh ': >file; rc=0; DOTFILES_BACKUP_DIR="$HOME/file/x" "$BASH" "$ROOT/plugins/doctor/libexec/backup.sh" 2>/dev/null || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$(tail -n 1 <<<"$OUT")" "where no folder can be made"
-with_lib tests/framework/assertions.sh 'rc=0; DOTFILES_BACKUP_DIR="$HOME" "$BASH" "$ROOT/scripts/security/backup.sh" || rc=$?; echo "$rc"; ls -A'
+with_lib tests/framework/assertions.sh 'rc=0; DOTFILES_BACKUP_DIR="$HOME" "$BASH" "$ROOT/plugins/doctor/libexec/backup.sh" || rc=$?; echo "$rc"; ls -A'
 assert_equals "0|1" "$RC|$(tail -n 1 <<<"$OUT")" "and where it would save itself; nothing is written"
 assert_contains "$H is the folder to save: set DOTFILES_BACKUP_DIR to another" "$OUT" "and says what to do"
 

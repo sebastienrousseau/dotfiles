@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Unit tests for the percentile aggregator inside scripts/diagnostics/perf.sh.
+# Unit tests for the percentile aggregator inside plugins/doctor/libexec/perf.sh.
 #
 # The aggregator reads $XDG_STATE_HOME/dot/shell/eval-timings.jsonl and
 # reports count/total/mean/p50/p95/p99 per `_cached_eval` label. The
@@ -20,7 +20,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 # shellcheck source=../../framework/assertions.sh
 source "$REPO_ROOT/tests/framework/assertions.sh"
 
-PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
+PERF="$REPO_ROOT/plugins/doctor/libexec/perf.sh"
 
 
 test_start "perf_exists"

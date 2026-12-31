@@ -129,4 +129,4 @@ not the first.
 - Chezmoi template data: <https://www.chezmoi.io/reference/templates/>
 - Issue #872 (this hardening)
 - `tests/unit/secrets/test_atuin_history_filter.sh` (pattern-coverage test)
-- `scripts/diagnostics/doctor.sh` — "Atuin History Filter" section
+- `plugins/doctor/libexec/diagnose.sh` — "Atuin History Filter" section

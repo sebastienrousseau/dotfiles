@@ -247,14 +247,14 @@ _apply_backup() {
 }
 
 _apply_governance() {
-  local governance_script="$SCRIPT_DIR/../diagnostics/alias-governance.sh"
+  local governance_script="$SCRIPT_DIR/../../plugins/shell/libexec/alias-governance.sh"
   [[ "${DOTFILES_ALIAS_STRICT_MODE:-0}" == "1" && -f "$governance_script" ]] || return 0
   run_step "Alias governance (strict)" env DOTFILES_ALIAS_POLICY=strict bash "$governance_script"
 }
 
 # A baseline snapshot on the first apply (never overwritten).
 _apply_snapshot() {
-  local snapshot_script="$SCRIPT_DIR/../diagnostics/snapshot.sh"
+  local snapshot_script="$SCRIPT_DIR/../../plugins/doctor/libexec/snapshot.sh"
   local snapshot_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/config/snapshots"
   [[ "${DOTFILES_SNAPSHOT_ON_APPLY:-1}" = "1" ]] || return 0
   if [[ -f "$snapshot_script" && ! -f "$snapshot_dir/baseline.json" ]]; then
@@ -295,7 +295,7 @@ _apply_prewarm() {
 _apply_retention() {
   local stamp="${XDG_STATE_HOME:-$HOME/.local/state}/dot/system/log-retention"
   [[ -z "$(find "$stamp" -mtime -1 2>/dev/null)" ]] || return 0
-  bash "$SCRIPT_DIR/../tools/log-rotate.sh" >/dev/null 2>&1 || return 0
+  bash "$SCRIPT_DIR/../../plugins/system/libexec/log-rotate.sh" >/dev/null 2>&1 || return 0
   mkdir -p "${stamp%/*}" && : >"$stamp"
 }
 

@@ -39,8 +39,8 @@ mcp_run() {
 # The fonts phase is opt-in and needs the installer to exist in the source
 # tree, so the fixture gets a stub one; the chezmoi phase is made to fail so
 # the run reaches the failure summary at the end.
-mkdir -p "$FX/scripts/fonts"
-printf '#!/bin/sh\necho "fonts installed"\n' >"$FX/scripts/fonts/install-nerd-fonts.sh"
+mkdir -p "$FX/plugins/theme/libexec/fonts"
+printf '#!/bin/sh\necho "fonts installed"\n' >"$FX/plugins/theme/libexec/fonts/install-nerd-fonts.sh"
 dot_fixture_stub "$FX/stubs" chezmoi 1
 dot_fixture_stub "$FX/stubs" nvim 0
 mkdir -p "$FX/home/.dotfiles"

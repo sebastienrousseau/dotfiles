@@ -7,7 +7,7 @@
 # deployed or committed:
 #
 #   plugins/tool/libexec/version-locks.sh   — pin summary from a source tree
-#   scripts/tuning/linux.sh                — opt-in sysctl tuning
+#   plugins/system/libexec/tuning/linux.sh                — opt-in sysctl tuning
 #   scripts/ops/prewarm.sh                 — shell-init cache warming
 #   plugins/fleet/libexec/teleport.sh                — ephemeral remote deploy
 #   scripts/ops/ai-setup.sh                — AI CLI authentication sweep
@@ -21,7 +21,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 LOCKS="$REPO_ROOT/plugins/tool/libexec/version-locks.sh"
-TUNING="$REPO_ROOT/scripts/tuning/linux.sh"
+TUNING="$REPO_ROOT/plugins/system/libexec/tuning/linux.sh"
 PREWARM="$REPO_ROOT/scripts/ops/prewarm.sh"
 TELEPORT="$REPO_ROOT/plugins/fleet/libexec/teleport.sh"
 AI_SETUP="$REPO_ROOT/scripts/ops/ai-setup.sh"

@@ -9,7 +9,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 
-SECRETS_DIR="$REPO_ROOT/scripts/secrets"
+SECRETS_DIR="$REPO_ROOT/plugins/secret/libexec"
 
 # Test: secrets directory exists
 test_start "secrets_dir_exists"

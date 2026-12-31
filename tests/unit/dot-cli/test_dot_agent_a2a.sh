@@ -81,7 +81,7 @@ assert_equals "0.3" "$(printf '%s' "$OUT" | jq -r .specVersion)" "raw card"
 # The fixed name is wiped on entry, so at most one such tree ever exists.
 FAKE="${TMPDIR:-/tmp}/dotfiles-cov-agent-fakeroot"
 rm -rf "$FAKE"
-mkdir -p "$FAKE/scripts/diagnostics" "$FAKE/.well-known"
+mkdir -p "$FAKE/plugins/agent/libexec" "$FAKE/.well-known"
 ln -s "$REPO_ROOT/lib" "$FAKE/lib"
 ln -s "$REPO_ROOT/scripts/dot" "$FAKE/scripts/dot"
 ln -s "$REPO_ROOT/plugins" "$FAKE/plugins"

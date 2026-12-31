@@ -14,10 +14,10 @@ printf 'Rebuild generated theme assets:   dot theme rebuild\n'
 printf 'Set the desktop wallpaper:        dot theme wallpaper set ~/Pictures/wall.jpg\n'
 
 # --- Underlying theme scripts (repo source of truth) ---
-printf 'Theme switch engine:  %s\n' "$repo_root/scripts/theme/switch.sh"
-printf 'Rebuild themes:       %s\n' "$repo_root/scripts/theme/rebuild-themes.sh"
-printf 'Merge wallpaper:      %s\n' "$repo_root/scripts/theme/merge-wallpaper.sh"
-printf 'Extract HEIC frames:  %s\n' "$repo_root/scripts/theme/extract-heic-frames.sh"
+printf 'Theme switch engine:  %s\n' "$repo_root/plugins/theme/libexec/switch.sh"
+printf 'Rebuild themes:       %s\n' "$repo_root/plugins/theme/libexec/rebuild-themes.sh"
+printf 'Merge wallpaper:      %s\n' "$repo_root/plugins/theme/libexec/merge-wallpaper.sh"
+printf 'Extract HEIC frames:  %s\n' "$repo_root/plugins/theme/libexec/extract-heic-frames.sh"
 
 # The active theme is declared in .chezmoidata.toml:
 printf 'Theme source of truth: %s (key: theme = "...")\n' "$repo_root/.chezmoidata.toml"

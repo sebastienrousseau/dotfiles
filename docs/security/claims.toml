@@ -70,7 +70,7 @@ status = "met"
 says = "Terminal themes keep AAA contrast. The documentation site is built with ssg's WCAG 2.2 AA checks, and a finding fails the build. No person has audited it."
 evidence = [
   { file = "tools/docs/ssg-build.py", has = "a11y" },
-  { file = "scripts/theme/audit-palettes.py", has = "contrast" },
+  { file = "plugins/theme/libexec/audit-palettes.py", has = "contrast" },
 ]
 job = { workflow = "pages.yml", name = "Build site (ssg + Lucid)" }
 

@@ -68,7 +68,7 @@ dot theme list
 ```sh
 cp my-wallpaper.jpg ~/Pictures/Wallpapers/myname-dark.jpg
 cp my-wallpaper-light.jpg ~/Pictures/Wallpapers/myname-light.jpg
-bash scripts/theme/merge-wallpaper.sh myname
+bash plugins/theme/libexec/merge-wallpaper.sh myname
 dot theme rebuild
 dot theme set myname-dark
 ```

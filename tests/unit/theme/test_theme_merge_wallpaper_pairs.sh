@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural coverage for scripts/theme/merge-wallpaper.sh: dependency
+# Behavioural coverage for plugins/theme/libexec/merge-wallpaper.sh: dependency
 # checks, --help, --dry-run, single-family and sweep modes, and the failure
 # path when the encoder rejects a pair.
 #
@@ -16,7 +16,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-MERGE="$REPO_ROOT/scripts/theme/merge-wallpaper.sh"
+MERGE="$REPO_ROOT/plugins/theme/libexec/merge-wallpaper.sh"
 REAL_BASH="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT
