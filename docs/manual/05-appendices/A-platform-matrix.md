@@ -70,7 +70,7 @@ and checked on Ubuntu.
 |---|---|---|---|
 | AlmaLinux 10 | x86_64 | None | `install-routes.yml` |
 | AlmaLinux 9 | x86_64 | None | `install-routes.yml` |
-| Alpine 3.22 | x86_64 | `cross-platform-test.yml` | `release-install-smoke.yml` |
+| Alpine 3.22 | x86_64 | `cross-platform-test.yml` | `install-routes.yml`, `release-install-smoke.yml` |
 | Arch Linux | x86_64 | None | `install-routes.yml` |
 | Debian 12 | x86_64 | None | `install-routes.yml` |
 | Debian 13 | x86_64 | None | `install-routes.yml` |

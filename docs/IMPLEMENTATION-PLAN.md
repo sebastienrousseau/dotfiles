@@ -1021,7 +1021,7 @@ dot cli verify <plugin>
 #### P1.24. Distribution Submissions (WP-P5.7)
 
 - **Problem:** F38.
-- **Change:** the agent prepares AUR publish, a nixpkgs PR, homebrew-core once notable, Scoop extras, a Debian ITP and a Fedora review; the owner sends them; state tracked in `docs/packaging.md`.
+- **Change:** the agent prepares AUR publish, a nixpkgs PR, homebrew-core once notable, Scoop extras, a Debian ITP and a Fedora review; the owner sends them; state tracked in `docs/packaging.md`. The recipes for Debian, Fedora, CachyOS, Alpine and Nixpkgs are in v0.2.583, with the command as `dot-cli`, since Graphviz has `dot`. None is sent yet: a recipe names the archive of a release.
 - **Files:** `docs/packaging.md`.
 - **Interface:** none.
 - **Test first:** not applicable (external process).
@@ -1836,7 +1836,7 @@ Plan 4.5's map (M4 at 0.2.567 to 0.2.568, M5 at 0.2.569 to 0.2.570, M6 at 0.2.57
 | Standards claims drift from reality | Medium | Medium | Every claim has a gate; a red gate removes the claim in the same release (P2.4) | Any claim gate turns red |
 | Scheduled jobs fail silently (as the maintenance timer did on 2026-10-18, and the corral mirror on 2026-12-09, #1503) | Medium | Medium | `dot system schedule` records each run's exit code; `dot doctor` reports the last failure | A missed or failed scheduled run |
 | Wall-time gates go red on runner variance (F70, F75) | Medium | Low | Instruction-count gates (P1.47); a shorter drill (P1.48) | A rerun turns a red gate green with no change |
-| Graphviz `dot` shadows the CLI on PATH | Low | Low | Doctor check (P2.7), Homebrew conflict note, `dot-cli` alternative entry | A user report |
+| Graphviz `dot` shadows the CLI on PATH, or keeps its package out | High | Medium | Doctor check (P2.7), Homebrew conflict note, `dot-cli` in each distribution's package | A user report, or a refused package |
 
 ## 9. Not to Build
 

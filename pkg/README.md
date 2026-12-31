@@ -15,6 +15,8 @@ and digest.
 | [`aur/`](aur/PKGBUILD) | Arch PKGBUILD | `release-distribute-aur.yml` | push to `aur.archlinux.org` |
 | [`deb/`](deb/build-deb.sh) | Debian package | `release-build.yml` | the GitHub release |
 | [`rpm/`](rpm/dot.spec) | RPM package | `release-build.yml` | the GitHub release |
+| [`alpine/`](alpine/APKBUILD) | Alpine APKBUILD | `tools/ci/render-route.sh` | by hand, to `aports` |
+| [`nixpkgs/`](nixpkgs/package.nix) | Nixpkgs package | `tools/ci/render-route.sh` | by hand, to `nixpkgs` |
 | [`nix/`](nix/README.md) | Nix flake (pointer) | — | `nix/flake.nix` in-repo |
 | [`docker/`](docker/README.md) | Container (none published, and why) | — | — |
 

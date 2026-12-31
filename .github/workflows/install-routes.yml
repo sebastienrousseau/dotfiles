@@ -244,6 +244,58 @@ jobs:
             archlinux:base-devel@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36 \
             bash /src/tools/ci/drill-packager.sh arch "$VERSION" "/src/dist/dot-${VERSION}.tar.gz"
 
+  # What the owner submits to a distribution (docs/packaging.md), built as the
+  # distribution builds it and used beside Graphviz, which has a dot too.
+  distribution:
+    name: Install routes / for ${{ matrix.name }}
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Alpine
+            route: alpine
+            image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+            first: apk add --quiet bash
+          - name: CachyOS
+            route: cachyos
+            image: archlinux:base-devel@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36
+            first: "true"
+          - name: Nixpkgs
+            route: nixpkgs
+            image: ""
+            first: ""
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      ROUTE: ${{ matrix.route }}
+      IMAGE: ${{ matrix.image }}
+      FIRST: ${{ matrix.first }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: dist
+      - if: matrix.route == 'nixpkgs'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Build the package and use it beside Graphviz
+        run: |
+          set -euo pipefail
+          if [[ -z "$IMAGE" ]]; then
+            bash tools/ci/build-distribution-package.sh "$ROUTE" "dist/dot-$VERSION.tar.gz"
+          else
+            docker run --rm -v "$PWD:/src:ro" "$IMAGE" \
+              sh -c "$FIRST && bash /src/tools/ci/build-distribution-package.sh $ROUTE /src/dist/dot-$VERSION.tar.gz"
+          fi
+
   lint-packages:
     name: Install routes / lint .deb and .rpm
     needs: release

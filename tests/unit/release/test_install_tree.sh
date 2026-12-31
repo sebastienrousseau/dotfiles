@@ -102,7 +102,7 @@ test_start "a_file_uninstall_leaves_behind_fails_the_smoke"
 mkdir -p "$WORK/leaky"
 cp -R "$WORK/pkg/dot-$version" "$WORK/leaky/dot-$version"
 cat >"$WORK/leak.sed" <<'SED'
-/^[[:space:]]*rm -f .*FISHCOMPDIR/ s| "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"||
+/^[[:space:]]*rm -f .*FISHCOMPDIR/ s| "$(DESTDIR)$(FISHCOMPDIR)/$(COMMAND).fish"||
 SED
 sed -f "$WORK/leak.sed" "$WORK/pkg/dot-$version/Makefile" >"$WORK/leaky/dot-$version/Makefile"
 tar -czf "$WORK/leaky.tar.gz" -C "$WORK/leaky" "dot-$version"

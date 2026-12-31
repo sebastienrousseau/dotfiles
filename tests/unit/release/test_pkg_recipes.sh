@@ -53,6 +53,33 @@ else
   test_skip "install is not GNU install"
 fi
 
+# ── A distribution: Graphviz has a command dot too, so ours is dot-cli ───
+test_start "a_distribution_has_graphviz_too"
+root="$tmp/both"
+theirs="usr/bin/dot usr/share/man/man1/dot.1 usr/share/bash-completion/completions/dot"
+for file in $theirs; do
+  mkdir -p "$root/${file%/*}"
+  echo "of graphviz" >"$root/$file"
+done
+at() { make -s -C "$bundle" "$1" COMMAND=dot-cli PREFIX=/usr DESTDIR="$root" 2>&1; }
+kept() { (cd "$root" && cat $theirs | sort | uniq -c | tr -s ' '); }
+at install >/dev/null
+assert_contains "installcheck: OK" "$(at installcheck)" "every file of ours is there"
+assert_equals " 3 of graphviz" "$(kept)" "and theirs is as it was"
+rc=0
+entry_runs "$root/usr/bin/dot-cli" || rc=$?
+assert_equals "0" "$rc" "dot-cli fleet policy show runs"
+assert_equals "system" "$(bash -c 'source "$1/usr/share/bash-completion/completions/dot-cli" && complete -p dot-cli >/dev/null || exit 1
+  COMP_WORDS=(dot-cli sys) COMP_CWORD=1 && _dot && echo "${COMPREPLY[@]}"' _ "$root")" "bash completes it"
+if command -v zsh >/dev/null 2>&1; then
+  assert_equals "_dot-cli" "$(zsh -f -c 'fpath=($1/usr/share/zsh/site-functions $fpath); autoload -Uz compinit; compinit -D -u; echo $_comps[dot-cli]' _ "$root")" "zsh too"
+fi
+if command -v fish >/dev/null 2>&1; then
+  assert_contains "system" "$(HOME="$tmp/home" fish -N -c "source $root/usr/share/fish/vendor_completions.d/dot-cli.fish; complete -C 'dot-cli syst'")" "and fish"
+fi
+at uninstall >/dev/null
+assert_equals " 3 of graphviz|3" "$(kept)|$(find "$root" -type f | wc -l | tr -d ' ')" "without ours, only theirs is left"
+
 # ── Fedora: the spec's %install, %check and %files, under a stand-in for
 # rpmbuild that knows the macros it uses. install-routes.yml builds and
 # installs the real package in a Fedora container.
@@ -63,7 +90,7 @@ HOME="$tmp/home" python3 - "$REPO_ROOT/pkg/rpm/dot.spec" "$tmp/rpm-src" "$tmp/rp
 import glob, os, re, subprocess, sys
 spec, source, root, version = sys.argv[1:]
 macros = {
-    "pkg_version": version, "buildroot": root, "_prefix": "/usr", "_bindir": "/usr/bin",
+    "pkg_version": version, "command": "dot", "buildroot": root, "_prefix": "/usr", "_bindir": "/usr/bin",
     "_datadir": "/usr/share", "_mandir": "/usr/share/man", "_pkgdocdir": "/usr/share/doc/dotfiles-cli",
 }
 def expand(text):
