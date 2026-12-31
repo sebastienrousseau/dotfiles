@@ -16,7 +16,7 @@ set -euo pipefail
 {{- range list "lib/dot/data/commands.txt" "schemas/cli/flags.json" "tools/docs/man/dot.1.in" "tools/docs/gen_manpages.py" }}
 # {{ . }}: {{ include (joinPath $tree .) | sha256sum }}
 {{- end }}
-{{- range glob (joinPath .chezmoi.sourceDir "dot_local/share/dot-*/man/dot-*.1") }}
+{{- range joinPath .chezmoi.sourceDir "dot_local/share/dot-*/man/dot-*.1" | glob }}
 # {{ base . }}: {{ include . | sha256sum }}
 {{- end }}
 # version: {{ .dotfiles_version }}
