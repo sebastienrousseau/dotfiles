@@ -9,7 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-EXTRACT="$REPO_ROOT/scripts/theme/extract-theme.py"
+EXTRACT="$REPO_ROOT/plugins/theme/libexec/extract-theme.py"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 

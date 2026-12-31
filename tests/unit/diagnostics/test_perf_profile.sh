@@ -15,7 +15,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
-PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
+PERF="$REPO_ROOT/plugins/doctor/libexec/perf.sh"
 if ! command -v zsh >/dev/null 2>&1; then
   echo "SKIP: zsh is not installed"
   echo "RESULTS:0:0:0"

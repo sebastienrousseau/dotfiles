@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Behavioural tests for scripts/theme/apple.py: Apple system colours resolved
+# Behavioural tests for plugins/theme/libexec/apple.py: Apple system colours resolved
 # to WCAG AAA, the palette pass, and the committed tmux session table.
 # shellcheck disable=SC1090,SC1091,SC2034
 
@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-APPLE="$REPO_ROOT/scripts/theme/apple.py"
+APPLE="$REPO_ROOT/plugins/theme/libexec/apple.py"
 WORK="$(mktemp -d -t dot-theme-apple.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 CATALOG="$REPO_ROOT/defaults/.theme-manifest/themes.toml"
@@ -115,7 +115,7 @@ for dark in (True, False):
     theme = et.generate_theme(clusters, "gen-" + ("dark" if dark else "light"), dark)
     print(et.theme_to_toml(theme) + "\n")
 PY
-assert_exit_code 0 "python3 '$REPO_ROOT/scripts/theme/audit-palettes.py' '$WORK/gen.toml' >/dev/null"
+assert_exit_code 0 "python3 '$REPO_ROOT/plugins/theme/libexec/audit-palettes.py' '$WORK/gen.toml' >/dev/null"
 assert_file_contains "$WORK/gen.toml" "on_secondary_container = "
 assert_file_contains "$WORK/gen.toml" "status_text = "
 

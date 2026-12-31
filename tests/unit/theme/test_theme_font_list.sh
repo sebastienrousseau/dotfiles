@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2034 # SANDBOX_ENV is cli_sandbox.sh's
-# `dot theme font list` (scripts/fonts/list-fonts.sh): the monospaced and Nerd
+# `dot theme font list` (plugins/theme/libexec/fonts/list-fonts.sh): the monospaced and Nerd
 # Fonts, and whether the configured one is among them.
 set -uo pipefail
 

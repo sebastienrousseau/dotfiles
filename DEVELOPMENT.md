@@ -261,9 +261,9 @@ does not exist.
 | `coverage.yml` | Coverage / bash 3.2 | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
 | `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
 | `cross-platform-test.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
-| `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
-| `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
-| `cross-platform-test.yml` | Compatibility Report | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash plugins/doctor/libexec/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash plugins/doctor/libexec/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | Compatibility Report | `bash -n over every .sh, then bash plugins/doctor/libexec/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Cross-Platform Tests | none: aggregates the jobs above | unrestricted | — |
 | `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` | unrestricted | — |
 | `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` (in the container) | unrestricted | — |
@@ -328,8 +328,8 @@ does not exist.
 | `npm-publish.yml` | publish-gpr | none: publishes on release | unrestricted | — |
 | `pages.yml` | Build site (ssg + Lucid) | `make docs` | unrestricted | — |
 | `pages.yml` | Deploy to Pages | none: deploys to GitHub Pages | unrestricted | — |
-| `perf-baseline.yml` | Perf / Baseline | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
-| `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
+| `perf-baseline.yml` | Perf / Baseline | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
+| `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
 | `policy-bundle-release.yml` | Package Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Attest Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Policy Bundle Release Summary | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
@@ -402,7 +402,7 @@ does not exist.
 | `sync-versions.yml` | Verify Version Sync | `./scripts/version-sync.sh --verify` | allow-listed | — |
 | `sync-versions.yml` | Verify Version Sync (Protected Branch) | `./scripts/version-sync.sh --verify` | allow-listed | — |
 | `sync-versions.yml` | Sync Version Numbers | `./scripts/version-sync.sh --verify` | allow-listed | — |
-| `theme-contracts.yml` | Theme renders / ${{ matrix.os }} | `bash tests/unit/theme/test_render_goldens.sh && python3 scripts/theme/check-render-goldens.py` | unrestricted | — |
+| `theme-contracts.yml` | Theme renders / ${{ matrix.os }} | `bash tests/unit/theme/test_render_goldens.sh && python3 plugins/theme/libexec/check-render-goldens.py` | unrestricted | — |
 | `update-deps.yml` | Update Dependencies | none: scheduled dependency update | unrestricted | — |
 | `update-deps.yml` | Update Neovim Plugins | none: scheduled dependency update | unrestricted | — |
 | `verify-gpg-wkd.yml` | Verify in-repo ↔ WKD fingerprint | `bash scripts/security/check-disclosure-key-expiry.sh` | unrestricted | — |

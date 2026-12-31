@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Branch-driving tests for scripts/diagnostics/doctor.sh.
+# Branch-driving tests for plugins/doctor/libexec/diagnose.sh.
 #
 # doctor.sh is a single top-to-bottom report with ~60 independent
 # probes. Each scenario below builds a private HOME + a private bin dir
@@ -24,7 +24,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-DOCTOR_FILE="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR_FILE="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

@@ -15,7 +15,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 root = Path(sys.argv[1])
-spec = importlib.util.spec_from_file_location("goldens", root / "scripts/theme/check-render-goldens.py")
+spec = importlib.util.spec_from_file_location("goldens", root / "plugins/theme/libexec/check-render-goldens.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 checks = []

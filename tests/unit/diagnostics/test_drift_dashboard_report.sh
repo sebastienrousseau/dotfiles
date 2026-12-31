@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural coverage for scripts/diagnostics/drift-dashboard.sh — all four
+# Behavioural coverage for plugins/doctor/libexec/drift-dashboard.sh — all four
 # drift classes (managed, untracked source, orphan deployed, stale source),
 # both output modes and the exit contract.
 #
@@ -16,7 +16,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-DRIFT="$REPO_ROOT/scripts/diagnostics/drift-dashboard.sh"
+DRIFT="$REPO_ROOT/plugins/doctor/libexec/drift-dashboard.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

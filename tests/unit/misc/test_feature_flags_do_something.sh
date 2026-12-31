@@ -32,7 +32,7 @@ for flag in $(flags "$DATA"); do
   # A template says .features.NAME; the theme script asks for "NAME".
   grep -rqE --exclude='*.md' --exclude=.chezmoidata.toml \
     -e "^[^#]*(\.features\.$flag([^a-z0-9_]|$)|index [^}]*features \"$flag\"|get\(\"$flag\")" \
-    "$REPO_ROOT/defaults" "$REPO_ROOT/install" "$REPO_ROOT/scripts/theme" ||
+    "$REPO_ROOT/defaults" "$REPO_ROOT/install" "$REPO_ROOT/plugins/theme" ||
     unread+="$flag "
 done
 assert_equals "" "$unread" "no flag is offered that changes nothing"

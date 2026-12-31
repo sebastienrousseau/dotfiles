@@ -4,11 +4,11 @@
 # Diagnostics & Self-Healing Aliases
 
 # Health Check
-alias dotdoc='bash "${DOTFILES_DIR:-$HOME/.dotfiles}/scripts/diagnostics/doctor.sh"'
+alias dotdoc='bash "${DOTFILES_DIR:-$HOME/.dotfiles}/plugins/doctor/libexec/diagnose.sh"'
 alias dot-doctor='dotdoc'
 
 # Detailed Doctor (with debug info)
-alias dotdoc-full='bash "${DOTFILES_DIR:-$HOME/.dotfiles}/scripts/diagnostics/doctor.sh" && echo "\n--- Path Info ---" && echo $PATH | tr ":" "\n" | glow -'
+alias dotdoc-full='bash "${DOTFILES_DIR:-$HOME/.dotfiles}/plugins/doctor/libexec/diagnose.sh" && echo "\n--- Path Info ---" && echo $PATH | tr ":" "\n" | glow -'
 
 if command -v chezmoi &>/dev/null; then
   # Drift Detection

@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-ADAPTER="$REPO_ROOT/scripts/theme/sync-ai-cli-themes.py"
+ADAPTER="$REPO_ROOT/plugins/theme/libexec/sync-ai-cli-themes.py"
 SANDBOX="$(mktemp -d)"
 trap 'rm -rf "$SANDBOX"' EXIT
 # The adapter reads the palette.v1 contract, never the theme manifest.

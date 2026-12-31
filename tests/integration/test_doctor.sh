@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2030,SC2031
-# Integration tests for scripts/diagnostics/doctor.sh
+# Integration tests for plugins/doctor/libexec/diagnose.sh
 # Validates that dot doctor runs without crash and produces expected output.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,7 +10,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 export REPO_ROOT
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
-DOCTOR_SCRIPT="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR_SCRIPT="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 
 run_doctor_with_timeout() {
   local timeout_cmd=""

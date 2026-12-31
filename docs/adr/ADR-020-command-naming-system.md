@@ -159,7 +159,7 @@ is documented as an alternative entry point.
 
 Status note: only the first part is in place. `dot doctor` warns when
 `command -v dot` is not `~/.local/bin/dot`
-(`scripts/diagnostics/doctor.sh`). The Homebrew formula
+(`plugins/doctor/libexec/diagnose.sh`). The Homebrew formula
 (`pkg/brew/dot.rb`) has no `conflicts_with "graphviz"`, and there is no
 `dot-cli` entry point (`dot-cli` is only the AUR package name). Both are
 planned.

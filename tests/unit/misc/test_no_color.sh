@@ -64,7 +64,7 @@ for tool in b64 epoch hashsum; do
   plain "$tool" bash "$BIN/executable_$tool" --help
 done
 # shellcheck disable=SC2016 # expanded by the shell that is started
-plain platform_panel bash -c 'source "$1/lib/dot/ui.sh"; ui_init; source "$1/scripts/diagnostics/doctor/platform.sh"
+plain platform_panel bash -c 'source "$1/lib/dot/ui.sh"; ui_init; source "$1/plugins/doctor/libexec/diagnose/platform.sh"
   _user=me _hostname_val=host _os=os _host=h _kernel=k _uptime=u _packages=p _shell=s _resolution=r _de=d
   _terminal=t _cpu=c _cpu_cores=1 _gpu=g _mem=m _arch=a; _doctor_print_platform' _ "$REPO_ROOT"
 # shellcheck disable=SC2016

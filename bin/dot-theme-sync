@@ -148,7 +148,7 @@ declare -a RELOADED=()
 declare -a SKIPPED=()
 
 reload_wallpaper() {
-  local script="$SRC_DIR/scripts/theme/wallpaper-sync.sh"
+  local script="$SRC_DIR/plugins/theme/libexec/wallpaper-sync.sh"
 
   if [[ ! -x "$script" ]] && [[ ! -f "$script" ]]; then
     SKIPPED+=("wallpaper")

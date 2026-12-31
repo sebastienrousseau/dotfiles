@@ -103,6 +103,6 @@ There's no way to permanently grant bypass — that's intentional.
 ## References
 
 - `scripts/git-hooks/pre-push` — the hook itself
-- `scripts/diagnostics/doctor.sh` — the "Pre-Push Audit Bypass" section
+- `plugins/doctor/libexec/diagnose.sh` — the "Pre-Push Audit Bypass" section
 - `tests/unit/security/test_pre_push_bypass.sh` — regression test
 - Issue #871

@@ -11,22 +11,22 @@ source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-HEALTH_FILE="$REPO_ROOT/scripts/diagnostics/health.sh"
+HEALTH_FILE="$REPO_ROOT/plugins/doctor/libexec/health.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 
 # health.sh runs from a fixture repo: a copy of the script, lib/dot and the
-# chezmoi data, with scripts/ops/heal.sh replaced by a stub that records
+# chezmoi data, with plugins/doctor/libexec/heal.sh replaced by a stub that records
 # how --fix called it, so nothing on the host is changed. Each case reads
 # the JSON report (--json) and asserts one check's status and message.
 HL="$DOTFILES_COV_TMPDIR/health-fixture"
 mkdir -p "$HL/repo/scripts/diagnostics" "$HL/repo/scripts/ops" "$HL/repo/defaults" "$HL/bin"
-cp "$HEALTH_FILE" "$HL/repo/scripts/diagnostics/health.sh"
+cp "$HEALTH_FILE" "$HL/repo/plugins/doctor/libexec/health.sh"
 trace_copy "$REPO_ROOT/lib" "$HL/repo/"
 trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$HL/repo/defaults/.chezmoidata.toml"
-printf '#!/bin/sh\necho "heal $*" >>"%s/heal.log"\n' "$HL" >"$HL/repo/scripts/ops/heal.sh"
-chmod +x "$HL/repo/scripts/ops/heal.sh"
+printf '#!/bin/sh\necho "heal $*" >>"%s/heal.log"\n' "$HL" >"$HL/repo/plugins/doctor/libexec/heal.sh"
+chmod +x "$HL/repo/plugins/doctor/libexec/heal.sh"
 
 # stub <name> [body]: a fake tool in the fixture PATH.
 stub() {
@@ -48,7 +48,7 @@ health() {
   mkdir -p "$home"
   H_RC=0
   env -i "${TRACE_ENV[@]}" HOME="$home" PATH="$HL/bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
-    ${envs[@]+"${envs[@]}"} bash "$HL/repo/scripts/diagnostics/health.sh" "$@" >"$HL/out" 2>/dev/null || H_RC=$?
+    ${envs[@]+"${envs[@]}"} bash "$HL/repo/plugins/doctor/libexec/health.sh" "$@" >"$HL/out" 2>/dev/null || H_RC=$?
 }
 
 # check_of <name>: "status|message" of that check in the last JSON report.

@@ -16,12 +16,12 @@ trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 
 aliases_tmp="$DOTFILES_COV_TMPDIR/aliases-deep"
-mkdir -p "$aliases_tmp/repo/scripts/diagnostics" \
-  "$aliases_tmp/repo/scripts/dot/data" \
+mkdir -p "$aliases_tmp/repo/plugins/shell/libexec" \
+  "$aliases_tmp/repo/plugins/shell/data" \
   "$aliases_tmp/repo/docs" \
   "$aliases_tmp/home/.config/shell/custom" \
   "$aliases_tmp/home/.config/zsh"
-cat >"$aliases_tmp/repo/scripts/diagnostics/aliases-manifest.sh" <<'SHIM'
+cat >"$aliases_tmp/repo/plugins/shell/libexec/aliases-manifest.sh" <<'SHIM'
 #!/usr/bin/env bash
 cat <<'EOF'
 ll	ls -la	default.aliases.sh	10
@@ -29,13 +29,13 @@ gs	git status	git.aliases.sh	20
 danger	rm -rf --one-file-system	security.aliases.sh	30
 EOF
 SHIM
-chmod +x "$aliases_tmp/repo/scripts/diagnostics/aliases-manifest.sh"
-cat >"$aliases_tmp/repo/scripts/diagnostics/aliases-cheatsheet.sh" <<'SHIM'
+chmod +x "$aliases_tmp/repo/plugins/shell/libexec/aliases-manifest.sh"
+cat >"$aliases_tmp/repo/plugins/shell/libexec/aliases-cheatsheet.sh" <<'SHIM'
 #!/usr/bin/env bash
 printf '# Alias Cheatsheet\n\n- ll\n'
 SHIM
-chmod +x "$aliases_tmp/repo/scripts/diagnostics/aliases-cheatsheet.sh"
-cat >"$aliases_tmp/repo/scripts/dot/data/alias-deprecations.tsv" <<'EOF'
+chmod +x "$aliases_tmp/repo/plugins/shell/libexec/aliases-cheatsheet.sh"
+cat >"$aliases_tmp/repo/plugins/shell/data/alias-deprecations.tsv" <<'EOF'
 # alias	replacement	remove_in	note
 oldll	ll	v0.3.0	use ll instead
 EOF

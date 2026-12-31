@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Behaviour tests for scripts/ops/heal-system.sh — the symlink,
+# Behaviour tests for plugins/doctor/libexec/heal-system.sh — the symlink,
 # critical-file and XDG-directory repair functions that heal.sh
 # sources. A tiny driver sources the module with the variables and
 # helpers heal.sh normally provides (DRY_RUN, FORCE, ISSUES_FOUND,
@@ -23,7 +23,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-HEAL_SYSTEM_FILE="$REPO_ROOT/scripts/ops/heal-system.sh"
+HEAL_SYSTEM_FILE="$REPO_ROOT/plugins/doctor/libexec/heal-system.sh"
 BASH_BIN="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# End-to-end flows for scripts/ops/heal.sh: flag parsing, the
+# End-to-end flows for plugins/doctor/libexec/heal.sh: flag parsing, the
 # concurrency lock (flock present / absent, lock held), the
 # interactive confirmation, dry-run vs apply, and every summary line.
 # Every dependency heal checks for is a PATH shim, `mise` is a shim
@@ -25,7 +25,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-HEAL_FILE="$REPO_ROOT/scripts/ops/heal.sh"
+HEAL_FILE="$REPO_ROOT/plugins/doctor/libexec/heal.sh"
 BASH_BIN="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT

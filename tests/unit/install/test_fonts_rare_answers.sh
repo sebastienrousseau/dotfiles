@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2016
-# scripts/fonts/install-nerd-fonts.sh when there is no room for a font, or the
+# plugins/theme/libexec/fonts/install-nerd-fonts.sh when there is no room for a font, or the
 # list of fonts cannot be made again. Nothing is downloaded.
 set -uo pipefail
 
@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../../framework/in_new_home.sh"
 
 # fonts SCRIPT: SCRIPT with the functions that install a font on Linux.
 fonts() {
-  with_functions scripts/fonts/install-nerd-fonts.sh "font_unpack install_linux" 'FONT_BASE_URL=u FONT_CHECKSUM_URL=u
+  with_functions plugins/theme/libexec/fonts/install-nerd-fonts.sh "font_unpack install_linux" 'FONT_BASE_URL=u FONT_CHECKSUM_URL=u
     ui_info() { :; }; ui_ok() { echo "$1"; }; ui_err() { echo "$1"; }; ui_warn() { echo "$2"; }
     download_verified_asset() { : >"$4"; }; unzip() { : >"$4/Hack.ttf"; }; fc-cache() { :; }; '"$1"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Sourced by scripts/diagnostics/doctor.sh: the toolchain sections of
+# Sourced by plugins/doctor/libexec/diagnose.sh: the toolchain sections of
 # `dot doctor` (Core Shells, Modern CLI Tools, Infrastructure). They use the
 # doctor's _ok/_warn/_fail/_section and its path helpers.
 #

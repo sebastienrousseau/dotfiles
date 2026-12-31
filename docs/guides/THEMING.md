@@ -28,7 +28,7 @@ Foot, iTerm2, Warp, tmux, and provider TUIs.
 
 `rebuild-themes.sh` runs discovery, extraction and assembly, and writes your themes to `~/.local/share/dotfiles/themes.toml`. That file is yours: an update of dot does not touch it, and a theme of yours wins over a shipped one of the same name. To go back to the shipped themes, delete it. Each theme is cached in `~/.cache/dotfiles/themes/` and made again only when its image changes.
 
-The shipped set is `defaults/.theme-manifest/themes.toml`. Maintainers make it with `bash scripts/theme/rebuild-themes.sh --shipped`.
+The shipped set is `defaults/.theme-manifest/themes.toml`. Maintainers make it with `bash plugins/theme/libexec/rebuild-themes.sh --shipped`.
 
 The `theme`, `theme_family` and `theme_mode` keys control the active theme. `defaults/.chezmoidata.toml` holds the fresh-install defaults; a theme switch writes the machine's choice to `~/.config/chezmoi/chezmoi.toml`, which takes precedence. Templates load the shipped themes and yours, and resolve the active theme like this:
 

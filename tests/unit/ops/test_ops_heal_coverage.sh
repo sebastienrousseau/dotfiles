@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# scripts/ops/heal.sh summary when a repair is found but declined: the run
+# plugins/doctor/libexec/heal.sh summary when a repair is found but declined: the run
 # is confirmed interactively, the one broken symlink is kept at its own
 # prompt, and heal must report "no fixes could be applied" and point at
 # `dot doctor`. (The existing flow suite reaches that line with a read-only
@@ -19,7 +19,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/terminal.sh"
 
-HEAL="$REPO_ROOT/scripts/ops/heal.sh"
+HEAL="$REPO_ROOT/plugins/doctor/libexec/heal.sh"
 WORK="$(mktemp -d -t heal-cov.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 

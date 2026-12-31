@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural tests for scripts/diagnostics/verify.sh.
+# Behavioural tests for plugins/doctor/libexec/verify.sh.
 #
 # test_diagnostics_verify_command.sh greps the source and runs the script once
 # through the generic safe-mode exerciser, which only ever reaches the first
@@ -20,7 +20,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
-VERIFY_FILE="$REPO_ROOT/scripts/diagnostics/verify.sh"
+VERIFY_FILE="$REPO_ROOT/plugins/doctor/libexec/verify.sh"
 
 WORK="$(mktemp -d -t vfy.XXXXXX)"
 cov_setup_sandbox

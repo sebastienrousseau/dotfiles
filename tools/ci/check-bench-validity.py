@@ -6,7 +6,7 @@
 A command that crashes at once is fast. hyperfine stops on one, unless it is
 told to go on (`-i`, `--ignore-failure`) or its own failure is thrown away
 (`|| true`, `|| echo 0`), also inside the command it times. Scans benches/,
-the benchmark scripts of tools/ci/ and scripts/diagnostics/, and the
+the benchmark scripts of tools/ci/ and plugins/doctor/libexec/, and the
 workflows.
 """
 
@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGETS = ("benches/*.sh", "tools/ci/*bench*.sh", "scripts/diagnostics/*bench*.sh", ".github/workflows/*.yml")
+TARGETS = ("benches/*.sh", "tools/ci/*bench*.sh", "plugins/doctor/libexec/*bench*.sh", ".github/workflows/*.yml")
 QUOTED_RE = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 IGNORE_RE = re.compile(r"\s(?:-[A-Za-z]?i|--ignore-failure)(?=[\s=]|$)")
 DISCARD_RE = re.compile(r"\|\|\s*(?:true|:|echo|printf|(?:exit|return)\s+0)(?=[\s;)}]|$)")

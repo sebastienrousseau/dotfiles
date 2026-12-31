@@ -46,7 +46,7 @@ for d in "$INSTALL" "$H/.dotfiles"; do
 done
 printf '[themes.installed-dark]\n[themes.installed-light]\n' >"$INSTALL/defaults/.theme-manifest/themes.toml"
 printf '[themes.outdated-dark]\n[themes.outdated-light]\n' >"$H/.dotfiles/defaults/.theme-manifest/themes.toml"
-out="$(env -u DOTFILES_DIR -u CHEZMOI_SOURCE_DIR HOME="$H" NO_COLOR=1 bash "$INSTALL/scripts/theme/switch.sh" list </dev/null 2>&1)"
+out="$(env -u DOTFILES_DIR -u CHEZMOI_SOURCE_DIR HOME="$H" NO_COLOR=1 bash "$INSTALL/plugins/theme/libexec/switch.sh" list </dev/null 2>&1)"
 assert_contains "installed" "$out" "dot theme list has the installed themes"
 assert_false "[[ \"\$out\" == *outdated* ]]" "and none of the old checkout's"
 

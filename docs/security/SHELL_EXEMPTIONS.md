@@ -63,9 +63,9 @@ state. Current adopters:
 | `lib/dot/platform.sh` | dot CLI commands |
 | `lib/dot/ui.sh` | dot CLI + diagnostics + ops |
 | `lib/dot/utils.sh` | dot CLI |
-| `scripts/ops/heal-chezmoi.sh` | `scripts/ops/heal.sh` |
-| `scripts/ops/heal-system.sh` | `scripts/ops/heal.sh` |
-| `scripts/ops/heal-tools.sh` | `scripts/ops/heal.sh` |
+| `plugins/doctor/libexec/heal-chezmoi.sh` | `plugins/doctor/libexec/heal.sh` |
+| `plugins/doctor/libexec/heal-system.sh` | `plugins/doctor/libexec/heal.sh` |
+| `plugins/doctor/libexec/heal-tools.sh` | `plugins/doctor/libexec/heal.sh` |
 
 ### 2. Bulk-sourced fragments (path-skipped)
 

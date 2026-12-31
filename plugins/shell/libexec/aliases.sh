@@ -12,7 +12,7 @@ set -euo pipefail
 alias_manifest_path() {
   local src_dir
   src_dir="$(require_source_dir)"
-  printf "%s\n" "$src_dir/scripts/diagnostics/aliases-manifest.sh"
+  printf "%s\n" "$src_dir/plugins/shell/libexec/aliases-manifest.sh"
 }
 
 emit_alias_manifest() {
@@ -22,7 +22,7 @@ emit_alias_manifest() {
     die "Alias manifest script not found: $manifest"
   fi
   # Its folder too: it looks in the default ones only.
-  bash "$manifest" "${manifest%/scripts/diagnostics/*}"
+  bash "$manifest" "${manifest%/plugins/shell/*}"
 }
 
 alias_tier_enabled() {
@@ -78,7 +78,7 @@ _aliases_search() {
 _aliases_why_deprecation() {
   local alias_name="$1" src_dir deprecations_file _a replacement remove_in note
   src_dir="$(require_source_dir)"
-  deprecations_file="$src_dir/scripts/dot/data/alias-deprecations.tsv"
+  deprecations_file="$src_dir/plugins/shell/data/alias-deprecations.tsv"
   [[ -f "$deprecations_file" ]] || return 0
   deprecation="$(awk -F'\t' -v a="$alias_name" 'BEGIN{IGNORECASE=0} $1 !~ /^#/ && $1==a {print $0; exit}' "$deprecations_file")"
   [[ -n "$deprecation" ]] || return 0
@@ -158,11 +158,11 @@ _aliases_cheatsheet() {
     esac
   done
   if [[ "$out" == "-" ]]; then
-    bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh"
+    bash "$src_dir/plugins/shell/libexec/aliases-cheatsheet.sh"
   else
     ui_header "Alias Cheatsheet"
     mkdir -p "$(dirname "$out")"
-    bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh" >"$out"
+    bash "$src_dir/plugins/shell/libexec/aliases-cheatsheet.sh" >"$out"
     ui_ok "Generated" "$out"
   fi
 }

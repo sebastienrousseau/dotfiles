@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# scripts/theme/check-render-goldens.py from the start to its status, in a
+# plugins/theme/libexec/check-render-goldens.py from the start to its status, in a
 # small tree with a stand-in for chezmoi that fills in two fields: what it
 # hands to chezmoi, the comparison, --update, and a render that is no render.
 # The Theme Contracts job in CI runs the real renderer.
@@ -19,7 +19,7 @@ if ! PYTHON="$(python3 -c 'import sys; print(sys.executable)' 2>/dev/null)"; the
 fi
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/goldens.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
-R="$WORK/repo" CHECK="scripts/theme/check-render-goldens.py"
+R="$WORK/repo" CHECK="plugins/theme/libexec/check-render-goldens.py"
 mkdir -p "$R/scripts/theme" "$R/tests/fixtures/theme-render" "$R/defaults"/{.chezmoidata,.theme-manifest,.chezmoitemplates} "$WORK/bin" "$WORK/none"
 cp "$REPO_ROOT/$CHECK" "$R/scripts/theme/"
 touch "$R/defaults/.chezmoidata/apple.toml" "$R/defaults/.theme-manifest/themes.toml" "$R/defaults/.chezmoitemplates"/theme-{name,subset}
@@ -27,7 +27,7 @@ touch "$R/defaults/.chezmoidata/apple.toml" "$R/defaults/.theme-manifest/themes.
 import importlib.util, pathlib, sys
 sys.dont_write_bytecode = True
 root = pathlib.Path(sys.argv[1])
-spec = importlib.util.spec_from_file_location("g", root / "scripts/theme/check-render-goldens.py")
+spec = importlib.util.spec_from_file_location("g", root / "plugins/theme/libexec/check-render-goldens.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 for template in module.CONSUMERS.values():
@@ -64,7 +64,7 @@ goldens() {
 test_start "without_goldens_the_check_fails_and_says_how_to_go_on"
 goldens none
 assert_equals "1|96" "$RC|$(grep -c '^missing fixture: ' <<<"$OUT")" "8 files, 4 themes, 3 systems"
-assert_contains "then run scripts/theme/check-render-goldens.py --update" "$OUT" "with the command"
+assert_contains "then run plugins/theme/libexec/check-render-goldens.py --update" "$OUT" "with the command"
 assert_equals "execute-template $WORK/none ['HOME', 'LANG', 'LC_ALL', 'PATH'] ['.chezmoidata/apple.toml', '.chezmoitemplates/theme-name', '.chezmoitemplates/theme-subset', '.theme-manifest/themes.toml'] {}" \
   "$(sed "s/ 'LC_CTYPE',//" "$WORK/asked" | sort -u)" "chezmoi renders, and gets nothing of this computer"
 

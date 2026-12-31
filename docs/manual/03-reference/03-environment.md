@@ -52,10 +52,10 @@ A default of `0` means off, and `1` means on.
 |:---|:---|:---|:---|
 | `DOT_LOG_LEVEL` | `info` | The lowest level written to the logs in `$XDG_STATE_HOME/dot/<domain>/log.jsonl`: `debug`, `info`, `warn` or `error`. `dot -v` writes `debug` when this is not set. | `dot` |
 | `DOT_LOG_RETENTION_DAYS` | `30` | Days those logs are kept. Older records go once a day, at the end of `dot config apply` or `dot sync`. | `dot` |
-| `DOT_AUDIT_RETENTION_DAYS` | `90` | Days the AI gateway's usage log, the security logs, the drift history and agent checkpoints are kept ([PRIVACY.md](../../../PRIVACY.md)). | `dot` |
+| `DOT_AUDIT_RETENTION_DAYS` | `90` | Days the AI gateway's usage log, the security logs, the drift history and agent checkpoints are kept ([PRIVACY.md](../../../PRIVACY.md)). | `dot system` |
 | `DOT_LOCK_WAIT` | `0` | Seconds a command that changes something waits for another `dot` command of the same domain, before it stops with exit code 75. | `dot` |
 | `DOTFILES_JSON_LOG` | `0` | `1` writes the messages of the provisioning scripts as JSON, one object per line. | `dot`, installer |
-| `DOTFILES_HISTORY_DB` | `:memory:` | Where `dot shell history list` puts its database. By default it is kept in memory and gone when the command ends; a path keeps a copy of your shell history there. | `dot doctor`, installer |
+| `DOTFILES_HISTORY_DB` | `:memory:` | Where `dot shell history list` puts its database. By default it is kept in memory and gone when the command ends; a path keeps a copy of your shell history there. | `dot shell`, installer |
 
 ### Install and apply
 
@@ -80,7 +80,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_INSECURE` | `0` | `1` takes an update, and the helper programs of a release, without [checking who signed them](../../security/UPDATE_VERIFICATION.md). It prints a warning. There is no option for it. | `dot`, installer |
 | `DOTFILES_INTERACTIVE_APPLY` | `0` | `1` lets chezmoi ask before it overwrites a file you changed. Without it, `dot config apply` writes the version from the source. | `dot config` |
 | `DOTFILES_BACKUP_ON_APPLY` | `1` | `0` applies without saving your files first, so there is no way back with `dot doctor rollback`. | `dot`, `dot config` |
-| `DOTFILES_MAX_BACKUPS` | `10` | How many saved states `dot doctor rollback` keeps. | `dot`, `dot config` |
+| `DOTFILES_MAX_BACKUPS` | `10` | How many saved states `dot doctor rollback` keeps. | `dot`, `dot doctor` |
 | `DOTFILES_SNAPSHOT_ON_APPLY` | `1` | `0` does not record the baseline snapshot on the first apply. | `dot config` |
 | `DOTFILES_EXTERNALS` | `1` | `0` applies without the files that chezmoi downloads (`defaults/.chezmoiexternal.toml.tmpl`), for when one of them cannot be fetched. Files downloaded before stay. | shells |
 | `DOTFILES_CHEZMOI_STATUS` | `1` | `0` leaves out the status at the end of an apply. | `dot config` |
@@ -107,7 +107,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_APP_STORES` | `1` | `0` skips the App Store, Flatpak and Snap during `dot system update`. Use it when a store's command is installed but does not work. | `dot system` |
 | `DOTFILES_FONTS` | `0` | `1` also updates the Nerd Fonts during `dot system update`. | `dot system` |
 | `DOTFILES_PACKAGES_TIMEOUT` | `10` | Seconds each query of `dot tool list --packages` may take before it is reported as `timed out`. | `dot tool` |
-| `DOTFILES_HEAL_MISE_INSTALL` | `0` | `1` makes `dot doctor fix` run `mise install` even when no tool is missing. | `dot config` |
+| `DOTFILES_HEAL_MISE_INSTALL` | `0` | `1` makes `dot doctor fix` run `mise install` even when no tool is missing. | `dot doctor` |
 | `DOT_BUILD_ROOT` | `~/.cache/dot/builds` | Folder of the shared build caches of Go, pip, uv and Zig. | `dot`, shells |
 | `DOT_BUILD_CACHE_WARN_GB` | `10` | Size in GiB from which `dot` warns that the build caches are large. | `dot` |
 | `DOTFILES_REGISTRY_URL` | the configured one | Address of the module registry, for one command. | `dot cli` |
@@ -155,8 +155,8 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_ALIAS_PROFILE` | `standard` | At an apply, `minimal` installs only the main alias groups. | `dot shell`, shells |
 | `DOTFILES_ALIAS_ECOSYSTEMS` | `all` | At an apply, installs only the tool aliases you name: `python`, `node`, `rust`, `network`, `legacy`, separated by commas. | `dot shell`, shells |
 | `DOTFILES_ALIAS_BUCKETS` | `system,svn` | Groups that `dot shell alias status --tiers` shows as on. The `aliases.buckets` keys turn them on or off. | `dot shell` |
-| `DOTFILES_ALIAS_POLICY` | `standard` | `strict` makes `dot shell alias check` stricter. CI always uses it. | `dot config`, `dot doctor` |
-| `DOTFILES_ALIAS_STRICT_MODE` | the `strict_mode` key | `1` asks before a dangerous alias runs. | `dot config`, `dot doctor`, shells |
+| `DOTFILES_ALIAS_POLICY` | `standard` | `strict` makes `dot shell alias check` stricter. CI always uses it. | `dot config`, `dot shell` |
+| `DOTFILES_ALIAS_STRICT_MODE` | the `strict_mode` key | `1` asks before a dangerous alias runs. | `dot config`, `dot secret`, shells |
 | `DOTFILES_ALIAS_SHIMS` | `1` | `0` does not load an alias when you first use it. | shells |
 | `DOTFILES_FORCE_ALIAS_SHIMS` | `0` | `1` makes the aliases work in a shell that has aliases turned off. | shells |
 | `DOTFILES_ENABLE_DANGEROUS_ALIASES` | `0` | `1` adds the aliases that delete or overwrite. | `dot shell`, shells |
@@ -180,15 +180,15 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_TELEMETRY` | `0` | Must be `1` before `dot security telemetry apply` turns the system's telemetry off. | `dot security` |
 | `DOTFILES_USB_SAFETY` | `0` | Must be `1` before `dot security usb apply` turns automatic mounting off. | `dot security` |
 | `DOTFILES_TUNING` | `0` | Must be `1` before `dot system settings apply` changes system settings. | `dot system` |
-| `DOTFILES_BACKUP_DIR` | `~/.backups` | Folder in which `dot doctor backup` writes. | `dot security` |
-| `DOTFILES_BACKUP_SRC` | `~` | Folder that `dot doctor backup` saves. | `dot security` |
+| `DOTFILES_BACKUP_DIR` | `~/.backups` | Folder in which `dot doctor backup` writes. | `dot doctor` |
+| `DOTFILES_BACKUP_SRC` | `~` | Folder that `dot doctor backup` saves. | `dot doctor` |
 | `DOTFILES_DRIFT_SHOW_DIFF` | `0` | `1` makes `dot doctor drift show` print the differences too, as `--diff` does. | `dot doctor` |
 | `DOTFILES_POLICY_STRICT` | `0` | `1` makes `dot security policy show` fail when a tool it needs is missing. | `dot security` |
 | `DOTFILES_FLEET_HOSTS` | `~/.config/dotfiles/fleet.toml` | The list of machines for `dot fleet`. | `dot`, `dot fleet` |
-| `DOTFILES_FLEET_ID` | `default` | Name of the fleet in an attestation. | `dot doctor` |
-| `DOTFILES_FLEET_STORE` | unset | Folder in which `dot attest` also puts this machine's attestation. | `dot doctor` |
+| `DOTFILES_FLEET_ID` | `default` | Name of the fleet in an attestation. | `dot attest` |
+| `DOTFILES_FLEET_STORE` | unset | Folder in which `dot attest` also puts this machine's attestation. | `dot attest` |
 | `DOT_FLEET_CONNECT_TIMEOUT` | `10` | Seconds to wait for a machine to answer. The AI view of the fleet uses 5. | `dot`, `dot ai` |
-| `DOT_SYS_WASM` | the built module | WebAssembly module that checks an attestation. | `dot doctor` |
+| `DOT_SYS_WASM` | the built module | WebAssembly module that checks an attestation. | `dot attest` |
 
 ### Secrets
 
@@ -197,7 +197,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_SECRETS_PROVIDER` | `auto` | Where secrets are kept: `macos-keychain`, `pass`, `plain-enc` or `none`. `auto` takes the first one that works here. | `dot secret` |
 | `DOTFILES_SECRETS_AUTO_LOAD` | `0` | `1` loads the secrets named below into every new shell. | `dot secret`, shells |
 | `DOTFILES_SECRETS_BUCKET_NAMES` | unset | Names of the groups of secrets to load, separated by commas. | shells |
-| `DOTFILES_SECRETS_STRICT_MODE` | `0` | `1` also looks in a commit for the values of your stored secrets. | `dot doctor` |
+| `DOTFILES_SECRETS_STRICT_MODE` | `0` | `1` also looks in a commit for the values of your stored secrets. | `dot secret` |
 | `DOT_SECRETS_HOME` | `~/.config/dotfiles/secrets` | Folder of the `plain-enc` store. | `dot secret` |
 | `DOT_SECRETS_STORE_DIR` | `store` in that folder | Folder of the encrypted files. | `dot secret` |
 | `DOT_SECRETS_INDEX_FILE` | `index.txt` in that folder | List of the names of your secrets. It holds no values. | `dot secret` |
@@ -271,13 +271,13 @@ A default of `0` means off, and `1` means on.
 | `DOT_THEME_LOCK_TIMEOUT` | 120 | Seconds a theme change waits for another one. | `dot theme` |
 | `DOT_THEME_CHEZMOI_WAIT` | `300` | Seconds a theme change waits for an update that is running. | `dot theme` |
 | `DOT_THEME_TRANSACTION_RETENTION` | `20` | How many past theme changes are kept. | `dot theme` |
-| `DOTFILES_CURSOR_THEME` | `Bibata-Modern-Ice` | Mouse pointer that `scripts/theme/install-cursors.sh` installs. | `dot theme` |
-| `DOTFILES_CURSOR_SIZE` | `24` | Its size in pixels. | `dot theme` |
-| `DOTFILES_ICON_THEME` | `Adwaita-Tray` | Icons that `scripts/theme/install-file-icons.sh` turns on. | `dot theme` |
-| `DOTFILES_LOCK_ICON` | `~/.config/dotfiles/lock/icon.png` | Picture for `scripts/theme/install-lock-icon.sh`. | `dot theme` |
-| `DOTFILES_BOOT_LOGO` | `~/.config/dotfiles/boot/logo.png` | Picture for `scripts/theme/install-boot-logo.sh`. | `dot theme` |
-| `DOTFILES_GRUB_THEME_DIR` | `~/.config/dotfiles/grub/theme` | Folder of the GRUB theme for `scripts/theme/install-grub-theme.sh`. | `dot theme` |
-| `DOTFILES_GRUB_THEME_NAME` | `dotfiles` | Name under which it is installed. | `dot theme` |
+| `DOTFILES_CURSOR_THEME` | `Bibata-Modern-Ice` | Mouse pointer that `scripts/theme/install-cursors.sh` installs. | development |
+| `DOTFILES_CURSOR_SIZE` | `24` | Its size in pixels. | development |
+| `DOTFILES_ICON_THEME` | `Adwaita-Tray` | Icons that `scripts/theme/install-file-icons.sh` turns on. | development |
+| `DOTFILES_LOCK_ICON` | `~/.config/dotfiles/lock/icon.png` | Picture for `scripts/theme/install-lock-icon.sh`. | development |
+| `DOTFILES_BOOT_LOGO` | `~/.config/dotfiles/boot/logo.png` | Picture for `scripts/theme/install-boot-logo.sh`. | development |
+| `DOTFILES_GRUB_THEME_DIR` | `~/.config/dotfiles/grub/theme` | Folder of the GRUB theme for `scripts/theme/install-grub-theme.sh`. | development |
+| `DOTFILES_GRUB_THEME_NAME` | `dotfiles` | Name under which it is installed. | development |
 
 ### Speed limits
 

@@ -43,7 +43,7 @@ demo: ## Re-render .github/demo.gif from .github/demo.tape (needs vhs)
 	vhs .github/demo.tape
 
 audit-palettes: ## Audit truecolor, xterm-256, contrast, and color-vision contracts
-	python3 ./scripts/theme/audit-palettes.py
+	python3 ./plugins/theme/libexec/audit-palettes.py
 
 coverage: ## kcov/xtrace coverage report (MIN_COVERAGE_PCT gate, see coverage.yml)
 	bash ./tools/ci/run-coverage.sh

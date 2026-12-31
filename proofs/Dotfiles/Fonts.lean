@@ -4,7 +4,7 @@
 -/
 
 /-!
-`dot theme font install`: scripts/fonts/install-nerd-fonts.sh. A name becomes
+`dot theme font install`: plugins/theme/libexec/fonts/install-nerd-fonts.sh. A name becomes
 a folder's and a word of a command; a font arrives by download, check and
 unpacking on Linux, and by Homebrew on a Mac.
 -/

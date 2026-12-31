@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Sourced by scripts/diagnostics/doctor.sh: what the dotfiles do while nobody
+# Sourced by plugins/doctor/libexec/diagnose.sh: what the dotfiles do while nobody
 # looks. Uses doctor's _warn/_fail/_section and pretty_path.
 #
 # For each launchd agent or systemd user unit that the dotfiles installed: its

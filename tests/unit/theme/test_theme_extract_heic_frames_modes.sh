@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Mode tests for scripts/theme/extract-heic-frames.sh.
+# Mode tests for plugins/theme/libexec/extract-heic-frames.sh.
 #
 # The script shells out to ImageMagick and libheif to split Apple's
 # dynamic HEIC wallpapers into per-frame PNGs. Every case below runs it
@@ -22,7 +22,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-HEIC_FILE="$REPO_ROOT/scripts/theme/extract-heic-frames.sh"
+HEIC_FILE="$REPO_ROOT/plugins/theme/libexec/extract-heic-frames.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

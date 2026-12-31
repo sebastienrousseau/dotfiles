@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 APPLY="$REPO_ROOT/scripts/ops/chezmoi-apply.sh"
-ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh"
+ROLLBACK="$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
 REAL_BASH="$(command -v bash)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

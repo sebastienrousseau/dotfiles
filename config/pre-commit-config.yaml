@@ -67,7 +67,7 @@ repos:
       - id: check-shebang-scripts-are-executable
         # Chezmoi encodes destination modes in source names (for example,
         # `executable_dot`); test scripts are sourced by the test runner.
-        exclude: '^(defaults/|install/provision/|lib/dot/|scripts/dot/commands/|scripts/tuning/|tests/)'
+        exclude: '^(defaults/|install/provision/|lib/dot/|scripts/dot/commands/|plugins/system/libexec/tuning/|tests/)'
       - id: detect-private-key
         # The diagnostics test contains a deliberately truncated PEM fixture.
         exclude: '(\.pub$|^tests/unit/diagnostics/test_diagnostics_doctor\.sh$)'

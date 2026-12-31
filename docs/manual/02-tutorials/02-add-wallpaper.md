@@ -57,7 +57,7 @@ Apple's dynamic HEIC format stores both dark and light variants in a single file
 If you have `mytheme-dark.jpg` + `mytheme-light.jpg`:
 
 ```sh
-bash ~/.dotfiles/scripts/theme/merge-wallpaper.sh mytheme
+bash ~/.dotfiles/plugins/theme/libexec/merge-wallpaper.sh mytheme
 ```
 
 This:

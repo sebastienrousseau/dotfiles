@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# scripts/diagnostics/perf.sh paths the other suites leave dark: measuring
+# plugins/doctor/libexec/perf.sh paths the other suites leave dark: measuring
 # nushell and PowerShell (their per-shell targets and invocations), the
 # "Good" score band, and the gum-enabled key/value rendering of the
 # component breakdown (gum + a real TTY, supplied by a python pty).
@@ -17,7 +17,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
+PERF="$REPO_ROOT/plugins/doctor/libexec/perf.sh"
 WORK="$(mktemp -d -t perf-cov.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 

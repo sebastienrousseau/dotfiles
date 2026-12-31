@@ -27,7 +27,7 @@ The profile is a name, not a bundle of features. The setup and `dot config profi
 | Where | Effect |
 |-------|--------|
 | `~/.zshrc` | Exported as `DOTFILES_PROFILE`. `laptop` and `desktop` turn on `compinit` by default; any other value leaves it off (override with `DOTFILES_ENABLE_COMPINIT`). |
-| `scripts/tuning/linux.sh`, `scripts/tuning/macos.sh` | Accept `laptop`, `desktop` or `server` from `DOTFILES_PROFILE`. |
+| `plugins/system/libexec/tuning/linux.sh`, `plugins/system/libexec/tuning/macos.sh` | Accept `laptop`, `desktop` or `server` from `DOTFILES_PROFILE`. |
 | niri config header | Printed as a comment. |
 
 `dot config profile show` prints the profile (from `~/.config/chezmoi/chezmoi.toml`, else the source `.chezmoidata.toml`) and the `[features]` block from the source. `dot config profile set <laptop|desktop|server|minimal>` writes `profile` under `[data]` in `~/.config/chezmoi/chezmoi.toml`, which takes precedence over the source file (`chezmoi init` always writes one).

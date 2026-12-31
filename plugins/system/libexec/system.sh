@@ -173,7 +173,7 @@ cmd_upgrade() {
   dot_upgrade_hook_steps "$src_dir"
 
   if has_command nvim; then
-    # scripts/nvim/headless-upgrade.lua runs Lazy sync AND waits for
+    # plugins/system/libexec/nvim/headless-upgrade.lua runs Lazy sync AND waits for
     # Mason's async install queue to drain, so ensure_installed installs
     # (codelldb, debugpy, delve, etc.) aren't aborted by an early quitall.
     #
@@ -185,16 +185,14 @@ cmd_upgrade() {
     local nvim_init="${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}/init.lua"
     if [ -f "$nvim_init" ]; then
       DOTFILES_NVIM_UPGRADE=1 _upgrade_step nvim "Neovim plugins" "Lazy, parsers + Mason…" -- \
-        nvim --headless -u "$nvim_init" -l "$src_dir/scripts/nvim/headless-upgrade.lua"
+        nvim --headless -u "$nvim_init" -l "$src_dir/plugins/system/libexec/nvim/headless-upgrade.lua"
     else
       ui_step nvim "Neovim plugins" skip "no init.lua at $nvim_init"
     fi
   fi
 
-  if [ "${DOTFILES_FONTS:-}" = "1" ] &&
-    [ -f "$src_dir/scripts/fonts/install-nerd-fonts.sh" ]; then
-    _upgrade_step fonts "Nerd Fonts" "installing…" -- \
-      bash "$src_dir/scripts/fonts/install-nerd-fonts.sh"
+  if [ "${DOTFILES_FONTS:-}" = "1" ]; then
+    _upgrade_step fonts "Nerd Fonts" "installing…" -- dot_ask theme font install
   fi
   dot_upgrade_prune_step
 
@@ -224,10 +222,10 @@ cmd_tune() {
 
   case "$platform" in
     macos)
-      exec bash "$src_dir/scripts/tuning/macos.sh" "$@"
+      exec bash "$src_dir/plugins/system/libexec/tuning/macos.sh" "$@"
       ;;
     linux | wsl)
-      exec bash "$src_dir/scripts/tuning/linux.sh" "$@"
+      exec bash "$src_dir/plugins/system/libexec/tuning/linux.sh" "$@"
       ;;
     *)
       echo "OS tuning not supported on this platform."
@@ -238,12 +236,12 @@ cmd_tune() {
 
 cmd_log_rotate() {
   dot_check_options "dot system clean --logs" "" "$@"
-  run_script "scripts/tools/log-rotate.sh" "Log rotation script" "$@"
+  run_own_script "log-rotate.sh" "Log rotation script" "$@"
 }
 
 case "${1:-status}" in
   status) dot_system_status ;;
-  settings-show) run_script "scripts/tuning/show.sh" "Settings script" "${@:2}" ;;
+  settings-show) run_own_script "tuning/show.sh" "Settings script" "${@:2}" ;;
   schedule)
     shift
     _system_schedule "$@"

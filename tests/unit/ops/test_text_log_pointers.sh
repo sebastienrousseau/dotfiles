@@ -29,7 +29,7 @@ assert_contains '"data":{"path":"/x/a.log","writer":"writer-a","format":"text"}'
 test_start "rollback_points_at_rollback_log"
 rm -f "$LOG"
 env -i HOME="$WORK/home" PATH="$PATH" TERM=dumb NO_COLOR=1 DOTFILES_DIR="$WORK/none" XDG_RUNTIME_DIR="$WORK" \
-  "$BASH_BIN" "$REPO_ROOT/scripts/ops/rollback.sh" backup </dev/null >/dev/null 2>&1
+  "$BASH_BIN" "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" backup </dev/null >/dev/null 2>&1
 assert_file_exists "$WORK/home/.local/state/dot/doctor/rollback.log" "the plain log is written as before"
 assert_contains "\"path\":\"$WORK/home/.local/state/dot/doctor/rollback.log\"" "$(grep '"event":"text_log"' "$LOG" 2>/dev/null)" "and log.v1 points at it"
 

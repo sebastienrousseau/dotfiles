@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016
-# The Git Signing section of `dot doctor` (scripts/diagnostics/doctor.sh),
+# The Git Signing section of `dot doctor` (plugins/doctor/libexec/diagnose.sh),
 # which replaces `dot keys sign-check`: it reports the signing key and
 # whether every commit is signed. Each case runs the real function against
 # its own global git config.
@@ -13,7 +13,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
-DOCTOR="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/doctor-signing.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/home/.ssh" "$WORK/bin"

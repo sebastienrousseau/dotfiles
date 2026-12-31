@@ -79,9 +79,9 @@ apply_row() {
   SANDBOX_ENV=(_DOT_PLATFORM_ID=linux XDG_CURRENT_DESKTOP=GNOME)
   [[ "$3" == no ]] || SANDBOX_ENV+=("$variable=1")
   if [[ "$2" == yes ]]; then
-    out="$(sealed "$REPO_ROOT/scripts/security/$script" --dry-run)" || rc=$?
+    out="$(sealed "$REPO_ROOT/plugins/security/libexec/$script" --dry-run)" || rc=$?
   else
-    out="$(sealed "$REPO_ROOT/scripts/security/$script")" || rc=$?
+    out="$(sealed "$REPO_ROOT/plugins/security/libexec/$script")" || rc=$?
   fi
   case "$out" in
     *"Not set"*) says="not set" ;;
@@ -101,7 +101,7 @@ tuned_row() {
   printf 0 >"$WORK/fails"
   : >"$WORK/changes" && : >"$WORK/tried"
   SANDBOX_ENV=(DOTFILES_TUNING=1 DOTFILES_PROFILE=laptop)
-  out="$(sealed "$REPO_ROOT/scripts/tuning/linux.sh")" || rc=$?
+  out="$(sealed "$REPO_ROOT/plugins/system/libexec/tuning/linux.sh")" || rc=$?
   tried=""
   # The model's four settings, of those that dot sets.
   for key in vm.swappiness vm.dirty_ratio net.ipv4.tcp_syncookies fs.file-max; do
@@ -188,7 +188,7 @@ parts_row() {
   esac
   read -r script variable <<<"$(script_of "$1")"
   SANDBOX_ENV=(_DOT_PLATFORM_ID=linux "$variable=1")
-  out="$(sealed "$REPO_ROOT/scripts/security/$script")" || rc=$?
+  out="$(sealed "$REPO_ROOT/plugins/security/libexec/$script")" || rc=$?
   asked="$(sed -n -e 's/^systemctl [a-z]*able --now \(.*\)\.[a-z]*$/\1/p' -e 's/^sed .*/participate/p' "$WORK/changes" | paste -sd ' ' -)"
   [[ "$out" != *"By hand"* ]] || hand=yes
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$asked" "$hand" "$rc"

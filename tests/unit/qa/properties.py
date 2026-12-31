@@ -239,9 +239,9 @@ class Containment(Case):
 class Colour(Case):
     @classmethod
     def setUpClass(cls):
-        cls.aaa = load("scripts/theme/aaa.py")
-        cls.extract = load("scripts/theme/extract-theme.py")
-        cls.audit = load("scripts/theme/audit-palettes.py")
+        cls.aaa = load("plugins/theme/libexec/aaa.py")
+        cls.extract = load("plugins/theme/libexec/extract-theme.py")
+        cls.audit = load("plugins/theme/libexec/audit-palettes.py")
 
     def colours(self):
         corners = [(0, 0, 0), (255, 255, 255), (255, 0, 0), (0, 255, 0), (0, 0, 255), (10, 11, 12)]

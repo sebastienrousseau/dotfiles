@@ -11,7 +11,7 @@
 # zsh through a pty (script(1)) and reports, per iteration:
 #   first_prompt_lag_ms   keypress-ready prompt after the shell starts
 #   first_command_lag_ms  first command's output after it is typed
-# zsh only: bash and fish stay on scripts/diagnostics/benchmark.sh.
+# zsh only: bash and fish stay on plugins/doctor/libexec/benchmark.sh.
 #
 # zsh-bench is MIT-licensed (Copyright (c) 2021 Roman Perepelitsa). It is
 # fetched at a pinned commit, checked against a pinned SHA-256 of the

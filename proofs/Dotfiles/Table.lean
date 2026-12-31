@@ -751,7 +751,7 @@ def flags : List (String × Bool) :=
    ("ai_theme_providers.qwen", true),
    ("ai_theme_providers.opencode", true)]
 
-/-- `_linear` of `scripts/theme/aaa.py`, in units of 1e-12 -/
+/-- `_linear` of `plugins/theme/libexec/aaa.py`, in units of 1e-12 -/
 def linear : List Nat :=
   [0,
    303526984,

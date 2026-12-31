@@ -13,7 +13,7 @@ How dotfiles handles security and system modifications.
 - **No Hidden Sudo**: a plain install and `dot apply` need no password. `sudo` is used when you ask for it:
   `install.sh --provision` (system packages, and `/etc/shells` when you choose a new login shell),
   `dot system update` and `dot doctor fix` (packages), the `dot security ... apply` commands below, and
-  `scripts/tuning/linux.sh`. While `--provision` runs, it renews the password every 50 seconds, so a long
+  `plugins/system/libexec/tuning/linux.sh`. While `--provision` runs, it renews the password every 50 seconds, so a long
   download does not ask again; it stops when the run ends.
 
 ## Hardening

@@ -112,8 +112,8 @@ fi
 # rewrites them can't silently skip it.
 test_start "theme_scripts_honor_chezmoiroot"
 theme_scripts=(
-  "$REPO_ROOT/scripts/theme/switch.sh"
-  "$REPO_ROOT/scripts/theme/wallpaper-sync.sh"
+  "$REPO_ROOT/plugins/theme/libexec/switch.sh"
+  "$REPO_ROOT/plugins/theme/libexec/wallpaper-sync.sh"
   "$REPO_ROOT/bin/dot-theme-sync"
 )
 missing=()

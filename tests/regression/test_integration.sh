@@ -514,21 +514,21 @@ fi
 # ═══════════════════════════════════════════════════════════════
 
 test_start "integration_rollback_script_exists"
-assert_file_exists "$REPO_ROOT/scripts/ops/rollback.sh" "rollback.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" "rollback.sh must exist"
 
 it_sandbox rollback
 echo "fixture zshrc" >"$IT_S/home/.zshrc"
 test_start "integration_rollback_syntax"
-assert_contains "Usage:" "$(it_env bash "$REPO_ROOT/scripts/ops/rollback.sh" --help 2>&1)" "rollback --help prints usage"
+assert_contains "Usage:" "$(it_env bash "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" --help 2>&1)" "rollback --help prints usage"
 
-it_env bash "$REPO_ROOT/scripts/ops/rollback.sh" backup >/dev/null 2>&1
+it_env bash "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" backup >/dev/null 2>&1
 test_start "integration_rollback_has_backup"
 it_bk="$(cat "$IT_S"/home/.local/share/dotfiles/backups/backup_*_manual/.zshrc 2>/dev/null)"
 assert_equals "fixture zshrc" "$it_bk" "rollback backup copies the managed dotfiles"
 
 test_start "integration_rollback_has_status"
 # The numbered backup list, not the activity log, must show the backup.
-assert_output_matches '1\. backup_[0-9_]+_manual' "it_env bash '$REPO_ROOT/scripts/ops/rollback.sh' status"
+assert_output_matches '1\. backup_[0-9_]+_manual' "it_env bash '$REPO_ROOT/plugins/doctor/libexec/rollback.sh' status"
 
 # ═══════════════════════════════════════════════════════════════
 # 13. BUNDLE SCRIPT
@@ -556,21 +556,21 @@ assert_contains "$IT_S/home/.dotfiles" "$(cat "$IT_S"/out/dotfiles_offline_bundl
 # ═══════════════════════════════════════════════════════════════
 
 test_start "integration_heal_script_exists"
-assert_file_exists "$REPO_ROOT/scripts/ops/heal.sh" "heal.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/heal.sh" "heal.sh must exist"
 
 test_start "integration_heal_tools_exists"
-assert_file_exists "$REPO_ROOT/scripts/ops/heal-tools.sh" "heal-tools.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/heal-tools.sh" "heal-tools.sh must exist"
 
 test_start "integration_heal_system_exists"
-assert_file_exists "$REPO_ROOT/scripts/ops/heal-system.sh" "heal-system.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/heal-system.sh" "heal-system.sh must exist"
 
 test_start "integration_heal_chezmoi_exists"
-assert_file_exists "$REPO_ROOT/scripts/ops/heal-chezmoi.sh" "heal-chezmoi.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/heal-chezmoi.sh" "heal-chezmoi.sh must exist"
 
 # A dry run over an empty HOME with one dangling symlink.
 it_sandbox heal
 ln -s "$IT_S/home/nowhere" "$IT_S/home/dangling"
-IT_HEAL_OUT="$(it_env bash "$REPO_ROOT/scripts/ops/heal.sh" --dry-run 2>&1)"
+IT_HEAL_OUT="$(it_env bash "$REPO_ROOT/plugins/doctor/libexec/heal.sh" --dry-run 2>&1)"
 
 test_start "integration_heal_syntax"
 assert_contains "Would: remove broken symlink: $IT_S/home/dangling" "$IT_HEAL_OUT" "heal --dry-run finds the broken symlink"
@@ -584,7 +584,7 @@ assert_contains "Would: install '" "$IT_HEAL_OUT" "heal --dry-run lists the miss
 
 it_sandbox doctor
 for it_t in claude copilot agy ollama; do it_stub "$it_t" 'exit 0'; done
-IT_DOCTOR_OUT="$(it_env bash "$REPO_ROOT/scripts/diagnostics/doctor.sh" 2>&1)"
+IT_DOCTOR_OUT="$(it_env bash "$REPO_ROOT/plugins/doctor/libexec/diagnose.sh" 2>&1)"
 for it_t in claude copilot agy ollama; do
   test_start "integration_doctor_checks_$it_t"
   assert_contains "$IT_S/bin/$it_t" "$IT_DOCTOR_OUT" "doctor reports where $it_t is installed"
@@ -595,7 +595,7 @@ done
 # ═══════════════════════════════════════════════════════════════
 
 test_start "integration_smoke_test_exists"
-assert_file_exists "$REPO_ROOT/scripts/diagnostics/smoke-test.sh" "smoke-test.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/smoke-test.sh" "smoke-test.sh must exist"
 
 # A tool mise has installed but that is not on PATH yet (shims not active)
 # still counts as present.
@@ -609,7 +609,7 @@ assert_equals "0" "$it_rc" "check_cmd falls back to mise ls --installed"
 # The smoke test uses that lookup: sgpt is found (via mise), so it gets as
 # far as the version probe instead of "not found".
 test_start "integration_smoke_test_sources_check_cmd"
-it_out="$(it_env bash "$REPO_ROOT/scripts/diagnostics/smoke-test.sh" 2>&1)"
+it_out="$(it_env bash "$REPO_ROOT/plugins/doctor/libexec/smoke-test.sh" 2>&1)"
 it_line="$(printf '%s\n' "$it_out" | grep 'sgpt')"
 assert_contains "output mismatch" "$it_line" "the smoke test's tool lookup is mise-aware"
 

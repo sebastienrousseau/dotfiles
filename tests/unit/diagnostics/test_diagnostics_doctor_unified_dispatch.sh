@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Flag-dispatch tests for scripts/diagnostics/doctor-unified.sh.
+# Flag-dispatch tests for plugins/doctor/libexec/doctor-unified.sh.
 #
 # The script maps each flag to a target script and then `exec`s it, so
 # a naive per-flag test would run six real diagnostics. Instead the
@@ -22,7 +22,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-DU_FILE="$REPO_ROOT/scripts/diagnostics/doctor-unified.sh"
+DU_FILE="$REPO_ROOT/plugins/doctor/libexec/doctor-unified.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

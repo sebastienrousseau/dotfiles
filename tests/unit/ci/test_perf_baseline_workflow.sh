@@ -83,8 +83,8 @@ step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=
 assert_equals "0|regression_count=0|" "$RC|$(cat "$STEP_DIR/output")|$(cat "$CALLS")" "a first run has nothing to compare"
 
 # Stand-ins for the targets and for the timing: every shell but SLOW is in time.
-mkdir -p "$WORK/run/scripts/diagnostics"
-echo 'cat "$TARGETS"' >"$WORK/run/scripts/diagnostics/perf.sh"
+mkdir -p "$WORK/run/plugins/doctor/libexec"
+echo 'cat "$TARGETS"' >"$WORK/run/plugins/doctor/libexec/perf.sh"
 cat >"$WORK/run/tools/ci/perf-ab.py" <<'PY'
 import json, os, sys
 args = dict(zip(sys.argv[2::2], sys.argv[3::2]))

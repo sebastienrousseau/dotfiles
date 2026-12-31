@@ -21,7 +21,7 @@ mkdir -p "$HOME"
 unset DOTFILES_ALIAS_PROFILE DOTFILES_ALIAS_ECOSYSTEMS
 
 merge_rows() {
-  python3 - "$REPO_ROOT/scripts/theme/sync-ai-cli-themes.py" "$1" <<'PY'
+  python3 - "$REPO_ROOT/plugins/theme/libexec/sync-ai-cli-themes.py" "$1" <<'PY'
 import importlib.util
 import json
 import sys

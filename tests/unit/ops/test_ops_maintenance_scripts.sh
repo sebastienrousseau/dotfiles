@@ -5,7 +5,7 @@
 # Behavioural coverage for three small maintenance entry points, all driven
 # inside the coverage sandbox against a throwaway $HOME:
 #
-#   scripts/tools/log-rotate.sh   — size threshold, rotation, gzip chain
+#   plugins/system/libexec/log-rotate.sh   — size threshold, rotation, gzip chain
 #   scripts/ops/chezmoi-update.sh — flag assembly, --force default, --async
 #   scripts/uninstall.sh          — confirmation gate and artefact removal
 #
@@ -18,7 +18,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-ROTATE="$REPO_ROOT/scripts/tools/log-rotate.sh"
+ROTATE="$REPO_ROOT/plugins/system/libexec/log-rotate.sh"
 UPDATE="$REPO_ROOT/scripts/ops/chezmoi-update.sh"
 UNINSTALL="$REPO_ROOT/scripts/uninstall.sh"
 

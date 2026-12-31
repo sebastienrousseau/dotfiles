@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural tests for scripts/theme/switch.sh: every subcommand, the
+# Behavioural tests for plugins/theme/libexec/switch.sh: every subcommand, the
 # light/dark toggle, family cycling, system-appearance sync on both
 # platforms, the interactive picker, and the guards for a missing source
 # tree or data file.
@@ -19,7 +19,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-SCRIPT_FILE="$REPO_ROOT/scripts/theme/switch.sh"
+SCRIPT_FILE="$REPO_ROOT/plugins/theme/libexec/switch.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 REAL_UNAME="$(command -v uname)"
 
@@ -32,7 +32,7 @@ WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"
 
 test_start "script_exists"
-assert_file_exists "$SCRIPT_FILE" "scripts/theme/switch.sh must exist"
+assert_file_exists "$SCRIPT_FILE" "plugins/theme/libexec/switch.sh must exist"
 
 _pass() {
   ((TESTS_PASSED++)) || true

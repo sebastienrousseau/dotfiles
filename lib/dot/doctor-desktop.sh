@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Sourced by scripts/diagnostics/doctor.sh: the desktop (niri + DMS) health
+# Sourced by plugins/doctor/libexec/diagnose.sh: the desktop (niri + DMS) health
 # checks of `dot doctor`. Uses doctor's _ok/_warn/_fail/_section and check_cmd.
 #
 # Checks are silent no-ops when neither niri nor DMS is present on the host

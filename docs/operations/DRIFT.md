@@ -51,7 +51,7 @@ class is unknown; `2` if a prerequisite (chezmoi, git) is missing.
 ## How the nightly check works
 
 `.github/workflows/drift-detection.yml` runs
-`bash scripts/diagnostics/drift-dashboard.sh --json` (the script behind
+`bash plugins/doctor/libexec/drift-dashboard.sh --json` (the script behind
 `dot doctor drift show`) against a fresh checkout of `main` every day
 at 04:00 UTC. If `total != 0` it opens (or updates) a tracking issue
 labelled `type:chore`, `drift` and `priority:medium` with the JSON
@@ -111,7 +111,7 @@ report exists rather than just `chezmoi status`.
 
 ## References
 
-- `scripts/diagnostics/drift-dashboard.sh` — the dashboard itself.
+- `plugins/doctor/libexec/drift-dashboard.sh` — the dashboard itself.
 - `.github/workflows/drift-detection.yml` — the nightly scanner.
 - `tests/unit/diagnostics/test_drift_dashboard.sh` — JSON contract test.
 - `dot doctor fix` / `dot doctor rollback` — drift remediation commands.

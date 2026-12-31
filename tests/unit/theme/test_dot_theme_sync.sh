@@ -517,7 +517,7 @@ test_start "apply_coordinates_ai_cli_provider_themes"
 reset_home
 reset_calls
 mkdir -p "$SRC/scripts/theme"
-cat >"$SRC/scripts/theme/sync-ai-cli-themes.py" <<'PY'
+cat >"$SRC/plugins/theme/libexec/sync-ai-cli-themes.py" <<'PY'
 import json, os, sys
 with open(os.path.join(os.environ["CALLS"], "ai-helper"), "a") as f:
     f.write(" ".join(sys.argv[1:]) + "\n")

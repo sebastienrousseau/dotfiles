@@ -31,8 +31,8 @@ mkdir -p \
   "$CHEZMOI_SOURCE_DIR/.theme-manifest" \
   "$CHEZMOI_SOURCE_DIR/scripts/theme" \
   "$WORK/bin" "$DOT_THEME_LOCK_ROOT"
-cp "$REPO_ROOT/scripts/theme/sync-ai-cli-themes.py" \
-  "$CHEZMOI_SOURCE_DIR/scripts/theme/sync-ai-cli-themes.py"
+cp "$REPO_ROOT/plugins/theme/libexec/sync-ai-cli-themes.py" \
+  "$CHEZMOI_SOURCE_DIR/plugins/theme/libexec/sync-ai-cli-themes.py"
 
 cat >"$CHEZMOI_SOURCE_DIR/.chezmoidata.toml" <<'TOML'
 theme = "baseline-dark"
@@ -239,7 +239,7 @@ cat >"$WORK/bin/dot-theme-sync" <<EOF
 printf '%s\n' "\$*" >"$switch_calls"
 EOF
 chmod +x "$WORK/bin/dot-theme-sync"
-"$REAL_BASH" "$REPO_ROOT/scripts/theme/switch.sh" plan maui --mode auto --json >/dev/null
+"$REAL_BASH" "$REPO_ROOT/plugins/theme/libexec/switch.sh" plan maui --mode auto --json >/dev/null
 
 test_start "public_theme_plan_resolves_family_and_auto_mode"
 assert_file_contains "$switch_calls" "maui-dark --plan --json --auto"

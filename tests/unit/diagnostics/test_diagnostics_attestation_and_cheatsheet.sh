@@ -20,7 +20,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
 ATTEST="$REPO_ROOT/plugins/attest/libexec/workstation-attestation.sh"
-CHEATSHEET_REL="scripts/diagnostics/aliases-cheatsheet.sh"
+CHEATSHEET_REL="plugins/shell/libexec/aliases-cheatsheet.sh"
 
 WORK="$(mktemp -d -t attest.XXXXXX)"
 cov_setup_sandbox

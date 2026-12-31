@@ -66,16 +66,13 @@ PYTHON_DEFAULT = re.compile(r'"' + NAME + r'",\s*"([^"]*)"')
 # Who reads a variable, by the first pattern its file matches.
 AREAS = [
     (r"install\.sh$|install/|defaults/run_|lib/dot/(?:install-go|verified)", "installer"),
-    (r"(?:bin/dot-theme|lib/dot/theme|scripts/theme)", "`dot theme`"),
+    (r"(?:bin/dot-theme|lib/dot/theme|plugins/theme/)", "`dot theme`"),
     (r"plugins/([a-z]+)/", r"`dot \1`"),
     (r"defaults/dot_local/bin/executable_([\w.-]+)", r"`\1`"),
     (r"defaults/dot_local/share/([\w-]+)/", r"`\1`"),
     (r"defaults/", "shells"),
-    (r"scripts/security/", "`dot security`"),
-    (r"scripts/diagnostics/", "`dot doctor`"),
     (r"scripts/ops/", "`dot config`"),
-    (r"scripts/tuning/", "`dot system`"),
-    (r"(?:bin|lib|scripts/dot)/|scripts/tools/log-rotate", "`dot`"),
+    (r"(?:bin|lib|scripts/dot)/", "`dot`"),
     (r"scripts/tools/", "shells"),
     (r"", "development"),
 ]

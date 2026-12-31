@@ -88,7 +88,7 @@ jobs.api-breakage = "python3 tools/ci/check-breakage.py (needs go and the releas
 local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info"
 
 [workflows."cross-platform-test.yml"]
-local = "bash -n over every .sh, then bash scripts/diagnostics/health.sh"
+local = "bash -n over every .sh, then bash plugins/doctor/libexec/health.sh"
 jobs.changes = "none: path filter for the jobs below"
 jobs.gate = "none: aggregates the jobs above"
 jobs.cli-differential-record = "python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json"
@@ -176,7 +176,7 @@ local = "make docs"
 jobs.deploy = "none: deploys to GitHub Pages"
 
 [workflows."perf-baseline.yml"]
-local = "bash scripts/diagnostics/perf.sh --json"
+local = "bash plugins/doctor/libexec/perf.sh --json"
 
 [workflows."policy-bundle-release.yml"]
 local = "none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them)"
@@ -286,7 +286,7 @@ local = "none: SBOM, signatures and provenance for a release"
 local = "./scripts/version-sync.sh --verify"
 
 [workflows."theme-contracts.yml"]
-local = "bash tests/unit/theme/test_render_goldens.sh && python3 scripts/theme/check-render-goldens.py"
+local = "bash tests/unit/theme/test_render_goldens.sh && python3 plugins/theme/libexec/check-render-goldens.py"
 
 [workflows."update-deps.yml"]
 local = "none: scheduled dependency update"

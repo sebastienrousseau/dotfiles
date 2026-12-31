@@ -234,7 +234,7 @@ current_profile="$(current_agent_profile)"
 
 MCP_CONFIG="$REPO_ROOT/defaults/dot_config/claude/mcp_servers.json"
 export MCP_CONFIG
-mcp_summary="$(bash "$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh" --strict --json || true)"
+mcp_summary="$(dot_ask mcp doctor --strict --json || true)"
 
 attestation_json="$(build_attestation)"
 

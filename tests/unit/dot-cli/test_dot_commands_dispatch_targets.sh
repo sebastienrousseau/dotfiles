@@ -54,7 +54,7 @@ REPO_PHYSICAL="$(cd "$REPO_ROOT" && pwd -P)"
 cat >"$BIN/bash" <<EOF
 #!$REAL_BASH
 case "\${1:-}" in
-  */scripts/theme/*|*/scripts/fonts/*|*/scripts/tuning/*|*/scripts/security/*|*/plugins/security/libexec/*)
+  */plugins/theme/libexec/*|*/plugins/system/libexec/tuning/*|*/plugins/doctor/libexec/backup.sh|*/plugins/security/libexec/*)
     rel="\${1#$REPO_ROOT/}"
     rel="\${rel#$REPO_PHYSICAL/}"
     printf 'dispatched %s %s\n' "\$rel" "\${*:2}"
@@ -90,17 +90,17 @@ dispatch() {
 test_start "theme_entry_alone_opens_the_picker"
 rc="$(dispatch "$THEME")"
 assert_equals "0" "$rc" "no words exits with the switcher's status"
-assert_file_contains "$OUT" "dispatched scripts/theme/switch.sh " "no words runs the switcher with none"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/switch.sh " "no words runs the switcher with none"
 
 test_start "theme_entry_show_is_the_current_theme"
 dispatch "$THEME" show --json >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/theme/switch.sh current --json" "show runs current and keeps its flags"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/switch.sh current --json" "show runs current and keeps its flags"
 
 test_start "theme_entry_passes_other_words_to_the_switcher"
 for words in "list" "set dracula" "toggle" "dracula" "wallpaper" "font"; do
   # shellcheck disable=SC2086 # words
   dispatch "$THEME" $words >/dev/null
-  assert_file_contains "$OUT" "dispatched scripts/theme/switch.sh $words" "'$words' reaches the switcher unchanged"
+  assert_file_contains "$OUT" "dispatched plugins/theme/libexec/switch.sh $words" "'$words' reaches the switcher unchanged"
 done
 
 test_start "theme_entry_reports_the_switcher_failure"
@@ -109,31 +109,31 @@ assert_equals "3" "$rc" "the switcher's exit status comes back"
 
 test_start "theme_wallpaper_set_defaults_to_sync"
 dispatch "$THEME" wallpaper set >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-sync.sh" "a bare wallpaper set syncs"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/wallpaper-sync.sh" "a bare wallpaper set syncs"
 dispatch "$THEME" wallpaper set sync --dry-run >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-sync.sh --dry-run" "explicit sync forwards flags"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/wallpaper-sync.sh --dry-run" "explicit sync forwards flags"
 
 test_start "theme_wallpaper_set_rotate_routes_to_the_rotator"
 dispatch "$THEME" wallpaper set rotate --once >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-rotate.sh --once" "rotate routes to wallpaper-rotate.sh"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/wallpaper-rotate.sh --once" "rotate routes to wallpaper-rotate.sh"
 
 test_start "theme_wallpaper_set_unknown_argument_falls_back_to_sync"
 dispatch "$THEME" wallpaper set somefile.heic >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-sync.sh somefile.heic" "an unrecognised argument is passed to sync"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/wallpaper-sync.sh somefile.heic" "an unrecognised argument is passed to sync"
 
 test_start "theme_font_install_defaults_to_install"
 dispatch "$THEME" font install >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/fonts/install-nerd-fonts.sh" "a bare font install installs"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/fonts/install-nerd-fonts.sh" "a bare font install installs"
 dispatch "$THEME" font install install --all >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/fonts/install-nerd-fonts.sh --all" "explicit install forwards flags"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/fonts/install-nerd-fonts.sh --all" "explicit install forwards flags"
 
 test_start "theme_font_install_patch_routes_to_the_patcher"
 dispatch "$THEME" font install patch MyFont.ttf >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/fonts/patch-fonts.sh MyFont.ttf" "patch routes to patch-fonts.sh"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/fonts/patch-fonts.sh MyFont.ttf" "patch routes to patch-fonts.sh"
 
 test_start "theme_font_install_unknown_argument_falls_back_to_install"
 dispatch "$THEME" font install JetBrains >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/fonts/install-nerd-fonts.sh JetBrains" "an unrecognised argument is passed to the installer"
+assert_file_contains "$OUT" "dispatched plugins/theme/libexec/fonts/install-nerd-fonts.sh JetBrains" "an unrecognised argument is passed to the installer"
 
 # ===========================================================================
 # plugins/system/libexec/system.sh (tune, from appearance.sh)
@@ -147,9 +147,9 @@ assert_file_contains "$ERR" "is not a command; run 'dot help system'" "the error
 
 test_start "appearance_tune_selects_the_platform_script"
 FAKE_UNAME=Darwin dispatch "$APPEARANCE" tune >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/tuning/macos.sh" "macOS tunes with the macOS script"
+assert_file_contains "$OUT" "dispatched plugins/system/libexec/tuning/macos.sh" "macOS tunes with the macOS script"
 FAKE_UNAME=Linux dispatch "$APPEARANCE" tune >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/tuning/linux.sh" "Linux tunes with the Linux script"
+assert_file_contains "$OUT" "dispatched plugins/system/libexec/tuning/linux.sh" "Linux tunes with the Linux script"
 
 test_start "appearance_tune_refuses_an_unsupported_platform"
 rc="$(FAKE_UNAME=SunOS dispatch "$APPEARANCE" tune)"
@@ -175,7 +175,7 @@ test_start "security_subcommands_route_to_their_scripts"
 while IFS='|' read -r sub target; do
   [[ -n "$sub" ]] || continue
   dispatch "$SECURITY" "$sub" --dry-run >/dev/null
-  assert_file_contains "$OUT" "dispatched scripts/security/$target --dry-run" \
+  assert_file_contains "$OUT" "dispatched plugins/doctor/libexec/$target --dry-run" \
     "$sub routes to $target"
 done <<'ROUTES'
 backup|backup.sh

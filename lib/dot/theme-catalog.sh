@@ -7,7 +7,7 @@
 # away, and a checkout stays clean. Readers get one file with both.
 #
 # The templates do the same in defaults/.chezmoitemplates/theme-subset.
-# Sourced by scripts/theme/{switch,wallpaper-sync,rebuild-themes}.sh and
+# Sourced by plugins/theme/libexec/{switch,wallpaper-sync,rebuild-themes}.sh and
 # bin/dot-theme-sync; inherits set -euo pipefail. Bash 3.2 compatible.
 
 [[ -n "${_DOT_THEME_CATALOG_LOADED:-}" ]] && return 0

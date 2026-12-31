@@ -11,7 +11,7 @@
 # and to AppleScript's "every desktop" (which is current-Space-scoped),
 # so `dot theme` left non-active Spaces untouched.
 #
-# The Python patcher embedded in scripts/theme/wallpaper-sync.sh is now
+# The Python patcher embedded in plugins/theme/libexec/wallpaper-sync.sh is now
 # what rewrites every Space/Display node in Index.plist. This test
 # extracts that patcher into a tmpfile, runs it against a synthesized
 # Index.plist that mirrors the real shapes (Desktop-mode, Linked-mode,
@@ -24,7 +24,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-WALLPAPER_SYNC="$REPO_ROOT/scripts/theme/wallpaper-sync.sh"
+WALLPAPER_SYNC="$REPO_ROOT/plugins/theme/libexec/wallpaper-sync.sh"
 
 if ! command -v python3 >/dev/null 2>&1; then
   test_skip "python3 is not installed"
@@ -33,14 +33,14 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 # --- The patcher ------------------------------------------------------------
-# wallpaper-sync.sh runs scripts/theme/macos-wallpaper-store.py from the
+# wallpaper-sync.sh runs plugins/theme/libexec/macos-wallpaper-store.py from the
 # Darwin branch of apply_wallpaper; copy it and exec the copy.
 
 tmpdir="$(mktemp -d -t patcher-test.XXXXXX)"
 trap 'rm -rf "$tmpdir"' EXIT
 
 patcher="$tmpdir/patcher.py"
-cp "$REPO_ROOT/scripts/theme/macos-wallpaper-store.py" "$patcher"
+cp "$REPO_ROOT/plugins/theme/libexec/macos-wallpaper-store.py" "$patcher"
 
 test_start "patcher_extracted_from_wallpaper_sync"
 if [[ -s "$patcher" ]]; then

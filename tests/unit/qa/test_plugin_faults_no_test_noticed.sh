@@ -286,8 +286,8 @@ assert_contains "not built" "$out" "and says so"
 # ── dot doctor, config, secret, system ──────────────────────────────────────
 test_start "a_doctor_that_prints_json_warns_of_nothing_else"
 # doctor ARG...: dot doctor, with a stand-in for its script.
-mkdir -p "$WORK/src/scripts/diagnostics"
-echo 'echo ran' >"$WORK/src/scripts/diagnostics/doctor-unified.sh"
+mkdir -p "$WORK/src/plugins/doctor/libexec"
+echo 'echo ran' >"$WORK/src/plugins/doctor/libexec/doctor-unified.sh"
 doctor() {
   (
     source "$REPO_ROOT/plugins/doctor/libexec/doctor.sh"

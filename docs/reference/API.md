@@ -230,6 +230,8 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `resolve_source_dir` | Locate the dotfiles source tree. |
 | `run_script` | Resolve source dir, find a script, exec it (never returns). |
+| `run_own_script` | Run a script of the calling part, wherever the part lives. |
+| `dot_ask` | Run another part's command, wherever that part is installed. |
 | `require_source_dir` | Print source dir path or exit 1 if not found. |
 | `resolve_chezmoi_source_dir` | Print the path chezmoi treats as its source root. |
 | `has_command` | has\_command `<name>` — Return 0 if `<name>` is on PATH, 1 otherwise. |

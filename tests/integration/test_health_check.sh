@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2030,SC2031
-# Integration tests for health dashboard (scripts/diagnostics/health.sh)
+# Integration tests for health dashboard (plugins/doctor/libexec/health.sh)
 # health-check.sh was consolidated into health.sh; this test validates health.sh.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
-HEALTH_SCRIPT="$REPO_ROOT/scripts/diagnostics/health.sh"
+HEALTH_SCRIPT="$REPO_ROOT/plugins/doctor/libexec/health.sh"
 
 run_health_with_timeout() {
   local timeout_cmd=""

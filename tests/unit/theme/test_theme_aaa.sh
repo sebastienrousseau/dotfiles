@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Behavioural tests for scripts/theme/aaa.py, the WCAG AAA (7:1) text pass
+# Behavioural tests for plugins/theme/libexec/aaa.py, the WCAG AAA (7:1) text pass
 # shared by the wallpaper generator and the committed catalog.
 # shellcheck disable=SC1090,SC1091,SC2034
 
@@ -11,8 +11,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-AAA="$REPO_ROOT/scripts/theme/aaa.py"
-AUDIT="$REPO_ROOT/scripts/theme/audit-palettes.py"
+AAA="$REPO_ROOT/plugins/theme/libexec/aaa.py"
+AUDIT="$REPO_ROOT/plugins/theme/libexec/audit-palettes.py"
 WORK="$(mktemp -d -t dot-theme-aaa.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 

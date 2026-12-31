@@ -666,7 +666,7 @@ while IFS= read -r f; do
     printf '    syntax error: %s\n' "$(basename "$f")"
     failures=$((failures + 1))
   fi
-done < <(find "$REPO_ROOT/scripts/diagnostics" -name "*.sh" -type f 2>/dev/null)
+done < <(find "$REPO_ROOT/plugins/doctor/libexec" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all diagnostics scripts must pass bash -n"
 
 # ═══════════════════════════════════════════════════════════════
@@ -680,7 +680,7 @@ while IFS= read -r f; do
     printf '    syntax error: %s\n' "$(basename "$f")"
     failures=$((failures + 1))
   fi
-done < <(find "$REPO_ROOT/scripts/security" -name "*.sh" -type f 2>/dev/null)
+done < <(find "$REPO_ROOT/plugins/security/libexec" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all security scripts must pass bash -n"
 
 # ═══════════════════════════════════════════════════════════════
@@ -742,7 +742,7 @@ while IFS= read -r f; do
     printf '    syntax error: %s\n' "$(basename "$f")"
     failures=$((failures + 1))
   fi
-done < <(find "$REPO_ROOT/scripts/theme" -name "*.sh" -type f 2>/dev/null)
+done < <(find "$REPO_ROOT/plugins/theme/libexec" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all theme scripts must pass bash -n"
 
 # ═══════════════════════════════════════════════════════════════

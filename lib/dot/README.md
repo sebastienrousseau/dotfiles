@@ -63,7 +63,7 @@ and adds the host-only helpers.
 | File | Used by |
 |------|---------|
 | `bento.sh` | `_dotfiles_bento_render`, the card `dot top` prints: version, platform, shell, theme and agent mode, read from the machine |
-| `doctor-desktop.sh`, `doctor-toolchain.sh` | `scripts/diagnostics/doctor.sh` desktop (niri/DMS) and toolchain health checks |
+| `doctor-desktop.sh`, `doctor-toolchain.sh` | `plugins/doctor/libexec/diagnose.sh` desktop (niri/DMS) and toolchain health checks |
 | `installer-digest.sh` | The README installer SHA-256 for a release: `scripts/verify-release-versions` checks it, `scripts/version-sync.sh` writes it |
 | `theme-state.sh`, `theme-plan.sh`, `theme-render.sh`, `theme-transaction.sh` | `bin/dot-theme-sync`: the active theme and manifest, the files a switch owns, their renders, and the transaction around them |
 | `theme-desktop.sh`, `theme-macos.sh`, `theme-terminals.sh`, `theme-browsers.sh`, `theme-dms.sh`, `theme-niri.sh`, `theme-nvim.sh` | `bin/dot-theme-sync`'s reload targets |

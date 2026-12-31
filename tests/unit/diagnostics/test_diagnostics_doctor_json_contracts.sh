@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Contract tests for `doctor --json` (scripts/diagnostics/doctor.sh).
+# Contract tests for `doctor --json` (plugins/doctor/libexec/diagnose.sh).
 #
 # The feature-matrix row runs --json against the host and can only say
 # "it looked like JSON". These runs build a private HOME + shim bin so
@@ -30,7 +30,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # while each child's own stderr is discarded (see the branches suite).
 exec 21>&2
 
-DOCTOR_FILE="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR_FILE="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 
 # The assertions parse with the host's jq; the doctor child never sees it
 # (its PATH is the sandbox only, where a jq shim serves benches/bench.sh).

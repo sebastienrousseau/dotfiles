@@ -30,10 +30,10 @@ sandbox_stub age-keygen <<'EOF'
 [ "$(cat "$WORK/recipient")" = yes ] && echo age1standin
 EOF
 
-# script NAME ARGS...: one of scripts/secrets/, with the stubs.
+# script NAME ARGS...: one of plugins/secret/libexec/, with the stubs.
 script() {
   env -i HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" WORK="$WORK" TMPDIR="$WORK" \
-    ${COV_ENV[@]+"${COV_ENV[@]}"} "$BASH" "$REPO_ROOT/scripts/secrets/$1" "${@:2}" </dev/null >"$WORK/out" 2>&1
+    ${COV_ENV[@]+"${COV_ENV[@]}"} "$BASH" "$REPO_ROOT/plugins/secret/libexec/$1" "${@:2}" </dev/null >"$WORK/out" 2>&1
 }
 
 # home READY RECIPIENT ENDS: an empty one, with a key when READY.

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2016,SC2030,SC2031,SC2329
 # proofs/Dotfiles/Heal.lean says what `dot doctor fix` mends, counts and says.
-# Here the real scripts/ops/heal.sh does it in a home of this test. chezmoi,
+# Here the real plugins/doctor/libexec/heal.sh does it in a home of this test. chezmoi,
 # brew and every tool are stand-ins, and rm refuses the link that is not to go.
 set -uo pipefail
 
@@ -76,7 +76,7 @@ letters_now() {
 fix() {
   local run=(env -i HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" WORK="$WORK" REAL_RM="$REAL_RM" TMPDIR="$WORK"
     XDG_RUNTIME_DIR="$WORK/runtime" NO_COLOR=1 TERM=dumb DOTFILES_ACCESSIBILITY=1 "DOTFILES_HEAL_MISE_INSTALL=$mise"
-    ${COV_ENV[@]+"${COV_ENV[@]}"} "$BASH" "$REPO_ROOT/scripts/ops/heal.sh")
+    ${COV_ENV[@]+"${COV_ENV[@]}"} "$BASH" "$REPO_ROOT/plugins/doctor/libexec/heal.sh")
   if [[ "$(cat "$WORK/link")" == d ]]; then
     at_terminal "y n" "${run[@]}" >"$WORK/out" 2>&1
   else

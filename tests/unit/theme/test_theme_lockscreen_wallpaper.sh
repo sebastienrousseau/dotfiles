@@ -68,7 +68,7 @@ _screensaver_uri() {
 # gsettings helpers; extract the whole chain.
 SYNC_FN=""
 for _fn in apply_wallpaper _ws_apply_linux _ws_apply_dms _ws_apply_gsettings _ws_gsettings_pair; do
-  SYNC_FN+="$(_extract_fn "$_fn" "$REPO_ROOT/scripts/theme/wallpaper-sync.sh")"$'\n'
+  SYNC_FN+="$(_extract_fn "$_fn" "$REPO_ROOT/plugins/theme/libexec/wallpaper-sync.sh")"$'\n'
 done
 
 test_start "apply_wallpaper was extracted from wallpaper-sync.sh"

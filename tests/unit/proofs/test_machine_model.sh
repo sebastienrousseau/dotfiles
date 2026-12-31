@@ -202,7 +202,7 @@ job_row() {
   local rc=0 out failed="" tried=""
   stub "$DOT_SYSTEM_DOT" <<<"[ $1 = done ]"
   mkdir -p "$WORK/source/scripts/tools"
-  echo "[ $2 = done ]" >"$WORK/source/scripts/tools/log-rotate.sh"
+  echo "[ $2 = done ]" >"$WORK/source/plugins/system/libexec/log-rotate.sh"
   out="$(resolve_source_dir() { echo "$WORK/source"; } && dot_system_schedule_run)" || rc=$?
   ! grep -q "shell caches" <<<"$out" || tried="caches"
   ! grep -q "log rotation" <<<"$out" || tried="$tried logs"

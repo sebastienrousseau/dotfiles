@@ -20,7 +20,7 @@ Scope: terminal theme SSOT, shell first-paint path, font rendering, and cross-pl
 
 ## Findings
 
-- `scripts/theme/audit-palettes.py` derives a deterministic, versioned JSON report from the complete catalog and fails closed on contract violations.
+- `plugins/theme/libexec/audit-palettes.py` derives a deterministic, versioned JSON report from the complete catalog and fails closed on contract violations.
 - Status roles use mode-specific semantic colors rather than arbitrary wallpaper clusters; wallpaper identity remains in terminal, accent, support, and session colors.
 - Truecolor and xterm-256 are measured independently so quantization cannot silently reduce a compliant source color below the fallback floor.
 - First-prompt Fish initialization still performed live CLI work when cache artifacts were present. The prompt path now sources prewarmed cache files first and only regenerates on cache miss.
@@ -38,7 +38,7 @@ Add deterministic golden renders for Ghostty, Kitty, WezTerm, Alacritty, Foot,
 and tmux at widths 80/100/120/160 in light, dark, and high-contrast modes.
 
 > **Status (note added 2026-10-29):** the rendered-configuration part is
-> done. `scripts/theme/check-render-goldens.py` compares checked-in goldens
+> done. `plugins/theme/libexec/check-render-goldens.py` compares checked-in goldens
 > for Ghostty, Kitty, Alacritty, WezTerm, Foot, tmux and Neovim in light and
 > dark on macOS, Linux and WSL inputs (see
 > [Theme compatibility contracts](../architecture/THEME_COMPATIBILITY_CONTRACTS.md)).

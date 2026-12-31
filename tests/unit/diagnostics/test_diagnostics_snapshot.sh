@@ -8,7 +8,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-TEST_SCRIPT="$REPO_ROOT/scripts/diagnostics/snapshot.sh"
+TEST_SCRIPT="$REPO_ROOT/plugins/doctor/libexec/snapshot.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

@@ -9,7 +9,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 
-TUNING_DIR="$REPO_ROOT/scripts/tuning"
+TUNING_DIR="$REPO_ROOT/plugins/system/libexec/tuning"
 
 # Test: tuning directory exists
 test_start "tuning_dir_exists"
@@ -81,10 +81,10 @@ test_start "a_setting_that_is_refused_fails_the_tuning"
 for stub in sudo defaults; do
   printf '#!/usr/bin/env bash\necho "%s $*" >>"%s/calls.log"\n[[ "$*" != *"$REFUSED"* ]]\n' "$stub" "$TUNE_WORK" >"$TUNE_WORK/bin/$stub"
 done
-tune_run env REFUSED=max_user_watches DOTFILES_PROFILE=server bash "$REPO_ROOT/scripts/tuning/linux.sh"
+tune_run env REFUSED=max_user_watches DOTFILES_PROFILE=server bash "$REPO_ROOT/plugins/system/libexec/tuning/linux.sh"
 assert_equals "1" "$tune_rc" "linux.sh says so"
 assert_contains "sudo tee" "$tune_calls" "after it kept the others"
-tune_run env REFUSED=InitialKeyRepeat DOTFILES_PROFILE=laptop bash "$REPO_ROOT/scripts/tuning/macos.sh"
+tune_run env REFUSED=InitialKeyRepeat DOTFILES_PROFILE=laptop bash "$REPO_ROOT/plugins/system/libexec/tuning/macos.sh"
 assert_equals "1" "$tune_rc" "macos.sh says so"
 assert_contains "killall Dock" "$tune_calls" "after it set the others"
 

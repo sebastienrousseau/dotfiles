@@ -98,7 +98,7 @@ for _, case in ipairs(cases) do
       table.insert(logs, message)
     end,
   }
-  local ok, error_message = pcall(dofile, root .. "/scripts/nvim/headless-upgrade.lua")
+  local ok, error_message = pcall(dofile, root .. "/plugins/system/libexec/nvim/headless-upgrade.lua")
   io.stderr = stderr
   local passed = ok and command == (expected_error and "cquit 1" or "quitall!")
   if expected_error then
