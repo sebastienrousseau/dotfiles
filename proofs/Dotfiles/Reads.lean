@@ -19,7 +19,7 @@ namespace Dotfiles.Reads
 
 /-- What a command may be unable to answer without. -/
 inductive Need where
-  | agentState | aliases | architect | claude | curl | dotAiProxy | dotAiTui | dotMcp | dotPolicy
+  | agentState | aliases | architect | claude | curl | dotAiProxy | dotAiTui | dotMcp | dotPolicy | dotTop
   | fcList | filesInStep | findmnt | fzf | gatewayLog | gsettings | key | lsblk
   | minisign | noFault | pass | pattern | registry | resolvectl | sandbox | signature
   | signedReport | signingKey | sshKeygen | store | systemctl | terminal | tmux | verifier
@@ -37,6 +37,7 @@ def Need.name : Need → String
   | .dotAiTui => "dot-ai-tui"
   | .dotMcp => "dot-mcp"
   | .dotPolicy => "dot-policy"
+  | .dotTop => "dot-top"
   | .fcList => "fc-list"
   | .filesInStep => "files in step"
   | .findmnt => "findmnt"
@@ -184,6 +185,8 @@ def contracts : List Contract :=
    { command := "theme font list", needs := [.fcList] },
    { command := "tool list" },
    { command := "tool export" },
+   { command := "top record show", needs := [.dotTop] },
+   { command := "top report show", needs := [.dotTop] },
    { command := "ui show" },
    { command := "ui select", needs := [.terminal, .fzf] },
    { command := "ui table show" }]
