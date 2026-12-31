@@ -54,7 +54,7 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         itself: std::env::current_exe()
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_default(),
-        store: Store::new(base("XDG_STATE_HOME", ".local/state").join("dot-ai/threads")),
+        store: Store::new(crate::state::folder(environment).join("threads")),
         agents: agents.map(agent).chain(ours).collect(),
         skills: skills(&home),
         home,
@@ -145,7 +145,7 @@ mod tests {
             ..Default::default()
         };
         world.store.save(&head).unwrap();
-        assert!(home.join(".local/state/dot-ai/threads/t.json").is_file());
+        assert!(home.join(".local/state/dot/ai/threads/t.json").is_file());
         assert!((world.now)() > 1_700_000_000);
     }
 

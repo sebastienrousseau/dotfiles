@@ -298,7 +298,7 @@ cmd_ai_setup() {
 # cmd_ai_query <question…> — RAG query over the dotfiles repo (dot ai ask).
 cmd_ai_query() {
   [[ -n "${1:-}" ]] || dot_usage_error "missing question" "dot ai ask \"<question>\""
-  run_script "dot_local/bin/executable_dot-ai" "AI RAG script" "$@"
+  exec bash "$_AI_COMMANDS_DIR/../ask.sh" "$@"
 }
 
 # cmd_ai_install [all|native|<tool>] [--yes] — install missing roster tools,

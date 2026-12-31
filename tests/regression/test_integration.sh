@@ -475,7 +475,7 @@ it_sandbox dotai
 ln -s "$REPO_ROOT" "$IT_S/home/.dotfiles"
 it_stub rg 'for a; do case "$a" in /*) [ -e "$a" ] || echo "MISSING-SOURCE:$a" ;; esac; done; echo "fixture context"'
 it_stub dot "printf '%s\n' \"\$*\" >>\"$IT_S/dot.spy\""
-it_env bash "$REPO_ROOT/defaults/dot_local/bin/executable_dot-ai" "how do I extract?" >"$IT_S/out" 2>&1
+it_env bash "$REPO_ROOT/plugins/ai/libexec/ask.sh" "how do I extract?" >"$IT_S/out" 2>&1
 IT_DOTAI_SPY="$(cat "$IT_S/dot.spy" 2>/dev/null)"
 
 test_start "integration_dot_ai_script_syntax"

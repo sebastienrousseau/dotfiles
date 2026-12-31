@@ -246,7 +246,7 @@ enter_sandbox() {
   export EDITOR=true PAGER=cat
   export DOTFILES_REGISTRY_URL="file://$BENCH_SANDBOX/work/registry/index.json"
   export DOTFILES_REGISTRY_UNSIGNED=1
-  export DOTFILES_AI_STATUS_TTL=99999
+  export DOT_AI_STATUS_TTL=99999
   export GIT_CONFIG_GLOBAL="$BENCH_SANDBOX/.gitconfig"
   cd "$BENCH_SANDBOX/work"
   git init -q .

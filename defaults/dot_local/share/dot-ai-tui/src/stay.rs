@@ -79,8 +79,7 @@ impl Ask {
 
 /// Where the screen that stays is asked for something.
 fn socket(environment: &Environment) -> PathBuf {
-    let state = environment.folder("XDG_STATE_HOME", ".local/state");
-    state.join("dot-ai/screen.sock")
+    crate::state::folder(environment).join("screen.sock")
 }
 
 /// Asks the screen that stays, if there is one, to show something.

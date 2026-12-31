@@ -113,7 +113,7 @@ Requires: rustup, which `--provision` installs.
 
 ### `dot_ai`: The Screen of `dot ai`
 
-When `true` (the default), chezmoi deploys the source of the screen, and installs the program once `DOTFILES_AI=1` asks for the AI tools. When `false`, the next `dot apply` removes the program and its source. Your threads stay in `~/.local/state/dot-ai`, and `dot ai run`, `dot ai start` and the other commands work without it.
+When `true` (the default), chezmoi deploys the source of the screen, and installs the program once `DOTFILES_AI=1` asks for the AI tools. When `false`, the next `dot apply` removes the program and its source. Your threads stay in `~/.local/state/dot/ai`, and `dot ai run`, `dot ai start` and the other commands work without it.
 
 ### `fuzzel`, `foot`, `kanshi`: Wayland Tools
 

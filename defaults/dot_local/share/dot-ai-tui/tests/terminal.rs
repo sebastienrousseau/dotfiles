@@ -173,7 +173,10 @@ fn no_agent_runs_on_after_the_person_left() {
 
 #[test]
 fn a_screen_that_is_told_to_end_keeps_the_turn_as_stopped() {
-    let mut window = Window::open("told");
+    // What 0.2.582 left behind comes along.
+    let start = r#"old="$HOME/.local/state/dot-ai/threads"; mkdir -p "$old"
+        echo kept > "$old/kept.jsonl"; echo "$$" > "$HOME/screen"; exec "$PROGRAM""#;
+    let mut window = Window::open_with("told", start);
     let screen = window.id("screen");
     window.id("agent");
     signal(&window, "-TERM");
@@ -185,7 +188,7 @@ fn a_screen_that_is_told_to_end_keeps_the_turn_as_stopped() {
         String::from_utf8_lossy(&seen).contains(what)
     };
     wait_for("the end", || wrote("\x1b[?2031h") && wrote("\x1b[?2031l"));
-    let threads = window.home.join(".local/state/dot-ai/threads");
+    let threads = window.home.join(".local/state/dot/ai/threads");
     let files = fs::read_dir(threads).unwrap().flatten();
     let logs = files.filter(|f| f.path().extension().is_some_and(|e| e == "jsonl"));
     let said: String = logs
@@ -193,6 +196,7 @@ fn a_screen_that_is_told_to_end_keeps_the_turn_as_stopped() {
         .collect();
     assert!(said.contains(r#""text":"go""#), "{said}");
     assert!(said.contains(r#""text":"Stopped""#), "{said}");
+    assert!(said.contains("kept"), "{said}");
 }
 
 #[test]

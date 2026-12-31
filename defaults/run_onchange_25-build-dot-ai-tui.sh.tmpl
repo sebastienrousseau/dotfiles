@@ -9,7 +9,7 @@
 set -euo pipefail
 {{ if not .features.dot_ai }}
 # features.dot_ai is off: what was installed goes. The threads, which are in
-# ~/.local/state/dot-ai, stay.
+# ~/.local/state/dot/ai, stay.
 rm -f "${HOME:?}/.local/bin/dot-ai-tui"
 rm -rf "${HOME:?}/.local/share/dot-ai-tui"
 {{- else }}

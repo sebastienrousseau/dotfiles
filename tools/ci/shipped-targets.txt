@@ -566,6 +566,7 @@
 .local/share/dot-ai-tui/src/screen/work.rs
 .local/share/dot-ai-tui/src/search.rs
 .local/share/dot-ai-tui/src/seen.rs
+.local/share/dot-ai-tui/src/state.rs
 .local/share/dot-ai-tui/src/stay.rs
 .local/share/dot-ai-tui/src/stay/tests.rs
 .local/share/dot-ai-tui/src/store.rs

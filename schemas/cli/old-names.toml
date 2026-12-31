@@ -2,9 +2,10 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Names that do not follow ADR-027 yet: what each becomes, and the release in
 # which its part gets a repository, which is when it changes. The old name works
-# for one release more. tools/ci/check-part-names.py lets this list only shrink.
+# for one release more: an entry with `until` has changed, and that release reads
+# the old name no more. tools/ci/check-part-names.py lets this list only shrink.
 "dot-ai-tui" = { new = "dot-ai", release = "0.2.583" }
-"state/dot-ai" = { new = "dot/ai", release = "0.2.583" }
+"state/dot-ai" = { new = "dot/ai", until = "0.2.584" }
 "dot-bootstrap" = { new = "dotfiles-bootstrap", release = "0.2.585" }
 "dot-launch-or-focus" = { new = "dot-session-focus", release = "0.2.584" }
 "dot-load-benchmark" = { new = "dot-shell-benchmark", release = "0.2.585" }
@@ -22,8 +23,8 @@
 "DOT_SECRETS_INDEX_FILE" = { new = "DOT_SECRET_INDEX_FILE", release = "0.2.584" }
 "DOT_SECRETS_AGE_KEY" = { new = "DOT_SECRET_AGE_KEY", release = "0.2.584" }
 "DOT_SECRETS_SERVICE_PREFIX" = { new = "DOT_SECRET_SERVICE_PREFIX", release = "0.2.584" }
-"DOTFILES_AI_STATUS_TTL" = { new = "DOT_AI_STATUS_TTL", release = "0.2.583" }
-"DOTFILES_AI_PROBE_JOBS" = { new = "DOT_AI_PROBE_JOBS", release = "0.2.583" }
+"DOTFILES_AI_STATUS_TTL" = { new = "DOT_AI_STATUS_TTL", until = "0.2.584" }
+"DOTFILES_AI_PROBE_JOBS" = { new = "DOT_AI_PROBE_JOBS", until = "0.2.584" }
 "DOTFILES_THEME_SYSTEM" = { new = "DOT_THEME_SYSTEM", release = "0.2.585" }
 "DOTFILES_THEME" = { new = "DOT_THEME_NAME", release = "0.2.585" }
 "DOTFILES_THEME_SYSTEM_ROOT" = { new = "DOT_THEME_SYSTEM_ROOT", release = "0.2.585" }
