@@ -1651,6 +1651,8 @@ dot cli new <name> --lang bash|go|rust
 - **v0.2.584:** `dot-fleet`, `dot-attest`, `dot-security`, `dot-secrets`, `dot-agent`, `dot-tool` and `dot-session`.
 - **v0.2.585:** `dot-theme`, `dot-doctor`, `dot-shell`, `dot-system`, and `dot` (the command, its library and `dot config`).
 - **What the dotfiles keep:** one list with the repository, commit, version, licence, paths and SHA-256 of each part. An image is put together from folders on the disk, without a network. `tools/release/parts.py` writes that list and does that; the tree it makes is the same, file for file.
+- **What a repository of a shell part holds:** `plugins/<part>/` and the tests that name no other part, each at the path it has here, so the history comes along and a check only lays the repository over a tree of `dot`. Tried on the seven of v0.2.584 (2026-12-31): each comes out and goes back to exactly the same tree, and its own tests pass there (fleet 7, attest 4, security 13, secrets 25, agent 19, tool 7, session 2). Tests that name several parts stay with `dot`, which tests the parts together. Without a part, `dot` says that it is not installed.
+- **Not built yet:** `dot cli install <part>` for a part that is not there. It needs the repositories and their signed releases.
 - **Done when:** a build from the list alone passes the whole suite, on a computer without a network, and equals the installed tree of the release before it.
 
 #### P2.12. Extraction Wave 2: dot-secret, dot-agent, dot-ai, dot-tool (WP-P3.2)

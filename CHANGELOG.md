@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- A part of `dot` that is not installed is named as such, not as an unknown command.
 - Manual pages for the programs: `man dot-policy`, `dot-mcp`, `dot-ui` and `dot-ai-tui`.
 - `dot-ui`, `dot-mcp` and `dot-policy` answer `--help` with their commands and options.
 - `dot cli remove ai --yes` switches a part of `dot` off, and `dot cli install ai --yes` switches it on again. Its commands, help and completions go; its settings and data stay. Every part but `cli`, `config` and `ui` can be off. With `ai` off, the next `dot apply` also removes the screen of `dot ai`.

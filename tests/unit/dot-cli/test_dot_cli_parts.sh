@@ -92,6 +92,24 @@ for manifest in "$REPO_ROOT"/plugins/*/dot-plugin.toml; do
 done
 rm -f "$OFF"
 
+test_start "a_part_that_is_not_there_is_named_as_one"
+bare="$(mktemp -d "${TMPDIR:-/tmp}/dot-bare.XXXXXX")"
+mkdir "$bare/plugins"
+cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$bare/"
+for part in "$REPO_ROOT"/plugins/*/; do
+  [[ "$part" == */fleet/ ]] || ln -s "${part%/}" "$bare/plugins/"
+done
+for words in "fleet" "fleet status --json" "fleet --help"; do
+  RC=0
+  # shellcheck disable=SC2086
+  OUT="$(bash "$bare/bin/dot" $words 2>&1 </dev/null)" || RC=$?
+  assert_equals "127" "$RC" "dot $words"
+  assert_contains "'dot fleet' is a part of dot that is not installed here" "$OUT" "says what it is"
+done
+OUT="$(bash "$bare/bin/dot" flet 2>&1 </dev/null)" || true
+assert_contains "is not a command" "$OUT" "a word that is no part is none"
+rm -rf "${bare:?}"
+
 test_start "faults_change_nothing"
 run cli remove ai fleet --yes
 assert_equals "64" "$RC" "two names"
