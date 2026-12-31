@@ -10,7 +10,7 @@ A session's name says three things that do not change: which AI tool, which repo
 <person>     ::= <repository>
 <code>       ::= three capitals of the table below
 <repository> ::= 1 to 32 of A-Z a-z 0-9 _ -        (the folder's name; . and : become _)
-<role>       ::= "plan" | "build" | "fix" | "test" | "review" | "docs" | "research" | "release"
+<role>       ::= one word of the table of roles
 <number>     ::= 2, 3, 4, ...                      (only when the name before it is taken)
 ```
 
@@ -22,7 +22,7 @@ An agent's name matches `^[A-Z]{3}-[A-Za-z0-9_-]{1,44}$`. A name without a code 
 | `OAI-dotfiles-review` | Yes | Codex, a second session that reviews |
 | `AGY-dot-top-2` | Yes | Antigravity in `dot-top`, when `AGY-dot-top` is taken |
 | `dotfiles` | Yes | Your own session |
-| `CLA-dotfiles-rev` | No | A role is a whole word |
+| `CLA-dotfiles-rev` | No | `rev` is not a role; `review` is |
 | `cla-dotfiles` | No | Small letters: only herdr-core uses them, which takes no capitals |
 | `CLA:dotfiles`, `CLA-api.v2` | No | tmux reads what follows `:` as a window and what follows `.` as a pane |
 
@@ -50,6 +50,26 @@ tmux list-sessions -f '#{==:#{@dot_role},review}' -F '#{session_name} #{@dot_rep
 ## Start One
 
 `claude`, `codex` and `agy` start or join the session of the repository you are in. `dot-agent-session --role review claude` starts a second one, and `dot ai start --bg claude` one in the background. A session from before these names is joined while its agent runs, so nothing has to be stopped.
+
+## The Roles
+
+| Role | What it does |
+| --- | --- |
+| `orch` | Coordinates: hands out tasks and follows the state of the agents |
+| `plan` | Turns requirements into specifications, tasks and milestones |
+| `arch` | Designs the architecture, interfaces and data models |
+| `code` | Writes features and application code |
+| `edit` | Refactors, optimises or cleans up existing code |
+| `test` | Writes and runs unit, integration and end-to-end tests |
+| `review` | Reads diffs, holds them to the standards and looks for edge cases |
+| `debug` | Isolates bugs, reads stack traces and applies fixes |
+| `sec` | Security audits, threat models and dependency checks |
+| `ops` | CI/CD, containers, infrastructure and deployments |
+| `docs` | READMEs, API specifications and inline documentation |
+| `data` | Database schemas, migrations, queries and pipelines |
+| `eval` | Measures model output, prompts and agents |
+| `search` | Gathers outside context, documentation and a code index |
+| `shell` | A terminal for a person: to step in or take over |
 
 ## The Codes
 
