@@ -75,7 +75,7 @@ build_nixpkgs() {
   # The archive of a release that is not out yet: Nix finds it by its hash.
   nix-store --add-fixed sha256 "$archive" >/dev/null
   nix build --impure --print-build-logs --out-link "$work/result" --expr "
-    let pkgs = (builtins.getFlake \"git+file://$ROOT\").inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
+    let pkgs = (builtins.getFlake \"git+file://$ROOT?shallow=1\").inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
     in pkgs.buildEnv { name = \"both\"; paths = [ (pkgs.callPackage $work/package.nix { }) pkgs.graphviz ]; }"
   PATH="$work/result/bin:$PATH" beside_graphviz
 }
