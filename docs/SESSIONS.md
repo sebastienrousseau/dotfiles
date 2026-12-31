@@ -78,6 +78,7 @@ The state comes from the hook that `dot cli hook install` adds to Claude Code, C
 
 - **The same names:** log in to the other computer and type the tool's name there. When the line drops, the agent works on; log in again, type the same, and you are back in it.
 - **The computer comes first:** in a tmux on another computer the bar shows `beonux-a9: CLA-dotfiles`.
+- **All computers in one list:** set `TMUX_SESSIONIZER_HOSTS="a9 mac"` to the names that `ssh` knows, and press `Ctrl-R` in `tmux-sessionizer`. Their sessions join the list with their state, and `Enter` opens one in a new window. It asks only then, for three seconds at most, and never for a password. In that window two tmux are at work: press the prefix twice for the inner one.
 - **Copying reaches the computer you sit at:** tmux and Neovim send what you copy through the terminal itself (OSC 52), without X11 or `xclip`. So does an AI tool that copies. Ghostty, Kitty and WezTerm take it.
 - **Pasting is your terminal's:** use its own key. A program on another computer cannot read your clipboard, so an agent there never sees a password you copied.
 - **New terminals work everywhere:** `ssh` tells the other computer `xterm-256color`, because few know `xterm-ghostty` or `xterm-kitty` and tmux does not open for a name it does not know.

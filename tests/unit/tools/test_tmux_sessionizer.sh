@@ -166,7 +166,7 @@ assert_equals "0:" "$RC:$CALLS" "exits 0 and sends tmux nothing"
 test_start "help_and_missing_tools"
 sess -- --help
 assert_equals "0" "$RC" "--help exits 0"
-assert_contains "Usage: tmux-sessionizer [path | --kill | --list | --clean [--yes] | --name <folder> | --help]" "$OUT" "and shows the usage"
+assert_contains "Usage: tmux-sessionizer [path | --kill | --list [--remote] | --clean [--yes] | --name <folder> | --help]" "$OUT" "and shows the usage"
 sess "PATH=$HOST" --
 assert_equals "1" "$RC" "without fzf it exits 1"
 assert_contains "fzf required" "$OUT" "and names it"
