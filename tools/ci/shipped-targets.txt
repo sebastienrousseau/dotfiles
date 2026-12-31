@@ -461,6 +461,8 @@
 .local/share/dot-ai-tui/src/changes.rs
 .local/share/dot-ai-tui/src/changes_tests.rs
 .local/share/dot-ai-tui/src/cli.rs
+.local/share/dot-ai-tui/src/colours/beonux.env
+.local/share/dot-ai-tui/src/colours/dot.env
 .local/share/dot-ai-tui/src/conversation.rs
 .local/share/dot-ai-tui/src/conversation/limits.rs
 .local/share/dot-ai-tui/src/conversation/tests.rs
@@ -704,6 +706,8 @@
 .local/share/dot-ui/sanitise.go
 .local/share/dot-ui/sanitise_test.go
 .local/share/dot-ui/src/colour.rs
+.local/share/dot-ui/src/colours/beonux.env
+.local/share/dot-ui/src/colours/dot.env
 .local/share/dot-ui/src/decide.rs
 .local/share/dot-ui/src/event.rs
 .local/share/dot-ui/src/hsluv.rs

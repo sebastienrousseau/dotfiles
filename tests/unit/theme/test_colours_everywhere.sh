@@ -83,4 +83,64 @@ for file in dot_bashrc dot_config/fzf/fzf.zsh; do
   assert_equals 1 "$(grep -cF -- "--color=$words" "$REPO_ROOT/defaults/$file")" "$file"
 done
 
+# dot-ui and dot ai carry the same two palettes, for a terminal without a theme
+# of ours and for a Beonux.
+family() { python3 -B "$REPO_ROOT/plugins/theme/libexec/family.py" "$@" 2>&1; }
+test_start "the_programs_of_dot_are_one_family"
+assert_equals "0|family: both palettes can be read, and all programs have them" "$(out="$(family)" && echo "0|$out" || echo "1|$out")" "one source, at 7:1"
+COPY="$(mktemp -d)"
+trap 'rm -rf "${COPY:?}"' EXIT
+fresh() {
+  for program in dot-ui dot-ai-tui; do
+    mkdir -p "${COPY:?}/defaults/dot_local/share/$program/src"
+    cp -R "$REPO_ROOT/defaults/dot_local/share/$program/src/colours" "${COPY:?}/defaults/dot_local/share/$program/src/"
+  done
+}
+fresh
+beonux="${COPY:?}/defaults/dot_local/share/dot-ai-tui/src/colours/beonux.env"
+sed -i.old 's/^QUIET=#B4B4CE/QUIET=#8080A0/; s/^PROJECT2=#9A0C53/PROJECT2=#9D120C/; /^INFO=#4A403A/d' "$beonux"
+found="$(family "$COPY")"
+assert_contains "beonux.env: dark QUIET #8080A0 on #1D1E33 is 4." "$found" "a colour that cannot be read is named"
+assert_contains "beonux.env: light ERROR and PROJECT2 look alike" "$found" "so are two that mean different things"
+assert_contains "beonux.env: light has no INFO" "$found" "and one that is missing"
+assert_contains "dot-ui/src/colours/beonux.env is stale" "$found" "and a program that has others"
+fresh
+printf 'MODE=dark\n' >"${COPY:?}/defaults/dot_local/share/dot-ui/src/colours/dot.env"
+family --write "$COPY" >/dev/null
+assert_equals "" "$(diff "$REPO_ROOT/defaults/dot_local/share/dot-ui/src/colours/dot.env" "$COPY/defaults/dot_local/share/dot-ui/src/colours/dot.env")" "--write puts it right"
+
+test_start "the_manual_can_be_read_in_light_and_dark"
+low="$(python3 -B - "$REPO_ROOT" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "plugins/theme/libexec"))
+import aaa
+
+css = (root / "tools/docs/manual/style.css").read_text()
+at = css.index("prefers-color-scheme: dark")
+colours = {}
+for mode, part in (("light", css[:at]), ("dark", css[at:])):
+    colours |= dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b", part))
+    grounds = [k for k in colours if re.search("bg", k)]
+    inks = [k for k in colours if not re.search("bg|border|divider|brand-text", k)]
+    pairs = [(i, g) for i in inks for g in grounds] + [("--brand-text", "--brand"), ("--brand-text", "--brand-hover")]
+    for ink, ground in pairs:
+        got = aaa.contrast(aaa.hex_rgb(colours[ink]), aaa.hex_rgb(colours[ground]))
+        if got < 7:
+            print(f"{mode}: {ink} on {ground} is at {got:.2f}")
+print(len(pairs) > 40)
+PY
+)"
+assert_equals "True" "$low" "each text on each ground, and the words on a button"
+
+test_start "a_beonux_is_told_to_dot_ui"
+mkdir "${COPY:?}/has"
+printf '#!/bin/sh\n' >"${COPY:?}/has/beonux-assist"
+chmod +x "${COPY:?}/has/beonux-assist"
+told() { PATH="$1:/usr/bin:/bin" HOME="$COPY" XDG_CONFIG_HOME="" bash -c 'source "$1/lib/dot/ui.sh" && _ui_export_theme_colors; echo "${DOT_UI_BEONUX:-}"' _ "$REPO_ROOT"; }
+assert_equals "|1" "$(told "$COPY/none")|$(told "$COPY/has")" "where its assistant is installed, and only there"
+
 print_summary

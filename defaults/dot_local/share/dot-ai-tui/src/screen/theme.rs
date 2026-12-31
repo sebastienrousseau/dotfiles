@@ -31,55 +31,17 @@ pub struct Theme {
     /// The ground of what stands out: a message, a card, the composer.
     pub raised: Style,
     /// The colours of projects.
-    projects: [Style; 6],
+    projects: [Style; PROJECTS.len()],
 }
 
-/// Each colour: its name in `palette.env`, and the fixed pair for light and
-/// dark. Whatever they are, [`readable`] holds what is text to 7:1.
-const ACCENT: Named = Named("ACCENT", (0x6A, 0x3F, 0xE8), (0xA5, 0x8B, 0xFA));
-const GOOD: Named = Named("SUCCESS", (0x15, 0x70, 0x2C), (0x56, 0xD3, 0x64));
-const WARNING: Named = Named("WARNING", (0x8A, 0x5A, 0x00), (0xF2, 0xC1, 0x4E));
-const BAD: Named = Named("ERROR", (0xB4, 0x23, 0x18), (0xFF, 0x7B, 0x7B));
-const MUTED: Named = Named("QUIET", (0x5A, 0x5A, 0x75), (0xA0, 0xA0, 0xBC));
-const RULE: Named = Named("EDGE", (0xCF, 0xCD, 0xDC), (0x3C, 0x3C, 0x4C));
-const RAISED: Named = Named("RAISED", (0xEC, 0xEA, 0xF4), (0x2A, 0x2A, 0x36));
-
-/// The colours of a Beonux, in the words of `palette.env`: those of its
-/// terminal and its desktop, so that all of it is one picture.
-pub const BEONUX: &str = "\
-MODE=dark
-BG=#0D0D18
-ACCENT=#ACB2FF
-SUCCESS=#5AD08F
-WARNING=#F2B451
-ERROR=#FF8D80
-QUIET=#B4B4CE
-EDGE=#7E80A8
-RAISED=#1D1E33
-MODE=light
-BG=#F2ECE3
-ACCENT=#3E429A
-SUCCESS=#175933
-WARNING=#724300
-ERROR=#961F17
-QUIET=#4A403A
-EDGE=#85776B
-RAISED=#FFFFFF
-";
-
-/// The colours of projects, far enough apart to tell them at a glance.
-const PROJECTS: [Named; 6] = [
-    Named("", (0x0F, 0x69, 0x6B), (0x5E, 0xD5, 0xD0)),
-    Named("", (0x9A, 0x3B, 0x0C), (0xFF, 0xA0, 0x6B)),
-    Named("", (0x1D, 0x4F, 0xC4), (0x8A, 0xB4, 0xFF)),
-    Named("", (0x9D, 0x17, 0x4D), (0xFF, 0x8F, 0xC2)),
-    Named("", (0x3F, 0x62, 0x12), (0xB5, 0xDB, 0x62)),
-    Named("", (0x6B, 0x21, 0xA8), (0xD3, 0xA6, 0xFF)),
-];
+/// The colours where no theme is applied: Apple's system colours, at 7:1.
+const OURS: &str = include_str!("../colours/dot.env");
+/// The colours of a Beonux, so that all of it is one picture.
+pub const BEONUX: &str = include_str!("../colours/beonux.env");
+/// The colours of projects. None is one that says how something went.
+const PROJECTS: [&str; 3] = ["PROJECT1", "PROJECT2", "PROJECT3"];
 
 type Rgb = (u8, u8, u8);
-
-struct Named(&'static str, Rgb, Rgb);
 
 impl Theme {
     /// The theme for a dark or light terminal. `palette` is the text of
@@ -87,40 +49,31 @@ impl Theme {
     /// kind is used.
     #[must_use]
     pub fn new(dark: bool, palette: &str) -> Self {
-        let part = part_of(palette, dark);
-        let value = |key: &str| {
-            let line = part.iter();
-            let mut found = line.filter_map(|l| l.strip_prefix(key)?.strip_prefix('='));
-            found.next().map(str::trim)
+        let (part, ours) = (part_of(palette, dark), part_of(OURS, dark));
+        let shade = |key: &str| {
+            let found = value(&part, key).or_else(|| value(&ours, key));
+            found.unwrap_or(if dark { (255, 255, 255) } else { (0, 0, 0) })
         };
-        let shade = |Named(key, on_light, on_dark): &Named| -> Rgb {
-            let themed = if key.is_empty() {
-                None
-            } else {
-                value(key).and_then(rgb)
-            };
-            themed.unwrap_or(if dark { *on_dark } else { *on_light })
-        };
-        let mut grounds = vec![shade(&RAISED)];
-        match value("BG").and_then(rgb) {
+        let mut grounds = vec![shade("RAISED")];
+        match value(&part, "BG") {
             Some(own) => grounds.push(own),
             None if dark => grounds.extend([(0, 0, 0), (0x1E, 0x1E, 0x2E), (0x28, 0x2A, 0x36)]),
             None => grounds.extend([(0xFF, 0xFF, 0xFF), (0xFD, 0xF6, 0xE3), (0xEF, 0xF1, 0xF5)]),
         }
         let color = |(r, g, b): Rgb| Color::Rgb(r, g, b);
-        let ink = |named| Style::new().foreground(color(readable(shade(&named), &grounds, dark)));
+        let ink = |key| Style::new().foreground(color(readable(shade(key), &grounds, dark)));
         Self {
             text: Style::new(),
-            muted: ink(MUTED),
-            rule: Style::new().foreground(color(shade(&RULE))),
+            muted: ink("QUIET"),
+            rule: Style::new().foreground(color(shade("EDGE"))),
             strong: Style::new().bold(true),
-            accent: ink(ACCENT),
-            good: ink(GOOD),
-            warning: ink(WARNING),
-            bad: ink(BAD),
-            code: ink(ACCENT),
-            raised: Style::new().background(color(shade(&RAISED))),
-            projects: PROJECTS.map(|named| ink(named).bold(true)),
+            accent: ink("ACCENT"),
+            good: ink("SUCCESS"),
+            warning: ink("WARNING"),
+            bad: ink("ERROR"),
+            code: ink("ACCENT"),
+            raised: Style::new().background(color(shade("RAISED"))),
+            projects: PROJECTS.map(|key| ink(key).bold(true)),
         }
     }
 
@@ -139,7 +92,7 @@ impl Theme {
             bad: bold,
             code: none,
             raised: none,
-            projects: [none; 6],
+            projects: [none; PROJECTS.len()],
         }
     }
 
@@ -222,6 +175,14 @@ fn part_of(palette: &str, dark: bool) -> Vec<&str> {
     lines[from..to].to_vec()
 }
 
+/// The colour of `key` in the lines of a palette.
+fn value(part: &[&str], key: &str) -> Option<Rgb> {
+    let mut of_key = part
+        .iter()
+        .filter_map(|l| l.strip_prefix(key)?.strip_prefix('='));
+    of_key.next().and_then(|v| rgb(v.trim()))
+}
+
 fn rgb(hex: &str) -> Option<Rgb> {
     let hex = hex
         .strip_prefix('#')
@@ -243,10 +204,10 @@ mod tests {
         assert_eq!(Theme::new(false, palette).accent, ours(false).accent);
         assert_eq!(
             Theme::new(true, palette).bad,
-            of(0xFF, 0x7B, 0x7B),
+            of(0xFF, 0x9B, 0x99),
             "no colour, so ours, which can be read on this black"
         );
-        assert_eq!(ours(true).accent, of(190, 171, 251), "lighter than chosen");
+        assert_eq!(ours(true).accent, of(0xAE, 0xB1, 0xFF), "that of the file");
     }
 
     #[test]
