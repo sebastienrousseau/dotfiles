@@ -102,6 +102,20 @@ if [[ "$(id -u)" != 0 ]]; then
   assert_equals "1" "$RC" "a folder that cannot be written"
   assert_contains "nothing changed" "$OUT" "it says so"
 fi
+test_start "an_installed_module_of_that_name_comes_first"
+if command -v jq >/dev/null 2>&1; then
+  module="$HOME/.local/share/dotfiles/modules/tool"
+  mkdir -p "$module"
+  printf '{"name":"tool","version":"1.0.0","description":"x"}\n' >"$module/installed.json"
+  run cli remove tool --yes
+  assert_not_contains "is off" "$OUT" "it is not taken for the part"
+  assert_file_not_exists "$OFF" "which stays on"
+  rm -rf "${module:?}"
+else
+  test_skip "jq is not installed"
+fi
+
+test_start "any_other_name_is_a_module"
 run cli remove no-such-module --yes
 assert_contains "not installed by dot" "$OUT" "any other name is a module"
 

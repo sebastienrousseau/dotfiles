@@ -12,8 +12,14 @@
 
 set -euo pipefail
 
-VERB="$1"
-shift
+VERB="${1:-}"
+case "$VERB" in
+  install | remove | list) shift ;;
+  *)
+    echo "dot: 'dot cli $VERB' is not a command; run 'dot help cli'" >&2
+    exit 127
+    ;;
+esac
 ARGS=("$@")
 set --
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
