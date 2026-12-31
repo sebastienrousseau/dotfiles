@@ -48,7 +48,7 @@ const RAISED: Named = Named("RAISED", (0xEC, 0xEA, 0xF4), (0x2A, 0x2A, 0x36));
 /// terminal and its desktop, so that all of it is one picture.
 pub const BEONUX: &str = "\
 MODE=dark
-BG=#0D0D15
+BG=#0D0D18
 ACCENT=#ACB2FF
 SUCCESS=#5AD08F
 WARNING=#F2B451
@@ -57,7 +57,7 @@ QUIET=#B4B4CE
 EDGE=#7E80A8
 RAISED=#1D1E33
 MODE=light
-BG=#FBF8F3
+BG=#F2ECE3
 ACCENT=#3E429A
 SUCCESS=#175933
 WARNING=#724300
