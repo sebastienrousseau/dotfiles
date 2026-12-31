@@ -30,7 +30,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - Codex asks before it changes a file instead of giving up, and always asks you, never a model of its own.
 - `Esc` stops an agent within two seconds in `dot ai`, also one that is slow to confirm it.
 - The sign-in of `dot ai login agy` is no longer lost when Antigravity runs outside the sandbox.
-- On Beonux `cat` shows the text in colour, without a frame or numbers.
+- On Beonux `cat` shows the text in the terminal's own colours, readable on dark and light, without a frame or numbers.
 - On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
 - `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.
@@ -60,6 +60,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - A login shell of bash keeps the language that is set; it put American English over it. The kernel version in `OS_VERSION` and fish's `HOSTNAME` are those of now, not of the last update of the dotfiles.
 - `fd` puts no colour codes into a pipe.
 - `ls`, `ll`, `cat` and `du` work in Nushell. They stood for functions that only bash has, and ended in an error.
+- `wget` works in zsh where only a part of the dotfiles is installed, as on Beonux: `WGETRC` named a file that was not there, and wget then stops. Your `~/.wgetrc` is read there.
+- `dot update` and `dot theme list` say that the dotfiles are not installed in the account, where `dot` comes from a package. They said "exited 127" and "not found".
 - zsh starts without an error where the system has an alias such as `ll` (Fedora has one).
 - `dot ai cost` knows the price of OpenAI's models of today, `gpt-6.1-terra` and eight more, and takes `gpt-5.6-sol` at its new price. Prompts to Codex over 272,000 tokens, and what it writes to the cache, count at their own price.
 - After an update of a mise install, the checks no longer warn that `dot` is found in mise's folder: that is where it belongs.

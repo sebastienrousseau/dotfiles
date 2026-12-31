@@ -2,7 +2,12 @@
 # See: https://github.com/sharkdp/bat
 
 # Theme
+{{ if eq (default "" (index . "profile")) "beonux" -}}
+# The colours of the terminal, which are right on a dark and on a light one.
+--theme="ansi"
+{{- else -}}
 --theme="TwoDark"
+{{- end }}
 
 # Style
 {{ if eq (default "" (index . "profile")) "beonux" -}}

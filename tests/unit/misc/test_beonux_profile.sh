@@ -95,6 +95,14 @@ if [[ "$(uname -s)" == Linux ]]; then
     said="$(env -i HOME="$W/skel" PATH="$PATH" TERM=dumb "$sh" -ic 'echo "at:$DOTFILES_DIR"' </dev/null 2>/dev/null)"
     assert_contains "at:$W/skel/.dotfiles" "$said" "$sh"
   done
+  # wget stops when WGETRC names no file; readline then reads no keys.
+  test_start "no_program_is_sent_to_a_file_that_is_not_there"
+  for sh in bash zsh fish; do
+    command -v "$sh" >/dev/null 2>&1 || continue
+    env -i HOME="$W/skel" PATH="$PATH" TERM=dumb "$sh" -ic 'printf "%s\n" "wget:$WGETRC" "readline:$INPUTRC"' </dev/null >"$W/named" 2>/dev/null
+    said="$(while IFS=: read -r who file; do [[ -z "$file" || -r "$file" ]] && echo "$who fine" || echo "$who: no $file"; done <"$W/named")"
+    assert_equals $'wget fine\nreadline fine' "$said" "$sh"
+  done
   if command -v zsh >/dev/null 2>&1; then
     test_start "dot_is_another_program_without_the_dotfiles"
     mkdir -p "$W/bin"
@@ -120,6 +128,7 @@ if command -v bat >/dev/null 2>&1; then
     BAT_CONFIG_PATH="$W/bat.$profile" bat --paging=never --decorations=always --color=never "$W/text" >"$W/shown.$profile"
   done
   assert_equals "$(cat "$W/text")" "$(cat "$W/shown.beonux")" "no frame, no name and no numbers"
+  assert_equals '--theme="ansi"' "$(grep -e '^--theme' "$W/bat.beonux")" "its colours are those of the terminal, dark or light"
   assert_file_contains "$W/shown.laptop" "File: " "elsewhere it is as it was"
 fi
 
