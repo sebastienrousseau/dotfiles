@@ -16,7 +16,11 @@ import (
 // saved chat of whoever ran the tests was replaced by a test's text.
 //
 // Name asked for by Go's testing package.
-func TestMain(m *testing.M) { os.Exit(atHome(m.Run)) }
+func TestMain(m *testing.M) {
+	code := atHome(m.Run)
+	removeBuilt()
+	os.Exit(code)
+}
 
 func atHome(run func() int) int {
 	keepGoCaches()
