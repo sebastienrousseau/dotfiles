@@ -45,11 +45,13 @@ assert_contains "no such command
 drill: dot doctor --json gave no report" "$OUT" "with its own words first"
 
 test_start "a_setup_that_does_not_end_is_named"
-part settle 'provision_state_dir() { echo state; }; provision_left() { echo "neovim in $1"; }
+# Unset first, SECONDS is a plain number that only this sleep moves. As the clock
+# of bash it also counts a second that ends meanwhile, and a busy machine said 301.
+part settle 'unset SECONDS; SECONDS=0; provision_state_dir() { echo state; }; provision_left() { echo "neovim in $1"; }
   n=0; provision_running() { n=$((n + 1)); ((n < 4)); }; sleep() { SECONDS=$((SECONDS + 100)); }
   settle; echo "settled after $SECONDS"'
 assert_equals "0|settled after 300" "$RC|$OUT" "it waits while there is time"
-part settle 'provision_state_dir() { echo state; }; provision_left() { echo "neovim in $1"; }
+part settle 'unset SECONDS; SECONDS=0; provision_state_dir() { echo state; }; provision_left() { echo "neovim in $1"; }
   provision_running() { :; }; sleep() { SECONDS=$((SECONDS + 100)); }; settle'
 assert_equals "1|drill: still installing after 300s: neovim in state" "$RC|$OUT" "then it says what is left"
 
