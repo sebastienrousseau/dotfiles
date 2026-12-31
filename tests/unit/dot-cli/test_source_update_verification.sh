@@ -357,5 +357,10 @@ chmod +x "${WORK:?}/nogpg/chezmoi"
 update system PATH="$WORK/nogpg"
 assert_equals "1|" "$((RC != 0))|$CALLED" "no git: chezmoi's own would pull unchecked"
 
+test_start "an_account_without_the_dotfiles_has_nothing_to_update"
+CHECKOUT="$WORK/none" update system HOME="$WORK/none"
+assert_equals "75|" "$RC|$CALLED" "the phase is skipped, and chezmoi is not asked to update"
+assert_contains "not installed in this account" "$OUT" "and says why"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
