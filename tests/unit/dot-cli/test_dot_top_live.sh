@@ -9,11 +9,6 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/terminal.sh"
 
-if [[ "$OSTYPE" != linux* ]]; then
-  echo "SKIP: the live view is for Linux so far"
-  exit 0
-fi
-
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-top.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 export HOME="$WORK/home" NO_COLOR=1

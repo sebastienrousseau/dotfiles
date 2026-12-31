@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 #
 # dot-top: the entry of the top plugin (ADR-020 N2). bin/dot runs it with the
-# words after `dot top`; it takes none. On a Linux terminal it becomes the
+# words after `dot top`; it takes none. On a terminal of Linux or macOS it becomes the
 # program of the dot-top repository, which shows the machine and its agents
 # live. Elsewhere, and without that program, it prints a status card
 # (lib/dot/bento.sh).
@@ -21,7 +21,8 @@ dot_check_options "dot top" "" "$@"
 # _top_live: whether there is a dot-top here that has the live view. Those up
 # to 0.2.582 have none, and say so with exit status 0.
 _top_live() {
-  [[ "$OSTYPE" == linux* && -t 0 && -t 1 ]] || return 1
+  [[ "$OSTYPE" == linux* || "$OSTYPE" == darwin* ]] || return 1
+  [[ -t 0 && -t 1 ]] || return 1
   command -v dot-top >/dev/null || return 1
   [[ "$(dot-top --help 2>/dev/null)" == *"live view"* ]]
 }
