@@ -285,9 +285,45 @@ PY
   assert_equals 'timeout=0 border={{ $t.term.c1 }}' "$mako_crit" \
     "critical notifications never time out and get their own border"
 
+  # A name of an older version stops lazygit, or makes it rewrite this file.
+  test_start "lazygit_takes_its_settings_as_they_are"
+  if command -v lazygit >/dev/null 2>&1; then
+    mkdir -p "$WORK/lg"
+    cp "$CFG/lazygit/config.yml" "$WORK/lg/config.yml"
+    lg_said="$(HOME="$WORK/lg" TERM=xterm timeout 20 lazygit -ucd "$WORK/lg" </dev/null 2>&1)"
+    assert_equals "" "$(grep -iE 'migrated|validation|unrecognized' <<<"$lg_said")" "it has nothing to say about them"
+    assert_equals "" "$(diff "$CFG/lazygit/config.yml" "$WORK/lg/config.yml")" "and leaves them alone"
+  else
+    test_skip "no lazygit here"
+  fi
+
+  # yazi reads past a section that it does not know, without a word.
+  test_start "yazi_knows_every_section"
+  yazi_unknown="$(
+    python3 -I - "$CFG/yazi" <<'PY'
+import sys, tomllib
+known = {
+    "yazi.toml": "mgr preview opener open tasks plugin input confirm pick which",
+    "keymap.toml": "mgr tasks spot pick input confirm cmp help",
+    "theme.toml": "flavor app mgr tabs mode indicator status which confirm spot notify pick input cmp tasks help filetype icon",
+}
+for name, sections in known.items():
+    with open(f"{sys.argv[1]}/{name}", "rb") as file:
+        settings = tomllib.load(file)
+    for section in settings:
+        if section not in sections.split():
+            print(f"{name}: [{section}]")
+    rules = settings.get("filetype", settings.get("open", {}))
+    for rule in rules.get("rules", []) + rules.get("prepend_rules", []):
+        if not {"url", "mime"} & set(rule):
+            print(f"{name}: {rule} names no file")
+PY
+  )"
+  assert_equals "" "$yazi_unknown" "those that yazi renamed have their new names"
+
   test_start "lazygit_delta"
   if python3 -c 'import yaml' 2>/dev/null; then
-    lg_pager="$(python3 -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["git"]["paging"]["pager"])' \
+    lg_pager="$(python3 -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["git"]["diffRenderers"][0]["command"])' \
       "$CFG/lazygit/config.yml")"
     assert_equals "delta" "${lg_pager%% *}" "the git pager is delta"
     if command -v delta >/dev/null 2>&1; then

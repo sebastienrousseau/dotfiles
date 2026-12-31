@@ -1,101 +1,86 @@
 # Yazi in the 16 colours of the terminal, which every theme here keeps at a
-# contrast of 7:1, dark and light. A block is the colour reversed.
+# contrast of 7:1, dark and light. A block is its colour reversed. What is not
+# named here is as yazi has it.
 
-[manager]
+[mgr]
 cwd = { fg = "magenta" }
 
-# Hovered item
-hovered = { fg = "blue", bg = "reset", reversed = true }
-preview_hovered = { underline = true }
-
-# Find matches
 find_keyword = { fg = "yellow", bold = true, italic = true, underline = true }
 find_position = { fg = "magenta", bg = "reset", italic = true }
 
-# Marker (selected items)
+# Selected files: a bar without text
 marker_copied = { fg = "green", bg = "green" }
 marker_cut = { fg = "red", bg = "red" }
-marker_selected = { fg = "blue", bg = "blue" }
 marker_marked = { fg = "yellow", bg = "yellow" }
+marker_selected = { fg = "blue", bg = "blue" }
 
-# Tabs
-tab_active = { fg = "magenta", bg = "reset", reversed = true }
-tab_inactive = { fg = "darkgray", bg = "reset" }
-tab_width = 1
+count_copied = { fg = "green", reversed = true }
+count_cut = { fg = "red", reversed = true }
+count_selected = { fg = "blue", reversed = true }
 
-# Count (selection indicator)
-count_copied = { fg = "green", bg = "reset", reversed = true }
-count_cut = { fg = "red", bg = "reset", reversed = true }
-count_selected = { fg = "blue", bg = "reset", reversed = true }
-
-# Border
 border_symbol = "│"
 border_style = { fg = "darkgray" }
 
+[tabs]
+active = { fg = "magenta", bold = true, reversed = true }
+inactive = { fg = "darkgray" }
+sep_inner = { open = "", close = "" }
+
+[mode]
+normal_main = { fg = "blue", bold = true, reversed = true }
+normal_alt = { fg = "blue" }
+select_main = { fg = "green", bold = true, reversed = true }
+select_alt = { fg = "green" }
+unset_main = { fg = "cyan", bold = true, reversed = true }
+unset_alt = { fg = "cyan" }
+
 [status]
-separator_open = ""
-separator_close = ""
-separator_style = { fg = "darkgray", bg = "reset" }
+sep_left = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+perm_sep = { fg = "darkgray" }
+perm_type = { fg = "blue" }
+perm_read = { fg = "yellow" }
+perm_write = { fg = "red" }
+perm_exec = { fg = "green" }
+progress_label = { bold = true }
+progress_normal = { fg = "blue" }
+progress_error = { fg = "red" }
 
-# Status bar modes
-mode_normal = { fg = "blue", bg = "reset", bold = true, reversed = true }
-mode_select = { fg = "green", bg = "reset", bold = true, reversed = true }
-mode_unset = { fg = "cyan", bg = "reset", bold = true, reversed = true }
-
-# Permissions
-permissions_t = { fg = "blue" }
-permissions_r = { fg = "yellow" }
-permissions_w = { fg = "red" }
-permissions_x = { fg = "green" }
-permissions_s = { fg = "darkgray" }
+[confirm]
+border = { fg = "blue" }
+title = { fg = "blue" }
 
 [input]
 border = { fg = "blue" }
-title = {}
-value = {}
 selected = { reversed = true }
 
-[select]
+[pick]
 border = { fg = "blue" }
-active = { fg = "magenta" }
-inactive = {}
+active = { fg = "magenta", bold = true }
 
 [tasks]
 border = { fg = "blue" }
-title = {}
 hovered = { underline = true }
 
 [which]
-mask = { bg = "reset" }
 cand = { fg = "cyan" }
 rest = { fg = "darkgray" }
 desc = { fg = "magenta" }
-separator = "  "
 separator_style = { fg = "darkgray" }
 
 [help]
-on = { fg = "magenta" }
-run = { fg = "cyan" }
-desc = { fg = "darkgray" }
+chord = { fg = "magenta" }
+action = { fg = "cyan" }
 hovered = { reversed = true, bold = true }
-footer = { reversed = true }
 
 [filetype]
 rules = [
-    # Media
-    { mime = "image/*", fg = "cyan" },
-    { mime = "video/*", fg = "yellow" },
-    { mime = "audio/*", fg = "yellow" },
-
-    # Archives
-    { mime = "application/zip", fg = "magenta" },
-    { mime = "application/gzip", fg = "magenta" },
-    { mime = "application/x-tar", fg = "magenta" },
-
-    # Documents
-    { mime = "application/pdf", fg = "red" },
-    { mime = "application/json", fg = "yellow" },
-
-    # Fallback
-    { name = "*/", fg = "blue", bold = true },
+    { mime = "**/image/*", fg = "cyan" },
+    { mime = "**/{audio,video}/*", fg = "yellow" },
+    { mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*}", fg = "magenta" },
+    { mime = "**/application/pdf", fg = "red" },
+    { mime = "**/application/json", fg = "yellow" },
+    { url = "*", is = "orphan", fg = "red", reversed = true },
+    { url = "*", is = "exec", fg = "green" },
+    { url = "*/", fg = "blue", bold = true },
 ]

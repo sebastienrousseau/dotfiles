@@ -16,20 +16,25 @@ gui:
       - blue
     selectedLineBgColor:
       - reverse
+    inactiveViewSelectedLineBgColor:
+      - bold
+    # Its own are blue on cyan and blue on yellow.
     cherryPickedCommitFgColor:
-      - blue
-
+      - cyan
+    cherryPickedCommitBgColor:
+      - reverse
+    markedBaseCommitFgColor:
+      - yellow
+    markedBaseCommitBgColor:
+      - reverse
 git:
-  paging:
-    colorArg: always
-    pager: delta --paging=never
+  diffRenderers:
+    - colorArg: always
+      command: delta --paging=never
   log:
     showGraph: always
-
 os:
   editPreset: nvim
-
-keybinding:
-  universal:
-    quit: q
-    return: <escape>
+# mise brings the new versions.
+update:
+  method: never
