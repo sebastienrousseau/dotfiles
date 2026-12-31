@@ -1,0 +1,13 @@
+{{#extends "base"}}
+{{#block "main"}}
+<section class="section">
+  <div class="container narrow stack text-center">
+    <p class="eyebrow">{{eyebrow}}</p>
+    <h1>{{headline}}</h1>
+    <p class="lead mx-auto">{{lead}}</p>
+    <div class="cta-row cta-row-centred">
+      <a class="btn btn-primary" href="{{locale_path}}">{{#if label_go_home}}{{label_go_home}}{{else}}Go to the home page{{/if}}</a>
+    </div>
+  </div>
+</section>
+{{/block}}

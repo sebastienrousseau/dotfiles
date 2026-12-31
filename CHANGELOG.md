@@ -16,6 +16,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- doc.dotfiles.io has the Opensource theme of ssg in the colours of a Beonux, light and dark. The menu opens at the part you read, and each page links to its source.
 - `dot-ui` and `dot ai` have the same colours now, also where no theme of yours is applied: Apple's system colours, or on a Beonux those of its own design system. Text is at 7:1 or more in light and in dark, and no two colours with different meanings look alike. The manual's grey text, buttons and code are at 7:1 as well.
 - No part of `dot` opens a file of another part or of the host any more: a part asks by command, and any of them can be left out. `dot shell alias list --tsv` and `dot cli hook status --unwired` give the answers that they need.
 - A session of an AI tool is named after the tool and the repository, such as `CLA-dotfiles`, in at most 24 characters. `dot-agent-session --role review` starts a second one, and your own begins with `MASTER`. A session with an old name is joined while its agent runs. See `docs/SESSIONS.md`.

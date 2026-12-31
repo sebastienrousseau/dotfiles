@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Build doc.dotfiles.io with ssg and the vendored Lucid theme
-# (docs/site/themes/lucid): the documentation pages listed in docs/_toc.yml,
+# Build doc.dotfiles.io with ssg and the Opensource theme
+# (docs/site/themes/opensource): the documentation pages listed in docs/_toc.yml,
 # the landing page from docs/index.md, and the manual under /manual/.
 #
 # Usage: tools/docs/build-site.sh [--out DIR]
@@ -67,9 +67,10 @@ site_description = "Cross-platform, signed, local-first dotfiles for macOS, Linu
 base_url = "${SITE_URL}/"
 language = "en-GB"
 content_dir = "$work/content"
-template_dir = "$REPO_ROOT/docs/site/themes/lucid/_layouts"
+template_dir = "$work/layouts"
 output_dir = "$work/out"
 EOF
+python3 "$REPO_ROOT/tools/docs/site-layouts.py" "$work/layouts"
 python3 "$REPO_ROOT/tools/docs/ssg-build.py" "$SSG" "$work"
 
 # The manual is its own ssg build (its own contents and pager) published

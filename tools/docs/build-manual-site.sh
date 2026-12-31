@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Build the web manual (doc.dotfiles.io/manual/) with ssg and the vendored
-# Lucid theme in docs/site/themes/lucid.
+# Opensource theme in docs/site/themes/opensource.
 #
 # Usage: tools/docs/build-manual-site.sh [--out DIR] [--base-path /manual/]
 #
@@ -69,10 +69,11 @@ site_description = "The .dotfiles manual: a trusted agent workstation for macOS,
 base_url = "${SITE_URL}${BASE_PATH}"
 language = "en-GB"
 content_dir = "$work/content"
-template_dir = "$REPO_ROOT/docs/site/themes/lucid/_layouts"
+template_dir = "$work/layouts"
 output_dir = "$work/out"
 EOF
 
+python3 "$REPO_ROOT/tools/docs/site-layouts.py" "$work/layouts"
 python3 "$REPO_ROOT/tools/docs/ssg-build.py" "$SSG" "$work"
 
 python3 "$REPO_ROOT/tools/docs/build-manual-site.py" finalize "$work/out" "$BASE_PATH"

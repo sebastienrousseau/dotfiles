@@ -1,0 +1,35 @@
+{{#extends "base"}}
+{{#block "main"}}
+<article class="section">
+  <div class="container narrow stack">
+    <p class="eyebrow">{{eyebrow}}</p>
+    <h1>{{headline}}</h1>
+    <p class="lead">{{lead}}</p>
+
+    <div class="prose">{{!content}}</div>
+
+    <!--
+      Posts to form_action; base.html allows form_origin in the
+      form-action policy.
+    -->
+    <form class="stack" action="{{form_action}}" method="post">
+      <div class="field">
+        <label for="cf-name">{{#if label_your_name}}{{label_your_name}}{{else}}Your name{{/if}}</label>
+        <input id="cf-name" name="name" type="text" autocomplete="name" required />
+      </div>
+      <div class="field">
+        <label for="cf-email">{{#if label_email}}{{label_email}}{{else}}Email address{{/if}}</label>
+        <input id="cf-email" name="email" type="email" autocomplete="email" required />
+        <p class="hint" id="cf-email-hint">{{#if label_email_hint}}{{label_email_hint}}{{else}}Used only to reply to this enquiry.{{/if}}</p>
+      </div>
+      <div class="field">
+        <label for="cf-message">{{#if label_message}}{{label_message}}{{else}}Message{{/if}}</label>
+        <textarea id="cf-message" name="message" required></textarea>
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-primary" type="submit">{{#if label_send}}{{label_send}}{{else}}Send enquiry{{/if}}</button>
+      </div>
+    </form>
+  </div>
+</article>
+{{/block}}

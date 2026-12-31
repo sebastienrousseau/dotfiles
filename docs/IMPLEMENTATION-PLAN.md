@@ -263,6 +263,7 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | D46 | `dot top` gets the whole plan (P2.8 to P2.10, and P2.22 by user story) in v0.2.585, in Go, in the `dot-top` repository | 2026-12-31 | P2.8 to P2.10, P2.22 |
 | D47 | All programs of `dot` have one set of colours: the theme of the person, else on a Beonux its design system, else Apple's system colours by its Human Interface Guidelines. Text at 7:1 and borders at 3:1 in light and in dark, one meaning for each colour, and never colour alone (`docs/guides/THEMING.md`, checked by `make check-colours`) | 2026-12-31 | The owner |
 | D48 | Colour is a library of its own, `lib/dot/colour`, apart from the themes: every value in one file, one copy of the maths, and one command that writes what the programs take. It is a part of the SDK, so a part may use it and needs no theme part. tmux, the shells, the editors, `dot ai` and the scripts have no colour of their own (`tools/ci/check-colour-literals.py`) | 2026-12-31 | The owner |
+| D49 | Both sites wear the Opensource theme of ssg in the colours of a Beonux, Dusk and Porcelain. The theme stays byte for byte as published; our colours come from `lib/dot/colour`, at 7:1 for text and 4.5:1 for borders, and lie over it at build time | 2026-12-31 |
 
 ## 3. Snapshot
 

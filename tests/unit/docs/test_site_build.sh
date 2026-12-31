@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # doc.dotfiles.io is built by tools/docs/build-site.sh with ssg and the
-# vendored Lucid theme (the docs pages, the landing page and the manual under
+# vendored Opensource theme (the docs pages, the landing page and the manual under
 # /manual/). With ssg installed this builds the site and checks what the
 # published artefact actually contains:
 #
 #   * one page per docs/_toc.yml entry, plus the landing page and the manual;
-#   * the landing page uses Lucid's index layout, doc pages its doc layout;
-#   * every page loads Lucid's own stylesheets and nothing from MkDocs;
+#   * the landing page has the theme's hero, doc pages the menu of docs/_toc.yml;
+#   * every page loads the theme's stylesheet and nothing from MkDocs;
 #   * no MkDocs-only markup survives into the HTML;
 #   * ssg's injected highlight stylesheet (which follows the OS colour
 #     scheme, not the theme toggle) is gone;
@@ -54,18 +54,23 @@ manual_n="$(find "$SITE/manual" -name index.html | wc -l | tr -d ' ')"
 all_n="$(find "$SITE" -name index.html | wc -l | tr -d ' ')"
 assert_equals "$((toc_n + 1 + manual_n))" "$all_n" "toc pages + landing + manual pages"
 
-test_start "site_landing_uses_lucid_index_layout"
-assert_file_contains "$SITE/index.html" 'class="hero"' "the landing page renders Lucid's hero"
+test_start "site_landing_uses_the_theme"
+assert_file_contains "$SITE/index.html" 'class="os-hero"' "the landing page has the theme's hero"
 
-test_start "site_doc_pages_use_lucid_doc_layout"
-assert_file_contains "$SITE/guides/INSTALL/index.html" 'class="doc-side"' "a docs page has Lucid's side navigation"
+test_start "site_doc_pages_have_the_menu"
+assert_equals "1" "$(grep -o '<details open><summary>' "$SITE/guides/INSTALL/index.html" | wc -l | tr -d ' ')" "the group of the page is open, and no other"
 
 test_start "site_doc_page_marks_itself_current"
 assert_file_contains "$SITE/guides/INSTALL/index.html" 'aria-current="page">Install<' "the side nav marks the current page"
 
-test_start "site_every_page_loads_lucid_styles"
+test_start "site_every_page_loads_the_styles"
 missing="$(find "$SITE" -name index.html -exec grep -L 'href="[^"]*styles\.[0-9a-f]*\.css"' {} + | wc -l | tr -d ' ')"
-assert_equals "0" "$missing" "every page links Lucid's fingerprinted stylesheet"
+assert_equals "0" "$missing" "every page links the fingerprinted stylesheet"
+
+test_start "site_wears_the_colours_of_the_family"
+sheet="$(find "$SITE" -maxdepth 1 -name 'styles.*.css')"
+paper="$(cd "$REPO_ROOT/lib/dot" && python3 -B -c 'from colour import web; print(web.page("light")["bg"])')"
+assert_equals "yes" "$(grep -qi -- "--bg: *$paper" "$sheet" && echo yes)" "the page's ground, $paper, is in the published stylesheet"
 
 test_start "site_has_no_mkdocs_leftovers"
 # Outside code blocks: an article that quotes MkDocs markup as an example
@@ -118,9 +123,9 @@ test_start "site_ships_a_favicon_ico"
 favicon="missing"
 if [[ -s "$SITE/favicon.ico" ]]; then
   favicon="differs"
-  [[ "$(cksum <"$REPO_ROOT/docs/site/themes/lucid/_layouts/favicon.ico")" != "$(cksum <"$SITE/favicon.ico")" ]] || favicon="theme"
+  [[ "$(cksum <"$REPO_ROOT/docs/site/layouts/favicon.ico")" != "$(cksum <"$SITE/favicon.ico")" ]] || favicon="ours"
 fi
-assert_equals "theme" "$favicon" "the theme's favicon.ico at the root"
+assert_equals "ours" "$favicon" "our favicon.ico at the root"
 
 test_start "site_sitemap_lists_every_canonical_page"
 # robots.txt names /sitemap.xml: it lists every page once, by its own

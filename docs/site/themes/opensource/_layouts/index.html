@@ -1,0 +1,465 @@
+{{#extends "base"}}
+{{#block "main"}}
+{{#if install_command}}
+<!--
+  Open-source project home. Rendered when the page sets install_command;
+  a site that does not set it keeps the earlier product home below
+  (the else branch), unchanged.
+
+  Product-led order: a download hero with the app on screen, the project
+  facts, the three jobs told in alternating bands, the editions compared,
+  downloads per platform, the latest release, the docs, the community and
+  sponsors, questions, and a closing download. Sections that read keys a
+  site may not set yet are guarded, so they simply do not render.
+-->
+<section class="os-hero" aria-labelledby="hero-heading">
+  <div class="container os-hero-copy">
+    <h1 id="hero-heading">{{headline}}</h1>
+    <p class="os-hero-lead">{{lead}}</p>
+    <div class="os-hero-actions">
+      {{#if hero_download_label}}<a class="btn os-btn-download" href="{{locale_path}}{{hero_download_href}}"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L12.5 14.5"/><path d="M8.77 11L12.5 14.5L15.77 11"/><path d="M4.5 13.5L4.5 18.5C4.5 19.6 5.46 20.5 6.63 20.5L17.63 20.5C18.66 20.5 19.5 19.6 19.5 18.5L19.5 13.5"/></svg> {{hero_download_label}}</a>{{else}}<a class="btn os-btn-download" href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}">{{#if label_get_started}}{{label_get_started}}{{else}}Get started{{/if}}</a>{{/if}}
+      <a class="btn os-btn-ghost" href="{{repo_url}}"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L5 12L9 17"/><path d="M16 7L20 12L16 17"/><path d="M12.5 6.5L12.5 17.5"/></svg> {{repo_cta_label}}</a>
+    </div>
+    <div class="install os-install">
+      <p class="install-caption" id="install-caption">{{install_caption}}</p>
+      <div class="install-line">
+        <code class="install-code" id="install-command" aria-describedby="install-caption">{{install_command}}</code>
+        <button class="copy-btn" type="button" data-copy="install-command" data-copied="{{#if label_copied}}{{label_copied}}{{else}}Copied{{/if}}" hidden>{{#if label_copy}}{{label_copy}}{{else}}Copy{{/if}}<span class="visually-hidden"> {{#if label_copy_what}}{{label_copy_what}}{{else}}the install command{{/if}}</span></button>
+      </div>
+      <p class="install-more"><a href="{{locale_path}}{{install_more_href}}">{{install_more_label}}</a></p>
+    </div>
+    {{#if announce_label}}<p class="os-announce"><a href="{{locale_path}}{{announce_href}}"><span class="os-announce-tag">{{#if label_new}}{{label_new}}{{else}}New{{/if}}</span> <span>{{announce_label}}</span> <svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5L19.5 12.5"/><path d="M16 16L19.5 12.5L16 9"/></svg></a></p>{{/if}}
+  </div>
+</section>
+
+{{#if shot_project}}
+<div class="os-stage-wrap">
+  <span class="os-stage-ground" aria-hidden="true"></span>
+  <figure class="container os-stage">
+    <span class="os-stage-glow" aria-hidden="true"></span>
+    <div class="os-window" role="img" aria-label="{{shot_alt}}">
+      <div class="os-window-bar" aria-hidden="true">
+        <span class="os-dots"><span></span><span></span><span></span></span>
+        <span class="os-window-title">{{shot_project}} · {{brand_name}}</span>
+      </div>
+      <div class="os-window-body" aria-hidden="true">
+        <div class="os-side">
+          <p class="os-side-head">{{#if label_projects}}{{label_projects}}{{else}}Projects{{/if}}</p>
+          <ul>
+            <li class="is-on">{{shot_project}}</li>
+            <li>{{shot_project_2}}</li>
+            <li>{{shot_project_3}}</li>
+          </ul>
+          <p class="os-side-head">{{#if label_steps}}{{label_steps}}{{else}}Steps{{/if}}</p>
+          <ul>
+            <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L5 12L9 17"/><path d="M16 7L20 12L16 17"/><path d="M12.5 6.5L12.5 17.5"/></svg> {{job_1_verb}}</li>
+            <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12A8.5 8.5 0 1 0 20.5 12A8.5 8.5 0 1 0 3.5 12Z"/><path d="M8.2 12.3L10.8 14.8L15.8 9.5"/></svg> {{job_2_verb}}</li>
+            <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.7 10.5L16.3 10.5C17.52 10.5 18.5 11.48 18.5 12.7L18.5 17.3C18.5 18.52 17.52 19.5 16.3 19.5L7.7 19.5C6.48 19.5 5.5 18.52 5.5 17.3L5.5 12.7C5.5 11.48 6.48 10.5 7.7 10.5Z"/><path d="M8.5 10.5L8.5 8C8.5 6.07 10.07 4.5 12 4.5C13.93 4.5 15.5 6.07 15.5 8L15.5 10.5"/></svg> {{job_3_verb}}</li>
+          </ul>
+        </div>
+        <div class="os-main">
+          <div class="os-main-head">
+            <p class="os-main-title">{{shot_project}}</p>
+            <span class="os-chip">{{release_version}}</span>
+            <span class="os-fake-btn">{{job_3_verb}}</span>
+          </div>
+          <div class="os-stats">
+            <div class="os-stat"><span class="os-stat-k">{{job_1_verb}}</span><span class="os-stat-v">{{shot_stat_1}}</span></div>
+            <div class="os-stat os-stat-warn"><span class="os-stat-k">{{job_2_verb}}</span><span class="os-stat-v">{{shot_stat_2}}</span></div>
+            <div class="os-stat"><span class="os-stat-k">{{job_3_verb}}</span><span class="os-stat-v">{{shot_stat_3}}</span></div>
+          </div>
+          <p class="os-log-head">{{#if label_last_run}}{{label_last_run}}{{else}}Last run{{/if}}</p>
+          <ol class="os-log">
+            <li><span class="os-tick"></span>{{shot_log_1}}</li>
+            <li><span class="os-tick"></span>{{shot_log_2}}</li>
+            <li class="is-warn"><span class="os-tick"></span>{{shot_log_3}}</li>
+            <li><span class="os-tick"></span>{{shot_log_4}}</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="os-term" aria-hidden="true">
+      <p class="os-term-bar"><span class="os-dots"><span></span><span></span><span></span></span> {{#if label_terminal}}{{label_terminal}}{{else}}Terminal{{/if}}</p>
+      <pre><code><span class="os-prompt">$ </span>{{demo_command}}</code>
+<code>{{shot_term}}</code></pre>
+    </div>
+    <figcaption class="os-stage-caption">{{shot_caption}}</figcaption>
+  </figure>
+</div>
+{{/if}}
+
+<section class="os-facts" aria-label="{{#if label_facts}}{{label_facts}}{{else}}Project facts{{/if}}">
+  <ul class="container os-facts-list" role="list">
+    <li><a href="{{locale_path}}{{#if slug_changelog}}{{slug_changelog}}{{else}}changelog/{{/if}}"><span class="os-fact-k">{{#if label_latest_version}}{{label_latest_version}}{{else}}Latest version{{/if}}</span><span class="os-fact-v">{{release_version}}</span></a></li>
+    <li><a href="{{locale_path}}{{licence_href}}"><span class="os-fact-k">{{#if label_licence}}{{label_licence}}{{else}}Licence{{/if}}</span><span class="os-fact-v">{{licence_name}}</span></a></li>
+    {{#if hero_badge_3_value}}<li><span class="os-fact-k">{{hero_badge_3_key}}</span><span class="os-fact-v">{{hero_badge_3_value}}</span></li>{{/if}}
+    {{#if hero_badge_4_value}}<li><span class="os-fact-k">{{hero_badge_4_key}}</span><span class="os-fact-v">{{hero_badge_4_value}}</span></li>{{/if}}
+  </ul>
+</section>
+
+<section class="os-band" id="jobs" aria-labelledby="jobs-heading">
+  <div class="container">
+    <header class="os-head">
+      <h2 id="jobs-heading">{{jobs_title}}</h2>
+      <p class="lead">{{jobs_lead}}</p>
+    </header>
+
+    <article class="os-story reveal" aria-labelledby="job-1-heading">
+      <div class="os-story-copy">
+        <p class="os-step"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L5 12L9 17"/><path d="M16 7L20 12L16 17"/><path d="M12.5 6.5L12.5 17.5"/></svg> {{job_1_verb}}</p>
+        <h3 id="job-1-heading">{{job_1_title}}</h3>
+        <p>{{job_1_text}}</p>
+        <p class="os-story-cmd"><code>{{job_1_code}}</code></p>
+        <p><a class="os-arrow-link" href="{{locale_path}}{{job_1_href}}">{{job_1_link}} <svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5L19.5 12.5"/><path d="M16 16L19.5 12.5L16 9"/></svg></a></p>
+      </div>
+      <figure class="os-panel">
+        <figcaption class="os-panel-bar"><span class="os-dots" aria-hidden="true"><span></span><span></span><span></span></span> {{example_file}}</figcaption>
+        <pre><code>{{example_code}}</code></pre>
+      </figure>
+    </article>
+
+    <article class="os-story os-story-flip reveal" aria-labelledby="job-2-heading">
+      <div class="os-story-copy">
+        <p class="os-step"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12A8.5 8.5 0 1 0 20.5 12A8.5 8.5 0 1 0 3.5 12Z"/><path d="M8.2 12.3L10.8 14.8L15.8 9.5"/></svg> {{job_2_verb}}</p>
+        <h3 id="job-2-heading">{{job_2_title}}</h3>
+        <p>{{job_2_text}}</p>
+        <p class="os-story-cmd"><code>{{job_2_code}}</code></p>
+        <p><a class="os-arrow-link" href="{{locale_path}}{{job_2_href}}">{{job_2_link}} <svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5L19.5 12.5"/><path d="M16 16L19.5 12.5L16 9"/></svg></a></p>
+      </div>
+      <figure class="os-panel os-panel-term">
+        <div class="os-panel-bar" aria-hidden="true"><span class="os-dots"><span></span><span></span><span></span></span> {{#if label_terminal}}{{label_terminal}}{{else}}Terminal{{/if}}</div>
+        <pre><code><span class="os-prompt">$ </span>{{demo_command}}
+{{demo_output}}</code></pre>
+        <figcaption class="os-panel-note">{{demo_caption}}</figcaption>
+      </figure>
+    </article>
+
+    <article class="os-story reveal" aria-labelledby="job-3-heading">
+      <div class="os-story-copy">
+        <p class="os-step"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.7 10.5L16.3 10.5C17.52 10.5 18.5 11.48 18.5 12.7L18.5 17.3C18.5 18.52 17.52 19.5 16.3 19.5L7.7 19.5C6.48 19.5 5.5 18.52 5.5 17.3L5.5 12.7C5.5 11.48 6.48 10.5 7.7 10.5Z"/><path d="M8.5 10.5L8.5 8C8.5 6.07 10.07 4.5 12 4.5C13.93 4.5 15.5 6.07 15.5 8L15.5 10.5"/></svg> {{job_3_verb}}</p>
+        <h3 id="job-3-heading">{{job_3_title}}</h3>
+        <p>{{job_3_text}}</p>
+        <p class="os-story-cmd"><code>{{job_3_code}}</code></p>
+        <p><a class="os-arrow-link" href="{{locale_path}}{{job_3_href}}">{{job_3_link}} <svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5L19.5 12.5"/><path d="M16 16L19.5 12.5L16 9"/></svg></a></p>
+      </div>
+      <figure class="os-panel">
+        <div class="os-panel-bar" aria-hidden="true"><span class="os-dots"><span></span><span></span><span></span></span> dist/</div>
+        <ul class="os-files" role="list">
+          <li><span class="os-file">{{platform_1_install}}</span><span class="os-sig">.sha256</span><span class="os-sig">.asc</span></li>
+          <li><span class="os-file">{{platform_2_install}}</span><span class="os-sig">.sha256</span><span class="os-sig">.asc</span></li>
+          <li><span class="os-file">{{platform_3_install}}</span><span class="os-sig">.sha256</span><span class="os-sig">.asc</span></li>
+        </ul>
+        <figcaption class="os-panel-note">{{platforms_note}}</figcaption>
+      </figure>
+    </article>
+  </div>
+</section>
+
+{{#if editions_title}}
+<section class="os-band os-band-soft" id="editions" aria-labelledby="editions-heading">
+  <div class="container">
+    <header class="os-head os-head-centre">
+      <h2 id="editions-heading">{{editions_title}}</h2>
+      <p class="lead">{{editions_lead}}</p>
+    </header>
+    <ul class="os-editions" role="list">
+      <li class="os-edition reveal">
+        <span class="os-edition-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L12.5 14.5"/><path d="M8.77 11L12.5 14.5L15.77 11"/><path d="M4.5 13.5L4.5 18.5C4.5 19.6 5.46 20.5 6.63 20.5L17.63 20.5C18.66 20.5 19.5 19.6 19.5 18.5L19.5 13.5"/></svg></span>
+        <h3>{{edition_1_name}}</h3>
+        <p class="os-edition-for">{{edition_1_for}}</p>
+        <p>{{edition_1_text}}</p>
+        <a class="btn btn-primary" href="{{locale_path}}{{edition_1_href}}">{{edition_1_cta}}</a>
+      </li>
+      <li class="os-edition os-edition-main reveal">
+        <span class="os-edition-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8.5L10.5 12.5L5.5 16.5"/><path d="M12.5 16.5L18.5 16.5"/></svg></span>
+        <h3>{{edition_2_name}}</h3>
+        <p class="os-edition-for">{{edition_2_for}}</p>
+        <p>{{edition_2_text}}</p>
+        <a class="btn btn-primary" href="{{locale_path}}{{edition_2_href}}">{{edition_2_cta}}</a>
+      </li>
+      <li class="os-edition reveal">
+        <span class="os-edition-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5C5.21 18.48 3.3 16.74 3.07 14.45C2.83 12.17 4.36 10.08 6.6 9.6C7.49 7.38 9.61 5.91 12 5.84C14.39 5.78 16.59 7.14 17.6 9.3C20.14 9.47 22.07 11.66 21.9 14.2C21.73 16.74 19.54 18.67 17 18.5Z"/></svg></span>
+        <h3>{{edition_3_name}}</h3>
+        <p class="os-edition-for">{{edition_3_for}}</p>
+        <p>{{edition_3_text}}</p>
+        <a class="btn btn-primary" href="{{locale_path}}{{edition_3_href}}">{{edition_3_cta}}</a>
+      </li>
+    </ul>
+    <div class="os-compare-wrap">
+      <table class="os-compare">
+        <caption>{{compare_caption}}</caption>
+        <thead>
+          <tr><th scope="col"><span class="visually-hidden">{{#if label_feature_col}}{{label_feature_col}}{{else}}Feature{{/if}}</span></th><th scope="col">{{edition_1_name}}</th><th scope="col">{{edition_2_name}}</th><th scope="col">{{edition_3_name}}</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">{{compare_1_label}}</th><td>{{compare_1_a}}</td><td>{{compare_1_b}}</td><td>{{compare_1_c}}</td></tr>
+          <tr><th scope="row">{{compare_2_label}}</th><td>{{compare_2_a}}</td><td>{{compare_2_b}}</td><td>{{compare_2_c}}</td></tr>
+          <tr><th scope="row">{{compare_3_label}}</th><td>{{compare_3_a}}</td><td>{{compare_3_b}}</td><td>{{compare_3_c}}</td></tr>
+          <tr><th scope="row">{{compare_4_label}}</th><td>{{compare_4_a}}</td><td>{{compare_4_b}}</td><td>{{compare_4_c}}</td></tr>
+          <tr><th scope="row">{{compare_5_label}}</th><td>{{compare_5_a}}</td><td>{{compare_5_b}}</td><td>{{compare_5_c}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{{/if}}
+
+<section class="os-band" id="download" aria-labelledby="platforms-heading">
+  <div class="container">
+    <header class="os-head">
+      <h2 id="platforms-heading">{{platforms_title}}</h2>
+      <p class="lead">{{platforms_lead}}</p>
+    </header>
+    <ul class="os-platforms" role="list">
+      <li class="os-platform reveal">
+        <h3>{{platform_1_name}}</h3>
+        <p>{{platform_1_detail}}</p>
+        <a class="os-file-link" href="{{package_url}}"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L12.5 14.5"/><path d="M8.77 11L12.5 14.5L15.77 11"/><path d="M4.5 13.5L4.5 18.5C4.5 19.6 5.46 20.5 6.63 20.5L17.63 20.5C18.66 20.5 19.5 19.6 19.5 18.5L19.5 13.5"/></svg> <span>{{platform_1_install}}</span></a>
+      </li>
+      <li class="os-platform reveal">
+        <h3>{{platform_2_name}}</h3>
+        <p>{{platform_2_detail}}</p>
+        <a class="os-file-link" href="{{package_url}}"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L12.5 14.5"/><path d="M8.77 11L12.5 14.5L15.77 11"/><path d="M4.5 13.5L4.5 18.5C4.5 19.6 5.46 20.5 6.63 20.5L17.63 20.5C18.66 20.5 19.5 19.6 19.5 18.5L19.5 13.5"/></svg> <span>{{platform_2_install}}</span></a>
+      </li>
+      <li class="os-platform reveal">
+        <h3>{{platform_3_name}}</h3>
+        <p>{{platform_3_detail}}</p>
+        <a class="os-file-link" href="{{package_url}}"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L12.5 14.5"/><path d="M8.77 11L12.5 14.5L15.77 11"/><path d="M4.5 13.5L4.5 18.5C4.5 19.6 5.46 20.5 6.63 20.5L17.63 20.5C18.66 20.5 19.5 19.6 19.5 18.5L19.5 13.5"/></svg> <span>{{platform_3_install}}</span></a>
+      </li>
+    </ul>
+    <p class="os-note"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A4.5 4.5 0 1 0 13 8.5A4.5 4.5 0 1 0 4 8.5Z"/><path d="M11.7 11.7L19.5 19.5"/><path d="M16.4 16.4L14.4 18.4M18.6 18.6L17.2 20"/><g fill="currentColor" stroke="none"><path d="M6.3 7.5A1.2 1.2 0 1 0 8.7 7.5A1.2 1.2 0 1 0 6.3 7.5Z"/></g></svg> <span>{{platforms_note}} <a href="{{locale_path}}{{#if slug_security}}{{slug_security}}{{else}}security/{{/if}}">{{#if label_verify_download}}{{label_verify_download}}{{else}}Verify a download{{/if}}</a></span></p>
+  </div>
+</section>
+
+<section class="os-band os-band-tight" id="release" aria-labelledby="release-heading">
+  <div class="container">
+    <div class="os-release reveal">
+      <div class="os-release-meta">
+        <p class="os-release-k">{{#if label_latest_release}}{{label_latest_release}}{{else}}Latest release{{/if}}</p>
+        <h2 id="release-heading">{{release_version}}</h2>
+        <p><time datetime="{{release_date}}">{{release_date_label}}</time></p>
+      </div>
+      <div class="os-release-notes">
+        <ul>
+          <li>{{release_1}}</li>
+          <li>{{release_2}}</li>
+          <li>{{release_3}}</li>
+        </ul>
+        <p><a class="os-arrow-link" href="{{locale_path}}{{#if slug_changelog}}{{slug_changelog}}{{else}}changelog/{{/if}}">{{#if label_read_changelog}}{{label_read_changelog}}{{else}}Read the full changelog{{/if}} <svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5L19.5 12.5"/><path d="M16 16L19.5 12.5L16 9"/></svg></a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="os-band os-band-soft" id="docs" aria-labelledby="docs-heading">
+  <div class="container">
+    <header class="os-head">
+      <h2 id="docs-heading">{{docs_title}}</h2>
+      <p class="lead">{{docs_lead}}</p>
+    </header>
+    <ul class="os-docs" role="list">
+      <li class="reveal"><a href="{{locale_path}}{{doc_1_href}}"><span class="os-doc-kind">{{doc_1_kind}}</span><span class="os-doc-title">{{doc_1_title}}</span><span class="os-doc-text">{{doc_1_text}}</span></a></li>
+      <li class="reveal"><a href="{{locale_path}}{{doc_2_href}}"><span class="os-doc-kind">{{doc_2_kind}}</span><span class="os-doc-title">{{doc_2_title}}</span><span class="os-doc-text">{{doc_2_text}}</span></a></li>
+      <li class="reveal"><a href="{{locale_path}}{{doc_3_href}}"><span class="os-doc-kind">{{doc_3_kind}}</span><span class="os-doc-title">{{doc_3_title}}</span><span class="os-doc-text">{{doc_3_text}}</span></a></li>
+      <li class="reveal"><a href="{{locale_path}}{{doc_4_href}}"><span class="os-doc-kind">{{doc_4_kind}}</span><span class="os-doc-title">{{doc_4_title}}</span><span class="os-doc-text">{{doc_4_text}}</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="os-band os-community" id="community" aria-labelledby="community-heading">
+  <div class="container">
+    <header class="os-head">
+      <h2 id="community-heading">{{community_title}}</h2>
+      <p class="lead">{{community_lead}}</p>
+    </header>
+    <ul class="os-ways" role="list">
+      <li class="reveal"><a href="{{locale_path}}{{community_1_href}}"><span class="os-way-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5C4.5 6.6 5.4 7.5 6.5 7.5C7.6 7.5 8.5 6.6 8.5 5.5C8.5 4.4 7.6 3.5 6.5 3.5C5.4 3.5 4.5 4.4 4.5 5.5Z"/><path d="M4.5 18.5C4.5 19.6 5.4 20.5 6.5 20.5C7.6 20.5 8.5 19.6 8.5 18.5C8.5 17.4 7.6 16.5 6.5 16.5C5.4 16.5 4.5 17.4 4.5 18.5Z"/><path d="M15.5 5.5C15.5 6.6 16.4 7.5 17.5 7.5C18.6 7.5 19.5 6.6 19.5 5.5C19.5 4.4 18.6 3.5 17.5 3.5C16.4 3.5 15.5 4.4 15.5 5.5Z"/><path d="M6.5 7.5L6.5 16.5"/><path d="M17.5 7.5C17.5 11.5 14.5 13.5 9.5 13.5"/><path d="M12 11L9.5 13.5L12 16"/></svg></span><span class="os-way-label">{{community_1_label}}</span></a></li>
+      <li class="reveal"><a href="{{locale_path}}{{community_2_href}}"><span class="os-way-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 6C5.5 7.1 6.4 8 7.5 8C8.6 8 9.5 7.1 9.5 6C9.5 4.9 8.6 4 7.5 4C6.4 4 5.5 4.9 5.5 6Z"/><path d="M5.5 18C5.5 19.1 6.4 20 7.5 20C8.6 20 9.5 19.1 9.5 18C9.5 16.9 8.6 16 7.5 16C6.4 16 5.5 16.9 5.5 18Z"/><path d="M15.5 7.5C15.5 8.6 16.4 9.5 17.5 9.5C18.6 9.5 19.5 8.6 19.5 7.5C19.5 6.4 18.6 5.5 17.5 5.5C16.4 5.5 15.5 6.4 15.5 7.5Z"/><path d="M7.5 8L7.5 16"/><path d="M17.5 9.5C17.5 13.5 7.5 12 7.5 16"/></svg></span><span class="os-way-label">{{community_2_label}}</span></a></li>
+      <li class="reveal"><a href="{{locale_path}}{{community_3_href}}"><span class="os-way-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5L13.5 4.5C14.6 4.5 15.5 5.4 15.5 6.5L15.5 10.79C15.5 11.73 14.6 12.5 13.5 12.5L8.93 12.5L5.5 15L5.5 12.5C4.4 12.5 3.5 11.73 3.5 10.79L3.5 6.5C3.5 5.4 4.4 4.5 5.5 4.5Z"/><path d="M17.64 9.5L18.5 9.5C19.6 9.5 20.5 10.27 20.5 11.21L20.5 15.5C20.5 16.6 19.6 17.5 18.5 17.5L18.5 20L15.93 17.5L11.5 17.5C10.4 17.5 9.5 16.6 9.5 15.5L9.5 15"/></svg></span><span class="os-way-label">{{community_3_label}}</span></a></li>
+    </ul>
+    <div class="os-people reveal">
+      <h3>{{contributors_title}}</h3>
+      <ul class="os-names" role="list">
+        <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5C8.5 10.43 10.07 12 12 12C13.93 12 15.5 10.43 15.5 8.5C15.5 6.57 13.93 5 12 5C10.07 5 8.5 6.57 8.5 8.5Z"/><path d="M5.5 19.5C5.5 15.6 8.4 13 12 13C15.6 13 18.5 15.6 18.5 19.5Z"/></svg> {{contributor_1}}</li>
+        <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5C8.5 10.43 10.07 12 12 12C13.93 12 15.5 10.43 15.5 8.5C15.5 6.57 13.93 5 12 5C10.07 5 8.5 6.57 8.5 8.5Z"/><path d="M5.5 19.5C5.5 15.6 8.4 13 12 13C15.6 13 18.5 15.6 18.5 19.5Z"/></svg> {{contributor_2}}</li>
+        <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5C8.5 10.43 10.07 12 12 12C13.93 12 15.5 10.43 15.5 8.5C15.5 6.57 13.93 5 12 5C10.07 5 8.5 6.57 8.5 8.5Z"/><path d="M5.5 19.5C5.5 15.6 8.4 13 12 13C15.6 13 18.5 15.6 18.5 19.5Z"/></svg> {{contributor_3}}</li>
+        <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5C8.5 10.43 10.07 12 12 12C13.93 12 15.5 10.43 15.5 8.5C15.5 6.57 13.93 5 12 5C10.07 5 8.5 6.57 8.5 8.5Z"/><path d="M5.5 19.5C5.5 15.6 8.4 13 12 13C15.6 13 18.5 15.6 18.5 19.5Z"/></svg> {{contributor_4}}</li>
+        <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5C8.5 10.43 10.07 12 12 12C13.93 12 15.5 10.43 15.5 8.5C15.5 6.57 13.93 5 12 5C10.07 5 8.5 6.57 8.5 8.5Z"/><path d="M5.5 19.5C5.5 15.6 8.4 13 12 13C15.6 13 18.5 15.6 18.5 19.5Z"/></svg> {{contributor_5}}</li>
+        <li><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8.5C8.5 10.43 10.07 12 12 12C13.93 12 15.5 10.43 15.5 8.5C15.5 6.57 13.93 5 12 5C10.07 5 8.5 6.57 8.5 8.5Z"/><path d="M5.5 19.5C5.5 15.6 8.4 13 12 13C15.6 13 18.5 15.6 18.5 19.5Z"/></svg> {{contributor_6}}</li>
+      </ul>
+      <p class="sample-note">{{contributors_note}}</p>
+    </div>
+  </div>
+</section>
+
+<section class="os-band os-band-soft" id="sponsors" aria-labelledby="sponsors-heading">
+  <div class="container os-sponsors">
+    <div class="os-sponsors-copy">
+      <h2 id="sponsors-heading">{{sponsors_title}}</h2>
+      <p class="lead">{{sponsors_lead}}</p>
+      <a class="btn btn-primary" href="{{locale_path}}{{sponsor_href}}">{{sponsor_label}}</a>
+    </div>
+    <div>
+      <ul class="os-sponsor-grid" role="list">
+        <li>{{sponsor_1}}</li>
+        <li>{{sponsor_2}}</li>
+        <li>{{sponsor_3}}</li>
+        <li>{{sponsor_4}}</li>
+      </ul>
+      <p class="sample-note">{{sponsors_note}}</p>
+    </div>
+  </div>
+</section>
+
+{{!content}}
+
+<section class="os-closing" aria-labelledby="closing-heading">
+  <span class="os-closing-glow" aria-hidden="true"></span>
+  <div class="container os-closing-inner">
+    <h2 id="closing-heading">{{closing_title}}</h2>
+    <p class="os-hero-lead">{{closing_lead}}</p>
+    <div class="os-hero-actions">
+      {{#if hero_download_label}}<a class="btn os-btn-download" href="{{locale_path}}{{hero_download_href}}"><svg class="glyph" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5L12.5 14.5"/><path d="M8.77 11L12.5 14.5L15.77 11"/><path d="M4.5 13.5L4.5 18.5C4.5 19.6 5.46 20.5 6.63 20.5L17.63 20.5C18.66 20.5 19.5 19.6 19.5 18.5L19.5 13.5"/></svg> {{hero_download_label}}</a>{{else}}<a class="btn os-btn-download" href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}">{{#if label_get_started}}{{label_get_started}}{{else}}Get started{{/if}}</a>{{/if}}
+      <a class="btn os-btn-ghost" href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}">{{#if label_read_guide}}{{label_read_guide}}{{else}}Read the getting started guide{{/if}}</a>
+    </div>
+    <div class="install os-install">
+      <div class="install-line">
+        <code class="install-code" id="closing-command">{{install_command}}</code>
+        <button class="copy-btn" type="button" data-copy="closing-command" data-copied="{{#if label_copied}}{{label_copied}}{{else}}Copied{{/if}}" hidden>{{#if label_copy}}{{label_copy}}{{else}}Copy{{/if}}<span class="visually-hidden"> {{#if label_copy_what}}{{label_copy_what}}{{else}}the install command{{/if}}</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+{{else}}
+<section class="section" aria-labelledby="hero-heading">
+  <div class="container hero-grid">
+    <div class="stack">
+      <p><span class="badge">{{eyebrow}}</span></p>
+      <h1 id="hero-heading">{{headline}}</h1>
+      <p class="lead">{{lead}}</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}">{{#if label_get_started}}{{label_get_started}}{{else}}Get started{{/if}}</a>
+        <a class="btn btn-secondary" href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}">{{#if label_see_features}}{{label_see_features}}{{else}}See what it does{{/if}}</a>
+      </div>
+    </div>
+    <!--
+      The commands the site documents: install, set up, build, check.
+      hero_code is printed as text, so markup in it is escaped.
+    -->
+    <figure class="card stack">
+      <figcaption class="eyebrow">{{hero_code_caption}}</figcaption>
+      <pre><code>{{hero_code}}</code></pre>
+    </figure>
+  </div>
+</section>
+
+<section class="section section-soft" aria-labelledby="numbers-heading">
+  <div class="container stack">
+    <h2 id="numbers-heading" class="text-center">{{numbers_title}}</h2>
+    <p class="lead text-center mx-auto">{{numbers_lead}}</p>
+    <div class="grid">
+      <div class="card metric"><div class="metric-value">{{metric_1_value}}</div><div class="metric-title">{{metric_1_title}}</div></div>
+      <div class="card metric"><div class="metric-value">{{metric_2_value}}</div><div class="metric-title">{{metric_2_title}}</div></div>
+      <div class="card metric"><div class="metric-value">{{metric_3_value}}</div><div class="metric-title">{{metric_3_title}}</div></div>
+      <div class="card metric"><div class="metric-value">{{metric_4_value}}</div><div class="metric-title">{{metric_4_title}}</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features" aria-labelledby="features-heading">
+  <div class="container stack">
+    <p class="eyebrow">{{features_eyebrow}}</p>
+    <h2 id="features-heading">{{features_title}}</h2>
+    <p class="lead">{{features_lead}}</p>
+    <div class="grid">
+      <div class="card">
+        <h3>{{feature_1_title}}</h3>
+        <p>{{feature_1_text}}</p>
+        <p><a href="{{locale_path}}{{feature_1_href}}">{{feature_1_link}}</a></p>
+      </div>
+      <div class="card">
+        <h3>{{feature_2_title}}</h3>
+        <p>{{feature_2_text}}</p>
+        <p><a href="{{locale_path}}{{feature_2_href}}">{{feature_2_link}}</a></p>
+      </div>
+      <div class="card">
+        <h3>{{feature_3_title}}</h3>
+        <p>{{feature_3_text}}</p>
+        <p><a href="{{locale_path}}{{feature_3_href}}">{{feature_3_link}}</a></p>
+      </div>
+      <div class="card">
+        <h3>{{feature_4_title}}</h3>
+        <p>{{feature_4_text}}</p>
+        <p><a href="{{locale_path}}{{feature_4_href}}">{{feature_4_link}}</a></p>
+      </div>
+      <div class="card">
+        <h3>{{feature_5_title}}</h3>
+        <p>{{feature_5_text}}</p>
+        <p><a href="{{locale_path}}{{feature_5_href}}">{{feature_5_link}}</a></p>
+      </div>
+      <div class="card">
+        <h3>{{feature_6_title}}</h3>
+        <p>{{feature_6_text}}</p>
+        <p><a href="{{locale_path}}{{feature_6_href}}">{{feature_6_link}}</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-soft" id="commands" aria-labelledby="commands-heading">
+  <div class="container stack">
+    <p class="eyebrow">{{commands_eyebrow}}</p>
+    <h2 id="commands-heading">{{commands_title}}</h2>
+    <p class="lead">{{commands_lead}}</p>
+    <div class="grid">
+      <div class="card">
+        <p><span class="badge">{{command_1_badge}}</span></p>
+        <h3>{{command_1_title}}</h3>
+        <p>{{command_1_text}}</p>
+        <p><a href="{{locale_path}}{{command_1_href}}">{{command_1_link}}</a></p>
+      </div>
+      <div class="card">
+        <p><span class="badge">{{command_2_badge}}</span></p>
+        <h3>{{command_2_title}}</h3>
+        <p>{{command_2_text}}</p>
+        <p><a href="{{locale_path}}{{command_2_href}}">{{command_2_link}}</a></p>
+      </div>
+      <div class="card">
+        <p><span class="badge">{{command_3_badge}}</span></p>
+        <h3>{{command_3_title}}</h3>
+        <p>{{command_3_text}}</p>
+        <p><a href="{{locale_path}}{{command_3_href}}">{{command_3_link}}</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="trust" aria-labelledby="trust-heading">
+  <div class="container stack">
+    <p class="eyebrow">{{trust_eyebrow}}</p>
+    <h2 id="trust-heading">{{trust_title}}</h2>
+    <p class="lead">{{trust_lead}}</p>
+    <p>{{trust_text}}</p>
+    <div class="grid">
+      <div class="card metric"><div class="metric-value">{{trust_1_value}}</div><div class="metric-title">{{trust_1_title}}</div></div>
+      <div class="card metric"><div class="metric-value">{{trust_2_value}}</div><div class="metric-title">{{trust_2_title}}</div></div>
+      <div class="card metric"><div class="metric-value">{{trust_3_value}}</div><div class="metric-title">{{trust_3_title}}</div></div>
+      <div class="card metric"><div class="metric-value">{{trust_4_value}}</div><div class="metric-title">{{trust_4_title}}</div></div>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="{{locale_path}}{{#if slug_security}}{{slug_security}}{{else}}security/{{/if}}">{{#if label_read_security}}{{label_read_security}}{{else}}Read the security page{{/if}}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container prose stack">
+    {{!content}}
+    <div class="cta-row">
+      <a class="btn btn-primary" href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}">{{#if label_get_started}}{{label_get_started}}{{else}}Get started{{/if}}</a>
+      <a class="btn btn-secondary" href="{{repo_url}}">{{repo_label}}</a>
+    </div>
+  </div>
+</section>
+{{/if}}
+{{/block}}

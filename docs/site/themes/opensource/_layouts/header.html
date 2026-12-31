@@ -1,0 +1,92 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="{{locale_path}}" rel="home">
+      <span class="theme-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6A2 2 0 1 0 9 6A2 2 0 1 0 5 6Z"/><path d="M5 18A2 2 0 1 0 9 18A2 2 0 1 0 5 18Z"/><path d="M15 7.5A2 2 0 1 0 19 7.5A2 2 0 1 0 15 7.5Z"/><path d="M7 8V16"/><path d="M17 9.5C17 13.5 7 12 7 16"/></svg></span>
+      <span class="brand-text">{{brand_name}}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="{{#if label_nav}}{{label_nav}}{{else}}Primary{{/if}}">
+      <!-- Always present; CSS hides it above 75rem. -->
+      <button
+        class="nav-toggle"
+        id="navToggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="navMenu"
+      >
+        <span class="visually-hidden">{{#if label_menu}}{{label_menu}}{{else}}Menu{{/if}}</span>
+        <svg class="icon-open" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5L19.5 6.5"/><path d="M4.5 12.5L19.5 12.5"/><path d="M4.5 17.5L19.5 17.5"/></svg>
+        <svg class="icon-close" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7L17 17"/><path d="M17 7L7 17"/></svg>
+      </button>
+
+      <!-- nav_install_label opts a site into the open-source header: five
+           labels, a source-code icon and one Install action. Without it
+           the earlier six-link menu renders unchanged. -->
+      {{#if nav_install_label}}
+      <ul class="nav-menu" id="navMenu">
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}" {{#if nav_features}}aria-current="page"{{/if}}>{{#if label_features}}{{label_features}}{{else}}Features{{/if}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}" {{#if nav_docs}}aria-current="page"{{/if}}>{{#if label_docs}}{{label_docs}}{{else}}Docs{{/if}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_contribute}}{{slug_contribute}}{{else}}contribute/{{/if}}" {{#if nav_community}}aria-current="page"{{/if}}>{{#if label_community}}{{label_community}}{{else}}Community{{/if}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{nav_extra_url}}" {{#if nav_extra_current}}aria-current="page"{{/if}}>{{nav_extra_label}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_faqs}}{{slug_faqs}}{{else}}faqs/{{/if}}" {{#if nav_faqs}}aria-current="page"{{/if}}>{{#if label_faq}}{{label_faq}}{{else}}FAQ{{/if}}</a>
+        </li>
+      </ul>
+      {{else}}
+      <ul class="nav-menu" id="navMenu">
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}" {{#if nav_features}}aria-current="page"{{/if}}>{{#if label_features}}{{label_features}}{{else}}Features{{/if}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}" {{#if nav_docs}}aria-current="page"{{/if}}>{{#if label_get_started}}{{label_get_started}}{{else}}Get started{{/if}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_documentation}}{{slug_documentation}}{{else}}documentation/{{/if}}" {{#if nav_reference}}aria-current="page"{{/if}}>{{#if label_reference}}{{label_reference}}{{else}}Reference{{/if}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{nav_extra_url}}">{{nav_extra_label}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_security}}{{slug_security}}{{else}}security/{{/if}}" {{#if nav_security}}aria-current="page"{{/if}}>{{#if label_security}}{{label_security}}{{else}}Security{{/if}}</a>
+        </li>
+        <li>
+          <a class="nav-link" href="{{locale_path}}{{#if slug_faqs}}{{slug_faqs}}{{else}}faqs/{{/if}}" {{#if nav_faqs}}aria-current="page"{{/if}}>{{#if label_faq}}{{label_faq}}{{else}}FAQ{{/if}}</a>
+        </li>
+      </ul>
+      {{/if}}
+
+      <!-- Icon swapped by CSS on [data-theme]; no scripted relabelling. -->
+      <!-- Search trigger slot. The generator replaces this element with
+           the search button (see SEARCH_SLOT_ATTR in src/plugins/search.rs);
+           with no slot the button is position:fixed in the viewport corner
+           and cannot align with this header. -->
+      {{#if lang_code}}{{> partials/lang-switch}}{{/if}}
+      <span data-ssg-search></span>
+      <button
+        class="theme-toggle"
+        id="mode-toggle"
+        type="button"
+        data-label-light="{{#if label_theme_light}}{{label_theme_light}}{{else}}Light{{/if}}"
+        data-label-dark="{{#if label_theme_dark}}{{label_theme_dark}}{{else}}Dark{{/if}}"
+      >
+        <span class="visually-hidden">{{#if label_theme}}{{label_theme}}{{else}}Theme{{/if}}</span>
+        <span class="visually-hidden" id="mode-state" data-label-system="{{#if label_theme_system}}{{label_theme_system}}{{else}}System{{/if}}">{{#if label_theme_system}}{{label_theme_system}}{{else}}System{{/if}}</span>
+        <span class="theme-icon" aria-hidden="true"></span>
+      </button>
+      {{#if nav_install_label}}
+      <a class="nav-icon" href="{{repo_url}}" aria-label="{{nav_repo_label}}">
+        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L5 12L9 17"/><path d="M16 7L20 12L16 17"/><path d="M12.5 6.5L12.5 17.5"/></svg>
+      </a>
+      <a class="btn btn-primary btn-nav" href="{{locale_path}}{{nav_install_href}}">{{nav_install_label}}</a>
+      {{/if}}
+    </nav>
+  </div>
+</header>

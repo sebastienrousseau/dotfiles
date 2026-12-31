@@ -1,0 +1,109 @@
+<footer class="site-footer">
+  <div class="container">
+    <!-- licence_href opts a site into the open-source footer, grouped as
+         Product, Docs, Community and Governance. Without it the earlier
+         four columns render unchanged. -->
+    {{#if licence_href}}
+    <div class="footer-cols{{#if footer_tagline}} footer-cols-brand{{/if}}">
+      {{#if footer_tagline}}<div class="footer-brand">
+        <p class="footer-brand-name"><span class="theme-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6A2 2 0 1 0 9 6A2 2 0 1 0 5 6Z"/><path d="M5 18A2 2 0 1 0 9 18A2 2 0 1 0 5 18Z"/><path d="M15 7.5A2 2 0 1 0 19 7.5A2 2 0 1 0 15 7.5Z"/><path d="M7 8V16"/><path d="M17 9.5C17 13.5 7 12 7 16"/></svg></span> <span>{{brand_name}}</span></p>
+        <p>{{footer_tagline}}</p>
+        <a class="btn btn-primary" href="{{locale_path}}{{nav_install_href}}">{{nav_install_label}}</a>
+      </div>{{/if}}
+      <div>
+        <h2>{{#if label_product}}{{label_product}}{{else}}Product{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}">{{#if label_features}}{{label_features}}{{else}}Features{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_changelog}}{{slug_changelog}}{{else}}changelog/{{/if}}">{{#if label_changelog}}{{label_changelog}}{{else}}Changelog{{/if}}</a></li>
+          <li><a href="{{package_url}}">{{package_label}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_about}}{{slug_about}}{{else}}about/{{/if}}">{{#if label_about}}{{label_about}}{{else}}About{{/if}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{#if label_docs}}{{label_docs}}{{else}}Docs{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}">{{#if label_getting_started}}{{label_getting_started}}{{else}}Getting started{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_documentation}}{{slug_documentation}}{{else}}documentation/{{/if}}">{{#if label_command_reference}}{{label_command_reference}}{{else}}Command reference{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_migration}}{{slug_migration}}{{else}}migration/{{/if}}">{{migration_label}}</a></li>
+          <li><a href="{{api_url}}">{{#if label_api_reference}}{{label_api_reference}}{{else}}API reference{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_faqs}}{{slug_faqs}}{{else}}faqs/{{/if}}">{{#if label_faq}}{{label_faq}}{{else}}FAQ{{/if}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{#if label_community}}{{label_community}}{{else}}Community{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{#if slug_contribute}}{{slug_contribute}}{{else}}contribute/{{/if}}">{{#if label_contributing}}{{label_contributing}}{{else}}Contributing{{/if}}</a></li>
+          <li><a href="{{repo_url}}">{{repo_label}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_contact}}{{slug_contact}}{{else}}contact/{{/if}}">{{#if label_contact}}{{label_contact}}{{else}}Contact{{/if}}</a></li>
+          <li><a href="{{site_path}}rss.xml">RSS</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{#if label_governance}}{{label_governance}}{{else}}Governance{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{licence_href}}">{{#if label_licence}}{{label_licence}}{{else}}Licence{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_security}}{{slug_security}}{{else}}security/{{/if}}">{{#if label_security}}{{label_security}}{{else}}Security{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_privacy}}{{slug_privacy}}{{else}}privacy/{{/if}}">{{#if label_privacy}}{{label_privacy}}{{else}}Privacy{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_accessibility}}{{slug_accessibility}}{{else}}accessibility/{{/if}}">{{#if label_accessibility}}{{label_accessibility}}{{else}}Accessibility{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_made_with}}{{slug_made_with}}{{else}}made-with-static-site-generator/{{/if}}">{{#if label_colophon}}{{label_colophon}}{{else}}Colophon{{/if}}</a></li>
+          <li><a href="{{site_path}}sitemap.xml">{{#if label_sitemap}}{{label_sitemap}}{{else}}Sitemap{{/if}}</a></li>
+        </ul>
+      </div>
+    </div>
+    {{else}}
+    <div class="footer-cols">
+      <div>
+        <h2>{{#if label_features}}{{label_features}}{{else}}Features{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}#{{foot_feature_1_anchor}}">{{foot_feature_1_label}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}#{{foot_feature_2_anchor}}">{{foot_feature_2_label}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}#{{foot_feature_3_anchor}}">{{foot_feature_3_label}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}#{{foot_feature_4_anchor}}">{{foot_feature_4_label}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}#{{foot_feature_5_anchor}}">{{foot_feature_5_label}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_features}}{{slug_features}}{{else}}features/{{/if}}#{{foot_feature_6_anchor}}">{{foot_feature_6_label}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{#if label_docs}}{{label_docs}}{{else}}Docs{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}">{{#if label_getting_started}}{{label_getting_started}}{{else}}Getting started{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_documentation}}{{slug_documentation}}{{else}}documentation/{{/if}}">{{#if label_command_reference}}{{label_command_reference}}{{else}}Command reference{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_migration}}{{slug_migration}}{{else}}migration/{{/if}}">{{migration_label}}</a></li>
+          <li><a href="{{api_url}}">{{#if label_api_reference}}{{label_api_reference}}{{else}}API reference{{/if}}</a></li>
+          <li><a href="{{nav_extra_url}}">{{nav_extra_label}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{#if label_project}}{{label_project}}{{else}}Project{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{#if slug_about}}{{slug_about}}{{else}}about/{{/if}}">{{#if label_about}}{{label_about}}{{else}}About{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_security}}{{slug_security}}{{else}}security/{{/if}}">{{#if label_security}}{{label_security}}{{else}}Security{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_changelog}}{{slug_changelog}}{{else}}changelog/{{/if}}">{{#if label_changelog}}{{label_changelog}}{{else}}Changelog{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_contribute}}{{slug_contribute}}{{else}}contribute/{{/if}}">{{#if label_contributing}}{{label_contributing}}{{else}}Contributing{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_faqs}}{{slug_faqs}}{{else}}faqs/{{/if}}">{{#if label_faq}}{{label_faq}}{{else}}FAQ{{/if}}</a></li>
+          <li><a href="{{package_url}}">{{package_label}}</a></li>
+          <li><a href="{{repo_url}}">{{repo_label}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{#if label_site}}{{label_site}}{{else}}Site{{/if}}</h2>
+        <ul>
+          <li><a href="{{locale_path}}{{#if slug_contact}}{{slug_contact}}{{else}}contact/{{/if}}">{{#if label_contact}}{{label_contact}}{{else}}Contact{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_accessibility}}{{slug_accessibility}}{{else}}accessibility/{{/if}}">{{#if label_accessibility}}{{label_accessibility}}{{else}}Accessibility{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_privacy}}{{slug_privacy}}{{else}}privacy/{{/if}}">{{#if label_privacy}}{{label_privacy}}{{else}}Privacy{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_terms}}{{slug_terms}}{{else}}terms/{{/if}}">{{#if label_terms}}{{label_terms}}{{else}}Terms{{/if}}</a></li>
+          <li><a href="{{locale_path}}{{#if slug_made_with}}{{slug_made_with}}{{else}}made-with-static-site-generator/{{/if}}">{{#if label_colophon}}{{label_colophon}}{{else}}Colophon{{/if}}</a></li>
+          <li><a href="{{site_path}}rss.xml">RSS</a></li>
+          <li><a href="{{site_path}}sitemap.xml">{{#if label_sitemap}}{{label_sitemap}}{{else}}Sitemap{{/if}}</a></li>
+        </ul>
+      </div>
+    </div>
+
+    {{/if}}
+
+    <div class="footer-legal">
+      <span>© {{copyright_year}} <a href="{{copyright_url}}" rel="author">{{copyright_holder}}</a>. {{licence_note}}</span>
+      <span class="footer-credit"><a class="made-with-ssg" href="{{locale_path}}{{#if slug_made_with}}{{slug_made_with}}{{else}}made-with-static-site-generator/{{/if}}">{{#if label_made_with}}{{label_made_with}}{{else}}Made with Static Site Generator{{/if}}</a></span>
+    </div>
+  </div>
+</footer>

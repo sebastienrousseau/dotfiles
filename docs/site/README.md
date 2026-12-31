@@ -1,8 +1,8 @@
-# doc.dotfiles.io (ssg + Lucid)
+# doc.dotfiles.io (ssg + Opensource)
 
 The whole of `https://doc.dotfiles.io/` is built by
 [ssg](https://github.com/sebastienrousseau/static-site-generator) with the
-[Lucid](https://themes.static-site-generator.com/lucid/) documentation theme:
+[Opensource](https://themes.static-site-generator.com/opensource/) theme:
 
 - the documentation pages listed in `docs/_toc.yml`, in that order and
   grouped into its sections;
@@ -20,35 +20,31 @@ pinned, SHA-256-verified ssg release and publishes `_build/site` as-is.
 
 ## How it is put together
 
-- `themes/lucid/` is vendored from
+- `themes/opensource/` is vendored from
   [ssg-themes.github.io](https://github.com/sebastienrousseau/ssg-themes.github.io)
-  at commit `b5cba1f` (Apache-2.0 OR MIT, see `themes/lucid/LICENSE-APACHE`
-  and `LICENSE-MIT`). `styles.css`, `skeletonic.min.css`, `main.js`,
-  `theme-init.js`, `404.html` and `theme.toml` are upstream unchanged.
-  Local changes:
-  - `dot-colours.css`, loaded last: the accent of all dot programs, made by
-    `make colours` from `lib/dot/colour/colours.toml`;
-  - `base.html`: that stylesheet, and the colour of the browser's bar in dark;
-  - `header.html`: the .dotfiles terminal mark, Install / Reference / Manual /
-    GitHub links, no language switcher (the site is English only);
-  - `doc.html`: side navigation, contents, breadcrumbs and pager come from
-    front matter instead of fixed links;
-  - `index.html`: the landing layout without the stock hero photo, with the
-    cards linking to their pages;
-  - `base.html`: no theme screenshot or `.ico`;
-  - `footer.html`: the "Made with SSG" credit ssg's quality gate looks for,
-    and the copyright line with the author's name linked to his site
-    (`rel="author"`), identical to dotfiles.io's footer;
-  - `favicon.ico`: added, the same icon dotfiles.io serves. Pages link the
-    SVG logo, but browsers and crawlers still request `/favicon.ico`.
+  at commit `d485e31` (Apache-2.0 OR MIT, see its two licence files), byte for
+  byte. Never edit it: a change belongs in the theme's own repository.
+- `layouts/` is ours. `tools/docs/site-layouts.py` lays it over a copy of the
+  theme for each build:
+  - `dot-colours.css`: the colours of a Beonux, Dusk and Porcelain, under the
+    theme's names. `make colours` writes it from `lib/dot/colour/colours.toml`,
+    and refuses a pair below 7:1;
+  - `dot-docs.css`: the menu of almost 200 pages, and the terminal mark;
+  - `doc.html`: a documentation page, with the menu, the contents, the
+    breadcrumbs and the pager from front matter;
+  - `docs-home.html`: the front page, in the parts of the theme's home page;
+  - `favicon.ico`: the icon dotfiles.io serves. Pages link the SVG logo, but
+    browsers and crawlers still request `/favicon.ico`.
+- The words and addresses of the top bar and the footer are `CHROME` in
+  `tools/docs/build-manual-site.py`.
 - `tools/docs/build-manual-site.py` does what the template engine cannot
   (it has no loops): it reads the table of contents, writes one ssg content
   page per entry with the side navigation, contents list and pager in front
   matter, and rewrites links between pages to their published URLs (links
   into `docs/manual/` go to `/manual/`, anything else in the repository to
   GitHub). After the build it adds heading ids, drops ssg's injected
-  `highlight.css` (its colours follow the OS scheme rather than Lucid's
-  toggle, so a light page on a dark OS got dark text on a dark block), and
+  `highlight.css` (its colours follow the OS scheme rather than the
+  theme's toggle, so a light page on a dark OS got dark text on a dark block), and
   fails on any internal link or fragment that does not resolve, across the
   whole site.
 - `tools/docs/finalize-site.py` runs that last step for the whole site, then
@@ -63,6 +59,5 @@ pinned, SHA-256-verified ssg release and publishes `_build/site` as-is.
   published pages, layouts, stylesheets, SRI hashes, CNAME, favicon and
   sitemap.
 
-To pick up a newer Lucid, copy `themes/lucid/_layouts` from the theme
-repository, re-apply the changes above, update the commit here, and run both
-tests.
+To pick up a newer Opensource, copy its `_layouts` and `theme.toml` over
+`themes/opensource`, update the commit here, and run both tests.
