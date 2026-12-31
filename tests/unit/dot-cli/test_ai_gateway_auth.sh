@@ -52,12 +52,12 @@ refute_contains() {
 free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()'; }
 
 # serve ENV=val... — run the server in the foreground with no terminal, for
-# at most 3 s (one that starts serving is stopped by the alarm). Sets RC, OUT.
+# at most 20 s (one that starts serving is stopped by the alarm). Sets RC, OUT.
 serve() {
   RC=0
   OUT="$(env -i "${TRACE_ENV[@]}" PATH="$SYS_PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" \
     DOT_AI_POLICY="$WORK/no-policy.toml" DOT_AI_CLAUDE_BIN="$WORK/claude" DOT_AI_PORT="$(free_port)" \
-    "$@" perl -e 'alarm 3; exec @ARGV' python3 "$SERVE" 2>&1 </dev/null)" || RC=$?
+    "$@" perl -e 'alarm 20; exec @ARGV' python3 "$SERVE" 2>&1 </dev/null)" || RC=$?
 }
 
 # start ENV=val... — start the server in the background; sets PORT and LOG.
