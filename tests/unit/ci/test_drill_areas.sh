@@ -77,7 +77,7 @@ case "$*" in
     [[ "$wrong" == agent_allowed ]]
     ;;
   top)
-    [[ "$wrong" != hangs ]] || "$(cat "$HOME/.sleep")" 20
+    [[ "$wrong" != hangs ]] || { "$(cat "$HOME/.sleep")" 20 && echo "dot top is still there" >&2; }
     [[ "$wrong" == top ]] || echo "Linux on machine-64" ;;
   "mcp serve")
     grep -c . >/dev/null
@@ -319,6 +319,7 @@ drill hangs top attest
 VARS=(DRILL_DISPOSABLE=1)
 assert_contains "drill: top did not end in 10 seconds; what runs:" "$OUT" "it says which"
 assert_contains "the one that hangs" "$OUT" "and shows the programs"
+assert_equals 0 "$(grep -c "dot top is still there" <<<"$OUT")" "which end with it"
 assert_equals "1|top attest |drill: these steps failed: top" \
   "$RC|$(sed -n 's/^== //p' <<<"$OUT" | tr '\n' ' ')|$(tail -n 1 <<<"$OUT")" "the next one still runs"
 

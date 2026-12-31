@@ -15,6 +15,11 @@ trap 'rm -rf "${WORK:?}"' EXIT
 export HOME="$WORK/home" NO_COLOR=1
 mkdir -p "$HOME" "$WORK/whole" "$WORK/parts"
 PARTS="$REPO_ROOT/tools/release/parts.py"
+# dot session needs a terminal runtime, and a computer may have none.
+mkdir -p "${WORK:?}/bin"
+printf '#!/bin/sh\nexit 0\n' >"${WORK:?}/bin/tmux"
+chmod +x "${WORK:?}/bin/tmux"
+export PATH="$WORK/bin:$PATH"
 
 # The files that git tracks: a folder can hold what a build left there.
 (cd "$REPO_ROOT" && git ls-files -z -- bin lib plugins scripts schemas defaults .chezmoiroot | tar --null -T - -cf -) |

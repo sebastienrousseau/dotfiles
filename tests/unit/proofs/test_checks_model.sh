@@ -21,6 +21,7 @@ mkdir -p "$HOME"
 mkdir -p "$WORK/tree/plugins/"{doctor,shell,security}/libexec "$WORK/tree/plugins/shell/data"
 ln -s "$REPO_ROOT/lib" "$WORK/tree/lib"
 ln -s "$REPO_ROOT/plugins/doctor/libexec/diagnose" "$WORK/tree/plugins/doctor/libexec/diagnose"
+ln -s "$REPO_ROOT/plugins/doctor/libexec/check-cmd.sh" "$WORK/tree/plugins/doctor/libexec/check-cmd.sh"
 ln -s "$REPO_ROOT/plugins/security/libexec/settings.sh" "$WORK/tree/plugins/security/libexec/settings.sh"
 
 # without_main PART/SCRIPT FROM: a copy in WORK/tree without its lines from FROM on,
@@ -72,6 +73,10 @@ checks_row() {
   [[ "$one" == "$other" ]] || one="$one, and doctor $other"
   printf '%s\t%s\t%s\n' "$1" "$(score_of "$WORK/out")" "$one"
 }
+test_start "the_scripts_find_all_they_load"
+results=pass
+assert_equals "" "$({ health && doctor; } 2>&1 >/dev/null | grep -F "No such file")" "in the copy"
+
 test_start "the_checks_add_up_as_in_the_model"
 proof_replay checks checks_row
 

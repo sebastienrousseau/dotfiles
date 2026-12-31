@@ -44,7 +44,13 @@ fi
 readonly DIM BOLD GREEN BLUE RED NC
 
 # --- Dependency checks ---
-for cmd in fzf tmux; do
+# Only the picker needs fzf, and the name of a folder's session needs neither.
+case "${1:-}" in
+  --name | --help | -h) needed=() ;;
+  --list | --clean) needed=(tmux) ;;
+  *) needed=(fzf tmux) ;;
+esac
+for cmd in ${needed[@]+"${needed[@]}"}; do
   if ! command -v "$cmd" &>/dev/null; then
     echo "${RED}Error:${NC} $cmd required" >&2
     exit 1

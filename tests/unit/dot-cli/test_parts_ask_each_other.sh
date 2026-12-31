@@ -16,6 +16,11 @@ trap 'rm -rf "${WORK:?}"' EXIT
 export HOME="$WORK/home" NO_COLOR=1 DOTFILES_NO_TUI=1
 unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_HOME CHEZMOI_SOURCE_DIR DOTFILES_DIR DOT_SDK
 mkdir -p "$HOME"
+# dot session needs a terminal runtime, and a computer may have none.
+mkdir -p "${WORK:?}/bin"
+printf '#!/bin/sh\nexit 0\n' >"${WORK:?}/bin/tmux"
+chmod +x "${WORK:?}/bin/tmux"
+export PATH="$WORK/bin:$PATH"
 
 # tree_without PART: a dotfiles tree in $WORK/PART that has every part but it.
 tree_without() {

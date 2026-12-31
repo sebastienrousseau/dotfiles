@@ -111,7 +111,8 @@ def spellings(path: Path) -> set[str]:
 def normalise(text: str, places: dict[str, str]) -> str:
     text = text.replace("\r\n", "\n")
     for raw in sorted(places, key=len, reverse=True):
-        text = text.replace(raw, places[raw])
+        # A path begins and ends there: /repo is no part of top/report.v1.
+        text = re.sub(rf"(?<![\w.-]){re.escape(raw)}(?![\w-])", places[raw], text)
     text = re.sub(r"<(?:REPO|HOME)>[^\s'\"]*", lambda m: m.group().replace("\\", "/"), text)
     for pattern, word in WORDS:
         text = pattern.sub(word, text)

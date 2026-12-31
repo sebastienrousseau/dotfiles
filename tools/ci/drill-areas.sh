@@ -269,11 +269,13 @@ gone() { ! kill -0 "$1" 2>/dev/null; }
 # shown first: a step that hangs says nothing else about why.
 bounded_step() {
   local pid
-  WORK="$WORK" bash "$ROOT/tools/ci/drill-areas.sh" --step "$1" &
+  set -m # a process group of its own
+  WORK="$WORK" bash "$ROOT/tools/ci/drill-areas.sh" --step "$1" </dev/null &
   pid=$!
+  set +m
   if ! until_true "$STEP_SECONDS" gone "$pid"; then
     fail "$1 did not end in $STEP_SECONDS seconds; what runs:" || ps -eo pid,ppid,stat,args >&2
-    kill -9 "$pid"
+    kill -9 -- "-$pid" # with the programs it started
   fi
   wait "$pid" 2>/dev/null
 }

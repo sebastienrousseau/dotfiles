@@ -31,7 +31,9 @@ doctor() {
       _fail() { echo "fail|$1|$2"; }
       _doctor_chezmoi_state
       _missing atuin
-      eval "$(sed -n "/^_doctor_update_tooling() {/,/^}/p; /^_doctor_atuin_history_filter() {/,/^}/p" "$1/plugins/doctor/libexec/diagnose.sh")"
+      # In a variable first: bash 3.2 takes {/,/^} for a list inside "$(...)".
+      two="$(sed -n -e "/^_doctor_update_tooling() [{]/,/^[}]/p" -e "/^_doctor_atuin_history_filter() [{]/,/^[}]/p" "$1/plugins/doctor/libexec/diagnose.sh")"
+      eval "$two"
       _doctor_update_tooling
       _doctor_atuin_history_filter
     ' _ "$REPO_ROOT" 2>&1

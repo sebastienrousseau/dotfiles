@@ -291,6 +291,11 @@ class Transcripts(unittest.TestCase):
         answer = self.answer(["x", "--json"], return_value=text)
         self.assertEqual((answer["rc"], "json" in answer), (1, False))
 
+    def test_only_a_whole_path_is_taken_out(self):
+        text = "/repo/bin/dot: '/repo' (top/report.v1) /repo-old x/repo file:///repo/a"
+        self.assertEqual(self.diff.normalise(text, {"/repo": "<REPO>"}),
+                         "<REPO>/bin/dot: '<REPO>' (top/report.v1) /repo-old x/repo file://<REPO>/a")
+
     def test_an_entry_for_each_shell_is_one_shape(self):
         two, one = ({s: {"ms": "number"} for s in names} for names in (("zsh", "fish"), ("bash",)))
         self.assertTrue(self.diff.same_shape(two, one))
