@@ -148,6 +148,8 @@ left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 T' claude
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "an agent stopped with Ctrl-Z"
 left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 S' claude
 assert_true "grep -q 'send-keys' '$TMUX_LOG'" "a helper of the prompt is not use"
+left_over "10 sh" $'10 1 10 Ss+\n11 10 10 S+' claude
+assert_false "grep -q 'send-keys\|respawn-pane' '$TMUX_LOG'" "an agent that sh started for another shell"
 MOCK_PANES_FAIL=1 left_over "10 zsh" "10 1 10 Ss+" claude
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "nor when tmux cannot say what is in it"
 

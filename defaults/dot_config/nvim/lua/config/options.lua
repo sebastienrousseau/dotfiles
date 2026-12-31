@@ -5,6 +5,22 @@ vim.g.maplocalleader = " "
 
 local opt = vim.opt
 
+-- Over SSH the clipboard is the one of the terminal you sit at. Neovim takes
+-- OSC 52 for it by itself only when no clipboard option is set; in tmux it asks
+-- tmux, which does the same. Pasting reads the last yank: few terminals let a
+-- program on another computer read your clipboard, and rightly so.
+if vim.env.SSH_TTY and not vim.env.TMUX then
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local function last_yank()
+    return { vim.fn.split(vim.fn.getreg('"'), "\n", true), vim.fn.getregtype('"') }
+  end
+  vim.g.clipboard = {
+    name = "OSC 52",
+    copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+    paste = { ["+"] = last_yank, ["*"] = last_yank },
+  }
+end
+
 opt.autowrite = true -- Enable auto write
 opt.clipboard = "unnamedplus" -- Sync with system clipboard
 opt.completeopt = "menu,menuone,noselect"

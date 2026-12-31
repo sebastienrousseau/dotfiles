@@ -29,6 +29,7 @@
 .config/alfred/README.md	settings of a program, which you may use by now
 .config/ansible/ansible.cfg
 .config/atuin/config.toml
+.config/bash/46-agent-session.bash
 .config/bat/config
 .config/brave-flags.conf
 .config/btop/btop.conf

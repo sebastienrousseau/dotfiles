@@ -104,7 +104,7 @@ has_non_interactive_flag() {
   local arg
   for arg in "$@"; do
     case "$arg" in
-      -h | --help | -v | -V | --version | -p | --print | --prompt | --bg | --background)
+      -h | --help | -v | -V | --version | -p | --print | --prompt | --message | --list-models | --bg | --background)
         return 0
         ;;
     esac
@@ -112,8 +112,24 @@ has_non_interactive_flag() {
   return 1
 }
 
+# opens_no_screen AGENT WORD: for a tool whose commands are not listed below.
+# With a first word it is asked for something; these are the ones that talk.
+opens_no_screen() {
+  case "$1:${2:-}" in
+    ollama:) return 0 ;;
+    *: | *:-* | ollama:run | goose:session | kiro-cli:chat) return 1 ;;
+  esac
+}
+
 is_non_tui_subcommand() {
   local agent="$1" sub="${2:-}"
+  case "$agent" in
+    agy | claude | codex | gemini) ;;
+    *)
+      opens_no_screen "$agent" "$sub"
+      return
+      ;;
+  esac
   [[ -n "$sub" && "$sub" != -* ]] || return 1
   case "$agent:$sub" in
     agy:acp | agy:agent | agy:agents | agy:changelog | agy:conversations | agy:help | agy:info | agy:install | agy:mcp | agy:mic-serve | agy:models | agy:plugin | agy:plugins | agy:remote-control | agy:update | agy:usage)
@@ -195,6 +211,13 @@ wait_for_continuum_restore() {
   done
 }
 
+# known_terminal: over SSH the name of a new terminal (xterm-ghostty) may be
+# unknown here, and tmux would not open. All of them understand this one.
+known_terminal() {
+  command -v infocmp >/dev/null 2>&1 || return 0
+  infocmp "${TERM:-dumb}" >/dev/null 2>&1 || export TERM=xterm-256color
+}
+
 attach_or_switch() {
   local tmux_bin="$1" target="=$2:"
   if [[ -n "${TMUX:-}" ]]; then
@@ -205,18 +228,20 @@ attach_or_switch() {
 
 # A crash can end the agent and leave its session, and tmux-resurrect brings
 # sessions back without theirs. Idle: every pane is a shell that waits at its
-# prompt, with no job stopped by Ctrl-Z.
+# prompt, with no job stopped by Ctrl-Z. The sh of then_a_shell has no prompt:
+# it shares its place in the foreground with the agent.
 session_is_idle() {
   local tmux_bin="$1" panes procs pid cmd
   panes="$("$tmux_bin" list-panes -s -t "=$SESSION_NAME:" -F '#{pane_pid} #{pane_current_command}' 2>/dev/null)" || return 1
   procs="$(ps -A -o pid= -o ppid= -o tpgid= -o stat= 2>/dev/null)" || return 1
   [[ -n "$panes" ]] || return 1
   while read -r pid cmd; do
-    [[ "${cmd#-}" =~ ^(sh|bash|dash|fish|ksh|zsh)$ ]] || return 1
-    awk -v shell="$pid" '
+    [[ "${cmd#-}" =~ ^(sh|bash|dash|fish|ksh|zsh|nu|pwsh)$ ]] || return 1
+    awk -v shell="$pid" -v name="${cmd#-}" '
       $1 == shell && $3 == shell { waits = 1 }
       $2 == shell && $4 ~ /^T/ { stopped = 1 }
-      END { exit !(waits && !stopped) }' <<<"$procs" || return 1
+      $2 == shell && $4 ~ /[+]/ && name ~ /^(sh|dash|bash)$/ { runs = 1 }
+      END { exit !(waits && !stopped && !runs) }' <<<"$procs" || return 1
   done <<<"$panes"
 }
 
@@ -226,7 +251,45 @@ start_in_idle_session() {
   local tmux_bin="$1"
   shift
   [[ ${#VIA[@]} -gt 0 ]] || "$tmux_bin" set-option -u -t "=$SESSION_NAME:" @dot_sandbox
+  if ! reads_typed_words "$tmux_bin"; then
+    "$tmux_bin" respawn-pane -k -t "=$SESSION_NAME:" -c "${SESSION_DIR//[#]/##}" sh -c "$(then_a_shell "$@")"
+    return
+  fi
   "$tmux_bin" send-keys -t "=$SESSION_NAME:" C-u "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd "$@")" C-m
+}
+
+# reads_typed_words TMUX: whether the shell that tmux opens takes "cd X && Y"
+# typed at its prompt. Nushell has no &&, and PowerShell drops what is typed
+# before it is ready.
+reads_typed_words() {
+  local shell
+  shell="$("$1" show-options -gqv default-shell 2>/dev/null)" || shell=""
+  shell="${shell:-${SHELL:-sh}}"
+  [[ ! "${shell##*/}" =~ ^(nu|pwsh|xonsh|elvish)$ ]]
+}
+
+# then_a_shell WORD...: for sh -c: the words in the repository, and then the
+# shell, as when they had been typed.
+then_a_shell() {
+  printf '%s; exec "${SHELL:-sh}"' "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd "$@")"
+}
+
+# open_session TMUX WORD...: a new session that runs the words.
+open_session() {
+  local tmux_bin="$1" bin="$2"
+  shift 2
+  # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+  # A tmux server whose own cwd was deleted ignores -c, so cd explicitly too.
+  local new=(new-session -d -s "$SESSION_NAME" -c "${SESSION_DIR//[#]/##}")
+  if reads_typed_words "$tmux_bin"; then
+    "$tmux_bin" "${new[@]}"
+  else
+    "$tmux_bin" "${new[@]}" sh -c "$(then_a_shell "$@")"
+  fi
+  mark_session "$tmux_bin" "${bin##*/}"
+  [[ ${#VIA[@]} -eq 0 ]] || "$tmux_bin" set-option -t "=$SESSION_NAME:" @dot_sandbox on
+  reads_typed_words "$tmux_bin" || return 0
+  "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd "$@")" C-m
 }
 
 ensure_repo_session() {
@@ -234,12 +297,7 @@ ensure_repo_session() {
   shift 2
   "$tmux_bin" list-sessions >/dev/null 2>&1 || server_up=0
   if ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null; then
-    # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
-    # A tmux server whose own cwd was deleted ignores -c, so cd explicitly too.
-    "$tmux_bin" new-session -d -s "$SESSION_NAME" -c "${SESSION_DIR//[#]/##}"
-    mark_session "$tmux_bin" "${bin##*/}"
-    [[ ${#VIA[@]} -eq 0 ]] || "$tmux_bin" set-option -t "=$SESSION_NAME:" @dot_sandbox on
-    "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
+    open_session "$tmux_bin" "$bin" ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@"
   elif session_is_idle "$tmux_bin"; then
     start_in_idle_session "$tmux_bin" ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@"
   fi
@@ -293,6 +351,13 @@ main() {
   start_agent "$@"
 }
 
+# name_session TMUX AGENT: sets SESSION_NAME and SESSION_DIR.
+name_session() {
+  compute_repo_session "$PWD" "$2"
+  skip_other_repository "$1"
+  keep_older_name "$1" "$2"
+}
+
 # start_agent AGENT ARG...: run it in the session that the names give, or here.
 start_agent() {
   local agent="$1" bin tmux_bin="${DOT_TMUX:-tmux}"
@@ -303,9 +368,8 @@ start_agent() {
     exec ${VIA[@]+"${VIA[@]}"} "$bin" "$@"
   fi
 
-  compute_repo_session "$PWD" "$agent"
-  skip_other_repository "$tmux_bin"
-  keep_older_name "$tmux_bin" "$agent"
+  known_terminal
+  name_session "$tmux_bin" "$agent"
   agent_default_flags "$agent" "$SESSION_NAME" "$@"
 
   if in_target_tmux_session "$tmux_bin" || is_other_session "$tmux_bin"; then
