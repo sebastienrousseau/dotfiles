@@ -1,0 +1,16 @@
+none		card
+none	record	install
+none	report	install
+none	clean	unknown
+knows nothing		card
+knows nothing	record	install
+knows nothing	report	install
+knows nothing	clean	unknown
+knows record		card
+knows record	record	program
+knows record	report	install
+knows record	clean	unknown
+knows record report clean		card
+knows record report clean	record	program
+knows record report clean	report	program
+knows record report clean	clean	unknown

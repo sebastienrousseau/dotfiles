@@ -29,6 +29,13 @@ if command -v chezmoi >/dev/null 2>&1; then
   test_start "the_source_comes_only_with_the_flag"
   assert_equals "no yes" "$(ignored true) $(ignored false)" "deployed when on, left out when off"
 
+  test_start "the_source_goes_with_the_part"
+  mkdir -p "$WORK/me/.config/dot"
+  printf 'fleet\nai\n' >"$WORK/me/.config/dot/parts-off"
+  assert_equals "yes" "$(HOME="$WORK/me" XDG_CONFIG_HOME='' ignored true)" "dot cli remove ai"
+  printf 'fleet\n' >"$WORK/me/.config/dot/parts-off"
+  assert_equals "no" "$(HOME="$WORK/me" XDG_CONFIG_HOME='' ignored true)" "another part"
+
   test_start "switched_off_the_program_and_its_source_go_and_the_threads_stay"
   home="$WORK/home"
   mkdir -p "$home/.local/bin" "$home/.local/share/dot-ai-tui/src" "$home/.local/state/dot/ai/threads"

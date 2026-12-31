@@ -1022,15 +1022,14 @@ option: cli hook status --unwired	Dotfiles.Dispatch.command_runs_its_handler	dis
 option: cli hook status --broken	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: shell alias list --tsv	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: top record	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-object: top replay	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: top report	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: top record start	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: top replay show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: top report show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: top replay show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: top record start	Dotfiles.Top.only_a_program_that_knows_the_word_runs,Dotfiles.Top.without_the_program_it_says_what_to_install,Dotfiles.Top.an_unknown_word_reaches_no_program,Dotfiles.Dispatch.command_runs_its_handler	top	tests/unit/proofs/test_top_model.sh
+command: top report show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 option: top report show --by	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: top report show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: top report show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: top record show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: top record show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 option: top record show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: top record show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot cli remove: <part> (preview) / --yes (switches a part of dot off)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot cli install: <part> --yes (switches a part of dot on again)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

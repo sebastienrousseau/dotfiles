@@ -472,9 +472,9 @@ function Get-DotAttest {
 function Get-DotCli {
     <#
     .SYNOPSIS
-    Installed plugins
+    Installed plugins, and the parts that are off
     .DESCRIPTION
-    Runs `dot cli list`: Installed plugins; `dot cli show`: One plugin in detail. Effect: read; arguments pass through.
+    Runs `dot cli list`: Installed plugins, and the parts that are off; `dot cli show`: One plugin in detail. Effect: read; arguments pass through.
     #>
     [CmdletBinding(PositionalBinding = $false)]
     param([string] $Name, [Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -1168,9 +1168,9 @@ function Install-DotAi {
 function Install-DotCli {
     <#
     .SYNOPSIS
-    Install a plugin
+    Install a plugin, or switch a part of dot on
     .DESCRIPTION
-    Runs `dot cli install`: Install a plugin. Effect: write; arguments pass through.
+    Runs `dot cli install`: Install a plugin, or switch a part of dot on. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -1432,9 +1432,9 @@ function Push-DotFleet {
 function Remove-DotCli {
     <#
     .SYNOPSIS
-    Remove a plugin dot installed
+    Remove a plugin dot installed, or switch a part off
     .DESCRIPTION
-    Runs `dot cli remove`: Remove a plugin dot installed. Effect: write; arguments pass through.
+    Runs `dot cli remove`: Remove a plugin dot installed, or switch a part off. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

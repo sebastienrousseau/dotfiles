@@ -21,6 +21,13 @@ _dot_module_command() {
   done
 }
 
+# _dot_part_off_stop WORD: stop when it is a part that is switched off.
+_dot_part_off_stop() {
+  [[ "${_DOT_PARTS_OFF:-}" == *" $1 "* ]] || return 0
+  echo "dot: 'dot $1' is switched off; 'dot cli install $1 --yes' brings it back [dot.cli.E0001]" >&2
+  exit 127
+}
+
 # _dot_user_command WORD ARGS...: a module's command or, from before
 # plugins, ~/.config/dotfiles/commands/WORD.sh, then
 # dot-WORD beside bin/dot or on PATH. Those are user-writable, and ADR-016
@@ -30,6 +37,7 @@ _dot_module_command() {
 # domain (`dot ui`, dot-ui).
 _dot_user_command() {
   local word="$1" user cmd self
+  _dot_part_off_stop "$word"
   [[ "$_NAME_KIND" != dom && "$word" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || return 0
   _dot_module_command "$@"
   shift

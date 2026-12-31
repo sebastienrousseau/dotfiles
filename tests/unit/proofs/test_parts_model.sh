@@ -27,6 +27,28 @@ good=no
 ! dot_parts_ok ok odd || good=yes
 assert_equals "no" "$good" "a word that is no part is no success"
 
+# on_row OFF: the parts whose commands dot reads, with OFF in the file.
+SMALL="$WORK/small"
+mkdir -p "$SMALL/lib/dot/data" "$WORK/config/dot"
+: >"$SMALL/lib/dot/data/groups.txt"
+for part in ai cli config fleet ui; do
+  mkdir -p "$SMALL/plugins/$part" && : >"$SMALL/plugins/$part/commands.txt"
+done
+on_row() {
+  local on
+  # shellcheck disable=SC2086 # the names are words
+  printf '%s\n' $1 >"$WORK/config/dot/parts-off"
+  on="$(
+    set --
+    source "$REPO_ROOT/lib/dot/names.sh"
+    XDG_CONFIG_HOME="$WORK/config" _dot_table_fragments "$SMALL"
+    for f in "${_DOT_FRAGS[@]:1}"; do f="${f%/*}" && printf '%s ' "${f##*/}"; done
+  )"
+  printf '%s\t%s\n' "$1" "${on% }"
+}
+test_start "parts_are_on_and_off_as_in_the_model"
+proof_replay parts-on on_row
+
 # The tree that is looked at: what the commands need of a checkout.
 TREE="$WORK/tree"
 mkdir -p "$TREE"

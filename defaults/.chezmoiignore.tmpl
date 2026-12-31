@@ -114,7 +114,7 @@ lib/**
 .config/zellij
 .config/zellij/**
 {{- end }}
-{{- if not .features.dot_ai }}
+{{- if ne (includeTemplate "dot-ai-on" .) "true" }}
 .local/share/dot-ai-tui
 {{- end }}
 {{- if not .features.static_sites }}

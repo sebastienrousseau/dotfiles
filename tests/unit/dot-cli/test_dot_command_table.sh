@@ -132,7 +132,7 @@ assert_true "rec cmd 'secret set'" "a known key"
 assert_false "rec cmd 'secret set|secrets set'" "a | never splits the lookup into alternatives"
 
 test_start "version_compare"
-ge() { "$BASH_BIN" -c "source '$WORK/names.sh'; _dot_version_ge \"\$1\" \"\$2\"" _ "$1" "$2"; }
+ge() { "$BASH_BIN" -c "source '$REPO_ROOT/lib/dot/old-names.sh'; _dot_version_ge \"\$1\" \"\$2\"" _ "$1" "$2"; }
 assert_true "ge 0.2.538 0.2.538" "equal"
 assert_true "ge 0.2.540 0.2.538" "later patch"
 assert_true "ge 0.3.0 0.2.999" "later minor"

@@ -31,7 +31,7 @@ default = "status"
 [[commands]]
 verb = "list"
 effect = "read"
-summary = "Installed plugins"
+summary = "Installed plugins, and the parts that are off"
 
 [[commands]]
 verb = "show"
@@ -42,7 +42,7 @@ usage = "<name>"
 [[commands]]
 verb = "install"
 effect = "write"
-summary = "Install a plugin"
+summary = "Install a plugin, or switch a part of dot on"
 usage = "<name> [--yes | --dry-run]"
 
 [[commands.flags]]
@@ -74,7 +74,7 @@ summary = "Only preview (the default)"
 [[commands]]
 verb = "remove"
 effect = "write"
-summary = "Remove a plugin dot installed"
+summary = "Remove a plugin dot installed, or switch a part off"
 usage = "<name> [--yes | --dry-run]"
 
 [[commands.flags]]

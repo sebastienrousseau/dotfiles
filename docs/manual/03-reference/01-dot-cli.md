@@ -515,9 +515,13 @@ dot cli list --available               # list modules in the configured registry
 dot cli list --available <query>       # filter modules by keyword
 dot cli show <name>                    # full metadata for one module
 dot cli install <name> [--yes]         # verify and preview a module; --yes applies it
+dot cli remove ai --yes                # switch a part of dot off: its commands, help and completions
+dot cli install ai --yes               # switch it on again
 dot cli registry show                  # show the active registry URL
 dot cli registry set <url>             # override the registry URL (HTTPS-only)
 ```
+
+`install` and `remove` also take the name of a part that comes with `dot`, such as `ai` or `fleet`. A part that is off has no commands, help or completions, and `dot ai` then says how to bring it back. Its settings and data stay. `cli`, `config` and `ui` cannot be off, because `dot` needs them. The names are in `~/.config/dot/parts-off`, one on a line. With `ai` off, the next `dot apply` also removes the screen of `dot ai`.
 
 Default registry: `https://doc.dotfiles.io/registry.json`. Cache lives under `${XDG_CACHE_HOME:-~/.cache}/dotfiles/registry/`, one `index-v2-<digest>.json` per registry URL, with a 6h TTL. One-off override: `DOTFILES_REGISTRY_URL=<url> dot cli list --available`.
 

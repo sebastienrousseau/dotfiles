@@ -7,8 +7,8 @@
 {{- if ne .chezmoi.os "windows" }}
 
 set -euo pipefail
-{{ if not .features.dot_ai }}
-# features.dot_ai is off: what was installed goes. The threads, which are in
+{{ if ne (includeTemplate "dot-ai-on" .) "true" }}
+# features.dot_ai or the part itself is off: what was installed goes. The threads, which are in
 # ~/.local/state/dot/ai, stay.
 rm -f "${HOME:?}/.local/bin/dot-ai-tui"
 rm -rf "${HOME:?}/.local/share/dot-ai-tui"

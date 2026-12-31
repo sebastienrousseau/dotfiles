@@ -52,4 +52,9 @@ def real : Rows :=
   commands.flatMap fun (command, strict, choices) =>
     (product choices).map fun ps => [command, words ps, flag (success strict ps)]
 
+/-- the names in the file, the parts that are on -/
+def switches : Rows :=
+  (upTo ["ai", "cli", "fleet"] 3).eraseDups.map fun off =>
+    [" ".intercalate off, " ".intercalate (on off ["ai", "cli", "config", "fleet", "ui"])]
+
 end PartsVectors

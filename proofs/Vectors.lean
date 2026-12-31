@@ -26,6 +26,7 @@ import Vectors.Quote
 import Vectors.Sandbox
 import Vectors.Setup
 import Vectors.Theme
+import Vectors.Top
 import Vectors.Version
 import Vectors.Source
 import Vectors.Profile
@@ -160,6 +161,8 @@ def main : IO Unit := do
   write "machine-link" MachineVectors.links
   write "parts" PartsVectors.rows
   write "parts-commands" PartsVectors.real
+  write "parts-on" PartsVectors.switches
+  write "top" TopVectors.rows
   write "config-sync" ConfigVectors.syncs
   write "config-files" ConfigVectors.files
   write "config-save" ConfigVectors.saves
