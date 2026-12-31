@@ -159,10 +159,10 @@ reload_wallpaper() {
   local wp_output
   wp_output="$(bash "$script" 2>&1)" || true
 
-  if echo "$wp_output" | grep -q "Applied via\|Applied wallpaper\|matched"; then
+  if grep -q "Applied via\|Applied wallpaper\|matched" <<<"$wp_output"; then
     RELOADED+=("wallpaper")
     _ok "Wallpaper" "applied"
-  elif echo "$wp_output" | grep -q "skipping\|not found\|no "; then
+  elif grep -q "skipping\|not found\|no " <<<"$wp_output"; then
     SKIPPED+=("wallpaper")
     _skip "Wallpaper" "no custom wallpaper (add to ~/Pictures/Wallpapers/)"
   else

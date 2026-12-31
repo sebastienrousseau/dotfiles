@@ -99,6 +99,13 @@ nothing_matches "no fixed home or Homebrew path" '/Users/|/home/|/opt/homebrew' 
 nothing_matches "no package manager of one system" 'os\.execute.*(brew|apt|pacman)' -- "$NVIM"
 nothing_matches "no vim.loop, which vim.uv replaced" 'vim\.loop' -- "$NVIM"
 
+# grep -q leaves at its match. What still writes to it then dies of SIGPIPE,
+# and under pipefail a match counts as none.
+test_start "hygiene_no_pipe_into_a_quiet_grep"
+nothing_matches "a question is asked with <<<, not through a pipe" \
+  '^[^#]*[^|]\|[[:space:]]*(command[[:space:]]+)?grep[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*(-[a-zA-Z]*q|--quiet)' \
+  -- bin lib plugins scripts install install.sh defaults/dot_local/bin
+
 test_start "hygiene_extensionless_shellcheck"
 if command -v shellcheck >/dev/null 2>&1; then
   targets=()
