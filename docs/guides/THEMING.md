@@ -87,7 +87,7 @@ make colours         # check it, then write it into every program
 make check-colours   # only check
 ```
 
-If a text would be below 7:1, or two meanings would look alike, the command names it and writes nothing. It makes `src/colours` of `dot-ui` and `dot ai`, and the bars of tmux. Wallpaper themes take Apple's colours from the same file: rebuild them with `dot theme rebuild`.
+If a text would be below 7:1, or two meanings would look alike, the command names it and writes nothing. It makes `src/colours` of `dot-ui` and `dot ai`, the bars of tmux, and the accent of the websites and the manual. Wallpaper themes take Apple's colours from the same file: rebuild them with `dot theme rebuild`.
 
 ## Switching Themes
 

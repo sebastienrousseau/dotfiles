@@ -67,6 +67,12 @@ alert = "pink"
 activity = "orange"
 frame = ["#000000", "#ffffff"]
 
+# The websites and the manual. The grounds are those of their pages, on which
+# links stand; the accent is ACCENT, as text on each of them.
+[web]
+dark = ["#0b0e14", "#141922", "#1d2430", "#000000", "#1d1d1f"]
+light = ["#ffffff", "#f4f6f9", "#e7ebf1", "#f5f5f7"]
+
 # A Beonux: Dusk and Porcelain, from the tokens of its design system
 # (/usr/share/beonux/theme/tokens.json). They are its own values, so nothing
 # moves them: they are only checked. ACCENT and QUIET go one step further than

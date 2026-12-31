@@ -26,6 +26,9 @@ pinned, SHA-256-verified ssg release and publishes `_build/site` as-is.
   and `LICENSE-MIT`). `styles.css`, `skeletonic.min.css`, `main.js`,
   `theme-init.js`, `404.html` and `theme.toml` are upstream unchanged.
   Local changes:
+  - `dot-colours.css`, loaded last: the accent of all dot programs, made by
+    `make colours` from `lib/dot/colour/colours.toml`;
+  - `base.html`: that stylesheet, and the colour of the browser's bar in dark;
   - `header.html`: the .dotfiles terminal mark, Install / Reference / Manual /
     GitHub links, no language switcher (the site is English only);
   - `doc.html`: side navigation, contents, breadcrumbs and pager come from

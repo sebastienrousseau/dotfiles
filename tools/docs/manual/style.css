@@ -18,15 +18,7 @@
   --border: #d2d2d7;
   --divider: #e5e5ea;
 
-  /* Links & focus */
-  --link: #004fa3;
-  --link-hover: #003d80;
-  --focus-ring: #0051a8;
-
-  /* Brand / accent */
-  --brand: #0047c5;
-  --brand-hover: #003d80;
-  --brand-text: #ffffff;
+  /* Links, focus and the brand's colour are in colours.css (make colours) */
 
   /* Code */
   --code-bg: #f5f5f7;
@@ -70,14 +62,6 @@
 
     --border: #424245;
     --divider: #2c2c2e;
-
-    --link: #4dadff;
-    --link-hover: #6fc0ff;
-    --focus-ring: #4dadff;
-
-    --brand: #5cb8ff;
-    --brand-hover: #8accff;
-    --brand-text: #000000;
 
     --code-bg: #1d1d1f;
     --code-border: #2c2c2e;

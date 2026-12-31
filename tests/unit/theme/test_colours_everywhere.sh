@@ -97,9 +97,11 @@ sys.path.insert(0, str(root / "lib/dot"))
 from colour import maths
 
 css = (root / "tools/docs/manual/style.css").read_text()
+own = (root / "tools/docs/manual/colours.css").read_text()
 at = css.index("prefers-color-scheme: dark")
 colours = {}
-for mode, part in (("light", css[:at]), ("dark", css[at:])):
+half = own.index("prefers-color-scheme: dark")
+for mode, part in (("light", css[:at] + own[:half]), ("dark", css[at:] + own[half:])):
     colours |= dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b", part))
     grounds = [k for k in colours if re.search("bg", k)]
     inks = [k for k in colours if not re.search("bg|border|divider|brand-text", k)]

@@ -230,7 +230,7 @@ write_css() {
   # Apple-inspired design system, mirroring dotfiles.io
   # (VitePress + custom Apple-style theme). Token names align with
   # the public site so an upstream redesign here travels there too.
-  cp "$PARTS_DIR/style.css" "$BUILD_DIR/style.css"
+  cat "$PARTS_DIR/style.css" "$PARTS_DIR/colours.css" >"$BUILD_DIR/style.css"
 }
 
 # -----------------------------------------------------------------------------
