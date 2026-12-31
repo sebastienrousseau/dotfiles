@@ -117,9 +117,9 @@ assert_equals "manual: prepared 4 pages in $o" "$out" "the pages are counted"
 assert_equals "./02-guides/01-long.md ./02-guides/index.md ./index.md ./overview.md" \
   "$(cd "$o" && find . -name '*.md' | sort | paste -sd' ' -)" "a section's README is its index, the root README is the overview"
 test_start "manual_gen_titles_and_descriptions"
-assert_equals ".dotfiles Manual|Overview — .dotfiles Manual" "$(field "$o/index.md" title)|$(field "$o/overview.md" title)" "the landing page has the manual's title"
-assert_equals "What this is.|Guides — the .dotfiles manual." \
-  "$(field "$o/overview.md" description)|$(field "$o/02-guides/index.md" description)" "the lead describes the page, or its title does"
+assert_equals "The .dotfiles Manual: concepts, tutorials, reference|Overview — .dotfiles Manual" "$(field "$o/index.md" title)|$(field "$o/overview.md" title)" "the landing page has the manual's title"
+assert_equals "What this is. Covers Part, Part two. A page of the .dotfiles manual for macOS, Linux, WSL and PowerShell.|Guides. A page of the .dotfiles manual for macOS, Linux, WSL and PowerShell." \
+  "$(field "$o/overview.md" description)|$(field "$o/02-guides/index.md" description)" "the lead describes the page, or what it covers does"
 assert_equals "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…" \
   "$(field "$o/02-guides/01-long.md" description)" "a long lead is cut at a word"
 test_start "manual_gen_eyebrow_and_crumb_name_the_group"

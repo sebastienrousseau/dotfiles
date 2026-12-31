@@ -52,7 +52,17 @@ test_start "site_has_one_page_per_toc_entry"
 toc_n="$(config_query "$REPO_ROOT/docs/_toc.yml" 'sum(len(s["files"]) for s in d["sections"])')"
 manual_n="$(find "$SITE/manual" -name index.html | wc -l | tr -d ' ')"
 all_n="$(find "$SITE" -name index.html | wc -l | tr -d ' ')"
-assert_equals "$((toc_n + 1 + manual_n))" "$all_n" "toc pages + landing + manual pages"
+moved_n="$(find "$SITE" -name index.html -exec grep -l 'http-equiv="refresh"' {} + | wc -l | tr -d ' ')"
+assert_equals "$((toc_n + 1 + manual_n + moved_n))" "$all_n" "toc pages + landing + manual pages + moved pages"
+
+test_start "site_leads_from_a_moved_page_to_the_new_one"
+assert_file_contains "$SITE/architecture/ARCHITECTURE/index.html" 'content="0; url=https://doc.dotfiles.io/ARCHITECTURE/"' "an old link still works"
+assert_equals "0" "$(grep -c 'architecture/ARCHITECTURE/' "$SITE/sitemap.xml")" "and is not on the map"
+
+test_start "site_pages_name_their_author_and_how_they_are_made"
+assert_file_contains "$SITE/guides/INSTALL/index.html" 'rel="author">Sebastien Rousseau</a>' "who wrote it"
+assert_file_contains "$SITE/guides/INSTALL/index.html" 'href="/how-these-pages-are-made/"' "and how"
+assert_file_contains "$SITE/manual/04-cookbook/03-faq/index.html" '"@type": "FAQPage"' "a page of questions says so to search engines"
 
 test_start "site_landing_uses_the_theme"
 assert_file_contains "$SITE/index.html" 'class="os-hero"' "the landing page has the theme's hero"
@@ -64,7 +74,7 @@ test_start "site_doc_page_marks_itself_current"
 assert_file_contains "$SITE/guides/INSTALL/index.html" 'aria-current="page">Install<' "the side nav marks the current page"
 
 test_start "site_every_page_loads_the_styles"
-missing="$(find "$SITE" -name index.html -exec grep -L 'href="[^"]*styles\.[0-9a-f]*\.css"' {} + | wc -l | tr -d ' ')"
+missing="$(find "$SITE" -name index.html -exec grep -L 'href="[^"]*styles\.[0-9a-f]*\.css"' {} + | while read -r page; do grep -q 'http-equiv="refresh"' "$page" || echo "$page"; done | wc -l | tr -d ' ')"
 assert_equals "0" "$missing" "every page links the fingerprinted stylesheet"
 
 test_start "site_wears_the_colours_of_the_family"
@@ -139,6 +149,8 @@ base = "https://doc.dotfiles.io/"
 locs = re.findall(r"<loc>([^<]+)</loc>", (site / "sitemap.xml").read_text())
 canon = set()
 for p in site.rglob("*.html"):
+    if 'http-equiv="refresh"' in p.read_text():
+        continue
     m = re.search(r'<link rel="canonical" href="([^"]+)"', p.read_text())
     if m:
         canon.add(m.group(1))
@@ -152,7 +164,7 @@ missing = [u for u in locs if not page(u)]
 print(f"{len(locs)}/{len(set(locs) & canon)}/{len(missing)}")
 PY
 )"
-pages_n="$(find "$SITE" -name '*.html' | wc -l | tr -d ' ')"
+pages_n="$(($(find "$SITE" -name "*.html" | wc -l) - moved_n))"
 assert_equals "$pages_n/$pages_n/0" "$sitemap" "sitemap: every page once, by canonical URL, none missing"
 
 test_start "site_has_no_per_page_sitemaps"

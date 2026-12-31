@@ -2,7 +2,7 @@
 # Landing page for doc.dotfiles.io, rendered with the `docs-home` layout.
 # Every visible string is a field here; tools/docs/build-site.sh adds the
 # shared labels. Keep values on one line in double quotes.
-description: "Cross-platform, signed, local-first dotfiles for macOS, Linux, WSL and PowerShell: multi-shell parity, a fast dot CLI, wallpaper-driven themes and AI-aware tooling."
+description: "How to install and use .dotfiles: one signed configuration for bash, zsh, fish and nushell on macOS, Linux, WSL and PowerShell, run by the dot command."
 eyebrow: "Docs"
 hero_tag: "Open source"
 hero_tagline: "Apache-2.0 OR MIT"
