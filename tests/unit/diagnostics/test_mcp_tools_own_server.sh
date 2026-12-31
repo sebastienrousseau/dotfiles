@@ -23,7 +23,7 @@ RECORD="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-tools.json"
 check() { # build $WORK/src and compare; sets RC and OUT
   RC=0
   OUT="$(cd "$WORK/src" && GOROOT="" GOTOOLCHAIN=local go build -o "$WORK/dot-mcp" . 2>&1 &&
-    python3 "$REPO_ROOT/scripts/diagnostics/mcp-tools.py" check --record "$RECORD" --server dot -- "$WORK/dot-mcp" serve 2>&1)" || RC=$?
+    python3 "$REPO_ROOT/plugins/mcp/libexec/mcp-tools.py" check --record "$RECORD" --server dot -- "$WORK/dot-mcp" serve 2>&1)" || RC=$?
 }
 
 test_start "dot_mcp_offers_the_tools_on_record"

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091
-# scripts/security/firewall.sh on each system, with stub sudo and uname: it
+# plugins/security/libexec/firewall.sh on each system, with stub sudo and uname: it
 # does nothing without DOTFILES_FIREWALL=1, then runs exactly the commands
 # that deny incoming connections (and keep SSH open on Linux). --dry-run
 # prints them and runs none.
@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-FIREWALL="$REPO_ROOT/scripts/security/firewall.sh"
+FIREWALL="$REPO_ROOT/plugins/security/libexec/firewall.sh"
 WORK="$(mktemp -d -t dot-firewall.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 STUBS="$WORK/stubs"

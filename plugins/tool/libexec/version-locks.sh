@@ -8,11 +8,11 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../lib/dot/ui.sh
+# shellcheck source=../../../lib/dot/ui.sh
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../../lib/dot/ui.sh"
-# shellcheck source=../../lib/dot/source-tree.sh
-source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 
 ui_init
 
@@ -63,7 +63,7 @@ print_mise_toolchain() {
   done
 }
 
-src_dir="$(dot_source_tree_or_say "$(cd "$SCRIPT_DIR/../.." && pwd)")"
+src_dir="$(dot_source_tree_or_say "$(cd "$SCRIPT_DIR/../../.." && pwd)")"
 cm_src="$(deployable_root "$src_dir")"
 
 ui_header "Version Locks"

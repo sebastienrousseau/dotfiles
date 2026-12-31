@@ -5,10 +5,10 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-# shellcheck source=../../plugins/secret/libexec/secret/secrets_provider.sh
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+# shellcheck source=secret/secrets_provider.sh
 # shellcheck disable=SC1091
-source "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh"
+source "$SCRIPT_DIR/secret/secrets_provider.sh"
 
 STRICT="${DOTFILES_ALIAS_STRICT_MODE:-${DOTFILES_SECRETS_STRICT_MODE:-0}}"
 

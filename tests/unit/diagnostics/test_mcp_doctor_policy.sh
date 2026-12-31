@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 # Behavioural coverage for the *policy* half of
-# scripts/diagnostics/mcp-doctor.sh: config/policy/lock/registry discovery,
+# plugins/mcp/libexec/mcp-doctor.sh: config/policy/lock/registry discovery,
 # the SEP-1649 server card checks, the JSON summary and the strict-mode exit
 # contract. Every fixture is written inside the coverage sandbox and fed in
 # through the script's own env overrides (MCP_CONFIG, MCP_POLICY_CONFIG,
@@ -16,7 +16,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-DOCTOR="$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
+DOCTOR="$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

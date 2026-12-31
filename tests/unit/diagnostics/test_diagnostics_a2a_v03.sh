@@ -11,7 +11,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 A2A_CARD="$REPO_ROOT/.well-known/agent-card.json"
 INTERNAL_CARD="$REPO_ROOT/defaults/dot_config/dotfiles/agent-card.json"
 LEGACY_DOC="$REPO_ROOT/.well-known/agent.json"
-CONFORMANCE_SCRIPT="$REPO_ROOT/scripts/diagnostics/a2a-conformance.sh"
+CONFORMANCE_SCRIPT="$REPO_ROOT/plugins/agent/libexec/a2a-conformance.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

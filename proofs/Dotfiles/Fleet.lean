@@ -8,7 +8,7 @@
 
 `dot fleet apply` (`plugins/fleet/libexec/fleet/apply.sh`, with
 `fleet_host_check` of `lib/dot/fleet-hosts.sh`), `dot fleet push user@host`
-(`scripts/ops/teleport.sh`), and `dot fleet policy set`. Whether a machine did
+(`plugins/fleet/libexec/teleport.sh`), and `dot fleet policy set`. Whether a machine did
 its work is what `ssh` says.
 -/
 

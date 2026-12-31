@@ -54,7 +54,7 @@ REPO_PHYSICAL="$(cd "$REPO_ROOT" && pwd -P)"
 cat >"$BIN/bash" <<EOF
 #!$REAL_BASH
 case "\${1:-}" in
-  */scripts/theme/*|*/scripts/fonts/*|*/scripts/tuning/*|*/scripts/security/*|*/scripts/diagnostics/security-score.sh)
+  */scripts/theme/*|*/scripts/fonts/*|*/scripts/tuning/*|*/scripts/security/*|*/plugins/security/libexec/*)
     rel="\${1#$REPO_ROOT/}"
     rel="\${rel#$REPO_PHYSICAL/}"
     printf 'dispatched %s %s\n' "\$rel" "\${*:2}"
@@ -186,18 +186,18 @@ while IFS='|' read -r words target; do
   [[ -n "$words" ]] || continue
   # shellcheck disable=SC2086 # words
   dispatch "$SECURITY_ENTRY" $words --dry-run >/dev/null
-  assert_file_contains "$OUT" "dispatched scripts/$target --dry-run" "dot security $words runs $target"
+  assert_file_contains "$OUT" "dispatched plugins/security/libexec/$target --dry-run" "dot security $words runs $target"
 done <<'ROUTES'
-policy show|security/policy-show.sh
-disk show|security/encryption-check.sh
-status|security/settings-show.sh all
-firewall show|security/settings-show.sh firewall
-score show|diagnostics/security-score.sh
-firewall apply|security/firewall.sh
-telemetry apply|security/telemetry-kill.sh
-dns apply|security/dns-doh.sh
-lock apply|security/lock-screen.sh
-usb apply|security/usb-safety.sh
+policy show|policy-show.sh
+disk show|encryption-check.sh
+status|settings-show.sh all
+firewall show|settings-show.sh firewall
+score show|security-score.sh
+firewall apply|firewall.sh
+telemetry apply|telemetry-kill.sh
+dns apply|dns-doh.sh
+lock apply|lock-screen.sh
+usb apply|usb-safety.sh
 ROUTES
 
 test_start "security_entry_refuses_an_undeclared_spelling"

@@ -36,11 +36,11 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../lib/dot/ui.sh
+# shellcheck source=../../../lib/dot/ui.sh
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../../lib/dot/ui.sh"
-# shellcheck source=../../lib/dot/source-tree.sh
-source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 # shellcheck source-path=SCRIPTDIR source=mcp-doctor/checks.sh
 source "$SCRIPT_DIR/mcp-doctor/checks.sh"
 # shellcheck source-path=SCRIPTDIR source=mcp-doctor/sources.sh
@@ -123,7 +123,7 @@ MCP_CONFIG="${MCP_CONFIG:-$HOME/.config/claude/mcp_servers.json}"
 _mcp_find_config() {
   local cand tree
   [[ -f "$MCP_CONFIG" ]] && return 0
-  tree="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || return 0
+  tree="$(dot_source_tree "$(cd "$SCRIPT_DIR/../../.." && pwd)")" || return 0
   for cand in "$tree/defaults/dot_config/claude/mcp_servers.json" "$tree/dot_config/claude/mcp_servers.json"; do
     if [[ -f "$cand" ]]; then
       MCP_CONFIG="$cand"
@@ -389,7 +389,7 @@ _mcp_report_text() {
 
 _mcp_find_config
 
-REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 MCP_POLICY_CONFIG="${MCP_POLICY_CONFIG:-$REPO_ROOT/defaults/dot_config/dotfiles/mcp-policy.json}"
 MCP_LOCK_CONFIG="${MCP_LOCK_CONFIG:-$REPO_ROOT/defaults/dot_config/dotfiles/mcp-lock.json}"
 MCP_TOOLS_RECORD="${MCP_TOOLS_RECORD:-$REPO_ROOT/defaults/dot_config/dotfiles/mcp-tools.json}"

@@ -471,7 +471,7 @@ test_fm_teleport_usage() {
   # `dot fleet push` with no user@host pushes to the fleet, so teleport's
   # own usage is reached directly, through the script it runs.
   test_start "fm_teleport_usage"
-  fm_run_bin "$(dirname "$FM_DOT")/../scripts/ops/teleport.sh"
+  fm_run_bin "$(dirname "$FM_DOT")/../plugins/fleet/libexec/teleport.sh"
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).
   fm_expect_rc 64
   test_start "fm_teleport_usage_message"

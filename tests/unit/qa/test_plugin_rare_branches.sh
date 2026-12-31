@@ -132,8 +132,8 @@ assert_contains "missing: 0" "$OUT" "but not offered"
 
 test_start "mcp_doctor_is_the_default_of_dot_ai_mcp"
 code ai/libexec/ai/ai-commands.sh -- 'run_script() { echo "$*"; }; cmd_ai_mcp; cmd_ai_mcp doctor --json'
-assert_equals "scripts/diagnostics/mcp-doctor.sh MCP doctor
-scripts/diagnostics/mcp-doctor.sh MCP doctor --json" "$OUT" "with its options"
+assert_equals "plugins/mcp/libexec/mcp-doctor.sh MCP doctor
+plugins/mcp/libexec/mcp-doctor.sh MCP doctor --json" "$OUT" "with its options"
 
 test_start "the_cockpit_opens_on_a_terminal"
 sandbox_stub dot-ai-tui <<<'echo COCKPIT'

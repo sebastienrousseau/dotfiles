@@ -343,7 +343,7 @@ dot_log_prune() {
 # Not yet pointed at (their writers are outside lib/dot, plugins and
 # scripts/ops, or their top level is over the complexity baseline):
 #   dot/config/update/last.log    scripts/ops/chezmoi-update.sh --async
-#   dot/security/security-audit.log  scripts/security/enforce-policies.sh
+#   dot/security/security-audit.log  plugins/security/libexec/enforce-policies.sh
 #   dot/security/audit-bypass.log    scripts/git-hooks/pre-push
 
 # dot_log_pointer FILE WRITER: a text_log event naming FILE and the WRITER

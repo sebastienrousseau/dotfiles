@@ -29,7 +29,7 @@ tool_list() {
       # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
       source "${DOT_SDK:-$_TOOL_DIR/../../lib/dot}/sdk.sh"
       dot_ui_command_banner "Diagnostics" "locks"
-      run_script "scripts/diagnostics/version-locks.sh" "Version locks" "${@:2}"
+      run_own_script "version-locks.sh" "Version locks" "${@:2}"
       ;;
   esac
 }

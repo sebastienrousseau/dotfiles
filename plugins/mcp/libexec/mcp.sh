@@ -52,7 +52,7 @@ cmd_mcp() {
   case "$subcommand" in
     doctor)
       [[ "${1:-}" != "doctor" ]] || shift
-      run_script "scripts/diagnostics/mcp-doctor.sh" "MCP doctor script" "$@"
+      run_own_script "mcp-doctor.sh" "MCP doctor script" "$@"
       ;;
     registry) _mcp_registry "$@" ;;
     serve) cmd_mcp_serve "$@" ;;

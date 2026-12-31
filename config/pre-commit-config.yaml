@@ -172,7 +172,7 @@ repos:
     hooks:
       - id: security-policy-enforcement
         name: Security Policy Enforcement
-        entry: scripts/security/enforce-policies.sh
+        entry: plugins/security/libexec/enforce-policies.sh
         language: script
         pass_filenames: false
         stages: [pre-push]  # Run on push, not every commit

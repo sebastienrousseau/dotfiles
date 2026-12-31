@@ -463,7 +463,7 @@ jobs:
           retention-days: 14
 
   # ----------------------------------------------------------------------------
-  # scripts/security/enforce-policies.sh. This job lives here, not in
+  # plugins/security/libexec/enforce-policies.sh. This job lives here, not in
   # security-enhanced.yml, because Merge Gate is the only required check that
   # aggregates jobs, and it aggregates only this workflow. A copy in
   # security-enhanced.yml ran but could not block a merge: branch protection
@@ -527,7 +527,7 @@ jobs:
           # script tolerates absent tools so a contributor without opa still
           # gets the other checks; CI provisions all three, so here a skip
           # means provisioning broke and must fail loudly.
-          DOTFILES_POLICY_STRICT=1 ./scripts/security/enforce-policies.sh
+          DOTFILES_POLICY_STRICT=1 ./plugins/security/libexec/enforce-policies.sh
 
       - name: Upload security report
         if: always()

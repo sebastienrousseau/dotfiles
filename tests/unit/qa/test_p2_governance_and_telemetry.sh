@@ -77,7 +77,7 @@ for t in bash tr printf echo git awk sed grep cut wc head tail cat mkdir rm dirn
   p="$(command -v "$t" 2>/dev/null || true)"
   [[ -n "$p" ]] && ln -sf "$p" "$WORK/min-bin/$t"
 done
-rec_out="$(HOME="$WORK/empty-home" PATH="$WORK/min-bin" bash "$REPO_ROOT/scripts/diagnostics/security-score.sh" 2>&1 || true)"
+rec_out="$(HOME="$WORK/empty-home" PATH="$WORK/min-bin" bash "$REPO_ROOT/plugins/security/libexec/security-score.sh" 2>&1 || true)"
 assert_contains "Install age" "$rec_out" "recommends age when absent"
 assert_contains "Install SOPS" "$rec_out" "recommends SOPS when absent"
 assert_contains "Generate ED25519" "$rec_out" "recommends ED25519 key when absent"

@@ -226,7 +226,7 @@ class Wallpaper(InAFolder):
 
 
 class Servers(unittest.TestCase):
-    tools = load("scripts/diagnostics/mcp-tools.py")
+    tools = load("plugins/mcp/libexec/mcp-tools.py")
 
     def asked(self, script: str, times: int = 1) -> str:
         client = self.tools.Client([sys.executable, "-c", script], {})

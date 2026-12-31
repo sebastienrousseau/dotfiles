@@ -63,7 +63,7 @@ assert_equals "0|dot ai status --watch service on
 dot config apply" "$RC|$OUT" "not the general one"
 
 test_start "a_missing_server_list_is_left_to_the_report"
-with_functions scripts/diagnostics/mcp-doctor.sh _mcp_find_config 'MCP_CONFIG="$HOME/none" SCRIPT_DIR="$HOME"; dot_source_tree() { echo "$HOME/tree"; }
+with_functions plugins/mcp/libexec/mcp-doctor.sh _mcp_find_config 'MCP_CONFIG="$HOME/none" SCRIPT_DIR="$HOME"; dot_source_tree() { echo "$HOME/tree"; }
   _mcp_find_config; echo "${MCP_CONFIG#"$HOME/"}"; mkdir -p tree/dot_config/claude; : >tree/dot_config/claude/mcp_servers.json; _mcp_find_config; echo "${MCP_CONFIG#"$HOME/"}"'
 assert_equals "0|none
 tree/dot_config/claude/mcp_servers.json" "$RC|$OUT" "and one in the source is found"
@@ -71,17 +71,17 @@ tree/dot_config/claude/mcp_servers.json" "$RC|$OUT" "and one in the source is fo
 test_start "tools_that_were_not_compared_are_no_pass"
 tools='_mcp_section() { :; }; log_success() { echo "ok|$1|$2"; }; log_warn() { echo "warn|$1|$2"; }; log_fail() { echo "fail|$1|$2"; }
   MCP_TOOLS_RECORD=r JSON_VALID=1 MCP_CONFIG=c SCRIPT_DIR=s REPO_ROOT=t'
-with_lib scripts/diagnostics/mcp-doctor/tools.sh "$tools"'; command() { return 1; }; _mcp_check_tools'
+with_lib plugins/mcp/libexec/mcp-doctor/tools.sh "$tools"'; command() { return 1; }; _mcp_check_tools'
 assert_equals "0|warn|Tools|not compared: this needs python3" "$RC|$OUT" "without Python"
-with_lib scripts/diagnostics/mcp-doctor/tools.sh "$tools"'; python3() { return 3; }; _mcp_check_tools'
+with_lib plugins/mcp/libexec/mcp-doctor/tools.sh "$tools"'; python3() { return 3; }; _mcp_check_tools'
 assert_equals "0|fail|Tools|could not be compared" "$RC|$OUT" "with a comparison that breaks"
-with_lib scripts/diagnostics/mcp-doctor/tools.sh "$tools"'; python3() { printf "ok\ta\tsame\nwarn\tb\tnew tool\nchanged\tc\tother text\n"; }; _mcp_check_tools'
+with_lib plugins/mcp/libexec/mcp-doctor/tools.sh "$tools"'; python3() { printf "ok\ta\tsame\nwarn\tb\tnew tool\nchanged\tc\tother text\n"; }; _mcp_check_tools'
 assert_equals "0|ok|a|same
 warn|b|new tool
 fail|c|other text" "$RC|$OUT" "and each server gets its own level"
 
 test_start "strict_makes_a_warning_a_failure"
-with_functions scripts/diagnostics/mcp-doctor.sh "log_warn _mcp_summary_status" 'JSON_MODE=1; for STRICT_MODE in 0 1; do Errors=0 Warnings=0; _mcp_summary_status; echo "$SUMMARY_STATUS"; log_warn a b; _mcp_summary_status; echo "$SUMMARY_STATUS"; done'
+with_functions plugins/mcp/libexec/mcp-doctor.sh "log_warn _mcp_summary_status" 'JSON_MODE=1; for STRICT_MODE in 0 1; do Errors=0 Warnings=0; _mcp_summary_status; echo "$SUMMARY_STATUS"; log_warn a b; _mcp_summary_status; echo "$SUMMARY_STATUS"; done'
 assert_equals "0|healthy
 warning
 healthy
@@ -105,13 +105,13 @@ assert_equals "1 day" "$OUT" "on Linux"
 points='add_points() { echo "$2/$3 $4"; }; section() { :; }; '
 test_start "gpg_is_not_asked_where_it_has_no_folder"
 gpg='gpg() { echo "sec x"; mkdir -p .gnupg; }; _out_has() { "${@:2}" >/dev/null; }; git() { :; }; '
-with_functions scripts/diagnostics/security-score.sh _check_signing_key "$points$gpg"'_check_signing_key; ls -A; mkdir .gnupg; _check_signing_key'
+with_functions plugins/security/libexec/security-score.sh _check_signing_key "$points$gpg"'_check_signing_key; ls -A; mkdir .gnupg; _check_signing_key'
 assert_equals "0|3/10 Signing key configured
 10/10 Signing key configured (GPG)" "$RC|$OUT" "as it would make one"
 
 test_start "one_sign_of_an_encrypted_disk_is_enough"
 disk='SYSFS="$HOME/sys"; _out_has() { [[ "$1" == "${seen:-}" ]]; }; lspci() { :; }; _is_virtual_machine() { return 1; }; '
-with_functions scripts/diagnostics/security-score.sh _check_disk_linux "$points$disk"'_check_disk_linux; seen=crypt _check_disk_linux
+with_functions plugins/security/libexec/security-score.sh _check_disk_linux "$points$disk"'_check_disk_linux; seen=crypt _check_disk_linux
   mkdir -p sys/block/dm-0/dm; echo CRYPT-LUKS2-x >sys/block/dm-0/dm/uuid; _check_disk_linux'
 assert_equals "0|0/10 Disk encryption
 10/10 Disk encryption (LUKS)
@@ -120,7 +120,7 @@ assert_equals "0|0/10 Disk encryption
 test_start "a_secret_in_the_checkout_costs_points"
 # secret_points LINE: the points for a checkout with LINE in one of its files.
 secret_points() {
-  LINE="$1" with_functions scripts/diagnostics/security-score.sh check_secrets "$points"'SCRIPT_DIR="$HOME/co/scripts/diagnostics"
+  LINE="$1" with_functions plugins/security/libexec/security-score.sh check_secrets "$points"'SCRIPT_DIR="$HOME/co/scripts/diagnostics"
     mkdir -p "$SCRIPT_DIR"; printf "%s\n" "$LINE" >co/a.sh; dot_source_tree() { echo "$1"; }; check_secrets | sed -n 1p'
 }
 secret_points 'a=1'
@@ -130,7 +130,7 @@ assert_equals "0|0/5 No hardcoded secrets" "$RC|$OUT" "all of them for a value i
 
 test_start "version_locks_are_those_of_the_release_it_is_in"
 with_lib tests/framework/assertions.sh 'unset DOTFILES_DIR; mise="$HOME/installs/github-sebastienrousseau-dotfiles"; mkdir -p "$mise"; ln -s "$ROOT" "$mise/1.0.0"
-  "$BASH" "$mise/1.0.0/scripts/diagnostics/version-locks.sh"'
+  "$BASH" "$mise/1.0.0/plugins/tool/libexec/version-locks.sh"'
 assert_equals "0" "$RC" "in an install by mise, with no checkout in the home"
 assert_contains "Version Locks" "$OUT" "they are shown"
 

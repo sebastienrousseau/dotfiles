@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../../framework/in_new_home.sh"
 
 # ── what is kept safe ────────────────────────────────────────────────────────
 test_start "nothing_is_encrypted_without_a_key"
-with_functions scripts/secrets/seal.sh seal 'AGE_KEY=k; rc=0; age-keygen() { return 1; }; age() { echo "age ran"; }
+with_functions plugins/secret/libexec/seal.sh seal 'AGE_KEY=k; rc=0; age-keygen() { return 1; }; age() { echo "age ran"; }
   echo secret | seal || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$OUT" "it fails, or an empty file would pass for the secret"
 
@@ -57,11 +57,11 @@ done" "$RC|$OUT" "what was moved aside is named, when there was something"
 
 # ── checks ───────────────────────────────────────────────────────────────────
 test_start "a_list_that_find_could_not_finish_is_none"
-with_functions scripts/security/policy-files.sh _found_files 'REPO_ROOT=. LIST=list; find() { return 1; }; rc=0; _found_files x || rc=$?; echo "$rc"'
+with_functions plugins/security/libexec/policy-files.sh _found_files 'REPO_ROOT=. LIST=list; find() { return 1; }; rc=0; _found_files x || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$OUT" "the policy check hears of it"
 
 test_start "each_result_of_a_policy_check_is_in_the_audit_log"
-with_functions scripts/security/enforce-policies.sh "passed failed skipped" 'ui_ok() { :; }; ui_fail() { :; }; ui_warn() { :; }; log() { echo "$*"; }
+with_functions plugins/security/libexec/enforce-policies.sh "passed failed skipped" 'ui_ok() { :; }; ui_fail() { :; }; ui_warn() { :; }; log() { echo "$*"; }
   passed one; failed two; skipped three'
 assert_equals "0|INFO one
 WARN two
@@ -71,7 +71,7 @@ test_start "the_policy_names_a_tool_only_when_it_is_missing"
 mkdir -p "$WORK/tools"
 printf '#!/bin/sh\n' | tee "$WORK/tools/shellcheck" >"$WORK/tools/opa"
 chmod +x "${WORK:?}/tools/shellcheck" "${WORK:?}/tools/opa"
-OUT="$(HOME="$WORK" NO_COLOR=1 PATH="$WORK/tools:$PATH" "$BASH" "$REPO_ROOT/scripts/security/policy-show.sh" 2>&1)"
+OUT="$(HOME="$WORK" NO_COLOR=1 PATH="$WORK/tools:$PATH" "$BASH" "$REPO_ROOT/plugins/security/libexec/policy-show.sh" 2>&1)"
 assert_contains "Secrets scanning" "$OUT" "the checks are shown"
 assert_not_contains "is not installed" "$OUT" "and with every tool there is nothing to say"
 

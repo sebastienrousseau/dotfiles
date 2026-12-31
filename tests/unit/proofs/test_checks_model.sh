@@ -83,7 +83,7 @@ points_row() { # inside the subshell below, so that the script loads once
   printf '%s\t%s\t%s\n' "$1" "$(score_of "$WORK/out")" "$(sed -n 's/^ *"grade": "\(.*\)",$/\1/p' "$WORK/out")"
 }
 differences="$(
-  source "$WORK/tree/scripts/diagnostics/security-score.sh" --json
+  source "$WORK/tree/plugins/security/libexec/security-score.sh" --json
   set +e
   proof_replay checks-points points_row 2>&1
 )"

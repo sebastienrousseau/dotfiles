@@ -13,7 +13,7 @@ PROVIDER_FILE="$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
-GOVERNANCE_FILE="$REPO_ROOT/scripts/diagnostics/secret-governance.sh"
+GOVERNANCE_FILE="$REPO_ROOT/plugins/secret/libexec/secret-governance.sh"
 HOOK_FILE="$REPO_ROOT/scripts/git-hooks/pre-commit"
 
 test_start "provider_file_exists"

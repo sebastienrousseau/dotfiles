@@ -17,7 +17,7 @@ import (
 // rootMarker is the file whose presence identifies a dotfiles checkout. It is
 // the MCP audit script itself, so a tree that cannot answer `mcp-doctor` is
 // never mistaken for a root.
-const rootMarker = "scripts/diagnostics/mcp-doctor.sh"
+const rootMarker = "plugins/mcp/libexec/mcp-doctor.sh"
 
 // environment is the process environment as this server sees it, injected so
 // tests need not mutate the real one.

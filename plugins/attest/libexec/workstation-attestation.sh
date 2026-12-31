@@ -9,17 +9,17 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 # Export so child processes (the mcp-doctor subprocess below) inherit it
 # without the env-prefix dance that confuses shellcheck (SC2097/SC2098).
 export REPO_ROOT
 
-# shellcheck source=../../lib/dot/ui.sh
-source "$SCRIPT_DIR/../../lib/dot/ui.sh"
-# shellcheck source=../../lib/dot/platform.sh
-source "$SCRIPT_DIR/../../lib/dot/platform.sh"
-# shellcheck source=../../lib/dot/utils.sh
-source "$SCRIPT_DIR/../../lib/dot/utils.sh"
+# shellcheck source=../../../lib/dot/ui.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
+# shellcheck source=../../../lib/dot/platform.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/platform.sh"
+# shellcheck source=../../../lib/dot/sdk.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
 JSON_MODE=0
 WRITE_PATH=""
@@ -234,7 +234,7 @@ current_profile="$(current_agent_profile)"
 
 MCP_CONFIG="$REPO_ROOT/defaults/dot_config/claude/mcp_servers.json"
 export MCP_CONFIG
-mcp_summary="$(bash "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict --json || true)"
+mcp_summary="$(bash "$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh" --strict --json || true)"
 
 attestation_json="$(build_attestation)"
 

@@ -19,7 +19,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
-ATTEST="$REPO_ROOT/scripts/diagnostics/workstation-attestation.sh"
+ATTEST="$REPO_ROOT/plugins/attest/libexec/workstation-attestation.sh"
 CHEATSHEET_REL="scripts/diagnostics/aliases-cheatsheet.sh"
 
 WORK="$(mktemp -d -t attest.XXXXXX)"

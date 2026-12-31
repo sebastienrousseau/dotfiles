@@ -60,14 +60,14 @@ expect() {
 }
 
 test_start "attest_spellings_choose_the_mode"
-expect attest "show --json" "ran diagnostics/workstation-attestation.sh --json"
+expect attest "show --json" "module workstation-attestation.sh --json"
 attest_default="$WORK/home/.local/state/dot/attest/attestations/workstation-attestation.json"
-expect attest "export" "ran diagnostics/workstation-attestation.sh --write $attest_default"
-expect attest "export out.json --json" "ran diagnostics/workstation-attestation.sh --write out.json --json"
-expect attest "export --fleet-store D" "ran diagnostics/workstation-attestation.sh --write $attest_default --fleet-store D"
-expect attest "verify evidence.json" "ran diagnostics/workstation-attestation.sh --verify evidence.json"
-expect attest "" "ran diagnostics/workstation-attestation.sh "
-expect attest "--json" "ran diagnostics/workstation-attestation.sh --json"
+expect attest "export" "module workstation-attestation.sh --write $attest_default"
+expect attest "export out.json --json" "module workstation-attestation.sh --write out.json --json"
+expect attest "export --fleet-store D" "module workstation-attestation.sh --write $attest_default --fleet-store D"
+expect attest "verify evidence.json" "module workstation-attestation.sh --verify evidence.json"
+expect attest "" "module workstation-attestation.sh "
+expect attest "--json" "module workstation-attestation.sh --json"
 
 test_start "secret_spellings_become_module_subcommands"
 expect secret "init" "module secrets.sh secrets-init"
@@ -84,7 +84,7 @@ expect secret "key new" "module secrets.sh ssh-key"
 expect secret "cert list" "module secrets.sh ssh-cert status"
 expect secret "cert new --ttl 1h" "module secrets.sh ssh-cert issue --ttl 1h"
 expect secret "cert remove" "module secrets.sh ssh-cert revoke"
-expect secret "check" "ran diagnostics/secret-governance.sh "
+expect secret "check" "module secret-governance.sh "
 
 test_start "secret_refuses_an_undeclared_spelling"
 for words in "" "provider set" "bogus"; do
@@ -226,6 +226,6 @@ run "$REPO_ROOT/bin/dot" secret bogus
 assert_equals "127" "$RC" "secret has no fallback: an unknown word exits 127"
 assert_equals "" "$OUT" "and runs nothing"
 run "$REPO_ROOT/bin/dot" security
-assert_equals "ran security/settings-show.sh all" "$OUT" "bare security is its status"
+assert_equals "module settings-show.sh all" "$OUT" "bare security is its status"
 
 test_summary

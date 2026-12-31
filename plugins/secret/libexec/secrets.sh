@@ -72,8 +72,8 @@ cmd_secrets_init() {
   local src_dir
   src_dir="$(resolve_source_dir)"
 
-  if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/secrets/age-init.sh" ]; then
-    exec bash "$src_dir/scripts/secrets/age-init.sh" "$@"
+  if [ -n "$src_dir" ] && [ -f "$src_dir/plugins/secret/libexec/age-init.sh" ]; then
+    exec bash "$src_dir/plugins/secret/libexec/age-init.sh" "$@"
   fi
 
   local secrets_dir="$HOME/.config/chezmoi"
@@ -110,16 +110,16 @@ cmd_secrets_edit() {
 }
 
 cmd_secrets_create() {
-  run_script "scripts/secrets/create-secrets-file.sh" "Secrets creation script" "$@"
+  run_own_script "create-secrets-file.sh" "Secrets creation script" "$@"
 }
 
 cmd_ssh_key() {
-  run_script "scripts/secrets/encrypt-ssh-key.sh" "SSH key encryption script" "$@"
+  run_own_script "encrypt-ssh-key.sh" "SSH key encryption script" "$@"
 }
 
 cmd_ssh_cert() {
   [[ "${1:-}" != revoke ]] || dot_check_options "dot secret cert remove" "" "$@"
-  run_script "scripts/security/ssh-cert.sh" "SSH cert script" "$@"
+  run_own_script "ssh-cert.sh" "SSH cert script" "$@"
 }
 
 cmd_secrets_provider() {

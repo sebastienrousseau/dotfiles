@@ -38,7 +38,7 @@ jobs.lint-tests = "python3 tools/ci/check-source-grep-tests.py && python3 tools/
 jobs.lint-complexity = "python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python"
 jobs.lint-complexity-go = "python3 tools/ci/complexity_polyglot.py --lang go"
 jobs.test-mutation = "python3 tools/ci/mutation-test.py --base origin/main --min-score 90"
-jobs.security-policy-script = "bash scripts/security/enforce-policies.sh"
+jobs.security-policy-script = "bash plugins/security/libexec/enforce-policies.sh"
 jobs.toolchain-mise = "mise install"
 jobs.proofs = "make proofs"
 jobs.sandbox-ubuntu = "bash lib/dot/agent-sandbox.sh --workspace \"$PWD\" -- true (on Ubuntu, after its step in docs/AI.md)"
@@ -276,7 +276,7 @@ local = "detect-secrets scan --baseline .secrets.baseline"
 jobs.secrets-trufflehog = "trufflehog filesystem ."
 jobs.dependency-scan = "python3 tools/ci/check-dependency-baseline.py && python3 tools/ci/check-rust-supply-chain.py && python3 tools/ci/check-osv-lockfiles.py"
 jobs.infrastructure-scan = "checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/"
-jobs.policy-enforcement = "bash scripts/security/enforce-policies.sh"
+jobs.policy-enforcement = "bash plugins/security/libexec/enforce-policies.sh"
 jobs.security-summary = "none: aggregates the jobs above"
 
 [workflows."security-release.yml"]

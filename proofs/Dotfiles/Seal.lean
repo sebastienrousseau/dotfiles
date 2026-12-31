@@ -7,7 +7,7 @@ import Dotfiles.Whole
 /-!
 The files `dot secret new` and `dot secret key new` encrypt. They are written
 as Whole says; here is what may go wrong before that, and which key goes into
-which file. The code is scripts/secrets/seal.sh.
+which file. The code is plugins/secret/libexec/seal.sh.
 -/
 
 namespace Dotfiles.Seal

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091
-# scripts/diagnostics/secret-governance.sh scans the lines a commit adds,
+# plugins/secret/libexec/secret-governance.sh scans the lines a commit adds,
 # with a real git. It used `git show -- ":$f"`, which reads `:$f` as a
 # pathspec and prints the last commit's diff for that path: a commit that
 # removed a secret failed, and a secret staged in a file whose last commit
@@ -22,7 +22,7 @@ trap 'rm -rf "$WORK"' EXIT
 REPO="$WORK/repo"
 git init -q "$REPO"
 mkdir -p "$REPO/scripts/diagnostics" "$REPO/plugins/secret/libexec/secret"
-trace_copy "$REPO_ROOT/scripts/diagnostics/secret-governance.sh" "$REPO/scripts/diagnostics/"
+trace_copy "$REPO_ROOT/plugins/secret/libexec/secret-governance.sh" "$REPO/scripts/diagnostics/"
 trace_copy "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$REPO/plugins/secret/libexec/secret/"
 
 # commit FILE CONTENT: commit FILE with CONTENT (hooks off, unsigned).
@@ -37,7 +37,7 @@ commit() {
 govern() {
   RC=0
   OUT="$(cd "$REPO" && env -u DOTFILES_SECRETS_STRICT_MODE -u DOTFILES_ALIAS_STRICT_MODE \
-    bash scripts/diagnostics/secret-governance.sh 2>&1)" || RC=$?
+    bash plugins/secret/libexec/secret-governance.sh 2>&1)" || RC=$?
 }
 
 # Built here so this file is not itself a plaintext secret to the hook.

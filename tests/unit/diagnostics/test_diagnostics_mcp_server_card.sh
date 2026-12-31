@@ -9,7 +9,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 SERVER_CARD="$REPO_ROOT/.well-known/mcp/server-card.json"
-MCP_DOCTOR="$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
+MCP_DOCTOR="$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

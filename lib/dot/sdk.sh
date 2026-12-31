@@ -10,6 +10,7 @@
 # share it), agent-sandbox.sh (the ai and agent plugins share it),
 # fleet-hosts.sh (the fleet and ai plugins share it), generations.sh (the
 # config and doctor plugins share it), source-tree.sh (which tree is applied),
+# whole-file.sh (a file written whole or not at all),
 # launchd.sh (the ai and system plugins share it), install-go-helper.sh (the
 # mcp plugin shares it with the apply), parts.sh (what a check's parts add
 # up to; the ai and config plugins share it), and source-verify.sh and mise-source.sh
@@ -141,6 +142,20 @@ run_script() {
     echo "$label not found." >&2
     exit 1
   fi
+}
+
+## run_own_script — Run a script of the calling part, wherever the part lives.
+## A part's scripts are in its libexec/, beside or below the file that calls.
+## Usage: run_own_script <file below libexec/> <label> [args...]
+run_own_script() {
+  local dir="${BASH_SOURCE[1]%/*}" file="$1" label="$2"
+  shift 2
+  [[ "$dir" == */libexec ]] || dir="$dir/libexec"
+  if [[ ! -f "$dir/$file" ]]; then
+    echo "$label not found." >&2
+    exit 1
+  fi
+  exec bash "$dir/$file" "$@"
 }
 
 ## require_source_dir — Print source dir path or exit 1 if not found.

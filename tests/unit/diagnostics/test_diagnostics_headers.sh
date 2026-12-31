@@ -17,9 +17,9 @@ trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 PERF_FILE="$REPO_ROOT/scripts/diagnostics/perf.sh"
 SCORECARD_FILE="$REPO_ROOT/scripts/diagnostics/scorecard.sh"
-SECURITY_SCORE_FILE="$REPO_ROOT/scripts/diagnostics/security-score.sh"
-MCP_FILE="$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
-ATTEST_FILE="$REPO_ROOT/scripts/diagnostics/workstation-attestation.sh"
+SECURITY_SCORE_FILE="$REPO_ROOT/plugins/security/libexec/security-score.sh"
+MCP_FILE="$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
+ATTEST_FILE="$REPO_ROOT/plugins/attest/libexec/workstation-attestation.sh"
 BENCHMARK_FILE="$REPO_ROOT/scripts/diagnostics/benchmark.sh"
 SNAPSHOT_FILE="$REPO_ROOT/scripts/diagnostics/snapshot.sh"
 VERIFY_FILE="$REPO_ROOT/scripts/diagnostics/verify.sh"

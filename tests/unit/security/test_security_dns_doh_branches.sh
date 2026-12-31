@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Branch coverage for scripts/security/dns-doh.sh. The platform is
+# Branch coverage for plugins/security/libexec/dns-doh.sh. The platform is
 # pinned through _DOT_PLATFORM_ID and `systemctl` / `sudo` are PATH
 # shims, so the systemd-resolved arm runs (dry-run and apply) without
 # changing any resolver on the host.
@@ -20,7 +20,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-SCRIPT_FILE="$REPO_ROOT/scripts/security/dns-doh.sh"
+SCRIPT_FILE="$REPO_ROOT/plugins/security/libexec/dns-doh.sh"
 BASH_BIN="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016,SC2034
 # Behavioural coverage for the policy bypasses found in the 2026-10 audit of
-# scripts/diagnostics/mcp-doctor.sh: a renamed filesystem server, paths that
+# plugins/mcp/libexec/mcp-doctor.sh: a renamed filesystem server, paths that
 # only normalise to a blocked root, Claude's `type` transport key (http and
 # sse over plain http), a renamed network server, inline-code launchers, and
 # the configs Claude actually reads (~/.claude.json, project .mcp.json).
@@ -18,7 +18,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-DOCTOR="$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
+DOCTOR="$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

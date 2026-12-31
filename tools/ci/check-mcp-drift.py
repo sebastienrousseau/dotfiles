@@ -75,8 +75,8 @@ def check(registry: dict, lock: dict) -> list[str]:
 
 
 def tool_scanner():
-    """scan_all() of scripts/diagnostics/mcp-tools.py."""
-    path = pathlib.Path(__file__).parents[2] / "scripts/diagnostics/mcp-tools.py"
+    """scan_all() of plugins/mcp/libexec/mcp-tools.py."""
+    path = pathlib.Path(__file__).parents[2] / "plugins/mcp/libexec/mcp-tools.py"
     spec = importlib.util.spec_from_file_location("mcp_tools", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

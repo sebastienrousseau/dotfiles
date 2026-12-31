@@ -94,7 +94,7 @@ fi
 # A checkout off ~/.dotfiles (with a space in its path), holding stand-ins
 # for the scripts the aliases run: each prints which file ran.
 CHECKOUT="$WORK/src/my dotfiles"
-for f in scripts/diagnostics/doctor.sh install.sh scripts/ops/teleport.sh \
+for f in scripts/diagnostics/doctor.sh install.sh plugins/fleet/libexec/teleport.sh \
   scripts/security/lock-configs.sh; do
   mkdir -p "$CHECKOUT/$(dirname "$f")"
   printf 'echo "ran %s $*"\n' "$f" >"$CHECKOUT/$f"
@@ -114,7 +114,7 @@ assert_equals "ran scripts/diagnostics/doctor.sh " "$(run "$ALIASES/diagnostics/
   "dotdoc runs the checkout's doctor"
 assert_equals "ran install.sh " "$(run "$ALIASES/installer/installer.aliases.sh" dot-install)" \
   "dot-install runs the checkout's install.sh"
-assert_equals "ran scripts/ops/teleport.sh " "$(run "$ALIASES/installer/installer.aliases.sh" telegram)" \
+assert_equals "ran plugins/fleet/libexec/teleport.sh " "$(run "$ALIASES/installer/installer.aliases.sh" telegram)" \
   "telegram runs the checkout's teleport.sh"
 
 test_start "cd_aliases_go_to_the_checkout"
@@ -146,7 +146,7 @@ test_start "diagnostics_take_the_checkout_from_dotfiles_dir"
 fresh scripts/diagnostics/aliases-manifest.sh
 assert_equals "0" "$RC" "aliases-manifest.sh finds a checkout off ~/.dotfiles"
 assert_contains "dotdoc" "$OUT" "and lists the checkout's aliases"
-fresh scripts/diagnostics/version-locks.sh
+fresh plugins/tool/libexec/version-locks.sh
 assert_equals "0" "$RC" "and so does version-locks.sh"
 
 print_summary

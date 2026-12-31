@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# `dot mcp check --tools` (scripts/diagnostics/mcp-tools.py) reports an MCP
+# `dot mcp check --tools` (plugins/mcp/libexec/mcp-tools.py) reports an MCP
 # server whose tools are not the approved ones (P2.18). The server here speaks
 # the protocol over stdio, and offers what a file tells it to.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
-TOOLS="$REPO_ROOT/scripts/diagnostics/mcp-tools.py"
+TOOLS="$REPO_ROOT/plugins/mcp/libexec/mcp-tools.py"
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
   echo "SKIP: python3 or jq is not installed"

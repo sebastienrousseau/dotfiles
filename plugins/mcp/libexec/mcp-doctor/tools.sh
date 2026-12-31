@@ -4,7 +4,7 @@
 # shellcheck shell=bash
 # Sourced by mcp-doctor.sh; inherits set -euo pipefail
 # `dot mcp check --tools`: what each server tells the model, against the record
-# of what was approved (scripts/diagnostics/mcp-tools.py). It starts dot's own
+# of what was approved (plugins/mcp/libexec/mcp-tools.py). It starts dot's own
 # server and those of the managed configuration, which Claude starts anyway.
 # Servers of a project's .mcp.json are not started: nobody may have agreed to
 # run them yet.

@@ -55,7 +55,7 @@ for bad_ver in "v1.0.0" "1.0" "1.0.0;id" "1.0.0 space" "../1.0.0" "abc" "1.2.3/4
 done
 
 test_start "property_security_score_grade_is_monotone_across_0_to_100"
-python3 - "$REPO_ROOT/scripts/diagnostics/security-score.sh" "$WORK" <<'PY'
+python3 - "$REPO_ROOT/plugins/security/libexec/security-score.sh" "$WORK" <<'PY'
 import pathlib, subprocess, sys
 
 src = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")

@@ -19,7 +19,7 @@ all 11 checks passed on wasm
 
 ## Why this is WebAssembly and not a shell function
 
-`scripts/diagnostics/workstation-attestation.sh` emits a JSON record
+`plugins/attest/libexec/workstation-attestation.sh` emits a JSON record
 describing a machine: version, platform, git signing configuration, agent
 profile and MCP posture. That record is produced **by the machine under
 review**. A reviewer who checks it with a `jq` incantation running on that
@@ -105,7 +105,7 @@ dot attest verify                       # attest this machine, then verify it
 dot attest verify --json                # machine-readable verdict
 dot attest verify --max-age 3600        # tighter freshness window
 dot attest show --json > evidence.json  # collect a record, then verify it elsewhere
-bash scripts/diagnostics/attest-verify.sh evidence.json
+bash plugins/attest/libexec/attest-verify.sh evidence.json
 ```
 
 Exit codes: `0` every check passed, `1` at least one failed, `2` the

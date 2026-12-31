@@ -16,7 +16,7 @@ source "${DOT_SDK:-$_ATTEST_DIR/../../lib/dot}/sdk.sh"
 
 dot_ui_command_banner "Attest" "attest"
 
-_ATTEST_SCRIPT="scripts/diagnostics/workstation-attestation.sh"
+_ATTEST_SCRIPT="workstation-attestation.sh"
 
 # _attest_export [path] [flags...] — write the record to path, or to the
 # default evidence file when no path comes first.
@@ -26,12 +26,12 @@ _attest_export() {
     path="$1"
     shift
   fi
-  run_script "$_ATTEST_SCRIPT" "Workstation attestation" --write "$path" ${1+"$@"}
+  run_own_script "$_ATTEST_SCRIPT" "Workstation attestation" --write "$path" ${1+"$@"}
 }
 
 case "${1:-}" in
-  show) run_script "$_ATTEST_SCRIPT" "Workstation attestation" "${@:2}" ;;
+  show) run_own_script "$_ATTEST_SCRIPT" "Workstation attestation" "${@:2}" ;;
   export) _attest_export "${@:2}" ;;
-  verify) run_script "$_ATTEST_SCRIPT" "Workstation attestation" --verify "${@:2}" ;;
-  *) run_script "$_ATTEST_SCRIPT" "Workstation attestation" "$@" ;;
+  verify) run_own_script "$_ATTEST_SCRIPT" "Workstation attestation" --verify "${@:2}" ;;
+  *) run_own_script "$_ATTEST_SCRIPT" "Workstation attestation" "$@" ;;
 esac

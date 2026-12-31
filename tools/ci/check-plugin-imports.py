@@ -12,6 +12,10 @@ A plugin under plugins/<domain>/ may source:
   * its own files: a path from its own directory that does not climb out
     of plugins/<domain>/.
 
+It may also name, outside a comment, no script of the host (scripts/...) and
+no file of another plugin (plugins/<other>/...): in a repository of its own
+neither is there. It asks for `dot <domain> ...` instead.
+
 Anything else is a coupling edge. Those left from before the SDK are
 recorded in tools/ci/plugin-imports-baseline.txt, one "<file> <target>"
 per line; a new one fails, and moving a library into the plugin that owns
@@ -50,11 +54,13 @@ SDK_FILES = {
     "launchd.sh",
     "install-go-helper.sh",
     "parts.sh",
+    "whole-file.sh",
 }
 SOURCE = re.compile(r'^\s*(?:source|\.)\s+"([^"]+)"')
 SDK_FORM = re.compile(
     r"^\$\{DOT_SDK:-[^}]*\}/([A-Za-z0-9_.-]+)$|^\$DOT_SDK/([A-Za-z0-9_.-]+)$"
 )
+REACH = re.compile(r"(?<![\w-])(scripts|plugins)/([A-Za-z0-9_-]+)(/[A-Za-z0-9_./-]+)?")
 LOCAL_FORM = re.compile(r"^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?/(?!\.\./)[^$]*$")
 
 
@@ -75,6 +81,18 @@ def target_of(raw: str) -> str:
     return tail.replace("$_HOOK_LIB", "lib/dot")
 
 
+def reaches(rel: str, line: str) -> list[str]:
+    """Each script of the host or file of another plugin that LINE names."""
+    own = rel.split("/")[1]
+    if line.lstrip().startswith("#"):
+        return []
+    return [
+        f"{rel} path:{match.group(0)}"
+        for match in REACH.finditer(line)
+        if match.group(1) == "scripts" or match.group(2) != own
+    ]
+
+
 def edges(root: pathlib.Path) -> list[str]:
     """`<file> <target>` for each import that is neither SDK nor local."""
     found = []
@@ -85,6 +103,7 @@ def edges(root: pathlib.Path) -> list[str]:
         except UnicodeDecodeError:
             continue
         for line in lines:
+            found.extend(reaches(rel, line))
             match = SOURCE.match(line)
             if not match:
                 continue

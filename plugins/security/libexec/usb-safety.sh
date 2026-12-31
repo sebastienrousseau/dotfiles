@@ -5,12 +5,12 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../lib/dot/ui.sh
+# shellcheck source=../../../lib/dot/ui.sh
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../../lib/dot/ui.sh"
-# shellcheck source=../../lib/dot/platform.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
+# shellcheck source=../../../lib/dot/platform.sh
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../../lib/dot/platform.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/platform.sh"
 # shellcheck source=confirm.sh
 source "$SCRIPT_DIR/confirm.sh"
 

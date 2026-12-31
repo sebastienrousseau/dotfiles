@@ -15,7 +15,7 @@
 #     which under `set -u` is an unbound-variable error on 3.2 (fatal
 #     regardless of errexit). Empty tables aborted the command.
 #   * tools/ci/check-copyright-headers.sh, tools/ci/run-coverage.sh and
-#     scripts/diagnostics/secret-governance.sh used `mapfile`, a bash 4
+#     plugins/secret/libexec/secret-governance.sh used `mapfile`, a bash 4
 #     builtin, so they exited 127 on macOS — the copyright check and
 #     the staged-secret scan silently did nothing.
 #
@@ -164,7 +164,7 @@ if [[ -x /bin/bash ]] && /bin/bash --version 2>/dev/null | head -1 | grep -q 've
   for f in lib/dot/ui.sh lib/dot/utils.sh \
     tools/ci/check-copyright-headers.sh \
     tools/ci/run-coverage.sh \
-    scripts/diagnostics/secret-governance.sh; do
+    plugins/secret/libexec/secret-governance.sh; do
     [[ -f "$f" ]] || continue
     /bin/bash -n "$f" 2>/dev/null || parse_failures+="$f "
   done

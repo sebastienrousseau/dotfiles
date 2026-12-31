@@ -6,7 +6,7 @@
 /-!
 # Signing and removing an SSH certificate
 
-`cert_signer`, `cmd_issue` and `cmd_revoke` of `scripts/security/ssh-cert.sh`:
+`cert_signer`, `cmd_issue` and `cmd_revoke` of `plugins/secret/libexec/ssh-cert.sh`:
 `dot secret cert new` and `dot secret cert remove`. What `step` and
 `ssh-keygen` do is theirs: `works` says whether they reported success.
 -/

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
-# scripts/diagnostics/security-score.sh scores what each probe command
+# plugins/security/libexec/security-score.sh scores what each probe command
 # reports: gpg's secret keys, ufw's and firewalld's state, lsblk and mount
 # for disk and home encryption, git's commit.gpgsign. Each case runs the
 # script as Linux, in a fresh HOME, with stubs for the probes and nothing
@@ -18,7 +18,7 @@ source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/terminal.sh"
 
-SCORE="$REPO_ROOT/scripts/diagnostics/security-score.sh"
+SCORE="$REPO_ROOT/plugins/security/libexec/security-score.sh"
 WORK="$(mktemp -d -t security-score.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 dot_fixture_basebin "$WORK/base" git

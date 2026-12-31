@@ -21,7 +21,7 @@ printf 'Post-apply repair: %s\n' "$repo_root/scripts/ops/post-apply-repair.sh"
 printf 'AI setup: %s\n' "$repo_root/scripts/ops/ai-setup.sh"
 printf 'Setup: %s\n' "$repo_root/scripts/ops/setup.sh"
 printf 'Release: %s\n' "$repo_root/scripts/ops/release.sh"
-printf 'Teleport: %s\n' "$repo_root/scripts/ops/teleport.sh"
+printf 'Teleport: %s\n' "$repo_root/plugins/fleet/libexec/teleport.sh"
 printf 'Chaos: %s\n' "$repo_root/scripts/ops/chaos.sh"
 
 # Validate all ops scripts have valid syntax
