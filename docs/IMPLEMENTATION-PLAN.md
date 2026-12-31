@@ -7,9 +7,9 @@ Implementation Plan · Workstation Distro and Agent Governance
 
 Scored on the public release v0.2.581: 8.0 for engineering, 8.4 for the repository, up from 6.2 and 7.3. The release fixed 137 faults; its users found new ones, and v0.2.582 fixes those.
 
-This plan, version 9.5, tracks `sebastienrousseau/dotfiles` at v0.2.581 (#1581). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
+This plan, version 9.7, tracks `sebastienrousseau/dotfiles` at v0.2.581 (#1581). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
 
-**Status** Accepted · **As of** 2026-12-30 (v0.2.581, #1581) · **Baseline** v0.2.581 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.5
+**Status** Accepted · **As of** 2026-12-31 (v0.2.581, #1581) · **Baseline** v0.2.581 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.7
 
 **6.2** engineering average and **7.3** Repository Standard average, scored 2026-12-29 after the audit (7.4 and 7.9 before it, on the same day)
 
@@ -108,7 +108,8 @@ These numbers are from `feat/v0.2.581`, not from a release, so no score has move
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
 | P1.42 Scorecard above 8.6 | Partial | A second maintainer, for Code-Review, Contributors and Branch-Protection |
 | P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | Work in the `dot-top` repository, 36 to 50 days by this plan's own estimate; nothing in dotfiles waits for it |
-| P2.11, P2.12, P2.13 Extraction into repositories | Blocked | Decision D4 |
+| P2.11, P2.12 Extraction into repositories | Open | Decision D42: `dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy` in v0.2.583. The others wait for a shared shell library |
+| P2.13 The final split | Blocked | Decision D4 |
 
 v0.2.580 is out for the whole family: `dotfiles`, `dot-top`, `dotfiles.github.io` and dotfiles.io are at one version (`check-family.py`, 2026-12-29).
 
@@ -255,6 +256,7 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | D39 | Agents run in tmux and go on when the window closes. A phone reaches them over SSH in the same screen, and through an AI's own remote session where it has one | 2026-12-30 | P1.53 |
 | D40 | SSH uses post-quantum key exchange only; a server without it is refused unless it is named as an exception | 2026-12-30 | `defaults/private_dot_ssh/private_config.tmpl` |
 | D41 | The phone waits for a later release: `/phone`, SSH for it and an AI's own remote session leave v0.2.582 untried, and are kept on the branch `feat/dot-ai-phone` (changes D39) | 2026-12-30 | P1.53 |
+| D42 | Four programs move to public repositories of their own in v0.2.583: `dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy`, with their history, tests and signed releases. The dotfiles install a fixed version of each, and the family of three releases as seven (changes D4 for these four, and carries out D37) | 2026-12-31 | P2.11, P2.12 |
 
 ## 3. Snapshot
 
@@ -723,8 +725,8 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P2.8 dot-top foundation (WP-T1) | Kept | Partial | Collectors with differential tests; process collector; layout, themes; distro pins it | A signed release installs with mise and stays within 1% of a core and 20 MiB. **Partial:** v0.2.567 is a scheduler, a store and a graph (735 lines of Go); no processes yet |
 | P2.9 Processes, agents and control (WP-T2) | Modified: `dot ai` stays (D34) | Open | Process table, signals, agents box, prompt-cache health in `dot top` | A process is never signalled by a reused id. Work in the `dot-top` repository |
 | P2.10 Hardware depth and history (WP-T3) | Kept | Open | GPU, power, sensors, PSI; recorder with keyframes; reports | 24 h soak within 30 MB per day. Work in the `dot-top` repository |
-| P2.11 Extraction wave 1 (WP-P3.1) | Kept | Blocked | Extract dot-fleet, dot-attest, dot-security, dot-ui, dot-mcp | Each works identically bundled and released on 3 OSes. Deferred post-M6 (D4) |
-| P2.12 Extraction wave 2 (WP-P3.2) | Kept | Blocked | Extract dot-secret, dot-agent, dot-ai, dot-tool | Contracts consumed from released artefacts. Deferred post-M6 (D4) |
+| P2.11 Extraction wave 1 (WP-P3.1) | Kept | Open | Extract dot-fleet, dot-attest, dot-security, dot-ui, dot-mcp | Each works identically bundled and released on 3 OSes. `dot-ui`, `dot-mcp` and `dot-policy` in v0.2.583 (D42); the shell plugins later (D4) |
+| P2.12 Extraction wave 2 (WP-P3.2) | Kept | Open | Extract dot-secret, dot-agent, dot-ai, dot-tool | Contracts consumed from released artefacts. `dot-ai` in v0.2.583 (D42); the others later (D4) |
 | P2.13 Extraction wave 3 and the final split (WP-P3.3) | Kept | Blocked | Extract the rest; split into `dot-cli` and `dotfiles` | The distro consumes only `plugins.lock`. Deferred post-M6 (D4) |
 | P2.14 OTel GenAI usage export (WP-A1) | Modified: the signed agent audit log is not built, and F56 stays open | Done | `dot ai gateway export`: the gateway's usage log as OTLP JSON spans with the GenAI attribute names, to a file or standard output; nothing is sent | Valid OTLP JSON from a log the gateway's own meter wrote, with no prompt or reply text (`tests/unit/dot-cli/test_ai_gateway_export.sh`). **Done 2026-12-28** (v0.2.577): `export-otel-genai.py`, which read a log nothing writes, is deleted. Not claimed: tamper evidence. A chain kept beside the log can be rewritten by any program running as the user, so it needs an anchor off the machine |
 | P2.15 Egress test for the trust promise (WP-A2) | Kept | Done | `tests/unit/qa/test_ai_egress.sh` runs every `dot ai` command in a network of its own (`check-egress-isolation.sh --netns`) and holds the hosts it tries to the table in `docs/AI.md` | **Done (v0.2.577):** a planted unlisted host fails it (F57). Not covered: what the agents, mise and the vendors' installers contact themselves, redirects, and macOS; `docs/AI.md` says so |
@@ -1610,6 +1612,15 @@ dot cli new <name> --lang bash|go|rust
 - **Rollback:** `DOT_PLUGIN_SOURCE=bundled`.
 - **Effort:** L · **Depends on:** D4, P2.3, P2.2, P1.17 · **Owner:** Sebastien Rousseau
 
+##### The first four, in v0.2.583 (D42)
+
+- **What moves:** the program with its tests, fuzz targets and benchmarks: `dot-ai-tui` to `dot-ai`, and `dot-ui`, `dot-mcp`, `dot-policy`. None of them refers to a file outside its own folder. The history comes along with `git subtree split`.
+- **What stays for now:** the shell part of `dot ai`, `dot ui` and `dot mcp`. It sources `lib/dot` and `scripts/`, which need a shared library first.
+- **How a user gets it:** the dotfiles name one version and one checksum of each program and install the signed build. `dot ai` can be left out, and then says how to install it.
+- **Order:** v0.2.582 is released; the four repositories are made from it; each passes its own checks; the dotfiles install the released programs beside their own copies until both behave the same; the copies are removed.
+- **Done when:** seven repositories carry the same version and release together, and a new computer without any of them installs all four with checked signatures.
+- **Rollback:** the copies are still in the history, and the release of v0.2.582 builds them.
+
 #### P2.12. Extraction Wave 2: dot-secret, dot-agent, dot-ai, dot-tool (WP-P3.2)
 
 - **Problem:** roster and event contracts are consumed from the tree, not released artefacts.
@@ -1903,6 +1914,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 9.2 | 2026-12-30 | The numbers of the release branch in section 1; tasks N12 to N14 and what the night did in section 15. Scores not changed |
 | 9.1 | 2026-12-29 | Section 15: the work of the night to 2026-12-30, who does it, what proves it and what each line can reach; proposed to the owner |
 | 9 | 2026-12-29 | D33 to D36 and P1.49 to P1.52: the terminal programs in Rust, `dot ai` as threads for every provider, a speed budget for each command, the names of standards v0.0.31; P2.9 keeps `dot ai`; what v0.2.581 cannot reach by itself. Scores not changed: they move when a release has passed |
+| 9.7 | 2026-12-31 | D42: four programs move to repositories of their own in v0.2.583, and what moves and what stays. Scores not changed |
 | 9.6 | 2026-12-30 | P1.53: conditions for a 10 in each category of `dot ai`; the trials with the real AIs and what they found; tmux and `dot ai` wear the colours of Beonux. Scores not changed |
 | 9.5 | 2026-12-30 | Scored again on the public release v0.2.581: 6.2 to 8.0 and 7.3 to 8.4. Six faults that users met are listed with the line each costs |
 | 9.4 | 2026-12-30 | D41: the phone moves to a later release and leaves the scorecard of v0.2.582 |
