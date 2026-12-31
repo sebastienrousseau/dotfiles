@@ -33,15 +33,20 @@ fn named(told: Option<&'static str>) -> &'static str {
 
 /// What the program understands. People start it as `dot ai`.
 const USAGE: &str = "\
-Usage: dot-ai-tui [COMMAND]
+Usage: dot-ai-tui [OPTIONS] [COMMAND]
 
-  (no command)       open the screen of `dot ai`, or go back to it
-  -c, --continue     the same, at the latest thread of this folder
-  -r, --resume       the same, at the list of all threads
-  cost [OPTIONS]     what agent sessions cost, as `dot ai cost show`
-  watch              follow the agents' states, as `dot ai status --watch`
-  --version          print the version
-  --help             print this text
+The screen of `dot ai`. Without a command it opens, or goes back to the one
+that is open.
+
+Commands:
+  cost             Print what agent sessions cost, as `dot ai cost show`
+  watch            Follow the agents' states, as `dot ai status --watch`
+
+Options:
+  -c, --continue   Open it at the latest thread of this folder
+  -r, --resume     Open it at the list of all threads
+  -h, --help       Show this help and exit
+      --version    Print the version and exit
 ";
 
 /// Runs the command the first of `arguments` names. Without a word there is

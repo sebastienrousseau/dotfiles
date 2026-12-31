@@ -18,11 +18,13 @@ if ! git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   exit 0
 fi
 
-test_start "no_man_page_is_tracked"
-assert_equals "" "$(git -C "$REPO_ROOT" ls-files '*.1' '*.1.tmpl')" "git ls-files '*.1' is empty"
+test_start "no_generated_man_page_is_tracked"
+# What is there is written by hand, beside the program that it is for.
+assert_equals "" "$(git -C "$REPO_ROOT" ls-files '*.1' '*.1dot' '*.1.tmpl' |
+  grep -vE '^defaults/dot_local/share/(dot-[a-z-]+)/man/\1\.1$')" "git ls-files names no other page"
 
 test_start "generated_pages_are_ignored"
 assert_true "git -C '$REPO_ROOT' check-ignore -q share/man/man1/dot.1" "share/man/man1/dot.1 is ignored"
-assert_true "git -C '$REPO_ROOT' check-ignore -q share/man/man1/dot-system.1" "and a domain page"
+assert_true "git -C '$REPO_ROOT' check-ignore -q share/man/man1/dot-system.1dot" "and a domain page"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

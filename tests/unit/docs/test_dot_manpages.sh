@@ -28,23 +28,34 @@ test_start "one_page_per_domain_with_every_command"
 missing=""
 while IFS='|' read -r rec key _; do
   case "$rec" in
-    dom) [[ -f "$MAN/dot-$key.1" ]] || missing="$missing dot-$key.1" ;;
+    dom) [[ -f "$MAN/dot-$key.1dot" ]] || missing="$missing dot-$key.1dot" ;;
     cmd)
       d="${key%% *}"
-      grep -qF ".B dot ${key//-/\\-}" "$MAN/dot-$d.1" 2>/dev/null || missing="$missing $key"
+      grep -qF ".B dot ${key//-/\\-}" "$MAN/dot-$d.1dot" 2>/dev/null || missing="$missing $key"
       ;;
   esac
 done <"$TABLE"
 assert_equals "" "$missing" "each domain has a page listing each of its commands"
-assert_file_contains "$MAN/dot-doctor.1" '.B \-\-runs, \-r \fIcount\fR' "a command's flags, with the value they take"
+assert_file_contains "$MAN/dot-doctor.1dot" '.B \-\-runs, \-r \fIcount\fR' "a command's flags, with the value they take"
 assert_file_contains "$MAN/dot.1" ".BR dot\\-system (1)" "dot(1) points at each domain's page"
 assert_file_contains "$MAN/dot.1" "Unknown command, removed name or missing plugin" "and lists the exit codes"
+
+test_start "a_program_of_the_same_name_keeps_its_own_page"
+assert_equals "dot.1" "$(cd "$MAN" && echo *.1)" "dot-<domain>.1 is left to the program's package"
+if [[ -n "$(type -P man)" ]] && MANPATH="$MAN/.." man -w dot-top >/dev/null 2>&1; then
+  assert_contains "dot-top.1dot" "$(MANPATH="$MAN/.." man -w dot-top)" "man finds the page of the domain"
+  printf '.TH DOT-TOP 1\n.SH NAME\ndot-top - the program\n' >"$MAN/dot-top.1"
+  assert_equals "dot-top.1" "$(basename "$(MANPATH="$MAN/.." man -w dot-top)")" "and that of the program first"
+  rm "$MAN/dot-top.1"
+else
+  test_skip "there is no man that finds pages by MANPATH"
+fi
 
 test_start "output_writes_dot1_and_the_domain_pages"
 rc=0
 bash "$WRAP" --output "$WORK/build/man1/dot.1" >/dev/null 2>&1 || rc=$?
 assert_equals "0" "$rc" "--output writes"
-want_pages=("$MAN"/*.1) got_pages=("$WORK/build/man1"/*.1)
+want_pages=("$MAN"/*) got_pages=("$WORK/build/man1"/*)
 assert_equals "${#want_pages[@]}" "${#got_pages[@]}" "every page beside FILE"
 rc=0
 bash "$WRAP" --output >/dev/null 2>&1 || rc=$?
@@ -71,7 +82,7 @@ assert_equals "2" "$rc" "an unknown flag exits 2"
 test_start "pages_pass_mandoc_lint"
 if command -v mandoc >/dev/null 2>&1; then
   : >"$WORK/lint"
-  for f in "$MAN"/dot*.1; do mandoc -T lint -W warning "$f" >>"$WORK/lint" 2>&1 || true; done
+  for f in "$MAN"/dot*; do mandoc -T lint -W warning "$f" >>"$WORK/lint" 2>&1 || true; done
   assert_equals "" "$(cat "$WORK/lint")" "no mandoc warnings"
 else
   test_skip "mandoc is not installed"

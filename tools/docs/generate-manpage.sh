@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 #
-# Generate share/man/man1/dot.1 and one dot-<domain>.1 per domain from the
+# Generate share/man/man1/dot.1 and one dot-<domain>.1dot per domain from the
 # plugin manifests (ADR-020, N0.4) with tools/docs/gen_manpages.py. The
 # commands come from lib/dot/data/commands.txt, the family flags and exit
 # codes from schemas/cli/flags.json, and the prose of dot(1) from
 # tools/docs/man/dot.1.in. The .TH date is the date of the top CHANGELOG
 # heading so the output is reproducible. The pages are build products, not
-# committed (share/man/man1/*.1 is ignored).
+# committed (git ignores them).
 #
 # Usage:
 #   tools/docs/generate-manpage.sh                # write share/man/man1/dot*.1

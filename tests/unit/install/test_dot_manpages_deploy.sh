@@ -28,14 +28,14 @@ trap 'rm -rf "$WORK"' EXIT
 TREE="$WORK/tree"
 for f in lib/dot/data/commands.txt schemas/cli/flags.json tools/docs/man/dot.1.in \
   tools/docs/gen_manpages.py CHANGELOG.md defaults/.chezmoidata.toml \
-  defaults/.chezmoitemplates/dotfiles-dir "defaults/$TMPL"; do
+  defaults/.chezmoitemplates/dotfiles-dir defaults/dot_local/share/dot-policy/man/dot-policy.1 "defaults/$TMPL"; do
   mkdir -p "$TREE/$(dirname "$f")"
   cp "$REPO_ROOT/$f" "$TREE/$f"
 done
 mkdir -p "$WORK/cz" "$WORK/bin" "$WORK/nopy"
 version="$(sed -n 's/^dotfiles_version = "\(.*\)"/\1/p' "$TREE/defaults/.chezmoidata.toml")"
 printf '[data]\ndotfiles_version = "%s"\n' "$version" >"$WORK/cz/chezmoi.toml"
-for tool in chezmoi bash python3 mktemp rm mv mkdir grep; do
+for tool in chezmoi bash python3 mktemp rm mv mkdir grep sed; do
   ln -s "$(command -v "$tool")" "$WORK/bin/$tool"
   [[ "$tool" == python3 ]] || ln -s "$(command -v "$tool")" "$WORK/nopy/$tool"
 done
@@ -54,12 +54,14 @@ deploy() {
 
 H="$WORK/home"
 MAN="$H/.local/share/man/man1"
-mkdir -p "$MAN"
+mkdir -p "$MAN" "$H/.local/share/dot-policy/man"
+cp "$TREE/defaults/dot_local/share/dot-policy/man/dot-policy.1" "$H/.local/share/dot-policy/man/"
 # What a chezmoi install has today, a page for a domain that is gone, and
 # someone else's page that happens to share the prefix.
 printf '.so %s/defaults/share/man/man1/dot.1\n' "$TREE" >"$MAN/dot.1"
 printf '.TH DOT-GONE 1 "2026-01-01" "dotfiles v0.0.1" "User Commands"\n' >"$MAN/dot-gone.1"
 printf '.TH DOT-OTHER 1 "2026-01-01" "other 1.0" "User Commands"\n' >"$MAN/dot-other.1"
+printf '.TH DOT-LATE 1 "2026-01-01" "dotfiles v0.0.2" "User Commands"\n' >"$MAN/dot-late.1dot"
 
 test_start "deploys_dot1_and_every_domain_page"
 rc=0
@@ -70,12 +72,17 @@ assert_file_contains "$MAN/dot.1" "\"dotfiles v$version\"" "at the checkout's ve
 missing=""
 while IFS='|' read -r rec key _; do
   [[ "$rec" == dom ]] || continue
-  [[ -f "$MAN/dot-$key.1" ]] || missing="$missing dot-$key.1"
+  [[ -f "$MAN/dot-$key.1dot" ]] || missing="$missing dot-$key.1dot"
 done <"$TREE/lib/dot/data/commands.txt"
-assert_equals "" "$missing" "one dot-<domain>.1 per domain in the command table"
+assert_equals "" "$missing" "one dot-<domain>.1dot per domain in the command table"
+
+test_start "a_program_that_the_apply_put_there_has_its_page"
+assert_file_contains "$MAN/dot-policy.1" "\"dotfiles v$version\"" "stamped, so that an uninstall knows it"
+assert_not_contains "@VERSION@" "$(cat "$MAN/dot-policy.1")" "and nothing left to fill in"
 
 test_start "removes_only_its_own_stale_pages"
 assert_false "[[ -e '$MAN/dot-gone.1' ]]" "a page for a removed domain is deleted"
+assert_false "[[ -e '$MAN/dot-late.1dot' ]]" "under its present name too"
 assert_true "[[ -f '$MAN/dot-other.1' ]]" "a page this project did not write stays"
 
 test_start "reruns_when_an_input_changes"
@@ -83,6 +90,9 @@ before="$(render "$WORK/bin")"
 printf '# a new comment\n' >>"$TREE/lib/dot/data/commands.txt"
 after="$(render "$WORK/bin")"
 assert_not_equals "$before" "$after" "editing the command table changes the rendered script"
+
+printf '.\\" changed\n' >>"$TREE/defaults/dot_local/share/dot-policy/man/dot-policy.1"
+assert_not_equals "$after" "$(render "$WORK/bin")" "so does editing a program's page"
 
 test_start "without_python_it_skips_and_reruns_once_python_is_installed"
 H2="$WORK/home2"

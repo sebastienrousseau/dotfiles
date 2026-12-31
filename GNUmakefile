@@ -17,7 +17,7 @@
 # Layout installed (FHS, relocatable via the variables below):
 #   $(BINDIR)/dot                       -> $(LIBEXECDIR)/bin/dot (symlink)
 #   $(LIBEXECDIR)/                      bin/ lib/ scripts/ share/ defaults/ ...
-#   $(MANDIR)/man1/dot.1, dot-<domain>.1
+#   $(MANDIR)/man1/dot.1, dot-<domain>.1dot
 #   $(BASHCOMPDIR)/dot
 #   $(ZSHCOMPDIR)/_dot
 #   $(FISHCOMPDIR)/dot.fish

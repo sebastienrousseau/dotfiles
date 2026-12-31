@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- Manual pages for the programs: `man dot-policy`, `dot-mcp`, `dot-ui` and `dot-ai-tui`.
 - `dot-ui`, `dot-mcp` and `dot-policy` answer `--help` with their commands and options.
 - `dot cli remove ai --yes` switches a part of `dot` off, and `dot cli install ai --yes` switches it on again. Its commands, help and completions go; its settings and data stay. Every part but `cli`, `config` and `ui` can be off. With `ai` off, the next `dot apply` also removes the screen of `dot ai`.
 - `dot ai --version`, `dot top --version` and the same for each part print its name and version in one line.
@@ -34,6 +35,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The manual pages of the domains end in `.1dot`, so a package of a program such as `dot-top` can bring its own, and removing `dot` leaves that one alone.
 - `dot fleet posture` no longer waits for ever for a check that does not answer. After five minutes (`DOT_FLEET_CHECK_TIMEOUT`) the check is unknown.
 - `dot ai start --bg ollama` opens a chat with your model, as it does in front. It opened Ollama's own menu, and the task was typed into that. The task is typed as soon as Ollama shows its prompt, not after 30 seconds.
 - `dot doctor` on a computer whose files came with its system, such as Beonux, lists what that system leaves out as a note and no longer as an error or a warning. What it calls optional is no warning anywhere. Without the benchmark it says that the startup was not measured, and no longer blames hyperfine.

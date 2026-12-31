@@ -1,0 +1,92 @@
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" Copyright (c) 2015-2026 Sebastien Rousseau
+.TH DOT\-POLICY 1 "" "dot\-policy @VERSION@" "User Commands"
+.SH NAME
+dot\-policy \- the rules that an AI agent's work is held to
+.SH SYNOPSIS
+.B dot\-policy
+.I command
+.RI [ options ]
+.SH DESCRIPTION
+.B dot\-policy
+decides what an AI agent may do. The hook of the agent hands it each tool call
+and each prompt before it runs; the policy file says what is allowed.
+.PP
+With no policy file nothing is refused. With one that cannot be read or is
+wrong, everything is refused until it is right.
+.SH COMMANDS
+.TP
+.B check
+Decide the call on standard input, as JSON. A refusal is printed in the form that the agent reads.
+.TP
+.B validate
+Check the policy file and list its modes.
+.TP
+.B show
+Print the rules in force.
+.TP
+.B budget
+Print the limits of the budget and what is spent.
+.TP
+.B gateway
+Say whether a request of the gateway may go: the status is 0 for yes and 1 for no.
+.SH OPTIONS
+.TP
+.BI \-\-agent " NAME"
+For check and show: the agent whose hook this is. It is claude when nothing is said.
+.TP
+.BI \-\-mode " NAME"
+For check and show: the mode, in place of the active one.
+.TP
+.BI \-\-policy " FILE"
+For each command: the policy file.
+.TP
+.BI \-\-model " NAME"
+For gateway: the model that the request goes to.
+.TP
+.BI \-\-input\-tokens " N"
+For gateway: how large the request is, as the gateway estimates.
+.TP
+.BR \-h ", " \-\-help
+Show the help and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+It worked. For check: it was decided, and a refusal is in the output.
+.TP
+.B 1
+The policy file is wrong, or the gateway may not send the request.
+.TP
+.B 2
+The command or an option was wrong.
+.SH ENVIRONMENT
+.TP
+.B DOT_AI_POLICY
+The policy file, when \-\-policy names none.
+.TP
+.B DOT_AGENT_PROFILE
+The mode, when \-\-mode names none.
+.TP
+.B AGENT_STATE_FILE
+The file that keeps the mode, in place of the usual one.
+.TP
+.B XDG_CONFIG_HOME
+Where the policy file is looked for, in place of ~/.config.
+.SH FILES
+.TP
+.I ~/.config/dotfiles/ai\-policy.toml
+The policy.
+.SH EXAMPLES
+.TP
+.B dot\-policy validate
+Check your policy after an edit.
+.TP
+.B dot\-policy show \-\-agent codex
+Print what Codex may do now.
+.SH REPORTING BUGS
+https://github.com/sebastienrousseau/dotfiles/issues
+.SH SEE ALSO
+.BR dot (1)
