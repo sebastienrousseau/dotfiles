@@ -66,7 +66,8 @@ project_dirs() {
 # Get zoxide frecency results (most visited directories)
 zoxide_dirs() {
   if command -v zoxide &>/dev/null; then
-    zoxide query --list 2>/dev/null | head -20
+    # A broken history leaves out its folders, not the whole list.
+    { zoxide query --list 2>/dev/null || true; } | head -20
   fi
 }
 
@@ -136,6 +137,7 @@ preview_of() {
   case "$target" in
     session:*) tmux capture-pane -ep -t "=${target#*:}:" 2>/dev/null | without_end_blanks | tail -n "${FZF_PREVIEW_LINES:-40}" ;;
     remote:*) echo "On ${target#*:}" ;;
+    off:*) echo "${target#*:} does not answer" ;;
     dir:*) ls -A -- "${target#*:}" ;;
   esac
 }
@@ -201,18 +203,28 @@ there() {
     "sh -c 'PATH=\"\$PATH:/opt/homebrew/bin:/usr/local/bin:\$HOME/.local/bin\"; $2'"
 }
 
-# list_remote: the sessions of the other computers, asked all at once. What
-# they answer is not trusted: only names and states of the usual form pass.
+# ask_computers FOLDER: ask all at once. FOLDER/HOST gets the answer, and
+# "FOLDER/HOST off" stands for one that gave none.
+ask_computers() {
+  local host found="$1"
+  for host in ${TMUX_SESSIONIZER_HOSTS:-}; do
+    [[ "$host" =~ ^[A-Za-z0-9_][A-Za-z0-9._@-]*$ ]] || continue
+    there "$host" 'exec tmux list-sessions -F "#{session_name}|#{@dot_state}"' -n >"${found:?}/$host" 2>/dev/null ||
+      # 255 is ssh's own; anything else is tmux there, without a session.
+      [[ $? -ne 255 ]] || : >"$found/$host off" &
+  done
+  wait
+}
+
+# list_remote: the sessions of the other computers. What they answer is not
+# trusted: only names and states of the usual form pass.
 list_remote() {
   local host found name state
   found="$(mktemp -d)"
-  for host in ${TMUX_SESSIONIZER_HOSTS:-}; do
-    [[ "$host" =~ ^[A-Za-z0-9_][A-Za-z0-9._@-]*$ ]] || continue
-    there "$host" 'exec tmux list-sessions -F "#{session_name}|#{@dot_state}"' -n >"${found:?}/$host" 2>/dev/null &
-  done
-  wait
+  ask_computers "$found"
   for host in ${TMUX_SESSIONIZER_HOSTS:-}; do
     [[ -f "$found/$host" ]] || continue
+    [[ ! -e "$found/$host off" ]] || list_line "${RED}✗" "$host" "${DIM}does not answer"
     while IFS='|' read -r name state; do
       [[ "$name" =~ ^[A-Za-z0-9_-]{1,64}$ && "$state" =~ ^[a-z]*$ ]] || continue
       list_line "${BLUE}◉" "${BOLD}${name}" "$(state_of "$state")${DIM}${host}"
@@ -275,6 +287,11 @@ resolve_selection() {
 
   if [[ "$icon" == "●" ]]; then
     echo "session:$name"
+    return
+  fi
+
+  if [[ "$icon" == "✗" ]]; then
+    echo "off:$name"
     return
   fi
 
@@ -387,7 +404,7 @@ pick() {
       --preview "$self --preview {}" \
       --preview-window 'right,50%,<40(down,40%)' \
       --bind "ctrl-x:execute-silent(tmux kill-session -t \"=\"{2}\":\" 2>/dev/null)+reload($relist)" \
-      --bind "ctrl-r:reload($relist --remote)"
+      --bind "ctrl-r:change-header(Asked, for 3 seconds at most: ${TMUX_SESSIONIZER_HOSTS:-no computer, see --help})+reload($relist --remote)"
   ) || exit 0
 
   if [[ -n "$selected" ]]; then
@@ -395,6 +412,7 @@ pick() {
     target=$(resolve_selection "$selected")
     case "$target" in
       remote:*) open_there "${target#*:}" ;;
+      off:*) return 1 ;;
       *) switch_to "$target" ;;
     esac
   fi
