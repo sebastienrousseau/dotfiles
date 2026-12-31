@@ -917,9 +917,9 @@ if [[ -n "$CHEZMOI_BIN" ]]; then
     "the bottom bar lists only the other windows; the current one is in the top bar"
   assert_equals "1" "$(grep -c '%H:%M' "$RENDER/tmux-dark.conf")" "exactly one clock in the whole config"
   assert_equals "0" "$(grep -cE '%A|%Y|%d' "$RENDER/tmux-dark.conf")" "no date anywhere"
-  assert_equals "0" "$(grep -c 'client_width' "$RENDER/tmux-dark.conf")" \
-    "no element depends on the window width, so half and full screen match"
-  assert_file_contains "$RENDER/tmux-dark.conf" $'#[fg=#{?client_prefix,#000000,#{@dot_session_text}},bg=#{?client_prefix,#ff2255,#{@dot_session_colour}},bold] #{?client_prefix,\xef\x84\x9c PREFIX,#{?pane_in_mode,COPY,\xef\x92\x89 #S}} ' \
+  assert_equals "0" "$(sed -n '/^set -g status-right "/,/%H:%M/p' "$RENDER/tmux-dark.conf" | grep -c 'client_width')" \
+    "the right side does not depend on the window width, so half and full screen match"
+  assert_file_contains "$RENDER/tmux-dark.conf" $'#[fg=#{?client_prefix,#000000,#{@dot_session_text}},bg=#{?client_prefix,#ff2255,#{@dot_session_colour}},bold] #{?client_prefix,\xef\x84\x9c PREFIX,#{?pane_in_mode,COPY,\xef\x92\x89 #{?#{&&:#{@dot_remote},#{e|>=:#{client_width},60}},#{=12:host_short}: ,}#S}}' \
     "the mode badge: session with the terminal icon, PREFIX (keyboard, alert colour) or COPY, named in text"
   assert_file_contains "$RENDER/tmux-dark.conf" 'set -g pane-active-border-style "fg=#000000,bg=#000000"' \
     "the active top-bar border blends into the black block, so the bar starts at the edge"
@@ -936,7 +936,7 @@ if [[ -n "$CHEZMOI_BIN" ]]; then
     "the top bar ends with the system indicators, which stay user-configurable"
   assert_equals "0" "$(grep -c 'apply-colours' "$RENDER/tmux-dark.conf")" \
     "without an apple_sessions table no session hook is installed"
-  assert_equals "1" "$(grep -c '#S}} ' "$RENDER/tmux-dark.conf")" \
+  assert_equals "1" "$(grep -c '#S}}' "$RENDER/tmux-dark.conf")" \
     "session name is the primary left-side identity"
   assert_file_contains "$RENDER/tmux-dark.conf" 'set -g status-justify left' "session and windows form one compact group"
   assert_file_contains "$RENDER/tmux-dark.conf" ' #I:#W#F#{?window_zoomed_flag,' "current window shows native flags and zoom state"

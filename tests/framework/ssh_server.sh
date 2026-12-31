@@ -26,7 +26,12 @@ CONF
   SSHD_PID=$!
   SSH_COMMAND="ssh -tt -F /dev/null -p $port -i $WORK/key -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR 127.0.0.1"
   sleep 0.5
-  kill -0 "$SSHD_PID" 2>/dev/null
+  kill -0 "$SSHD_PID" 2>/dev/null || return 1
+  # A sealed box gives a login no terminal. That is no fault of what is
+  # tested, but on GitHub's computers it would be one: there the tests run.
+  [[ -z "${CI:-}" ]] || return 0
+  echo 'tty' >"$WORK/login"
+  [[ "$($SSH_COMMAND </dev/null 2>/dev/null)" == */dev/* ]]
 }
 
 stop_sshd() { [[ -z "$SSHD_PID" ]] || kill "$SSHD_PID" 2>/dev/null; }

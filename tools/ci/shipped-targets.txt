@@ -398,6 +398,8 @@
 .local/share/dot-ai-tui/Cargo.lock
 .local/share/dot-ai-tui/Cargo.toml
 .local/share/dot-ai-tui/FEATURES.md
+.local/share/dot-ai-tui/LICENSE-APACHE
+.local/share/dot-ai-tui/LICENSE-MIT
 .local/share/dot-ai-tui/README.md
 .local/share/dot-ai-tui/agents.go
 .local/share/dot-ai-tui/agents_test.go
@@ -607,6 +609,8 @@
 .local/share/dot-ai-tui/watch.go
 .local/share/dot-ai-tui/watch_test.go
 .local/share/dot-mcp/FEATURES.md
+.local/share/dot-mcp/LICENSE-APACHE
+.local/share/dot-mcp/LICENSE-MIT
 .local/share/dot-mcp/README.md
 .local/share/dot-mcp/bench_test.go
 .local/share/dot-mcp/card_test.go
@@ -637,6 +641,8 @@
 .local/share/dot-mcp/server_test.go
 .local/share/dot-mcp/tools.go
 .local/share/dot-mcp/tools_test.go
+.local/share/dot-policy/LICENSE-APACHE
+.local/share/dot-policy/LICENSE-MIT
 .local/share/dot-policy/README.md
 .local/share/dot-policy/absent_test.go
 .local/share/dot-policy/bench_test.go
@@ -676,6 +682,8 @@
 .local/share/dot-ui/Cargo.lock
 .local/share/dot-ui/Cargo.toml
 .local/share/dot-ui/FEATURES.md
+.local/share/dot-ui/LICENSE-APACHE
+.local/share/dot-ui/LICENSE-MIT
 .local/share/dot-ui/README.md
 .local/share/dot-ui/bench_test.go
 .local/share/dot-ui/benches/limits.rs

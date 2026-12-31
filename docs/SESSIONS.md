@@ -66,9 +66,18 @@ Type the tool's name in bash, zsh, fish, Nushell or PowerShell: `claude`, `codex
 
 `dot-agent-session --role review claude` starts a second one, `dot ai start --bg claude` one in the background, and `tmux-sessionizer` your own. A session from before these names is joined while it is in use, so nothing has to be stopped.
 
+## See What They Do
+
+- **The bar** names the session and what its agent does: `CLA-dotfiles · running`. `blocked` means that it waits for you, `idle` that it is done, `error` that its turn failed. Below 60 columns the name has the place alone.
+- **`tmux-sessionizer`** lists all of them with their state, and shows the screen of the one you are on.
+- **`tmux-sessionizer --clean`** names the agents' sessions that are over, and `--clean --yes` ends them: the agent has ended, only a shell is left and nobody looks at it. It never ends a `MASTER` session.
+
+The state comes from the hook that `dot cli hook install` adds to Claude Code, Codex and Gemini CLI. A session without one shows no state.
+
 ## Over SSH
 
 - **The same names:** log in to the other computer and type the tool's name there. When the line drops, the agent works on; log in again, type the same, and you are back in it.
+- **The computer comes first:** in a tmux on another computer the bar shows `beonux-a9: CLA-dotfiles`.
 - **Copying reaches the computer you sit at:** tmux and Neovim send what you copy through the terminal itself (OSC 52), without X11 or `xclip`. So does an AI tool that copies. Ghostty, Kitty and WezTerm take it.
 - **Pasting is your terminal's:** use its own key. A program on another computer cannot read your clipboard, so an agent there never sees a password you copied.
 - **New terminals work everywhere:** `ssh` tells the other computer `xterm-256color`, because few know `xterm-ghostty` or `xterm-kitty` and tmux does not open for a name it does not know.

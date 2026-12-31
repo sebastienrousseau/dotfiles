@@ -213,6 +213,13 @@ _hook_write() {
     rm -f "$dir/$2.json.$$" 2>/dev/null
 }
 
+# _hook_mark: the state on the tmux session the agent runs in (@dot_state),
+# where the bar and tmux-sessionizer read it without starting a program.
+_hook_mark() {
+  [[ -n "${TMUX:-}" && "${TMUX_PANE:-}" =~ ^%[0-9]+$ ]] || return 0
+  tmux set-option -q -t "$TMUX_PANE" @dot_state "$H_STATE" 2>/dev/null || return 0
+}
+
 hook_main() {
   local agent=claude record event cwd dir
   if [[ "${1:-}" == --agent ]]; then
@@ -233,6 +240,7 @@ hook_main() {
   [[ ! "${TMUX_PANE:-}" =~ ^%[0-9]+$ ]] || record+=",\"pane\":\"$TMUX_PANE\""
   record+="}"
   _hook_write "$agent" "$H_SESSION" "$record"
+  _hook_mark
   _hook_report "$agent"
   # A per-user runtime dir only: a shared /tmp would let another user listen.
   dir="${XDG_RUNTIME_DIR:-${TMPDIR:-}}"
