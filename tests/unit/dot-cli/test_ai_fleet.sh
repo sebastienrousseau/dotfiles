@@ -56,6 +56,11 @@ $(rec codex a-2 running)
 " "claude/a-1	2.5
 codex/a-2	0.125
 "
+# alpha is at 0.2.582, whose dot-ai is a script that asks Claude: it is not to run.
+ALPHA="${WORK:?}/remote/u@alpha.test"
+mv "${ALPHA:?}/.local/bin/dot-ai" "${ALPHA:?}/.local/bin/dot-ai-tui"
+printf '#!/bin/bash\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"$HOME/asked"\n' >"$ALPHA/.local/bin/dot-ai"
+chmod +x "${ALPHA:?}/.local/bin/dot-ai"
 remote_home u@beta.test "$(rec gemini b-1 idle)
 " ""
 
@@ -103,6 +108,9 @@ assert_contains "beta       gemini     idle" "$OUT" "beta's session"
 assert_contains "here-1" "$OUT" "this machine's own"
 assert_contains "down: no answer (ssh: connect to host down.test port 22: Connection refused)" "$OUT" "the host that did not answer, and why"
 assert_contains "4 sessions on 3 of 4 hosts, 1 blocked" "$OUT" "a summary"
+
+test_start "status_fleet_never_starts_the_script_of_before"
+assert_file_not_exists "$ALPHA/asked" "no question went to Claude"
 
 test_start "status_fleet_json"
 ai status --fleet --json

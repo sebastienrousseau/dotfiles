@@ -160,11 +160,12 @@ cmd_ai_watch() {
     cmd_ai_watch_service "$@"
     return
   fi
-  if ! has_command dot-ai; then
+  local program
+  if ! program="$(ai_program)"; then
     ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it"
     return 1
   fi
-  exec dot-ai watch "$@"
+  exec "$program" watch "$@"
 }
 
 # cmd_ai_watch_service [on|off|status]: 1 for a bad word, no service
@@ -184,7 +185,7 @@ cmd_ai_watch_service() {
   fi
   case "$word" in
     on)
-      bin="$(command -v dot-ai)" || {
+      bin="$(ai_program)" || {
         ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it" >&2
         return 1
       }

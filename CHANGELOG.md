@@ -21,7 +21,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
-- The program of `dot ai` is `dot-ai`, no longer `dot-ai-tui`. The next `dot apply` renames yours and leaves a link with the old name until 0.2.584. `DOT_AI_BIN` takes the place of `DOT_AI_TUI_BIN`.
+- The program of `dot ai` is `dot-ai`, no longer `dot-ai-tui`. The next `dot apply` renames yours and keeps the old name beside it until 0.2.584. The old script `dot-ai`, which sent its words to Claude, is never started again, not even after a rollback brings it back. `DOT_AI_BIN` takes the place of `DOT_AI_TUI_BIN`.
 - `dot ai list` only lists. It no longer asks to install what is missing, or which tool to start: `dot ai install` and `dot ai` do that.
 - `dot ai` keeps its threads, undo copies and socket in `~/.local/state/dot/ai`. The next `dot ai` moves what is in `~/.local/state/dot-ai` and leaves a link there. End the agents that run in the sandbox before you update: those started earlier do not have the new folder hidden from them.
 - `DOT_AI_STATUS_TTL` and `DOT_AI_PROBE_JOBS` take the place of `DOTFILES_AI_STATUS_TTL` and `DOTFILES_AI_PROBE_JOBS`, which work until 0.2.584. `dot ai ask` no longer needs a program of its own in `~/.local/bin`.

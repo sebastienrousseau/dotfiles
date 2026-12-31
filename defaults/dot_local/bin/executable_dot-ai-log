@@ -19,12 +19,23 @@ if len(sys.argv) < 7:
 
 provider, project, ec, dur, pw, ts = sys.argv[1:7]
 
+def is_program(path):
+    """Whether PATH can run and is not the script that was named dot-ai up to
+    0.2.582: that one asks Claude whatever words it gets."""
+    if not (path and os.path.isfile(path) and os.access(path, os.X_OK)):
+        return False
+    with open(path, "rb") as file:
+        return b"Dotfiles AI RAG" not in file.read(400)
+
 # Fast native path (<1.5ms, zero Python SQLite/JSONL overhead) when dot-ai is built.
 if os.environ.get("DOT_AI_LOG_FORCE_PYTHON") != "1":
-    tui_bin = shutil.which("dot-ai") or str(Path.home() / ".local" / "bin" / "dot-ai")
-    if os.path.isfile(tui_bin) and os.access(tui_bin, os.X_OK):
+    home = Path.home() / ".local" / "bin"
+    # A rollback brings that script back; the program then has its old name.
+    for name in ("dot-ai", "dot-ai-tui"):
+        program = shutil.which(name) or str(home / name)
         try:
-            os.execv(tui_bin, [tui_bin, "--log-event", provider, project, ec, dur, pw, ts])
+            if is_program(program):
+                os.execv(program, [program, "--log-event", provider, project, ec, dur, pw, ts])
         except OSError:
             pass
 

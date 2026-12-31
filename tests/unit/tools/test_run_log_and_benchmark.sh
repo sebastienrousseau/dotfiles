@@ -56,6 +56,19 @@ rm "${TUI:?}"
 logs claude dot 0 2 1 2026-01-02T00:00:00Z
 assert_equals "3|claude|dot|default|0|2.0|0" "$(rows | wc -l | tr -d ' ')|$(rows | tail -n 1)" "and the old ones move once"
 
+test_start "the_script_that_was_named_dot_ai_is_never_started"
+# Up to 0.2.582 it asked Claude whatever words it got, that run was logged too,
+# and so on without end: a rollback brings it back.
+printf '#!%s\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"%s/asked"\n' "$BASH" "$WORK" >"$TUI"
+chmod +x "${WORK:?}/home/.local/bin/dot-ai"
+logs claude dot 0 2 1 2026-01-03T00:00:00Z
+assert_equals "0|4" "$RC|$(rows | wc -l | tr -d ' ')" "the run is written here"
+printf '#!%s\necho "old name: $*"\n' "$BASH" >"$TUI-tui"
+chmod +x "${WORK:?}/home/.local/bin/dot-ai-tui"
+logs claude dot 0 2 1 2026-01-03T00:00:00Z
+assert_equals "old name: --log-event claude dot 0 2 1 2026-01-03T00:00:00Z" "$OUT" "or by the program under its old name"
+assert_file_not_exists "$WORK/asked" "and nobody was asked"
+
 test_start "the_benchmark_turns_answers_into_speeds"
 cat >"$WORK/ask.py" <<'PY'
 import io, json, runpy, sys, urllib.request

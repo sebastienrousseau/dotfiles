@@ -85,8 +85,9 @@ _ai_cockpit() {
     cmd_ai_agent_status --json
     return
   fi
-  if has_command dot-ai && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
-    exec dot-ai "$@"
+  local program
+  if [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]] && program="$(ai_program)"; then
+    exec "$program" "$@"
   fi
   cmd_ai_status
 }
@@ -364,11 +365,12 @@ _ai_install_todo() {
 # binary (dot-ai cost). --by agent|host|day|model|session, --session ID,
 # --days N (--since N), --json (ai/cost-report.v1).
 cmd_ai_cost() {
-  if ! has_command dot-ai; then
+  local program
+  if ! program="$(ai_program)"; then
     ui_err "dot ai cost" "needs the cockpit binary dot-ai: DOTFILES_AI=1 dot apply installs it" >&2
     return 1
   fi
-  dot-ai cost "$@"
+  "$program" cost "$@"
 }
 
 # cmd_ai_corral [status|sync|doctor|mcp|args…] — workspace & multi-forge repo plane.
@@ -456,7 +458,7 @@ cmd_ai_draft() {
 # agent's hook writes (dot cli hook install wires them); no watcher needed.
 # With the cockpit binary, the table has each session's cost.
 cmd_ai_agent_status() {
-  local costs rc=0
+  local costs program rc=0
   if [[ " $* " == *" --watch "* ]]; then
     ai_status_watch "$@"
     return
@@ -465,12 +467,12 @@ cmd_ai_agent_status() {
     ai_status_fleet "$@"
     return
   fi
-  if [[ " $* " == *" --json "* ]] || ! has_command dot-ai; then
+  if [[ " $* " == *" --json "* ]] || ! program="$(ai_program)"; then
     dot_ask cli hook status --live "$@"
     return
   fi
   costs="$(mktemp "${TMPDIR:-/tmp}/dot-ai-costs.XXXXXX")" || return 1
-  dot-ai cost --by session --tsv >"$costs" 2>/dev/null || :
+  "$program" cost --by session --tsv >"$costs" 2>/dev/null || :
   dot_ask cli hook status --live --costs "$costs" "$@" || rc=$?
   rm -f "$costs"
   return "$rc"

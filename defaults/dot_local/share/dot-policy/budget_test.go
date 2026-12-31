@@ -228,6 +228,31 @@ func TestSpendOfRunsTheCostReport(t *testing.T) {
 	}
 }
 
+// Up to 0.2.582 dot-ai was a script that asks Claude whatever words it gets.
+func TestTheScriptOfBeforeIsNeverStarted(t *testing.T) {
+	f := newFixture(t, "")
+	getenv := func(k string) string { return f.env[k] }
+	old := f.write(".local/bin/dot-ai", "#!/usr/bin/env bash\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\ntouch \"$0.started\"\n")
+	program := f.write(".local/bin/dot-ai-tui", "#!/bin/sh\nprintf 'today\\t4.5\\nsession\\t1.25\\n'\n")
+	for _, file := range []string{old, program} {
+		if err := os.Chmod(file, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s, err := spendOf(getenv, "claude/s-1"); err != nil || s != (Spend{Today: 4.5, Session: 1.25}) {
+		t.Fatalf("the program under its old name: %+v %v", s, err)
+	}
+	if err := os.Remove(program); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := spendOf(getenv, "claude/s-1"); err == nil {
+		t.Fatal("no program is there, so there is no answer")
+	}
+	if _, err := os.Stat(old + ".started"); err == nil {
+		t.Fatal("the script was started")
+	}
+}
+
 func TestParseSpendNeedsBothLines(t *testing.T) {
 	if s, err := parseSpend("today\t1\nsession\t2\n"); err != nil || s != (Spend{Today: 1, Session: 2}) {
 		t.Fatalf("%+v %v", s, err)

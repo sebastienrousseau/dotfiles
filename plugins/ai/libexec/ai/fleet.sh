@@ -16,9 +16,10 @@
 
 # What a host runs for status --fleet: its live sessions (agent-event.v1
 # records), a record separator, then each session's cost (dot ai cost show
-# --by session, as agent/session<TAB>usd lines) when the cockpit is there.
+# --by session, as agent/session<TAB>usd lines) when the cockpit is there. A host
+# at 0.2.582 has a script named dot-ai that would ask Claude instead (program.sh).
 # shellcheck disable=SC2016 # the remote shell expands $HOME
-_AI_FLEET_STATUS_CMD='dot ai status --json 2>/dev/null; printf "\036\n"; t="$HOME/.local/bin/dot-ai"; [ -x "$t" ] || t="$t-tui"; if [ -x "$t" ]; then "$t" cost --by session --tsv 2>/dev/null; fi; true'
+_AI_FLEET_STATUS_CMD='dot ai status --json 2>/dev/null; printf "\036\n"; for t in "$HOME/.local/bin/dot-ai" "$HOME/.local/bin/dot-ai-tui"; do [ -x "$t" ] || continue; head -n 9 "$t" | LC_ALL=C grep "Dotfiles AI RAG" >/dev/null && continue; "$t" cost --by session --tsv 2>/dev/null; break; done; true'
 
 # _ai_fleet_target NAME: sets _ai_fleet_ssh to host NAME's SSH target; 1
 # (having said why) when NAME is not in the fleet or its target is not plain.
@@ -46,10 +47,11 @@ ai_check_on() {
 
 # _ai_fleet_local OUT: this machine's answer to status --fleet, as a host's.
 _ai_fleet_local() {
+  local program
   {
     dot_ask cli hook status --live --json
     printf '\036\n'
-    if has_command dot-ai; then dot-ai cost --by session --tsv 2>/dev/null || :; fi
+    if program="$(ai_program)"; then "$program" cost --by session --tsv 2>/dev/null || :; fi
   } >"$1" 2>/dev/null
   printf '0\n' >"$1.rc"
 }

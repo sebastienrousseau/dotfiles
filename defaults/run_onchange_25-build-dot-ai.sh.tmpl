@@ -28,12 +28,19 @@ DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" 
 
 # Until 0.2.583 the program was dot-ai-tui. The one that is installed takes the
 # new name, so nothing stops working when the new one cannot be had now. The
-# old name stays as a link until 0.2.584, for a service or a script of yours.
+# old name stays until 0.2.584, for a service or a script of yours. It is the
+# program itself (one file with two names) and no link to the new name: up to
+# 0.2.582 dot-ai was a script that asks Claude whatever it gets, a rollback
+# brings that back, and what is older than this would start it as dot-ai-tui.
 OLD="$HOME/.local/bin/dot-ai-tui"
-if [[ -f "$OLD" && ! -L "$OLD" ]]; then
-  if [[ -e "$OUT" ]]; then rm -f "${OLD:?}"; else mv "$OLD" "$OUT"; fi
-  ln -s dot-ai "$OLD"
+if [[ -f "$OUT" ]] && head -n 9 "$OUT" | LC_ALL=C grep 'Dotfiles AI RAG' >/dev/null; then
+  echo "dot-ai: you changed the old command of that name; it is now $OUT.old"
+  mv "$OUT" "$OUT.old"
 fi
+if [[ -f "$OLD" && ! -L "$OLD" && ! -e "$OUT" ]]; then ln "$OLD" "$OUT" || cp -p "$OLD" "$OUT"; fi
+keep_old_name() {
+  [[ "$OUT" -ef "$OLD" && ! -L "$OLD" ]] || [[ ! -e "$OLD" && ! -L "$OLD" ]] || ln -f "$OUT" "$OLD" || cp -p "$OUT" "$OLD"
+}
 
 # Opt-in gate: build only if the fleet is in use (DOTFILES_AI=1; 0 or
 # unset is off) or the cockpit is already installed (keep it fresh
@@ -50,5 +57,6 @@ fi
 
 {{ template "go-build-command" . }}
 dot_install_go_helper
+if [[ -x "$OUT" ]]; then keep_old_name; fi
 {{- end }}
 {{- end }}
