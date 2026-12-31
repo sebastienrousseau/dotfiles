@@ -5,7 +5,7 @@
 #
 # `dot` runs chezmoi with DOTFILES_AI=1 (the shipped profiles' value, and
 # what install.sh applies with) when the calling shell has not set it, so
-# a shell opened before the install renders run_onchange_25-build-dot-ai-tui
+# a shell opened before the install renders run_onchange_25-build-dot-ai
 # the way the install recorded it and `dot doctor` sees no drift. An
 # explicit value, 0 included, is kept.
 set -euo pipefail

@@ -66,9 +66,9 @@ awk -v s="$sum" '/^[0-9a-f]/ { print s "  " $2 }' "$REPO_ROOT/security/remote-in
 # The programs that dot ai cost, status and policy run.
 (cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && GOFLAGS=-mod=mod go build -o "$H/.local/bin/dot-policy" .) >/dev/null 2>&1 ||
   echo "  - dot-policy does not build here: its commands are left out"
-(cd "$REPO_ROOT/defaults/dot_local/share/dot-ai-tui" && CARGO_TARGET_DIR="$WORK/target" cargo build --quiet --locked &&
-  cp "$WORK/target/debug/dot-ai-tui" "$H/.local/bin/") >/dev/null 2>&1 ||
-  echo "  - dot-ai-tui does not build here: its commands are left out"
+(cd "$REPO_ROOT/defaults/dot_local/share/dot-ai" && CARGO_TARGET_DIR="$WORK/target" cargo build --quiet --locked &&
+  cp "$WORK/target/debug/dot-ai" "$H/.local/bin/") >/dev/null 2>&1 ||
+  echo "  - dot-ai does not build here: its commands are left out"
 
 # The gateway's usage log, written by its own meter, for the command that
 # exports it.
@@ -149,7 +149,7 @@ row() {
 while IFS='|' read -r _ command _; do
   case "$command" in
     "ai install" | "ai update") ;; # above
-    "ai cost show") [[ ! -x "$H/.local/bin/dot-ai-tui" ]] || row 0 "$command" ;;
+    "ai cost show") [[ ! -x "$H/.local/bin/dot-ai" ]] || row 0 "$command" ;;
     "ai policy "*) [[ ! -x "$H/.local/bin/dot-policy" ]] || row 0 "$command" ;;
     "ai run") row 0 "$command" claude hello ;;
     "ai start") row 0 "$command" claude ;;
@@ -167,7 +167,7 @@ while IFS='|' read -r _ command _; do
 done < <(grep '^cmd|' "$REPO_ROOT/plugins/ai/commands.txt")
 row 0 "ai update --check"
 row 0 "ai start --bg" codex
-if [[ -x "$H/.local/bin/dot-ai-tui" ]]; then
+if [[ -x "$H/.local/bin/dot-ai" ]]; then
   # Both end when told to.
   LIMIT=3 row 124 "ai status --watch"
   LIMIT=8 TTY=1 row 124 "ai" # the cockpit

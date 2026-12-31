@@ -18,7 +18,7 @@
 # records), a record separator, then each session's cost (dot ai cost show
 # --by session, as agent/session<TAB>usd lines) when the cockpit is there.
 # shellcheck disable=SC2016 # the remote shell expands $HOME
-_AI_FLEET_STATUS_CMD='dot ai status --json 2>/dev/null; printf "\036\n"; t="$HOME/.local/bin/dot-ai-tui"; if [ -x "$t" ]; then "$t" cost --by session --tsv 2>/dev/null; fi; true'
+_AI_FLEET_STATUS_CMD='dot ai status --json 2>/dev/null; printf "\036\n"; t="$HOME/.local/bin/dot-ai"; [ -x "$t" ] || t="$t-tui"; if [ -x "$t" ]; then "$t" cost --by session --tsv 2>/dev/null; fi; true'
 
 # _ai_fleet_target NAME: sets _ai_fleet_ssh to host NAME's SSH target; 1
 # (having said why) when NAME is not in the fleet or its target is not plain.
@@ -49,7 +49,7 @@ _ai_fleet_local() {
   {
     dot_ask cli hook status --live --json
     printf '\036\n'
-    if has_command dot-ai-tui; then dot-ai-tui cost --by session --tsv 2>/dev/null || :; fi
+    if has_command dot-ai; then dot-ai cost --by session --tsv 2>/dev/null || :; fi
   } >"$1" 2>/dev/null
   printf '0\n' >"$1.rc"
 }

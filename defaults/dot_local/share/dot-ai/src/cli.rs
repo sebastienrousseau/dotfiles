@@ -33,7 +33,7 @@ fn named(told: Option<&'static str>) -> &'static str {
 
 /// What the program understands. People start it as `dot ai`.
 const USAGE: &str = "\
-Usage: dot-ai-tui [OPTIONS] [COMMAND]
+Usage: dot-ai [OPTIONS] [COMMAND]
 
 The screen of `dot ai`. Without a command it opens, or goes back to the one
 that is open.
@@ -54,7 +54,7 @@ Options:
 ///
 /// # Errors
 ///
-/// What to tell the user, after `dot-ai-tui: `, with status 1.
+/// What to tell the user, after `dot-ai: `, with status 1.
 pub fn run(
     arguments: &[String],
     environment: &Environment,
@@ -73,7 +73,7 @@ pub fn run(
     }
     match command.as_str() {
         "--version" => {
-            let line = writeln!(out, "dot-ai-tui {}", version());
+            let line = writeln!(out, "dot-ai {}", version());
             line.map_err(|e| crate::environment::reason(&e))
         }
         "--help" | "-h" => {
@@ -128,7 +128,7 @@ mod tests {
         let (next, text) = answer(&["--version"]);
         assert_eq!(
             (next, text),
-            (Ok(Next::Done), format!("dot-ai-tui {release}\n"))
+            (Ok(Next::Done), format!("dot-ai {release}\n"))
         );
         let (next, text) = answer(&["cost"]);
         assert_eq!(

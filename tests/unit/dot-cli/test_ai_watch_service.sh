@@ -4,8 +4,8 @@
 # shellcheck disable=SC1090,SC1091,SC2016 # the fakes are written with literal $*
 # `dot ai status --watch service on|off|status` (plugins/ai/libexec/ai/watch-service.sh):
 # on writes and loads a launchd agent on macOS or a systemd user service on
-# Linux that keeps `dot-ai-tui watch` running, off unloads and deletes it,
-# status says whether it is loaded. Fake launchctl, systemctl and dot-ai-tui
+# Linux that keeps `dot-ai watch` running, off unloads and deletes it,
+# status says whether it is loaded. Fake launchctl, systemctl and dot-ai
 # record their calls; HOME is a temp dir, so no real agent is ever touched.
 set -uo pipefail
 
@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-watch.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/bin" "$WORK/home"
-for tool in launchctl systemctl dot-ai-tui; do
+for tool in launchctl systemctl dot-ai; do
   printf '#!/bin/sh\necho "%s $*" >>"%s/calls"\nexit "${FAIL_%s:-0}"\n' "$tool" "$WORK" "${tool//-/_}" >"$WORK/bin/$tool"
   chmod +x "$WORK/bin/$tool"
 done
@@ -43,7 +43,7 @@ assert_equals "dot ai status --watch: on (launchd)" "$(FAIL_launchctl=113 watch 
 assert_equals "launchctl bootout gui/$UID_NOW/$LABEL|launchctl print gui/$UID_NOW/$LABEL|launchctl bootstrap gui/$UID_NOW $PLIST" \
   "$(calls)" "replaces any loaded copy, then loads it"
 plist="$(cat "$PLIST" 2>/dev/null)"
-assert_contains "<string>$WORK/bin/dot-ai-tui</string>" "$plist" "runs this cockpit binary"
+assert_contains "<string>$WORK/bin/dot-ai</string>" "$plist" "runs this cockpit binary"
 assert_contains "<string>watch</string>" "$plist" "as the watcher"
 assert_contains "<key>RunAtLoad</key>" "$plist" "from login"
 assert_contains "<key>SuccessfulExit</key>" "$plist" "restarted when it fails"
@@ -77,7 +77,7 @@ assert_equals "0" "$(text_logs)" "systemd keeps the output in the journal: no wa
 assert_equals "systemctl --user daemon-reload|systemctl --user enable --now dot-ai-watch.service" "$(calls)" \
   "reloads, then enables and starts it"
 unit="$(cat "$UNIT" 2>/dev/null)"
-assert_contains "ExecStart=$WORK/bin/dot-ai-tui watch" "$unit" "runs this cockpit binary"
+assert_contains "ExecStart=$WORK/bin/dot-ai watch" "$unit" "runs this cockpit binary"
 assert_contains "Restart=on-failure" "$unit" "restarted when it fails"
 assert_contains "WantedBy=default.target" "$unit" "from login"
 assert_equals "dot ai status --watch: loaded (systemd)" "$(watch Linux service status)" "status asks systemd"
@@ -99,17 +99,17 @@ assert_contains "launchd (macOS) or systemd (Linux)" "$(cat "$WORK/err")" "and s
 rc=0
 DOT_SYSTEMCTL="$WORK/none" watch Linux service on >/dev/null 2>&1 || rc=$?
 assert_equals "1" "$rc" "Linux without systemctl fails"
-mv "$WORK/bin/dot-ai-tui" "$WORK/dot-ai-tui"
+mv "$WORK/bin/dot-ai" "$WORK/dot-ai"
 rc=0
 WATCH_PATH="$WORK/bin:/usr/bin:/bin" watch Darwin service on >/dev/null 2>"$WORK/err" || rc=$?
 assert_equals "1" "$rc" "no cockpit binary fails"
 assert_contains "DOTFILES_AI=1" "$(cat "$WORK/err")" "and says how to build it"
 assert_file_not_exists "$PLIST" "and writes no agent"
-mv "$WORK/dot-ai-tui" "$WORK/bin/dot-ai-tui"
+mv "$WORK/dot-ai" "$WORK/bin/dot-ai"
 
 test_start "watch_without_service_still_runs_the_watcher"
 : >"$WORK/calls"
 watch Darwin >/dev/null
-assert_equals "dot-ai-tui watch" "$(calls)" "dot ai status --watch runs dot-ai-tui watch"
+assert_equals "dot-ai watch" "$(calls)" "dot ai status --watch runs dot-ai watch"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

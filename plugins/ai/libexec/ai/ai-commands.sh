@@ -76,7 +76,7 @@ _ai_invoke_provider() {
   return "$rc"
 }
 
-# _ai_cockpit [-c|-r|--json]: open the screen of threads (dot-ai-tui), at the latest
+# _ai_cockpit [-c|-r|--json]: open the screen of threads (dot-ai), at the latest
 # thread of this folder (-c) or at the list (-r), when it is built and we're
 # on a TTY; otherwise the plain roster (CI, pipes, --plain, or before the
 # binary is built).
@@ -85,8 +85,8 @@ _ai_cockpit() {
     cmd_ai_agent_status --json
     return
   fi
-  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
-    exec dot-ai-tui "$@"
+  if has_command dot-ai && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
+    exec dot-ai "$@"
   fi
   cmd_ai_status
 }
@@ -361,14 +361,14 @@ _ai_install_todo() {
 
 # cmd_ai_cost [args…] — dot ai cost show: what agent sessions cost, read from
 # their transcripts, the gateway's usage log and the run log, in the cockpit
-# binary (dot-ai-tui cost). --by agent|host|day|model|session, --session ID,
+# binary (dot-ai cost). --by agent|host|day|model|session, --session ID,
 # --days N (--since N), --json (ai/cost-report.v1).
 cmd_ai_cost() {
-  if ! has_command dot-ai-tui; then
-    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 dot apply installs it" >&2
+  if ! has_command dot-ai; then
+    ui_err "dot ai cost" "needs the cockpit binary dot-ai: DOTFILES_AI=1 dot apply installs it" >&2
     return 1
   fi
-  dot-ai-tui cost "$@"
+  dot-ai cost "$@"
 }
 
 # cmd_ai_corral [status|sync|doctor|mcp|args…] — workspace & multi-forge repo plane.
@@ -465,12 +465,12 @@ cmd_ai_agent_status() {
     ai_status_fleet "$@"
     return
   fi
-  if [[ " $* " == *" --json "* ]] || ! has_command dot-ai-tui; then
+  if [[ " $* " == *" --json "* ]] || ! has_command dot-ai; then
     dot_ask cli hook status --live "$@"
     return
   fi
   costs="$(mktemp "${TMPDIR:-/tmp}/dot-ai-costs.XXXXXX")" || return 1
-  dot-ai-tui cost --by session --tsv >"$costs" 2>/dev/null || :
+  dot-ai cost --by session --tsv >"$costs" 2>/dev/null || :
   dot_ask cli hook status --live --costs "$costs" "$@" || rc=$?
   rm -f "$costs"
   return "$rc"

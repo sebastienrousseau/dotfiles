@@ -10,7 +10,7 @@ public import Init.Core
 @[expose] public section
 
 /-! What must hold of the decisions of `dot ai`
-(`defaults/dot_local/share/dot-ai-tui/src/decide.rs`), whatever they are given.
+(`defaults/dot_local/share/dot-ai/src/decide.rs`), whatever they are given.
 
 A claim says what may and may not happen; it does not repeat the code. Each one
 also says that the call returns, for every argument there is: it neither stops

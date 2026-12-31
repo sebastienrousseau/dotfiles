@@ -18,8 +18,8 @@ fi
 # Zsh
 export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 
-# AI shell helpers and the cockpit (run_onchange_25-build-dot-ai-tui builds
-# ~/.local/bin/dot-ai-tui on apply): on, unless the user set another value.
+# AI shell helpers and the cockpit (run_onchange_25-build-dot-ai builds
+# ~/.local/bin/dot-ai on apply): on, unless the user set another value.
 export DOTFILES_AI="${DOTFILES_AI:-1}"
 
 # Tools

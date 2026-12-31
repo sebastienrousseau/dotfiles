@@ -35,17 +35,17 @@ render() {
     --source "$REPO_ROOT/defaults" --persistent-state "$WORK/cz/state" execute-template <"$REPO_ROOT/defaults/$1"
 }
 render run_onchange_24-build-dot-ui.sh.tmpl >"$WORK/ui.sh"
-render run_onchange_25-build-dot-ai-tui.sh.tmpl >"$WORK/ai-tui.sh"
+render run_onchange_25-build-dot-ai.sh.tmpl >"$WORK/ai.sh"
 render run_onchange_26-build-dot-mcp.sh.tmpl >"$WORK/mcp.sh"
 render run_onchange_27-build-dot-policy.sh.tmpl >"$WORK/policy.sh"
-HELPERS="dot-ui dot-ai-tui dot-mcp dot-policy"
+HELPERS="dot-ui dot-ai dot-mcp dot-policy"
 
 # The deployed source, and a release archive built from the same source.
 SOURCE_HOME="$WORK/deployed"
 for name in $HELPERS; do
   mkdir -p "$SOURCE_HOME/.local/share/$name"
   case "$name" in
-    dot-ui | dot-ai-tui)
+    dot-ui | dot-ai)
       mkdir "$SOURCE_HOME/.local/share/$name/src"
       : >"$SOURCE_HOME/.local/share/$name/Cargo.toml"
       printf 'fn main() { draw() }\n' >"$SOURCE_HOME/.local/share/$name/src/main.rs"
@@ -119,7 +119,7 @@ apply ui.sh mise
 assert_equals "0|signed dot-ui" "$RC|$(installed dot-ui)" "installed: $OUT"
 assert_true "[[ -x '$H/.local/bin/dot-ui' ]]" "and executable"
 assert_contains "installed the signed release binary" "$OUT" "and it says which one"
-for name in ai-tui mcp policy; do
+for name in ai mcp policy; do
   apply "$name.sh" mise DOTFILES_AI=1
   assert_equals "signed dot-$name|0" "$(installed "dot-$name")|$(called curl)" "dot-$name comes from the same download"
 done

@@ -33,7 +33,7 @@ trap 'tmux kill-server 2>/dev/null || true; cov_teardown_sandbox' EXIT
 MB="$DOTFILES_COV_TMPDIR/bin"
 AI_TOOLS=(claude codex copilot goose crush amp opencode aider
   kimi autohand vibe qwen agy sgpt ollama dot-ai-serve dot-ai-proxy
-  dot-ai-log dot-ai-tui)
+  dot-ai-log dot-ai)
 
 mk_tool() {
   printf '#!/usr/bin/env bash\ncat >/dev/null 2>&1 || true\nexit 0\n' >"$MB/$1"
@@ -77,34 +77,34 @@ ex() {
 }
 
 # ── Phase A: fleet present — one scenario per distinct path ──────────────
-ex bare ai                             # _ai_cockpit → cmd_ai_status
-ex tools ai tools                      # cmd_ai_status (warm cache render)
-ex doctor ai doctor                    # cmd_ai_doctor
-ex cost ai cost                        # cmd_ai_cost
-ex serve ai serve                      # _ai_serve
-ex serve_status ai serve status        # _ai_serve status
-ex chat ai chat                        # cmd_ai_chat (picker)
-ex chat_tool ai chat claude            # cmd_ai_chat (direct)
-ex run ai run claude "hello"           # _ai_oneshot → run_ai_with_context
-ex bridge_codex codex "hi"             # bridge + non-claude routing source
-ex bridge_crush crush "hi"             # new agent: crush run
-ex bridge_amp amp "hi"                 # new agent: amp -x
-ex bridge_grok grok "hi"               # new agent: grok -p
-ex bridge_kimi kimi "hi"               # new agent: kimi -p --quiet
-ex oneshot_crush ai crush "hi"         # dot ai <newtool> → _ai_oneshot routing
-ex bareprompt ai "summarise"           # _ai_oneshot bare prompt
-ex style ai --style architect "tune"   # steering-pattern path
-ex ask ai ask "2+2"                    # cmd_ai_query
+ex bare ai                           # _ai_cockpit → cmd_ai_status
+ex tools ai tools                    # cmd_ai_status (warm cache render)
+ex doctor ai doctor                  # cmd_ai_doctor
+ex cost ai cost                      # cmd_ai_cost
+ex serve ai serve                    # _ai_serve
+ex serve_status ai serve status      # _ai_serve status
+ex chat ai chat                      # cmd_ai_chat (picker)
+ex chat_tool ai chat claude          # cmd_ai_chat (direct)
+ex run ai run claude "hello"         # _ai_oneshot → run_ai_with_context
+ex bridge_codex codex "hi"           # bridge + non-claude routing source
+ex bridge_crush crush "hi"           # new agent: crush run
+ex bridge_amp amp "hi"               # new agent: amp -x
+ex bridge_grok grok "hi"             # new agent: grok -p
+ex bridge_kimi kimi "hi"             # new agent: kimi -p --quiet
+ex oneshot_crush ai crush "hi"       # dot ai <newtool> → _ai_oneshot routing
+ex bareprompt ai "summarise"         # _ai_oneshot bare prompt
+ex style ai --style architect "tune" # steering-pattern path
+ex ask ai ask "2+2"                  # cmd_ai_query
 # cmd_ai_delegate, waiting 1 s for an answer, not 180.
 ex delegate ai delegate "write a test" 0 claude 1
-ex login ai login                      # cmd_ai_setup
-ex help ai --help                      # bridge usage
-ex agent_status ai status              # cmd_ai_agent_status
-ex watch ai watch                      # cmd_ai_watch (no cockpit binary here)
-ex dep_dash ai dashboard               # deprecated → cockpit
-ex dep_proxy ai proxy start            # deprecated proxy
-ex unknown ai notacommand              # unknown verb → error
-ex top_setup ai-setup                  # deprecated top-level
+ex login ai login           # cmd_ai_setup
+ex help ai --help           # bridge usage
+ex agent_status ai status   # cmd_ai_agent_status
+ex watch ai watch           # cmd_ai_watch (no cockpit binary here)
+ex dep_dash ai dashboard    # deprecated → cockpit
+ex dep_proxy ai proxy start # deprecated proxy
+ex unknown ai notacommand   # unknown verb → error
+ex top_setup ai-setup       # deprecated top-level
 # cold cache → the probe/refresh path (_ai_refresh_status_cache, version)
 rm -f "$HOME/.cache/dotfiles/ai/status.tsv"
 ex tools_cold ai tools
@@ -118,12 +118,12 @@ unset DOT_AI_RAW
 # install short-circuits to "already installed"); keep the mocked installers.
 for t in "${AI_TOOLS[@]}"; do rm -f "$MB/$t"; done
 export PATH="$MB:/usr/bin:/bin"
-ex install_all ai install all             # bulk install loop
-ex install_claude ai install claude       # native installer dispatch
-ex install_codex ai install codex         # mise-package install path
-ex install_crush ai install crush         # npm-package via mise
-ex install_kimi ai install kimi           # native installer dispatch
-ex install_unknown ai install nope        # unmapped tool
+ex install_all ai install all       # bulk install loop
+ex install_claude ai install claude # native installer dispatch
+ex install_codex ai install codex   # mise-package install path
+ex install_crush ai install crush   # npm-package via mise
+ex install_kimi ai install kimi     # native installer dispatch
+ex install_unknown ai install nope  # unmapped tool
 rm -f "$HOME/.cache/dotfiles/ai/status.tsv"
 ex tools_absent ai tools      # status, nothing installed
 ex absent_codex ai codex "hi" # not-installed → gum-confirm install

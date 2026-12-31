@@ -126,7 +126,7 @@ Dotfiles saves a file before it replaces it. If a file you need was replaced, ru
 | `~/.inputrc` | Keys of bash and other programs with a line editor. |
 | `~/.local/bin/` | The commands in [Scripts](../../reference/SCRIPTS.md). |
 | `~/.local/share/dot-ai-serve/` | Parts of the AI gateway. |
-| `~/.local/share/dot-ai-tui/` | Source of the `dot-ai-tui` program. |
+| `~/.local/share/dot-ai/` | Source of the `dot-ai` program. |
 | `~/.local/share/dot-mcp/` | Source of the `dot-mcp` server, and the MCP servers with fixed versions. |
 | `~/.local/share/dot-policy/` | Source of the `dot-policy` program, and the smallest set of rules for agents. |
 | `~/.local/share/dot-ui/` | Source of the `dot-ui` program. |

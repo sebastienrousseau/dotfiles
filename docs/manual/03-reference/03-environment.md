@@ -30,7 +30,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_SILENT` | `0` | `1` makes `install.sh` print errors only, as `install.sh --silent` does. | installer |
 | `DOT_QUIET` | `0` | `1` leaves out the banner, spinners and progress notes, as `--quiet` does. | `dot` |
 | `DOTFILES_NO_TUI` | `0` | `1` prints plain tables instead of boxes and opens no screen or list, as `--plain` does. | `dot`, `dot ai`, `dot tool` |
-| `DOTFILES_NO_MOTION` | `0` | `1` stops spinners and other moving parts, as `--no-motion` does. | `dot`, `dot-ai-tui` |
+| `DOTFILES_NO_MOTION` | `0` | `1` stops spinners and other moving parts, as `--no-motion` does. | `dot`, `dot-ai` |
 | `DOTFILES_ACCESSIBILITY` | `0` | `1` prints plain ASCII: no symbols, boxes or menus. | `dot`, `dot-ai-proxy` |
 | `DOTFILES_SHOW_LOGO` | `1` | `0` leaves out the `dot` logo above a command's output. | `dot` |
 | `DOTFILES_ALIAS_WRAPPER` | the `features.alias_wrapper` key | `1` makes zsh print the list of `alias` as a table, `0` as zsh does. | shells |
@@ -210,17 +210,17 @@ A default of `0` means off, and `1` means on.
 
 | Variable | Default | What it does | Read by |
 |:---|:---|:---|:---|
-| `DOTFILES_AI` | `1` | `0` turns the AI helpers of the shells off, and does not install `dot-ai-tui`. | `dot` and others |
+| `DOTFILES_AI` | `1` | `0` turns the AI helpers of the shells off, and does not install `dot-ai`. | `dot` and others |
 | `DOT_AI_STATUS_TTL` | `300` | Seconds `dot ai list` remembers which tools are installed. | `dot ai` |
 | `DOT_AI_PROBE_JOBS` | one per processor | How many tools `dot ai list` looks at together. | `dot ai` |
 | `DOT_AI_PROBE_SECONDS` | `8` | Seconds that `dot ai list` waits for a tool to say its version. | `dot ai` |
 | `DOTFILES_OLLAMA_MODEL` | `qwen3.5:4b` | Model that `dot ai run ollama` starts. | `dot ai` |
-| `DOT_AI_TMUX` | `1` | `0` opens the screen of `dot ai` without tmux: its agents then end with the window. | `dot-ai-tui` |
-| `DOT_AI_RAW` | unset | Any value leaves out the banner of the `dot ai` commands. | `dot ai`, `dot-ai-tui` |
+| `DOT_AI_TMUX` | `1` | `0` opens the screen of `dot ai` without tmux: its agents then end with the window. | `dot-ai` |
+| `DOT_AI_RAW` | unset | Any value leaves out the banner of the `dot ai` commands. | `dot ai`, `dot-ai` |
 | `DOT_AI_POLICY` | `~/.config/dotfiles/ai-policy.toml` | Policy file that says what agents may do. | `dot agent`, `dot ai`, `dot cli`, `dot fleet`, `dot-ai-serve`, `dot-policy` |
 | `DOT_AGENT_PROFILE` | the mode you set last | Mode of an agent. It wins over what `dot agent mode set` kept. | `dot-policy` |
 | `DOT_AGENT_SANDBOX` | on | `off` runs agents outside the sandbox. Any other value keeps it on. | `dot` |
-| `DOT_AGENT_NO_TMUX` | `0` | `1` starts an agent in this terminal, not in tmux. | `dot-agent-session`, `dot-ai-tui` |
+| `DOT_AGENT_NO_TMUX` | `0` | `1` starts an agent in this terminal, not in tmux. | `dot-agent-session`, `dot-ai` |
 | `DOT_AGENT_FORCE_TTY` | `0` | `1` uses tmux even when the output is not a terminal. | `dot-agent-session` |
 | `DOT_AGENT_CONTINUUM_WAIT` | `1.3` | Seconds to wait for tmux-continuum to restore its sessions. `0` does not wait. | `dot-agent-session` |
 | `DOT_AGENT_CHECKPOINT_ID` | the time and a number | Name of the next agent checkpoint. | `dot` |
@@ -305,7 +305,7 @@ A default of `0` means off, and `1` means on.
 | `DOT_BENCH_WARMUP` | `2` | Runs before the measured ones. | development |
 | `DOT_BENCH_BUDGET_MS` | `250` | Milliseconds a command may take. `0` sets no limit; `tools/ci/dot-cli-startup-bench.sh` uses 250. | development |
 | `DOT_BENCH_CMD` | `version` | The `dot` command that is measured. | development |
-| `DOT_BENCH_SLOWER` | `1` | How many times slower than a desktop the machine may be: `cargo bench` in `dot-ui` and `dot-ai-tui` multiplies its limits by it. | `dot-ai-tui`, `dot-ui` |
+| `DOT_BENCH_SLOWER` | `1` | How many times slower than a desktop the machine may be: `cargo bench` in `dot-ui` and `dot-ai` multiplies its limits by it. | `dot-ai`, `dot-ui` |
 | `DOT_GO_COVERAGE` | none | Folder where commands that a Go test builds write which of their lines ran. `tools/ci/go-coverage.sh` sets it. | development |
 | `DOT_BENCH_BASELINE` | in `~/.cache/dotfiles` | File with the times to compare with. | development |
 | `DOT_HOOK_BENCH_RUNS` | `100` | How often `tools/ci/hook-bench.sh` runs the hook. | development |
@@ -327,7 +327,7 @@ The code also uses these names. Setting them yourself does nothing useful.
 | Set by dot itself for the programs it starts | `DOTFILES_LOGO_PRINTED`, `DOTFILES_NVIM_UPGRADE`, `DOTFILES_PROVISION_BESIDE`, `DOTFILES_SOURCE_DIR`, `DOT_COMMAND`, `DOT_DOMAIN`, `DOT_GENERATION`, `DOT_HOOK_INTERACTIVE`, `DOT_LOCKED`, `DOT_LOG_DOMAIN`, `DOT_MCP_DOT_BIN`, `DOT_MCP_REPO_ROOT`, `DOT_REPO_ROOT`, `DOT_SDK`, `DOT_STAGE_ROOT`, `DOT_THEME_OPERATION_ID`, `DOT_TRACE_ID`, `DOT_UPGRADE_GLOBALS`, `DOT_UPGRADE_HOOKS`, `DOT_UPGRADE_SYSTEM`, `DOT_VERBOSE` |
 | Set by the shells at their start, for you to read | `DOTFILES_OS`, `DOTFILES_THEME`, `DOTFILES_VERSION` |
 | A variable inside one script or function | `DOTFILES_ALLOWED_SIGNERS`, `DOTFILES_APPLY_UMASK`, `DOTFILES_DEFAULT_EXPECT_STATUS`, `DOTFILES_DEFAULT_METHOD`, `DOTFILES_DEFAULT_TIMEOUT`, `DOTFILES_HEADERS`, `DOTFILES_HYDRATED`, `DOTFILES_INIT_DONE`, `DOTFILES_LAST_UPDATED`, `DOTFILES_LAYERS_LOADED`, `DOTFILES_LAYERS_LOAD_STATE`, `DOTFILES_SOURCE`, `DOT_AI_WATCH_LABEL`, `DOT_AI_WATCH_UNIT`, `DOT_ARGV`, `DOT_ARGV_RAW`, `DOT_BIN`, `DOT_GEN_KEPT`, `DOT_GEN_SAFETY`, `DOT_HELPER_LIB`, `DOT_HELPER_REPO`, `DOT_MISE_SOURCE_SPEC`, `DOT_MISE_SOURCE_TOOL`, `DOT_SANDBOX`, `DOT_SYSTEM_LABEL`, `DOT_SYSTEM_LOG`, `DOT_SYSTEM_UNIT`, `DOT_VERSION` |
-| A stand-in for the system, so that a test needs no real one | `DOTFILES_INSTALLER_MANIFEST`, `DOTFILES_POST_APPLY_TESTING`, `DOTFILES_RELEASE_BASE_URL`, `DOTFILES_THEME_SYSTEM_ROOT`, `DOT_AI_CLAUDE_BIN`, `DOT_AI_LOG_FORCE_PYTHON`, `DOT_AI_POLICY_FLOOR`, `DOT_AI_SERVE_BIN`, `DOT_AI_TUI_BIN`, `DOT_BASH`, `DOT_CHEZMOI_CONFIG_FILE`, `DOT_CLI`, `DOT_DOCTOR_ICLOUD`, `DOT_DOCTOR_OS`, `DOT_DOCTOR_OS_RELEASE`, `DOT_DOCTOR_PROC_ROOT`, `DOT_DOCTOR_SYS_ROOT`, `DOT_ETC`, `DOT_FONTS`, `DOT_HC`, `DOT_LAUNCHCTL`, `DOT_LAUNCH_AGENTS`, `DOT_MCP_HOME`, `DOT_PACKAGING_DOC`, `DOT_POLICY_BIN`, `DOT_PROC`, `DOT_SOCKETFILTERFW`, `DOT_SYSFS`, `DOT_SYSTEMCTL`, `DOT_SYSTEMD_USER`, `DOT_SYSTEM_DOT`, `DOT_SYSTEM_OS`, `DOT_LAUNCHD_INTERVAL`, `DOT_LAUNCHD_TRIES`, `DOT_TEST_HOME`, `DOT_THEME_LOCK_ROOT`, `DOT_THEME_STATE_DIR`, `DOT_TMUX`, `DOT_UI_SNAPSHOT` |
+| A stand-in for the system, so that a test needs no real one | `DOTFILES_INSTALLER_MANIFEST`, `DOTFILES_POST_APPLY_TESTING`, `DOTFILES_RELEASE_BASE_URL`, `DOTFILES_THEME_SYSTEM_ROOT`, `DOT_AI_CLAUDE_BIN`, `DOT_AI_LOG_FORCE_PYTHON`, `DOT_AI_POLICY_FLOOR`, `DOT_AI_SERVE_BIN`, `DOT_AI_BIN`, `DOT_BASH`, `DOT_CHEZMOI_CONFIG_FILE`, `DOT_CLI`, `DOT_DOCTOR_ICLOUD`, `DOT_DOCTOR_OS`, `DOT_DOCTOR_OS_RELEASE`, `DOT_DOCTOR_PROC_ROOT`, `DOT_DOCTOR_SYS_ROOT`, `DOT_ETC`, `DOT_FONTS`, `DOT_HC`, `DOT_LAUNCHCTL`, `DOT_LAUNCH_AGENTS`, `DOT_MCP_HOME`, `DOT_PACKAGING_DOC`, `DOT_POLICY_BIN`, `DOT_PROC`, `DOT_SOCKETFILTERFW`, `DOT_SYSFS`, `DOT_SYSTEMCTL`, `DOT_SYSTEMD_USER`, `DOT_SYSTEM_DOT`, `DOT_SYSTEM_OS`, `DOT_LAUNCHD_INTERVAL`, `DOT_LAUNCHD_TRIES`, `DOT_TEST_HOME`, `DOT_THEME_LOCK_ROOT`, `DOT_THEME_STATE_DIR`, `DOT_TMUX`, `DOT_UI_SNAPSHOT` |
 | Set by the coverage and policy runs of CI | `DOTFILES_ALLOW_COVERAGE_WRITES`, `DOTFILES_COV_TMPDIR`, `DOTFILES_POLICY_DEPS_ONLY` |
 | No longer honoured: the push hook says so and stops | `DOTFILES_SKIP_PRE_PUSH_AUDIT` |
 | The name of an entry in a palette file, not of a variable | `DOT_PALETTE` |

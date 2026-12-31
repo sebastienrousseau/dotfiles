@@ -115,7 +115,7 @@ lib/**
 .config/zellij/**
 {{- end }}
 {{- if ne (includeTemplate "dot-ai-on" .) "true" }}
-.local/share/dot-ai-tui
+.local/share/dot-ai
 {{- end }}
 {{- if not .features.static_sites }}
 .config/mise/conf.d/10-static-sites.toml
@@ -292,21 +292,21 @@ node_modules
 .local/share/dot-ui/tests
 .local/share/dot-ui/clippy.toml
 .local/share/dot-ui/rustfmt.toml
-.local/share/dot-ai-tui/tests
-.local/share/dot-ai-tui/fuzz
-.local/share/dot-ai-tui/clippy.toml
-.local/share/dot-ai-tui/rustfmt.toml
+.local/share/dot-ai/tests
+.local/share/dot-ai/fuzz
+.local/share/dot-ai/clippy.toml
+.local/share/dot-ai/rustfmt.toml
 # Tests inside src/. dot_helper_source_digest (lib/dot/install-go-helper.sh)
 # and helper-source-hashes leave out the same files.
-.local/share/dot-ai-tui/src/**/tests
-.local/share/dot-ai-tui/src/**/tests.rs
-.local/share/dot-ai-tui/src/**/*_tests.rs
-.local/share/dot-ai-tui/src/**/testing.rs
-.local/share/dot-ai-tui/src/test_folder.rs
-.local/share/dot-ai-tui/src/fuzzing.rs
+.local/share/dot-ai/src/**/tests
+.local/share/dot-ai/src/**/tests.rs
+.local/share/dot-ai/src/**/*_tests.rs
+.local/share/dot-ai/src/**/testing.rs
+.local/share/dot-ai/src/test_folder.rs
+.local/share/dot-ai/src/fuzzing.rs
 # What cargo leaves in a checkout.
 .local/share/dot-ui/target
-.local/share/dot-ai-tui/target
+.local/share/dot-ai/target
 # Same for the MCP server: `go build .` ignores its tests, and the card-truth
 # tests reference .well-known/, which is not deployed either.
 .local/share/dot-mcp/*_test.go

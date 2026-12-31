@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 // Copyright (c) 2015-2026 Sebastien Rousseau
 
-//! The manual page, which is written by hand because `dot-ai-tui` reads its own
+//! The manual page, which is written by hand because `dot-ai` reads its own
 //! arguments: what it names is what `--help` names, and the other way round.
 
 use std::collections::BTreeSet;
@@ -35,12 +35,12 @@ fn heads(page: &str, section: &str) -> String {
 
 #[test]
 fn the_manual_page_names_what_help_names() {
-    let told = Command::new(env!("CARGO_BIN_EXE_dot-ai-tui"))
+    let told = Command::new(env!("CARGO_BIN_EXE_dot-ai"))
         .arg("--help")
         .output()
         .expect("it runs");
     let help = String::from_utf8(told.stdout).expect("it is text");
-    let page = include_str!("../man/dot-ai-tui.1").replace("\\-", "-");
+    let page = include_str!("../man/dot-ai.1").replace("\\-", "-");
 
     let offered = below(&help, "Commands:\n", "\n\n").lines();
     let offered: BTreeSet<_> = offered

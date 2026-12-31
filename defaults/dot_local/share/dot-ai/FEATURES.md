@@ -1,4 +1,4 @@
-# What dot-ai-tui does, and the tests that hold it
+# What dot-ai does, and the tests that hold it
 
 `tests/features.rs` fails when a test named in the last column does not exist,
 or when a row names none.

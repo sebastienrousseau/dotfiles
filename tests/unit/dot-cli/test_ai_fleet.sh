@@ -5,7 +5,7 @@
 # dot ai status --fleet and dot ai check --on (plan P1.4), through bin/dot
 # in a sandboxed home. A fake ssh runs each command with bash in a home of
 # the host's own, where dot answers `ai status --json` and `ai check` from
-# fixtures and dot-ai-tui gives each session's cost; a host whose name
+# fixtures and dot-ai gives each session's cost; a host whose name
 # starts with "down" does not answer.
 set -uo pipefail
 
@@ -34,7 +34,7 @@ rec() { printf '{"schema":"cli/agent-event.v1","time":"%s","agent":"%s","session
 # This machine: one claude session, no cost binary.
 rec claude here-1 idle >"$H/.local/state/dot/cli/agents/claude/here-1.json"
 
-# A host's home: dot answers from its fixtures; dot-ai-tui from costs.tsv.
+# A host's home: dot answers from its fixtures; dot-ai from costs.tsv.
 remote_home() { # TARGET RECORDS COSTS
   local home="$WORK/remote/$1"
   mkdir -p "$home/bin" "$home/.local/bin"
@@ -48,8 +48,8 @@ case "$*" in
   "ai check") echo "AI doctor on $(basename "$HOME")"; exit "$(cat "$HOME/check-rc" 2>/dev/null || echo 3)" ;;
 esac
 EOF
-  printf '#!/bin/bash\n[[ "$*" == "cost --by session --tsv" ]] && cat "$HOME/costs.tsv"\n' >"$home/.local/bin/dot-ai-tui"
-  chmod +x "$home/bin/dot" "$home/.local/bin/dot-ai-tui"
+  printf '#!/bin/bash\n[[ "$*" == "cost --by session --tsv" ]] && cat "$HOME/costs.tsv"\n' >"$home/.local/bin/dot-ai"
+  chmod +x "$home/bin/dot" "$home/.local/bin/dot-ai"
 }
 remote_home u@alpha.test "$(rec claude a-1 blocked)
 $(rec codex a-2 running)

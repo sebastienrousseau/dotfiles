@@ -34,7 +34,7 @@ def Need.name : Need → String
   | .claude => "claude"
   | .curl => "curl"
   | .dotAiProxy => "dot-ai-proxy"
-  | .dotAiTui => "dot-ai-tui"
+  | .dotAiTui => "dot-ai"
   | .dotMcp => "dot-mcp"
   | .dotPolicy => "dot-policy"
   | .dotTop => "dot-top"

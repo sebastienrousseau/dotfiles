@@ -2,7 +2,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 
 [package]
-name = "dot-ai-tui"
+name = "dot-ai"
 version = "0.0.0" # the release sets DOT_VERSION, which --version prints
 edition = "2024"
 rust-version = "1.85"
@@ -17,7 +17,7 @@ path = "src/lib.rs"
 bench = false # benches/ has them all
 
 [[bin]]
-name = "dot-ai-tui"
+name = "dot-ai"
 path = "src/main.rs"
 bench = false
 

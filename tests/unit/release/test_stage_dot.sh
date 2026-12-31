@@ -34,7 +34,7 @@ if command -v chezmoi >/dev/null 2>&1; then
       --destination "$tmp/cm-home" managed 2>/dev/null | sort
   }
   # The bundle takes a checkout's tracked files only, so a git-ignored file
-  # in the source (a local `go build` of dot-ui or dot-ai-tui) is not part
+  # in the source (a local `go build` of dot-ui or dot-ai) is not part
   # of what the checkout ships: leave its target out of the comparison.
   ignored_targets() {
     git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 || return 0

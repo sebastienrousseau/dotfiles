@@ -19,7 +19,7 @@ mkdir -p "$H/.local/bin" "$H/.config/dotfiles"
 
 run() {
   RC=0
-  env -u DOT_POLICY_BIN -u DOT_AI_TUI_BIN -u DOT_AI_POLICY HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_STATE_HOME="$WORK/state" \
+  env -u DOT_POLICY_BIN -u DOT_AI_BIN -u DOT_AI_POLICY HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_STATE_HOME="$WORK/state" \
     XDG_CACHE_HOME="$WORK/cache" XDG_DATA_HOME="$H/.local/share" XDG_RUNTIME_DIR="$WORK" ZDOTDIR="$H" NO_COLOR=1 \
     bash "$REPO_ROOT/bin/dot" agent "$@" >"$WORK/out" 2>"$WORK/err" </dev/null || RC=$?
 }
@@ -38,7 +38,7 @@ if command -v go >/dev/null 2>&1; then
   printf 'schema = "ai-policy.v1"\ndefault_mode = "ask"\n[mode.ask]\ntools = ["read"]\n[budget]\ndaily_usd = 10\nsession_usd = 2\n' \
     >"$H/.config/dotfiles/ai-policy.toml"
   # Stands in for the cockpit: what it prints for the reports asked for.
-  cat >"$H/.local/bin/dot-ai-tui" <<'EOF'
+  cat >"$H/.local/bin/dot-ai" <<'EOF'
 #!/bin/sh
 case "$*" in
   "cost --spend -/-") printf 'today\t8.5\nsession\t0\n' ;;
@@ -47,7 +47,7 @@ case "$*" in
   *) exit 9 ;;
 esac
 EOF
-  chmod +x "$H/.local/bin/dot-ai-tui"
+  chmod +x "$H/.local/bin/dot-ai"
   rm -f "$H/.local/bin/dot-policy"
   (cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && go build -o "$H/.local/bin/dot-policy" .)
   run budget show

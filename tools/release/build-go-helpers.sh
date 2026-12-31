@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Compile the helpers (dot-ui and dot-ai-tui, terminal programs in Rust;
+# Compile the helpers (dot-ui and dot-ai, terminal programs in Rust;
 # dot-mcp and dot-policy, in Go) into deterministic per-OS/arch tarballs +
 # SHA256SUMS (P1.11), with the licence texts of what is in them.
 # Zero third-party release tooling required: Rust's own linker makes the
@@ -25,7 +25,7 @@ Options:
 
   -h, --help            Show this help text
 
-Each archive holds dot-ui, dot-ai-tui, dot-mcp and dot-policy, SOURCES (a
+Each archive holds dot-ui, dot-ai, dot-mcp and dot-policy, SOURCES (a
 digest of the source of each) and the licence texts. One for Windows, whose own
 tar (Windows 10 and later) unpacks it, holds dot-mcp.exe and dot-policy.exe:
 the other two draw on macOS and Linux terminals only.
@@ -75,7 +75,7 @@ _parse_args() {
 
 # _helpers <goos>: the programs that system gets.
 _helpers() {
-  [[ "$1" == windows ]] || printf '%s\n' dot-ui dot-ai-tui
+  [[ "$1" == windows ]] || printf '%s\n' dot-ui dot-ai
   printf '%s\n' dot-mcp dot-policy
 }
 

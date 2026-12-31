@@ -2,7 +2,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 
 [package]
-name = "dot-ai-tui-fuzz"
+name = "dot-ai-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2024"
@@ -15,7 +15,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 
-[dependencies.dot-ai-tui]
+[dependencies.dot-ai]
 path = ".."
 
 [[bin]]

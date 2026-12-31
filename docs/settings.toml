@@ -175,7 +175,7 @@ DOT_SECRETS_AGE_KEY = ["(chezmoi's age key)", "The age key that opens the encryp
 DOT_SECRETS_SERVICE_PREFIX = ["dotfiles.secret", "Start of the names in the macOS keychain."]
 
 [variables."AI tools"]
-DOTFILES_AI = ["1", "`0` turns the AI helpers of the shells off, and does not install `dot-ai-tui`."]
+DOTFILES_AI = ["1", "`0` turns the AI helpers of the shells off, and does not install `dot-ai`."]
 DOT_AI_STATUS_TTL = ["300", "Seconds `dot ai list` remembers which tools are installed."]
 DOT_AI_PROBE_JOBS = ["(one per processor)", "How many tools `dot ai list` looks at together."]
 DOT_AI_PROBE_SECONDS = ["8", "Seconds that `dot ai list` waits for a tool to say its version."]
@@ -258,7 +258,7 @@ DOT_BENCH_RUNS = ["3", "How often `benches/dot_command_bench.sh` runs a command.
 DOT_BENCH_WARMUP = ["2", "Runs before the measured ones."]
 DOT_BENCH_BUDGET_MS = ["250", "Milliseconds a command may take. `0` sets no limit; `tools/ci/dot-cli-startup-bench.sh` uses 250."]
 DOT_BENCH_CMD = ["version", "The `dot` command that is measured."]
-DOT_BENCH_SLOWER = ["1", "How many times slower than a desktop the machine may be: `cargo bench` in `dot-ui` and `dot-ai-tui` multiplies its limits by it."]
+DOT_BENCH_SLOWER = ["1", "How many times slower than a desktop the machine may be: `cargo bench` in `dot-ui` and `dot-ai` multiplies its limits by it."]
 DOT_GO_COVERAGE = ["(none)", "Folder where commands that a Go test builds write which of their lines ran. `tools/ci/go-coverage.sh` sets it."]
 DOT_BENCH_BASELINE = ["(in `~/.cache/dotfiles`)", "File with the times to compare with."]
 DOT_HOOK_BENCH_RUNS = ["100", "How often `tools/ci/hook-bench.sh` runs the hook."]
@@ -292,7 +292,7 @@ DOT_MUTATION_UNSANDBOXED = ["0", "`1` runs the mutation tests outside their sand
 "a stand-in for the system, so that a test needs no real one" = [
   "DOTFILES_INSTALLER_MANIFEST", "DOTFILES_POST_APPLY_TESTING", "DOTFILES_RELEASE_BASE_URL",
   "DOTFILES_THEME_SYSTEM_ROOT", "DOT_AI_CLAUDE_BIN", "DOT_AI_LOG_FORCE_PYTHON",
-  "DOT_AI_POLICY_FLOOR", "DOT_AI_SERVE_BIN", "DOT_AI_TUI_BIN", "DOT_BASH",
+  "DOT_AI_POLICY_FLOOR", "DOT_AI_SERVE_BIN", "DOT_AI_BIN", "DOT_BASH",
   "DOT_CHEZMOI_CONFIG_FILE", "DOT_CLI", "DOT_DOCTOR_ICLOUD", "DOT_DOCTOR_OS",
   "DOT_DOCTOR_OS_RELEASE", "DOT_DOCTOR_PROC_ROOT", "DOT_DOCTOR_SYS_ROOT", "DOT_ETC", "DOT_FONTS",
   "DOT_HC", "DOT_LAUNCHCTL", "DOT_LAUNCH_AGENTS", "DOT_MCP_HOME", "DOT_PACKAGING_DOC",
@@ -466,7 +466,7 @@ ai_tools = "Exact versions of the AI tools."
 ".inputrc" = "Keys of bash and other programs with a line editor."
 ".local/bin/" = "The commands in [Scripts](../../reference/SCRIPTS.md)."
 ".local/share/dot-ai-serve/" = "Parts of the AI gateway."
-".local/share/dot-ai-tui/" = "Source of the `dot-ai-tui` program."
+".local/share/dot-ai/" = "Source of the `dot-ai` program."
 ".local/share/dot-mcp/" = "Source of the `dot-mcp` server, and the MCP servers with fixed versions."
 ".local/share/dot-policy/" = "Source of the `dot-policy` program, and the smallest set of rules for agents."
 ".local/share/dot-ui/" = "Source of the `dot-ui` program."

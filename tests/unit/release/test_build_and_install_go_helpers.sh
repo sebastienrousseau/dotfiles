@@ -100,7 +100,7 @@ assert_equals "built $WORK/dist/dot-helpers-1.2.3-linux-amd64.tar.gz
 built $WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" "$out" "and are named"
 mkdir -p "$WORK/unpacked"
 tar -xzf "$WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" -C "$WORK/unpacked"
-assert_equals "LICENSE-APACHE LICENSE-MIT RUST-LIBRARY-LICENSES.html SOURCES THIRD-PARTY-LICENSES.txt dot-ai-tui dot-mcp dot-policy dot-ui" \
+assert_equals "LICENSE-APACHE LICENSE-MIT RUST-LIBRARY-LICENSES.html SOURCES THIRD-PARTY-LICENSES.txt dot-ai dot-mcp dot-policy dot-ui" \
   "$(LC_ALL=C ls "$WORK/unpacked" | paste -sd' ' -)" "an archive has the four helpers their licences and SOURCES"
 assert_equals "dot-mcp darwin/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main.version=1.2.3" "$(cat "$WORK/unpacked/dot-mcp")" \
   "each built from its own module for that target and version"
@@ -122,7 +122,7 @@ assert_contains "darwin/arm64 needs a Mac" "$out" "and says why"
 assert_equals "" "$(ls "$WORK/no-mac")" "before it builds anything"
 
 test_start "build_go_helpers_records_what_it_built"
-assert_equals "dot-ui dot-ai-tui dot-mcp dot-policy" "$(awk '{ print $2 }' "$WORK/unpacked/SOURCES" | paste -sd' ' -)" "a digest for each helper"
+assert_equals "dot-ui dot-ai dot-mcp dot-policy" "$(awk '{ print $2 }' "$WORK/unpacked/SOURCES" | paste -sd' ' -)" "a digest for each helper"
 source "$REPO_ROOT/lib/dot/install-go-helper.sh"
 assert_equals "$(dot_helper_source_digest "$REPO_ROOT/defaults/dot_local/share/dot-mcp")" \
   "$(awk '$2 == "dot-mcp" { print $1 }' "$WORK/unpacked/SOURCES")" "of its source"
@@ -212,6 +212,6 @@ ln -s "$REPO_ROOT/lib" "$WORK/tree/lib"
 rc=0
 out="$(cd "$WORK/tree" && PATH="$WORK/gobin:$PATH" bash tools/release/build-go-helpers.sh --version 1.2.3 --targets linux/amd64 2>&1)" || rc=$?
 assert_equals "1" "$rc" "a tree without one of the helpers fails"
-assert_contains "no source of a program: $WORK/tree/defaults/dot_local/share/dot-ai-tui" "$out" "and names it"
+assert_contains "no source of a program: $WORK/tree/defaults/dot_local/share/dot-ai" "$out" "and names it"
 
 print_summary

@@ -30,7 +30,7 @@ fn words(command: &Command) -> Vec<String> {
 fn a_window_starts_the_screen_or_shows_the_one_there_is() {
     let (folder, make) = home("");
     let tmux = folder.path.join("bin/tmux");
-    let (program, here) = (Path::new("/p/dot-ai-tui"), Path::new("/w/harbor"));
+    let (program, here) = (Path::new("/p/dot-ai"), Path::new("/w/harbor"));
     let start = window(&make(&[]), program, Ask::Latest, here).unwrap();
     assert_eq!(start.get_program(), tmux.as_os_str());
     let words = words(&start);
@@ -38,14 +38,14 @@ fn a_window_starts_the_screen_or_shows_the_one_there_is() {
     let stays = format!("DOT_AI_STAYS={}", tmux.display());
     let end = ["new-session", "-A", "-s", "dot-ai", "-c", "/w/harbor"];
     let end = end.map(str::to_owned).into_iter();
-    let end = end.chain(["env".into(), stays, "/p/dot-ai-tui".into(), "-c".into()]);
+    let end = end.chain(["env".into(), stays, "/p/dot-ai".into(), "-c".into()]);
     let end = end.chain([";", "unbind", "-aq", "-T", "root"].map(str::to_owned));
     assert!(words.ends_with(&end.collect::<Vec<_>>()), "{words:?}");
     let gone: Vec<_> = start.get_envs().filter(|(_, v)| v.is_none()).collect();
     assert_eq!(gone.len(), 2, "one tmux in another is meant");
     let plain = window(&make(&[]), program, Ask::Here, here).unwrap();
     let words = self::words(&plain);
-    assert_eq!(words[words.len() - 6], "/p/dot-ai-tui", "with no option");
+    assert_eq!(words[words.len() - 6], "/p/dot-ai", "with no option");
 }
 
 #[test]

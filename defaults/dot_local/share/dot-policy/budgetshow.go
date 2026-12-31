@@ -141,7 +141,7 @@ func sessionSpends(limit float64, getenv func(string) string) ([]sessionSpend, e
 	return out, nil
 }
 
-// costBySession runs dot-ai-tui cost --by session --tsv over the last days;
+// costBySession runs dot-ai cost --by session --tsv over the last days;
 // a seam for tests.
 var costBySession = func(getenv func(string) string, days string) (map[string]float64, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

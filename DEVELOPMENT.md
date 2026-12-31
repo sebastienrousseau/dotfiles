@@ -368,10 +368,10 @@ does not exist.
 | `reusable-security-baseline.yml` | Security Baseline | `make sbom` | allow-listed | — |
 | `reusable-shell-lint.yml` | Shell Lint | `make lint-shell` | unrestricted | — |
 | `reusable-test-suite.yml` | Test Suite | `RUN_INTEGRATION=1 ./tests/framework/test_runner.sh --jobs auto` | unrestricted | — |
-| `rust-helpers.yml` | ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo test --locked` | unrestricted | — |
-| `rust-helpers.yml` | ${{ matrix.crate }} / coverage >= 99.5% | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo llvm-cov --fail-under-lines 99.5` | unrestricted | — |
-| `rust-helpers.yml` | ${{ matrix.crate }} / each feature within its time | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo bench` | unrestricted | — |
-| `rust-helpers.yml` | dot-ai-tui / fuzz / ${{ matrix.target }} | `cd defaults/dot_local/share/dot-ai-tui && cargo +nightly fuzz run <target> -- -max_total_time=60` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd defaults/dot_local/share/<dot-ui or dot-ai> && cargo test --locked` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / coverage >= 99.5% | `cd defaults/dot_local/share/<dot-ui or dot-ai> && cargo llvm-cov --fail-under-lines 99.5` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / each feature within its time | `cd defaults/dot_local/share/<dot-ui or dot-ai> && cargo bench` | unrestricted | — |
+| `rust-helpers.yml` | dot-ai / fuzz / ${{ matrix.target }} | `cd defaults/dot_local/share/dot-ai && cargo +nightly fuzz run <target> -- -max_total_time=60` | unrestricted | — |
 | `rust.yml` | Test / ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd lib/wasm-tools && cargo test` | unrestricted | — |
 | `rust.yml` | WebAssembly / wasm32-wasip1 under wasmtime | `cd lib/wasm-tools && cargo build --target wasm32-wasip1` | unrestricted | — |
 | `rust.yml` | Lint / rustfmt | `cd lib/wasm-tools && cargo fmt --check` | unrestricted | — |

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Sourced by plugins/ai/libexec/ai.sh; inherits set -euo pipefail.
-# `dot ai status --watch`, the listener in the cockpit binary (dot-ai-tui
+# `dot ai status --watch`, the listener in the cockpit binary (dot-ai
 # watch), and `dot ai status --watch service on|off|status`: keep it
 # running from login, opt-in, as a launchd agent on macOS or a systemd user
 # service on Linux. on writes and loads it, off unloads and
@@ -160,11 +160,11 @@ cmd_ai_watch() {
     cmd_ai_watch_service "$@"
     return
   fi
-  if ! has_command dot-ai-tui; then
+  if ! has_command dot-ai; then
     ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it"
     return 1
   fi
-  exec dot-ai-tui watch "$@"
+  exec dot-ai watch "$@"
 }
 
 # cmd_ai_watch_service [on|off|status]: 1 for a bad word, no service
@@ -184,7 +184,7 @@ cmd_ai_watch_service() {
   fi
   case "$word" in
     on)
-      bin="$(command -v dot-ai-tui)" || {
+      bin="$(command -v dot-ai)" || {
         ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it" >&2
         return 1
       }

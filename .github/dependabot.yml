@@ -170,7 +170,7 @@ updates:
 
   - package-ecosystem: "cargo"
     directories:
-      - "/defaults/dot_local/share/dot-ai-tui"
+      - "/defaults/dot_local/share/dot-ai"
       - "/defaults/dot_local/share/dot-ui"
       - "/lib/wasm-tools"
     schedule:

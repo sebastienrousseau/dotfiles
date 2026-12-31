@@ -14,7 +14,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-AI=defaults/dot_local/share/dot-ai-tui/src/decide.rs
+AI=defaults/dot_local/share/dot-ai/src/decide.rs
 UI=defaults/dot_local/share/dot-ui/src/decide.rs
 
 # A copy of all that the script reads, to change.

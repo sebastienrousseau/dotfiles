@@ -4,7 +4,7 @@
 # which its part gets a repository, which is when it changes. The old name works
 # for one release more: an entry with `until` has changed, and that release reads
 # the old name no more. tools/ci/check-part-names.py lets this list only shrink.
-"dot-ai-tui" = { new = "dot-ai", release = "0.2.583" }
+"dot-ai-tui" = { new = "dot-ai", until = "0.2.584" }
 "state/dot-ai" = { new = "dot/ai", until = "0.2.584" }
 "dot-bootstrap" = { new = "dotfiles-bootstrap", release = "0.2.585" }
 "dot-launch-or-focus" = { new = "dot-session-focus", release = "0.2.584" }

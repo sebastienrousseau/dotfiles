@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "dot-ai-tui"
+name = "dot-ai"
 version = "0.0.0"
 dependencies = [
  "petitcarnets",

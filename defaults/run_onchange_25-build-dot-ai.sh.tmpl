@@ -1,6 +1,6 @@
 {{ "#!/usr/bin/env bash" }}{{/* a script only once rendered: bash cannot parse this file */}}
-# run_onchange_25-build-dot-ai-tui.sh.tmpl
-# Installs the `dot ai` cockpit as ~/.local/bin/dot-ai-tui when its source or
+# run_onchange_25-build-dot-ai.sh.tmpl
+# Installs the `dot ai` cockpit as ~/.local/bin/dot-ai when its source or
 # the version changes: the release's signed binary, or a build of the source
 # when there is none (go-build-command). Opt-in: only when
 # DOTFILES_AI=1, or when the cockpit is already installed, to keep it fresh.
@@ -10,21 +10,30 @@ set -euo pipefail
 {{ if ne (includeTemplate "dot-ai-on" .) "true" }}
 # features.dot_ai or the part itself is off: what was installed goes. The threads, which are in
 # ~/.local/state/dot/ai, stay.
-rm -f "${HOME:?}/.local/bin/dot-ai-tui"
-rm -rf "${HOME:?}/.local/share/dot-ai-tui"
+rm -f "${HOME:?}/.local/bin/dot-ai" "${HOME:?}/.local/bin/dot-ai-tui"
+rm -rf "${HOME:?}/.local/share/dot-ai"
 {{- else }}
 
-{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-ai-tui") }}
+{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-ai") }}
 # The opt-in below is read from the environment, so it is rendered here too:
 # setting DOTFILES_AI=1 later changes this line and the next apply builds.
 # opt-in: DOTFILES_AI={{ env "DOTFILES_AI" | default "0" }}
 
-SRC="$HOME/.local/share/dot-ai-tui"
-OUT="$HOME/.local/bin/dot-ai-tui"
+SRC="$HOME/.local/share/dot-ai"
+OUT="$HOME/.local/bin/dot-ai"
 # The framework version, which `--version` prints.
 VERSION={{ .dotfiles_version | quote }}
 WITHOUT="Without it there is no dot ai cockpit."
 DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
+
+# Until 0.2.583 the program was dot-ai-tui. The one that is installed takes the
+# new name, so nothing stops working when the new one cannot be had now. The
+# old name stays as a link until 0.2.584, for a service or a script of yours.
+OLD="$HOME/.local/bin/dot-ai-tui"
+if [[ -f "$OLD" && ! -L "$OLD" ]]; then
+  if [[ -e "$OUT" ]]; then rm -f "${OLD:?}"; else mv "$OLD" "$OUT"; fi
+  ln -s dot-ai "$OLD"
+fi
 
 # Opt-in gate: build only if the fleet is in use (DOTFILES_AI=1; 0 or
 # unset is off) or the cockpit is already installed (keep it fresh

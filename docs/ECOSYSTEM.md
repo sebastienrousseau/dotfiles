@@ -17,7 +17,7 @@ render_with_liquid: false
 | Configuration tree | `defaults/` (chezmoi source, rebased via `.chezmoiroot`) | Same reason, inverted: the config depends on the CLI's template data. |
 | **MCP governance surface and server** | `plugins/mcp/` → `dot mcp`, server in `defaults/dot_local/share/dot-mcp/` (Go), discovery card at `.well-known/mcp/server-card.json` | See below. |
 | **A2A agent card** | `.well-known/agent-card.json`, shown by `dot agent card show --a2a` and checked by `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
-| The screen of `dot ai` | `defaults/dot_local/share/dot-ai-tui/` (Rust: [ADR-026](adr/ADR-026-terminal-programs-in-rust.md)) | Tested by `rust-helpers.yml`. Ships as part of the config tree; useless without it. |
+| The screen of `dot ai` | `defaults/dot_local/share/dot-ai/` (Rust: [ADR-026](adr/ADR-026-terminal-programs-in-rust.md)) | Tested by `rust-helpers.yml`. Ships as part of the config tree; useless without it. |
 | `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Rust) | Tested by `rust-helpers.yml`. Same reasoning. |
 | **WASM verifier** | `lib/wasm-tools/` (Rust, crate `dot-sys`), built for `wasm32-wasip1` and run under `wasmtime` by `dot attest verify` | See below. |
 | Module registry | `docs/registry.json` + schema in `docs/schema/`, served over Pages, validated by `tools/ci/check-registry.sh` | A JSON document, not a service. |
@@ -46,7 +46,7 @@ configuration. The table is generated from
 | `dot-policy` | `dot-policy` | binary | `defaults/dot_local/share/dot-policy` | 1 | ships inside .dotfiles |
 | `dot-secrets` | `dot secret` | plugin | `plugins/secret` | 2 | ships inside .dotfiles |
 | `dot-agent` | `dot agent` | plugin | `plugins/agent` | 2 | ships inside .dotfiles |
-| `dot-ai` | `dot ai` | plugin | `plugins/ai`, `defaults/dot_local/share/dot-ai-tui` | 1 | ships inside .dotfiles |
+| `dot-ai` | `dot ai` | plugin | `plugins/ai`, `defaults/dot_local/share/dot-ai` | 1 | ships inside .dotfiles |
 | `dot-theme` | `dot theme` | plugin | `plugins/theme` | 3 | ships inside .dotfiles |
 | `dot-doctor` | `dot doctor` | plugin | `plugins/doctor` | 3 | ships inside .dotfiles |
 | `dot` | `dot` | cli | `bin/dot`, `lib/dot`, `plugins` | final split | ships inside .dotfiles |
@@ -117,7 +117,7 @@ implements `initialize`, `notifications/initialized`, `ping`,
 `resources/templates/list` and `logging/setLevel`, and shuts down
 cleanly on EOF. It is a Go module,
 [`defaults/dot_local/share/dot-mcp`](../defaults/dot_local/share/dot-mcp/README.md),
-deployed to `~/.local/bin/dot-mcp` alongside `dot-ui` and `dot-ai-tui`.
+deployed to `~/.local/bin/dot-mcp` alongside `dot-ui` and `dot-ai`.
 
 Four tools are served, all read-only, each a fixed `dot` argument vector
 run without a shell: `mcp-doctor`, `agent-mode`, `workstation-attestation`
@@ -290,7 +290,7 @@ gh release download --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'  
 # The compiled helpers: apply installs the release's attested binaries, and
 # compiles them only when it cannot, or is told to (DOT_BUILD_FROM_SOURCE=1)
 #   defaults/run_onchange_24-build-dot-ui.sh.tmpl
-#   defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl
+#   defaults/run_onchange_25-build-dot-ai.sh.tmpl
 #   defaults/run_onchange_26-build-dot-mcp.sh.tmpl
 
 # A registry module

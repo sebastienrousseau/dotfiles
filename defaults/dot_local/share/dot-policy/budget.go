@@ -39,7 +39,7 @@ func (b BudgetRules) validate() error {
 
 func (b BudgetRules) set() bool { return b.DailyUSD > 0 || b.SessionUSD > 0 }
 
-// Spend is what dot-ai-tui cost --spend reports: today's cost across every
+// Spend is what dot-ai cost --spend reports: today's cost across every
 // session, and one session's; and the tokens in them of models without a
 // known price, which are in neither.
 type Spend struct {
@@ -81,15 +81,15 @@ func DecideBudget(b BudgetRules, s Spend) (block, warn string) {
 // promptEvent: a hook event that comes before the agent works on a prompt.
 func promptEvent(e string) bool { return e == "UserPromptSubmit" || e == "BeforeAgent" }
 
-// tuiBin is $DOT_AI_TUI_BIN, else ~/.local/bin/dot-ai-tui.
+// tuiBin is $DOT_AI_BIN, else ~/.local/bin/dot-ai.
 func tuiBin(getenv func(string) string) string {
-	if bin := getenv("DOT_AI_TUI_BIN"); bin != "" {
+	if bin := getenv("DOT_AI_BIN"); bin != "" {
 		return bin
 	}
-	return filepath.Join(getenv("HOME"), ".local", "bin", "dot-ai-tui")
+	return filepath.Join(getenv("HOME"), ".local", "bin", "dot-ai")
 }
 
-// spendOf runs dot-ai-tui cost --spend for agent/session key; a seam for
+// spendOf runs dot-ai cost --spend for agent/session key; a seam for
 // tests.
 var spendOf = func(getenv func(string) string, key string) (Spend, error) {
 	bin := tuiBin(getenv)
@@ -123,7 +123,7 @@ func parseSpend(text string) (Spend, error) {
 		}
 	}
 	if seen != 3 {
-		return s, errors.New("dot-ai-tui cost --spend gave no today and session lines")
+		return s, errors.New("dot-ai cost --spend gave no today and session lines")
 	}
 	return s, nil
 }

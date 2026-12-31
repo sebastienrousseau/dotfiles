@@ -29,7 +29,7 @@ ALLOWED = {
     "defaults/.theme-manifest/": "the themes",
     "defaults/.chezmoidata/apple.toml": "made by `make colours`",
     "defaults/dot_local/share/dot-ui/src/colours/": "made by `make colours`",
-    "defaults/dot_local/share/dot-ai-tui/src/colours/": "made by `make colours`",
+    "defaults/dot_local/share/dot-ai/src/colours/": "made by `make colours`",
     "plugins/theme/libexec/": "the theme part makes themes, and names KDE's accents",
     "defaults/Code/": "documents, with examples",
     "scripts/theme/install-tray-icons.sh": "white in icons, which the desktop colours",

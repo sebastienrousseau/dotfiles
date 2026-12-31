@@ -375,19 +375,19 @@ out_has "mise" "the missing mise prerequisite is named"
 
 # ── cost ────────────────────────────────────────────────────────────────
 # dot ai delegate is retired onto start --bg and wait: test_ai_runtime.sh.
-# dot ai cost show is the cockpit binary's cost report (dot-ai-tui cost).
+# dot ai cost show is the cockpit binary's cost report (dot-ai cost).
 test_start "cost_without_the_cockpit_binary_says_how_to_build_it"
 ai_min cmd_ai_cost
 assert_equals 1 "$RC" "rc"
-err_has "dot-ai-tui" "names the binary"
+err_has "dot-ai" "names the binary"
 err_has "DOTFILES_AI=1 dot apply" "and how to build it"
 
 test_start "cost_runs_the_cost_report_with_its_flags"
-stub dot-ai-tui
+stub dot-ai
 ai cmd_ai_cost --by day --days 7 --json
 assert_equals 0 "$RC" "rc"
-called "dot-ai-tui cost --by day --days 7 --json"
-rm -f "$BIN/dot-ai-tui"
+called "dot-ai cost --by day --days 7 --json"
+rm -f "$BIN/dot-ai"
 
 test_start "deprecation_notice_names_the_new_command"
 ai _ai_deprecated "dot ai chat"
@@ -399,7 +399,7 @@ stub corralctl
 stub passmcp
 stub passmcp-graph
 stub draft
-stub dot-ai-tui
+stub dot-ai
 
 test_start "corral_dispatches_status_doctor_sync_mcp_and_custom"
 ai cmd_ai_corral
@@ -456,18 +456,18 @@ test_start "eco_prints_the_check_of_the_tools"
 ai cmd_ai_eco --snapshot
 assert_equals 0 "$RC" "rc"
 out_has "AI Ecosystem & Green Compute" "its header"
-if grep -q "dot-ai-tui" "$AI_CALLS" 2>/dev/null; then seen=yes; else seen=no; fi
+if grep -qE "^dot-ai( |$)" "$AI_CALLS" 2>/dev/null; then seen=yes; else seen=no; fi
 assert_equals no "$seen" "and it starts no screen"
 
 test_start "watch_runs_the_cockpit_binary_or_says_how_to_build_it"
 ai cmd_ai_agent_status --watch
 assert_equals 0 "$RC" "with the binary it exits as the binary does"
-called "dot-ai-tui watch"
-rm -f "$BIN/dot-ai-tui"
+called "dot-ai watch"
+rm -f "$BIN/dot-ai"
 ai_min cmd_ai_agent_status --watch
 assert_equals 1 "$RC" "without the binary it exits 1"
 err_has "DOTFILES_AI=1 dot apply" "and says how to build it"
-stub dot-ai-tui
+stub dot-ai
 
 test_start "status_lists_live_sessions_from_the_state_files"
 SD="$DOTFILES_COV_TMPDIR/state/dot/cli/agents/codex"
@@ -484,17 +484,17 @@ assert_equals 0 "$RC" "rc"
 out_has '"session":"lib-1"' "no screen opens, the same record is printed"
 
 test_start "status_shows_each_sessions_cost"
-cat >"$BIN/dot-ai-tui" <<STUB
+cat >"$BIN/dot-ai" <<STUB
 #!$REAL_BASH
-printf 'dot-ai-tui %s\\n' "\$*" >>"\$AI_CALLS"
+printf 'dot-ai %s\\n' "\$*" >>"\$AI_CALLS"
 printf 'codex/lib-1\\t1.5\\n'
 STUB
-chmod +x "$BIN/dot-ai-tui"
+chmod +x "$BIN/dot-ai"
 XDG_STATE_HOME="$DOTFILES_COV_TMPDIR/state" ai cmd_ai_agent_status
 assert_equals 0 "$RC" "rc"
-called "dot-ai-tui cost --by session --tsv"
+called "dot-ai cost --by session --tsv"
 out_has '$1.50' "the session's cost"
-rm -f "$BIN/dot-ai-tui"
+rm -f "$BIN/dot-ai"
 
 # ── dot ai check: whether an agent could start ─────────────────────────────
 # sandbox_row WORKS [KNOB]: the row, where the sandbox's own program works or

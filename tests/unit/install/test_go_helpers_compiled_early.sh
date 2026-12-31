@@ -34,10 +34,10 @@ env -i HOME="$WORK/cz" PATH="$PATH" chezmoi --config "$WORK/cz/chezmoi.toml" \
   execute-template <"$REPO_ROOT/install/provision/run_onchange_27-go-tools.sh.tmpl" >"$WORK/go.sh"
 
 H="$WORK/home"
-for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
+for name in dot-ui dot-ai dot-mcp dot-policy; do
   mkdir -p "$H/.local/share/$name"
   case "$name" in
-    dot-ui | dot-ai-tui) : >"$H/.local/share/$name/Cargo.toml" ;;
+    dot-ui | dot-ai) : >"$H/.local/share/$name/Cargo.toml" ;;
     *) : >"$H/.local/share/$name/main.go" ;;
   esac
 done
@@ -53,7 +53,7 @@ run() {
 test_start "a_first_setup_compiles_every_helper"
 run
 assert_equals "0" "$RC" "exit 0"
-assert_equals "dot-ui dot-ai-tui dot-mcp dot-policy " "$BUILT" "all four"
+assert_equals "dot-ui dot-ai dot-mcp dot-policy " "$BUILT" "all four"
 assert_contains "dot-mcp: build -o /dev/null . [local]" "$(cat "$WORK/calls")" "into the cache only, with the go that is there"
 version="$(sed -n 's/^DOT_VERSION="\(.*\)"$/\1/p' "$WORK/go.sh")"
 assert_contains "dot-ui: build --quiet --release --locked [$version in $H/.cache/dot/rust/dot-ui]" "$(cat "$WORK/calls")" "and dot-ui as the last step compiles it"
@@ -72,12 +72,12 @@ test_start "a_helper_that_is_there_is_not_compiled"
 printf '#!/bin/sh\n' >"$H/.local/bin/dot-ui"
 chmod +x "${H:?}/.local/bin/dot-ui"
 run
-assert_equals "dot-ai-tui dot-mcp dot-policy " "$BUILT" "the other three"
+assert_equals "dot-ai dot-mcp dot-policy " "$BUILT" "the other three"
 
 test_start "one_that_fails_stops_nothing"
 run BROKEN=dot-mcp
 assert_equals "0" "$RC" "exit 0"
-assert_equals "dot-ai-tui dot-mcp dot-policy " "$BUILT" "the one after it is compiled"
+assert_equals "dot-ai dot-mcp dot-policy " "$BUILT" "the one after it is compiled"
 assert_contains "Could not compile dot-mcp yet" "$OUT" "and it is named"
 
 # A verified archive of the release is in the cache: ready for the version the
@@ -93,7 +93,7 @@ done
 printf '%s  dot-mcp\n' "$(dot_helper_source_digest "$H/.local/share/dot-mcp")" >"$cache/SOURCES"
 run
 assert_equals "0" "$RC" "exit 0"
-assert_equals "dot-ai-tui dot-policy " "$BUILT" "only what the release does not have"
+assert_equals "dot-ai dot-policy " "$BUILT" "only what the release does not have"
 assert_contains "dot-mcp: the signed release binary is ready" "$OUT" "the other is named"
 assert_contains "was built from other source" "$OUT" "and why the rest is compiled is said"
 
@@ -102,7 +102,7 @@ rm "$H/.local/bin/dot-ui"
 mkdir -p "$WORK/cargo-only"
 ln -s "$WORK/stubs/cargo" "$WORK/cargo-only/cargo"
 run PATH="$WORK/cargo-only:$WORK/base"
-assert_equals "0 dot-ui dot-ai-tui " "$RC $BUILT" "by cargo"
+assert_equals "0 dot-ui dot-ai " "$RC $BUILT" "by cargo"
 assert_contains "dot-policy: nothing here compiles it yet" "$OUT" "the others wait"
 assert_contains "Skipping Go tools: go is not installed" "$OUT" "and so do the Go tools"
 

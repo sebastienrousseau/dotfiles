@@ -50,7 +50,7 @@ PROGRAMS = {
     "fc-list": "echo 'JetBrainsMono Nerd Font'", "findmnt": "echo /dev/mapper/root",
     "lsblk": "printf 'crypt\\npart\\ndisk\\n'", "wasmtime": """[ "$1" = --version ] || cat >/dev/null; echo '{"verified": true}'""",
     "claude": "cat >/dev/null; echo an answer", "fzf": "head -n 1", "pass": "echo stand-in", "minisign": "exit 0",
-    "dot-ai-tui": "exit 0", "dot-ai-proxy": "exit 0", "dot-mcp": 'case "$*" in *no-such*) exit 64 ;; esac',
+    "dot-ai": "exit 0", "dot-ai-proxy": "exit 0", "dot-mcp": 'case "$*" in *no-such*) exit 64 ;; esac',
     "dot-top": '[ "$1" != --help ] || echo "  record show  report show  live view"',
     "ssh-keygen": """for last in "$@"; do :; done; echo a signature >"$last.sig\"""",
 }

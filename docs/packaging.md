@@ -84,7 +84,7 @@ and every pin is committed:
 | Contract checks (Python) | `requirements-contracts.txt` | Hash-pinned (`--require-hashes`-compatible), compiled from `requirements-contracts.in`. The docs build (`tools/docs/build-site.sh`) uses the standard library only. |
 | Node tooling | `package.json` | Dev-only |
 | Go modules (`dot-mcp`, `dot-policy`, fuzz harnesses) | `go.mod` + `go.sum` | Verified via `go mod verify` and `govulncheck` in CI; not needed to run `dot` |
-| Rust crates (`dot-ui`, `dot-ai-tui`, fuzz harnesses) | `Cargo.toml` + `Cargo.lock` | Locked with `--locked`; not needed to run `dot` |
+| Rust crates (`dot-ui`, `dot-ai`, fuzz harnesses) | `Cargo.toml` + `Cargo.lock` | Locked with `--locked`; not needed to run `dot` |
 | Nix | `flake.lock`, `nix/flake.lock` | Root flake provides the dev shell and `packages.dot` (the CLI); `nix/flake.nix` provides `packages.default` (the tools) |
 | GitHub Actions | Same-commit paths for local reusable workflows; 40-hex SHA for external `uses:` | Enforced by `tools/ci/lint-reusable-pins.sh` and OpenSSF Scorecard |
 | Container bases | `FROM image:tag@sha256:<digest>` | Policy in [`security/CI_PINNING.md`](security/CI_PINNING.md) |
@@ -388,7 +388,7 @@ manifest that `scoop install` takes, for a zip served at that address.
 
 ### Pre-built helpers
 
-`tools/release/build-go-helpers.sh` builds `dot-ui`, `dot-ai-tui`, `dot-mcp`
+`tools/release/build-go-helpers.sh` builds `dot-ui`, `dot-ai`, `dot-mcp`
 and `dot-policy` for Linux and macOS on amd64 and arm64, and the last two for
 Windows. `dot-ui` is Rust ([ADR-026](adr/ADR-026-terminal-programs-in-rust.md)):
 for Linux it is static, so it needs no C library; for macOS it is built on a

@@ -34,7 +34,7 @@ OWNER = "https://github.com/sebastienrousseau"
 LICENCE = "Apache-2.0 OR MIT"
 # The programs, whose sources are not under plugins/.
 PROGRAMS = {
-    "dot-ai-tui": "defaults/dot_local/share/dot-ai-tui",
+    "dot-ai": "defaults/dot_local/share/dot-ai",
     "dot-mcp": "defaults/dot_local/share/dot-mcp",
     "dot-policy": "defaults/dot_local/share/dot-policy",
     "dot-ui": "defaults/dot_local/share/dot-ui",

@@ -25,7 +25,7 @@ impl Home {
 
     /// The program, in a world with this home and nothing else.
     fn program(&self, words: &[&str]) -> Command {
-        self.started_by(Command::new(env!("CARGO_BIN_EXE_dot-ai-tui")), words)
+        self.started_by(Command::new(env!("CARGO_BIN_EXE_dot-ai")), words)
     }
 
     /// The same, started by another program.
@@ -65,13 +65,13 @@ fn a_command_that_ends_well_has_status_0_and_one_that_fails_1() {
     let home = Home::new("status");
     let (status, out, err) = home.answer(&["--version"]);
     assert_eq!((status, err.as_str()), (Some(0), ""));
-    assert!(out.starts_with("dot-ai-tui "));
+    assert!(out.starts_with("dot-ai "));
     let none = "No agent usage in the last 30 days.\n".to_owned();
     assert_eq!(home.answer(&["cost"]), (Some(0), none, String::new()));
     let (status, out, err) = home.answer(&["cost", "--by"]);
     assert_eq!((status, out.as_str()), (Some(1), ""));
     assert!(
-        err.starts_with("dot-ai-tui: usage: dot ai cost show "),
+        err.starts_with("dot-ai: usage: dot ai cost show "),
         "{err}"
     );
 }
@@ -110,7 +110,7 @@ fn watch(home: &Home) -> (Child, PathBuf) {
     let mut heeds_it = Command::new("perl");
     heeds_it.args(["-e", "$SIG{INT} = 'DEFAULT'; exec @ARGV or die"]);
     let mut watch = home
-        .started_by(heeds_it, &[env!("CARGO_BIN_EXE_dot-ai-tui"), "watch"])
+        .started_by(heeds_it, &[env!("CARGO_BIN_EXE_dot-ai"), "watch"])
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -191,6 +191,6 @@ fn the_screen_says_that_it_needs_a_terminal() {
     assert_eq!((status, out.as_str()), (Some(1), ""));
     assert_eq!(
         err,
-        "dot-ai-tui: the screen needs a terminal; `dot ai list` prints the agents\n"
+        "dot-ai: the screen needs a terminal; `dot ai list` prints the agents\n"
     );
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# The compiled helpers (dot-ui and dot-ai-tui, which are Rust; dot-mcp and
+# The compiled helpers (dot-ui and dot-ai, which are Rust; dot-mcp and
 # dot-policy, which are Go) from the release's signed archive, so an apply
 # compiles nothing (P1.16). Sourced by the go-build-command template,
 # install/provision/run_onchange_27-go-tools.sh and

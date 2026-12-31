@@ -2,7 +2,7 @@
 
 Canonical home for fuzzing scaffolding. Go fuzz harnesses live here (`fuzz/`,
 ports of the shell CLI's parsers) and next to the Go tool they test,
-`defaults/dot_local/share/dot-mcp/fuzz_test.go`. Those of `dot-ai-tui`, in Rust,
+`defaults/dot_local/share/dot-mcp/fuzz_test.go`. Those of `dot-ai`, in Rust,
 are in its own `fuzz` folder and run in `rust-helpers.yml`.
 Layout of this directory:
 

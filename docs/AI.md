@@ -4,7 +4,7 @@ render_with_liquid: false
 
 # AI Integrations
 
-The `dot ai` commands work without any setup. Two extras are on by default: zsh loads the AI shell helpers (context suggestions and error analysis), and `dot apply` builds the cockpit (`dot-ai-tui`). Neither installs an AI tool or runs a background service. To turn both off, for one session or for good:
+The `dot ai` commands work without any setup. Two extras are on by default: zsh loads the AI shell helpers (context suggestions and error analysis), and `dot apply` builds the cockpit (`dot-ai`). Neither installs an AI tool or runs a background service. To turn both off, for one session or for good:
 
 ```bash
 DOTFILES_AI=0 zsh                             # this session
@@ -350,7 +350,7 @@ dot ai cost show --runs             # how the logged runs went, and the latest t
 dot ai cost show --json             # ai/cost-report.v1
 ```
 
-Costs are at API list prices: on a subscription they are what the tokens would cost, not a bill. A model with no known price is listed, with its tokens, rather than guessed. Only usage is read, never a prompt or a reply. The first run reads the last 30 days of transcripts (about a second for 200 MB); an index in `~/.cache/dot/ai/cost-index.json` keeps its place, so later runs read only what was appended. The cockpit (`dot-ai-tui`) is needed: `DOTFILES_AI=1 chezmoi apply` builds it.
+Costs are at API list prices: on a subscription they are what the tokens would cost, not a bill. A model with no known price is listed, with its tokens, rather than guessed. Only usage is read, never a prompt or a reply. The first run reads the last 30 days of transcripts (about a second for 200 MB); an index in `~/.cache/dot/ai/cost-index.json` keeps its place, so later runs read only what was appended. The cockpit (`dot-ai`) is needed: `DOTFILES_AI=1 chezmoi apply` builds it.
 
 The run log also feeds the cockpit's recent-runs list. `dot ai cost show --runs` reports it per agent: runs, failures, timeouts, files changed and time.
 
@@ -422,7 +422,7 @@ The active mode is the one `dot agent mode set` chose. `dot cli hook install` wi
 
 **Budgets.** With a `[budget]`, each prompt is checked before the agent works on it, against what `dot ai cost show` reports: today's spend across every session (`daily_usd`) and the session's own (`session_usd`), at API list prices; 0 or a missing key is no cap. From 80% of a cap the prompt goes ahead with a warning; at 100% it is blocked, with the reason, such as `dot ai policy: the daily budget of $20.00 is spent ($20.41 today)`, and nothing is sent to the model.
 
-Raise the cap, or wait for tomorrow. Budgets need the cockpit binary (`dot-ai-tui`), which reads the spend; a budget whose spend cannot be read blocks every prompt, as a policy that cannot be checked does. Codex and Gemini CLI read the same verdicts in their own forms; Claude Code's was tried with the real CLI (2.1.319), theirs were not.
+Raise the cap, or wait for tomorrow. Budgets need the cockpit binary (`dot-ai`), which reads the spend; a budget whose spend cannot be read blocks every prompt, as a policy that cannot be checked does. Codex and Gemini CLI read the same verdicts in their own forms; Claude Code's was tried with the real CLI (2.1.319), theirs were not.
 
 Tokens of a model with no known price cost nothing here, so a budget does not see them: the prompt then goes ahead with a warning that says how many. The gateway keeps its own daily cap (`DOT_AI_DAILY_BUDGET`).
 

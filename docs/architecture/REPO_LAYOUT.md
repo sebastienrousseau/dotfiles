@@ -65,7 +65,7 @@ section is relative to `defaults/`. Filename **prefixes** carry semantics:
 |---------------|-------------------|----------------------------------------------------------------------------------------------|
 | `dot_config/` | `~/.config/`      | **Largest**: fish, zsh, nvim, ghostty, tmux, niri, mise, and about 80 other app configs.     |
 | `dot_local/bin/` | `~/.local/bin/` | Helper scripts, plus the `~/.local/bin/dot` shim that execs the repo's `bin/dot`.            |
-| `dot_local/share/` | `~/.local/share/` | Shared data: completions, man pages, icons, and the sources of `dot-ui` and `dot-ai-tui` (Rust), `dot-mcp` and `dot-policy` (Go). |
+| `dot_local/share/` | `~/.local/share/` | Shared data: completions, man pages, icons, and the sources of `dot-ui` and `dot-ai` (Rust), `dot-mcp` and `dot-policy` (Go). |
 | `dot_claude/`, `dot_codex/`, `dot_warp/` | `~/.claude/` etc. | Agent instructions and skills, and editor/terminal themes.                     |
 | `private_Library/LaunchAgents/` | `~/Library/LaunchAgents/` | macOS launch agents.                                                     |
 | `Code/` | `~/Code/` | Cross-repo standards (`AGENTS.md`, `REPO-STANDARD.md`, templates), with `features.maintainer` only.         |

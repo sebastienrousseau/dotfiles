@@ -3,7 +3,7 @@
 
 //! JSON as a tree, for the events of [`crate::event`].
 //!
-//! The same parser as in `dot-ai-tui`, without what only that one needs: each
+//! The same parser as in `dot-ai`, without what only that one needs: each
 //! program is compiled alone, from its own folder.
 //!
 //! ```

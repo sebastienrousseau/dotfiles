@@ -1,6 +1,6 @@
 name: Rust / proofs by Anneal
 
-# Proves the decisions of dot-ui and dot-ai-tui from the MIR that the Rust
+# Proves the decisions of dot-ui and dot-ai from the MIR that the Rust
 # compiler makes of their decide.rs (proofs/README.md, "The Rust programs").
 #
 # It reports and holds nothing up: Anneal is alpha software. The job is not in
@@ -16,7 +16,7 @@ on:
       - 'proofs/anneal/**'
       - 'tools/ci/anneal.sh'
       - 'defaults/dot_local/share/dot-ui/src/decide.rs'
-      - 'defaults/dot_local/share/dot-ai-tui/src/decide.rs'
+      - 'defaults/dot_local/share/dot-ai/src/decide.rs'
       - '.github/workflows/anneal.yml'
   pull_request:
     branches: [main]
@@ -24,7 +24,7 @@ on:
       - 'proofs/anneal/**'
       - 'tools/ci/anneal.sh'
       - 'defaults/dot_local/share/dot-ui/src/decide.rs'
-      - 'defaults/dot_local/share/dot-ai-tui/src/decide.rs'
+      - 'defaults/dot_local/share/dot-ai/src/decide.rs'
       - '.github/workflows/anneal.yml'
   workflow_dispatch:
 

@@ -251,7 +251,7 @@ repos:
         language: script
         pass_filenames: false
         stages: [pre-commit]
-        files: '^(plugins/ai/.*|defaults/\.chezmoidata\.toml|tools/docs/gen_roster\.py|lib/dot/data/ai-roster\.sh|defaults/dot_local/bin/executable_tmux-ai|defaults/dot_local/share/dot-ai-tui/src/roster\.rs)$'
+        files: '^(plugins/ai/.*|defaults/\.chezmoidata\.toml|tools/docs/gen_roster\.py|lib/dot/data/ai-roster\.sh|defaults/dot_local/bin/executable_tmux-ai|defaults/dot_local/share/dot-ai/src/roster\.rs)$'
 
       - id: cmdlets-drift
         name: PowerShell cmdlets match the plugin manifests

@@ -86,7 +86,7 @@ latest_release = ""
 repo = "dot-ai"
 command = "dot ai"
 kind = "plugin"
-home = ["plugins/ai", "defaults/dot_local/share/dot-ai-tui"]
+home = ["plugins/ai", "defaults/dot_local/share/dot-ai"]
 wave = 1
 latest_release = ""
 

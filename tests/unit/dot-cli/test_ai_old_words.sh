@@ -17,7 +17,7 @@ source "$SCRIPT_DIR/../../framework/pinned_dot.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-old.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/bin" "$WORK/home"
-for tool in dot-ai-tui dot-ai-proxy claude; do
+for tool in dot-ai dot-ai-proxy claude; do
   printf '#!/bin/sh\necho "%s $*" >>"%s/calls"\n' "$tool" "$WORK" >"$WORK/bin/$tool"
   chmod +x "${WORK:?}/bin/$tool"
 done
@@ -60,7 +60,7 @@ while IFS='|' read -r words new started; do
   assert_contains "'dot $name' was removed; use 'dot $new'" "$ERR" "with the new command"
   assert_equals "" "$CALLS" "and nothing starts"
 done <<'EOT'
-ai watch|ai status --watch|dot-ai-tui watch
+ai watch|ai status --watch|dot-ai watch
 ai dashboard|ai|
 ai dash|ai|
 ai proxy status|ai gateway serve|dot-ai-proxy status
@@ -89,7 +89,7 @@ assert_equals "0" "$RC" "dot ai --help still shows help"
 test_start "status_watch_follows_the_agents"
 run "$NOW" ai status --watch
 assert_equals "0" "$RC" "exits as the watcher does"
-assert_equals "dot-ai-tui watch" "$CALLS" "starts the watcher"
+assert_equals "dot-ai watch" "$CALLS" "starts the watcher"
 assert_equals "" "$ERR" "and warns of nothing"
 
 test_start "status_watch_takes_no_other_option"

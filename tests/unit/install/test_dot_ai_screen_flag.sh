@@ -22,7 +22,7 @@ rendered() {
 }
 
 ignored() {
-  rendered "$1" .chezmoiignore.tmpl 2>/dev/null | grep -qx '\.local/share/dot-ai-tui' && echo yes || echo no
+  rendered "$1" .chezmoiignore.tmpl 2>/dev/null | grep -qx '\.local/share/dot-ai' && echo yes || echo no
 }
 
 if command -v chezmoi >/dev/null 2>&1; then
@@ -38,23 +38,38 @@ if command -v chezmoi >/dev/null 2>&1; then
 
   test_start "switched_off_the_program_and_its_source_go_and_the_threads_stay"
   home="$WORK/home"
-  mkdir -p "$home/.local/bin" "$home/.local/share/dot-ai-tui/src" "$home/.local/state/dot/ai/threads"
-  touch "$home/.local/bin/dot-ai-tui" "$home/.local/bin/dot" "$home/.local/state/dot/ai/threads/a.jsonl"
-  rendered false run_onchange_25-build-dot-ai-tui.sh.tmpl >"$WORK/off.sh"
+  mkdir -p "$home/.local/bin" "$home/.local/share/dot-ai/src" "$home/.local/state/dot/ai/threads"
+  touch "$home/.local/bin/dot-ai" "$home/.local/bin/dot" "$home/.local/state/dot/ai/threads/a.jsonl"
+  rendered false run_onchange_25-build-dot-ai.sh.tmpl >"$WORK/off.sh"
   HOME="$home" DOTFILES_AI=1 bash "$WORK/off.sh" >/dev/null
   assert_equals "0" "$?" "it ends well"
-  left="$(cd "$home" && find . \( -type f -o -name 'dot-ai-tui' \) | sort | tr '\n' ' ')"
+  left="$(cd "$home" && find . \( -type f -o -name 'dot-ai' \) | sort | tr '\n' ' ')"
   assert_equals "./.local/bin/dot ./.local/state/dot/ai/threads/a.jsonl " "$left" "only the screen is gone"
   HOME="$home" bash "$WORK/off.sh" >/dev/null
   assert_equals "0" "$?" "and again, with nothing there"
+
+  test_start "the_program_with_the_old_name_takes_the_new_one"
+  home="$WORK/before"
+  mkdir -p "$home/.local/bin"
+  printf '#!/bin/sh\necho "the one I had"\n' >"$home/.local/bin/dot-ai-tui"
+  chmod +x "${home:?}/.local/bin/dot-ai-tui"
+  rendered true run_onchange_25-build-dot-ai.sh.tmpl >"$WORK/on.sh"
+  # No source is there, so nothing new can be installed.
+  for time in first second; do
+    HOME="$home" bash "$WORK/on.sh" >/dev/null 2>&1
+    assert_equals "the one I had" "$("$home/.local/bin/dot-ai")" "it still works, the $time time"
+    assert_equals "dot-ai" "$(readlink "$home/.local/bin/dot-ai-tui")" "and the old name leads to it"
+  done
+  HOME="$home" bash "$WORK/off.sh" >/dev/null
+  assert_equals "" "$(ls "$home/.local/bin")" "switched off, both names go"
 else
   test_skip "chezmoi is not installed"
 fi
 
 # opened WORDS...: what `dot ai WORDS` gives the screen, on a terminal.
 mkdir -p "$WORK/bin"
-printf '#!/bin/sh\necho "screen<$*>"\n' >"$WORK/bin/dot-ai-tui"
-chmod +x "${WORK:?}/bin/dot-ai-tui"
+printf '#!/bin/sh\necho "screen<$*>"\n' >"$WORK/bin/dot-ai"
+chmod +x "${WORK:?}/bin/dot-ai"
 opened() {
   local line
   line="$(printf '%q ' bash "$REPO_ROOT/bin/dot" ai "$@")"

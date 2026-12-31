@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# dot-ai-log hands a run to dot-ai-tui where it can and writes it down itself
+# dot-ai-log hands a run to dot-ai where it can and writes it down itself
 # where it cannot, with the old JSON lines moved in once. ollama/bench.py turns
 # the answers of Ollama into speeds; a stand-in answers, no model is asked.
 set -uo pipefail
@@ -19,7 +19,7 @@ fi
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/run-log.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/home/.local/bin" "$WORK/home/.local/share" "$WORK/bin"
-TUI="$WORK/home/.local/bin/dot-ai-tui"
+TUI="$WORK/home/.local/bin/dot-ai"
 # logs ARG...: sets OUT and RC.
 logs() {
   RC=0
@@ -36,7 +36,7 @@ logs claude dot 0 1.5
 assert_equals "1" "$RC" "too few words are a mistake"
 assert_contains "Usage: dot-ai-log <provider> <project> <exit_code>" "$OUT" "and the words are named"
 printf '#!%s\necho "$*"\n' "$BASH" >"$TUI"
-chmod +x "${WORK:?}/home/.local/bin/dot-ai-tui"
+chmod +x "${WORK:?}/home/.local/bin/dot-ai"
 logs claude dot 0 1.5 40 2026-01-01T00:00:00Z
 assert_equals "0|--log-event claude dot 0 1.5 40 2026-01-01T00:00:00Z" "$RC|$OUT" "with all its words"
 assert_file_not_exists "$WORK/home/.local/share/dotfiles-ai.db" "and is written by that alone"

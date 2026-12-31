@@ -20,7 +20,7 @@
     "cli hook status": "no agent session",
     "ai open": "no agent session",
     "ai status": "no agent session",
-    "ai cost show": "no `dot-ai-tui`",
+    "ai cost show": "no `dot-ai`",
     "ai gateway show": "no gateway token",
     "ai gateway export": "no `--output`",
     "fleet posture export": "no signing key",

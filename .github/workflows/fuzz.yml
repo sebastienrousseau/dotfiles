@@ -13,7 +13,7 @@ name: Fuzz / Native Go harnesses
 #   fuzz                              ports of the shell helpers
 #   defaults/dot_local/share/dot-mcp  in-module, the MCP wire protocol
 # Those in Rust run in rust.yml (lib/wasm-tools) and rust-helpers.yml
-# (dot-ai-tui).
+# (dot-ai).
 #
 # Pairs with the OSS-Fuzz / ClusterFuzzLite integration in
 # fuzz/oss-fuzz/, which runs the ported harnesses continuously at

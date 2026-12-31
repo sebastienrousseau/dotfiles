@@ -28,7 +28,7 @@ from colour import maths, system, web  # noqa: E402  (its folder comes first)
 
 COLOURS = system.COLOURS
 SHARE = Path("defaults/dot_local/share")
-PROGRAMS = ("dot-ui", "dot-ai-tui")
+PROGRAMS = ("dot-ui", "dot-ai")
 BARS = Path("defaults/.chezmoidata/apple.toml")
 MODES = ("dark", "light")
 EDGE, APART = COLOURS["limits"]["edge"], COLOURS["limits"]["apart"]

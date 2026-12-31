@@ -10,7 +10,7 @@
 #   plugins/ai/dot-plugin.toml                   `dot ai start` values
 #   plugins/agent/dot-plugin.toml                `dot agent policy show` values
 #   defaults/dot_local/bin/executable_tmux-ai    providers it launches
-#   defaults/dot_local/share/dot-ai-tui/src/roster.rs   the screen of dot ai
+#   defaults/dot_local/share/dot-ai/src/roster.rs   the screen of dot ai
 #
 # Fields:
 #   name       what users type: `dot ai start <name>`

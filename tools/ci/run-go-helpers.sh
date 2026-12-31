@@ -29,7 +29,7 @@ for file in LICENSE-APACHE LICENSE-MIT THIRD-PARTY-LICENSES.txt; do
   }
 done
 suffix=""
-programs=(dot-ai-tui dot-mcp dot-policy dot-ui)
+programs=(dot-ai dot-mcp dot-policy dot-ui)
 if [[ "$archive" == *-windows-* ]]; then
   suffix=".exe"
   programs=(dot-mcp dot-policy)

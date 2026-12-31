@@ -153,7 +153,7 @@ for tool in claude all; do
 done
 
 test_start "the_cockpit_stays_out_of_a_pipe"
-standin "$WORK/tui/dot-ai-tui" 'echo cockpit'
+standin "$WORK/tui/dot-ai" 'echo cockpit'
 assert_equals "plain" "$(PATH="$WORK/tui:$PATH" lib _ai_cockpit)" "the plain list is printed"
 
 test_start "status_fails_when_it_could_not_ask"

@@ -134,7 +134,7 @@ budget_row() {
     "$(dollars "$1")" "$(dollars "$2")" >"$POLICY"
   [[ "$3" == - ]] || today="$(dollars "$3")" session="$(dollars "$4")"
   out="$(printf '{"hook_event_name":"UserPromptSubmit","session_id":"s"}' | TODAY="$today" SESSION="$session" UNPRICED="$5" \
-    DOT_AI_TUI_BIN="$WORK/spend" "$BIN" check --policy "$POLICY")"
+    DOT_AI_BIN="$WORK/spend" "$BIN" check --policy "$POLICY")"
   case "$out" in *'"block"'*) answer=block ;; *systemMessage*) answer=warn ;; ?*) answer="$out" ;; esac
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$answer"
 }

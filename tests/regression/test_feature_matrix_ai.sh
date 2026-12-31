@@ -86,10 +86,10 @@ test_fm_smoke_ai_tools_install() {
 
 test_fm_ai_cost() {
   # `ai cost` (and `ai cost show`) is the cockpit binary's cost report,
-  # dot-ai-tui cost; tests/unit/dot-cli/test_ai_cost.sh runs the real one. A
+  # dot-ai cost; tests/unit/dot-cli/test_ai_cost.sh runs the real one. A
   # stand-in on the sandbox PATH shows both spellings reach it with their
   # flags, whatever the host has installed.
-  local bin="$FM_SANDBOX/bin/dot-ai-tui"
+  local bin="$FM_SANDBOX/bin/dot-ai"
   printf '#!/bin/sh\nprintf "cost-report %%s\\n" "$*"\n' >"$bin"
   chmod +x "$bin"
   test_start "fm_ai_cost"

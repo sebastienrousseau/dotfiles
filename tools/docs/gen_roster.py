@@ -7,7 +7,7 @@ The roster is the only place a tool is named. This writes:
 
   plugins/ai/roster.json                          roster.v1, for dot-top
   lib/dot/data/ai-roster.sh                       data for lib/dot/ai-roster.sh
-  defaults/dot_local/share/dot-ai-tui/src/roster.rs   for the screen of `dot ai`
+  defaults/dot_local/share/dot-ai/src/roster.rs   for the screen of `dot ai`
 
 and rewrites the line after each `roster: <kind>` marker comment in:
 
@@ -36,7 +36,7 @@ ROSTER = pathlib.Path("plugins/ai/roster.toml")
 PINS = pathlib.Path("defaults/.chezmoidata.toml")
 JSON_OUT = pathlib.Path("plugins/ai/roster.json")
 SHELL_OUT = pathlib.Path("lib/dot/data/ai-roster.sh")
-RUST_OUT = pathlib.Path("defaults/dot_local/share/dot-ai-tui/src/roster.rs")
+RUST_OUT = pathlib.Path("defaults/dot_local/share/dot-ai/src/roster.rs")
 MARKED = [pathlib.Path("plugins/ai/dot-plugin.toml"),
           pathlib.Path("plugins/agent/dot-plugin.toml"),
           pathlib.Path("defaults/dot_local/bin/executable_tmux-ai"),

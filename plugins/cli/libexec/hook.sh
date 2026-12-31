@@ -281,7 +281,7 @@ _hook_status_files() {
 }
 
 # _hook_cost COSTS KEY: the cost of agent/session KEY from COSTS (key<TAB>usd
-# lines, as dot-ai-tui cost --by session --tsv prints them), as $0.00; - when
+# lines, as dot-ai cost --by session --tsv prints them), as $0.00; - when
 # it is not there.
 _hook_cost() {
   awk -F'\t' -v k="$2" '$1 == k { printf "$%.2f", $2; found = 1; exit } END { if (!found) printf "-" }' "$1" 2>/dev/null ||

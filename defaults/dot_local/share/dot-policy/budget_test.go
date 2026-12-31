@@ -174,10 +174,10 @@ func TestCheckLetsAPromptThroughUnderBudgetOrWithoutOne(t *testing.T) {
 
 func TestCheckBlocksAPromptWhenTheSpendCannotBeRead(t *testing.T) {
 	f := newFixture(t, budgetPolicy)
-	withSpend(t, Spend{}, errors.New("dot-ai-tui is not installed"))
+	withSpend(t, Spend{}, errors.New("dot-ai is not installed"))
 	_, out, _ := f.run(promptCall, "check", "--agent", "claude")
 	v := decoded(t, out)
-	if v["decision"] != "block" || !strings.Contains(v["reason"], "dot-ai-tui is not installed") {
+	if v["decision"] != "block" || !strings.Contains(v["reason"], "dot-ai is not installed") {
 		t.Fatalf("%v", v)
 	}
 	// An invalid policy blocks a prompt as it denies a tool call.
@@ -208,11 +208,11 @@ func TestShowPrintsTheBudget(t *testing.T) {
 
 func TestSpendOfRunsTheCostReport(t *testing.T) {
 	f := newFixture(t, "")
-	bin := f.write("bin/dot-ai-tui", "#!/bin/sh\nprintf '%s\\n' \"$*\" >\"$0.args\"\nprintf 'today\\t4.5\\nsession\\t1.25\\n'\n")
+	bin := f.write("bin/dot-ai", "#!/bin/sh\nprintf '%s\\n' \"$*\" >\"$0.args\"\nprintf 'today\\t4.5\\nsession\\t1.25\\n'\n")
 	if err := os.Chmod(bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	f.env["DOT_AI_TUI_BIN"] = bin
+	f.env["DOT_AI_BIN"] = bin
 	s, err := spendOf(func(k string) string { return f.env[k] }, "claude/s-1")
 	if err != nil || s != (Spend{Today: 4.5, Session: 1.25}) {
 		t.Fatalf("%+v %v", s, err)
@@ -220,10 +220,10 @@ func TestSpendOfRunsTheCostReport(t *testing.T) {
 	if args, _ := os.ReadFile(bin + ".args"); string(args) != "cost --spend claude/s-1\n" {
 		t.Fatalf("args: %q", args)
 	}
-	// Without DOT_AI_TUI_BIN: ~/.local/bin/dot-ai-tui, here missing.
-	delete(f.env, "DOT_AI_TUI_BIN")
+	// Without DOT_AI_BIN: ~/.local/bin/dot-ai, here missing.
+	delete(f.env, "DOT_AI_BIN")
 	if _, err := spendOf(func(k string) string { return f.env[k] }, "claude/s-1"); err == nil ||
-		!strings.Contains(err.Error(), filepath.Join(f.home, ".local", "bin", "dot-ai-tui")) {
+		!strings.Contains(err.Error(), filepath.Join(f.home, ".local", "bin", "dot-ai")) {
 		t.Fatalf("missing binary: %v", err)
 	}
 }

@@ -68,7 +68,7 @@ fresh() {
 colours() { python3 -B "$LIBRARY/programs.py" "$@" 2>&1; }
 same() {
   local file
-  for file in defaults/{.chezmoidata/apple.toml,dot_local/share/dot-{ui,ai-tui}/src/colours/{dot,beonux}.env} \
+  for file in defaults/{.chezmoidata/apple.toml,dot_local/share/dot-{ui,ai}/src/colours/{dot,beonux}.env} \
     docs/site/layouts/dot-colours.css tools/docs/manual/colours.css; do
     cmp -s "$COPY/wanted/$file" "$COPY/tree/$file" || echo "$file"
   done
@@ -91,7 +91,7 @@ assert_equals "" "$(same)" "the library alone writes all seven"
 test_start "colour_one_edit_reaches_every_program"
 sed -i.old 's/^SUCCESS = "green"/SUCCESS = "mint"/' "$LIBRARY/colours.toml"
 colours --write >/dev/null
-assert_equals $'defaults/dot_local/share/dot-ui/src/colours/dot.env\ndefaults/dot_local/share/dot-ai-tui/src/colours/dot.env' "$(same)" "both have the new one, and the rest is as it was"
+assert_equals $'defaults/dot_local/share/dot-ui/src/colours/dot.env\ndefaults/dot_local/share/dot-ai/src/colours/dot.env' "$(same)" "both have the new one, and the rest is as it was"
 
 test_start "colour_what_cannot_be_read_is_never_written"
 fresh

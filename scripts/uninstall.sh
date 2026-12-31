@@ -110,8 +110,8 @@ local_commits() {
 
 # What dot, its tools and the system leave in a checkout by themselves.
 IGNORED_LEFTOVERS=('**/.DS_Store' '**/._*' '**/__pycache__/**' '**/*.pyc' 'share/man/man1/*.1' 'share/man/man1/*.1dot' 'share/completions/**'
-  'defaults/dot_local/share/dot-ai-tui/dot-ai-tui' 'defaults/dot_local/share/dot-ui/dot-ui'
-  'defaults/dot_local/share/dot-ai-tui/target/**' 'defaults/dot_local/share/dot-ui/target/**'
+  'defaults/dot_local/share/dot-ai/dot-ai' 'defaults/dot_local/share/dot-ai-tui/dot-ai-tui' 'defaults/dot_local/share/dot-ui/dot-ui'
+  'defaults/dot_local/share/dot-ai/target/**' 'defaults/dot_local/share/dot-ai-tui/target/**' 'defaults/dot_local/share/dot-ui/target/**'
   'defaults/dot_local/share/dot-mcp/dot-mcp')
 
 # hidden_files <dir>: changed or new files that git status leaves out.
@@ -278,7 +278,7 @@ is_as_applied() {
 OLD_COMMANDS=()
 decide_commands() {
   local name file
-  for name in dot dot-ai dot-theme-sync tour ai_core ai-update antigravity git-ai-commit git-ai-diff; do
+  for name in dot dot-theme-sync tour ai_core ai-update antigravity git-ai-commit git-ai-diff; do
     file="$HOME/.local/bin/$name"
     [[ -e "$file" || -L "$file" ]] || continue
     if is_as_applied "$file"; then
@@ -354,7 +354,7 @@ uninstall_main() {
   echo ""
   log_info "Uninstall complete."
   log_info "You may need to manually:"
-  for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
+  for name in dot-ui dot-ai dot-ai-tui dot-mcp dot-policy; do
     [[ ! -e "$HOME/.local/bin/$name" ]] || log_info "  - Remove a helper program that dot installed: rm ~/.local/bin/$name"
   done
   log_info "  - Remove mise tools: mise implode"

@@ -1,4 +1,4 @@
-# dot-ai-tui
+# dot-ai
 
 The screen of `dot ai`: threads with any coding agent, in the terminal. A
 thread is a conversation with one agent in one folder. The person reads what
@@ -13,15 +13,15 @@ release, and compiles this folder only when it cannot.
 
 | Command | What it does |
 | :--- | :--- |
-| `dot-ai-tui` | opens the screen, or goes back to the one there is |
-| `dot-ai-tui -c`, `-r` | the same, at the latest thread of this folder, or at the list |
-| `dot-ai-tui cost [options]` | what agent sessions cost: `dot ai cost show` |
-| `dot-ai-tui watch` | follows the agents' states: `dot ai status --watch` |
-| `dot-ai-tui --log-event …` | adds a run to the run log, for `dot-ai-log` |
-| `dot-ai-tui --version` | prints `dot-ai-tui <version>` |
-| `dot-ai-tui --help` | prints these commands; an unknown word is an error |
+| `dot-ai` | opens the screen, or goes back to the one there is |
+| `dot-ai -c`, `-r` | the same, at the latest thread of this folder, or at the list |
+| `dot-ai cost [options]` | what agent sessions cost: `dot ai cost show` |
+| `dot-ai watch` | follows the agents' states: `dot ai status --watch` |
+| `dot-ai --log-event …` | adds a run to the run log, for `dot-ai-log` |
+| `dot-ai --version` | prints `dot-ai <version>` |
+| `dot-ai --help` | prints these commands; an unknown word is an error |
 
-The status is 0, or 1 after a line `dot-ai-tui: <why>`. The screen needs a
+The status is 0, or 1 after a line `dot-ai: <why>`. The screen needs a
 terminal.
 
 ## How an agent is run

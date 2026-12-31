@@ -27,7 +27,7 @@ This document defines the naming conventions for all files in the dotfiles repos
 | 00-09 | Audit & pre-flight | (none today) |
 | 10-19 | Package installation | `run_onchange_10-linux-packages.sh.tmpl` |
 | 20-24 | Config & app setup | `run_onchange_20-ghostty-config.sh.tmpl` |
-| 25-29 | Language toolchains, builds of the helpers | `run_onchange_25-python-tools.sh.tmpl`, `run_onchange_25-build-dot-ai-tui.sh.tmpl` |
+| 25-29 | Language toolchains, builds of the helpers | `run_onchange_25-python-tools.sh.tmpl`, `run_onchange_25-build-dot-ai.sh.tmpl` |
 | 30-39 | Applications | `run_onchange_30-vscode-extensions.sh` |
 | 40-49 | System defaults | `run_onchange_40-darwin-default-apps.sh` |
 | 50-59 | Assets (fonts, themes) | `run_onchange_50-install-fonts.sh` |

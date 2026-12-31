@@ -53,7 +53,7 @@ _dot_hook_fast() {
 }
 _dot_hook_fast "$@"
 
-# chezmoi renders DOTFILES_AI into run_onchange_25-build-dot-ai-tui, and
+# chezmoi renders DOTFILES_AI into run_onchange_25-build-dot-ai, and
 # install.sh applies with 1, the shipped profiles' value. A shell opened
 # before the install has none, so default it here or every chezmoi call
 # from that shell sees the script as pending (drift). An explicit 0 stays.

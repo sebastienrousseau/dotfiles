@@ -36,7 +36,7 @@ impl Home {
 
     /// The program on a terminal, as it is started by hand.
     fn window(&self) -> Command {
-        let (program, mut command) = (env!("CARGO_BIN_EXE_dot-ai-tui"), Command::new("script"));
+        let (program, mut command) = (env!("CARGO_BIN_EXE_dot-ai"), Command::new("script"));
         if cfg!(target_os = "macos") {
             command.args(["-q", "/dev/null", program]);
         } else {

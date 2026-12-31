@@ -34,7 +34,7 @@ fn main() -> ExitCode {
     });
     answer.map_or_else(
         |why| {
-            eprintln!("dot-ai-tui: {why}");
+            eprintln!("dot-ai: {why}");
             ExitCode::FAILURE
         },
         |()| ExitCode::SUCCESS,
@@ -81,7 +81,7 @@ fn open_screen(environment: &Environment, ask: Ask) -> Result<(), String> {
         if ended || start.elapsed() > Duration::from_secs(2) {
             return Ok(());
         }
-        eprintln!("dot-ai-tui: tmux did not start; agents end with this window");
+        eprintln!("dot-ai: tmux did not start; agents end with this window");
     }
     show(environment, ask, folder)
 }

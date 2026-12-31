@@ -23,7 +23,7 @@ trap 'rm -rf "$WORK"' EXIT
 MANAGED=(
   .dotfiles/README.md .config/chezmoi/chezmoi.toml .config/chezmoi/chezmoistate.boltdb
   .local/share/chezmoi/README.md .cache/chezmoi/x
-  .local/bin/dot .local/bin/dot-ai .local/bin/dot-theme-sync .local/bin/tour
+  .local/bin/dot .local/bin/dot-theme-sync .local/bin/tour
   .local/bin/ai_core .local/bin/ai-update .local/bin/antigravity
   .local/bin/git-ai-commit .local/bin/git-ai-diff
   .cache/dotfiles/x .cache/zsh/x .cache/bash/x

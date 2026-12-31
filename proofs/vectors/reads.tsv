@@ -72,8 +72,8 @@ ai pattern list		all	yes	yes
 ai pattern list		only	yes	yes
 ai pattern list	--no-such-option	all	yes	no
 ai cost show		all	yes	yes
-ai cost show		only dot-ai-tui	yes	yes
-ai cost show		no dot-ai-tui	yes	no
+ai cost show		only dot-ai	yes	yes
+ai cost show		no dot-ai	yes	no
 ai cost show	--no-such-option	all	yes	no
 ai gateway show		all	yes	yes
 ai gateway show		only key, curl	yes	yes

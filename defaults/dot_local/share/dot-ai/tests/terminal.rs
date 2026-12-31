@@ -48,7 +48,7 @@ fn on_a_terminal(start: &str, home: &Path) -> Command {
         .env_clear()
         .env("HOME", home)
         .env("PATH", path)
-        .env("PROGRAM", env!("CARGO_BIN_EXE_dot-ai-tui"))
+        .env("PROGRAM", env!("CARGO_BIN_EXE_dot-ai"))
         .env("SHELL", "/bin/sh")
         .env("DOT_AI_TMUX", "0")
         .env("TERM", "xterm-256color")
@@ -219,7 +219,7 @@ fn a_screen_in_a_folder_that_is_gone_says_so() {
     let answer = on_a_terminal(start, &home).stdin(Stdio::null()).output();
     fs::remove_dir_all(&home).unwrap();
     let said = String::from_utf8(answer.unwrap().stdout).unwrap();
-    assert!(said.contains("dot-ai-tui: this folder is gone: "), "{said}");
+    assert!(said.contains("dot-ai: this folder is gone: "), "{said}");
 }
 
 /// The arguments that reach the tmux of a test, which is its home's own.

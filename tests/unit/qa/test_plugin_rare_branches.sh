@@ -136,7 +136,7 @@ assert_equals "mcp doctor
 mcp doctor --json" "$OUT" "with its options"
 
 test_start "the_cockpit_opens_on_a_terminal"
-sandbox_stub dot-ai-tui <<<'echo COCKPIT'
+sandbox_stub dot-ai <<<'echo COCKPIT'
 cat >"$WORK/terminal.py" <<'EOF'
 import os, pty, sys
 sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], lambda fd: os.read(fd, 1024))))
