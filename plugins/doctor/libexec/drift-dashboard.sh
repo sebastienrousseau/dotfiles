@@ -51,7 +51,7 @@ Usage: drift-dashboard.sh [options]
 
 Options:
   --json, -j    Emit a single JSON object summarising every drift class.
-  --diff, -d    Also print the chezmoi diff (excluding scripts/install/tests).
+  --diff, -d    Also print the chezmoi diff (without scripts, install and tests).
   --help, -h    Show this help.
 EOF
 }
@@ -187,7 +187,7 @@ _dd_report() {
 
   if [[ "$SHOW_DIFF" = "1" && -n "$cm_status$stale_list" ]]; then
     echo ""
-    ui_header "chezmoi diff (excluding scripts/install/tests)"
+    ui_header "chezmoi diff (without scripts, install and tests)"
     chezmoi diff --exclude scripts --exclude install --exclude tests || true
   fi
 }

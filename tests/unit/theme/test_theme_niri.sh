@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# lib/dot/theme-niri.sh: the niri target of dot-theme-sync. A managed
+# plugins/theme/libexec/sync/niri.sh: the niri target of dot-theme-sync. A managed
 # config.kdl is recognised through `chezmoi managed`; an unmanaged one is
 # rendered from the template, or declined with a note, never fatally.
 # shellcheck disable=SC1090,SC1091,SC2034
@@ -37,7 +37,7 @@ niri() {
   [[ "$1 $2" == "validate -c" && -f "$3" ]] || return 2
   return "${FAKE_VALIDATE_RC:-0}"
 }
-source "$REPO_ROOT/lib/dot/theme-niri.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/niri.sh"
 
 test_start "niri_managed_only_when_chezmoi_lists_the_target"
 FAKE_MANAGED="$TARGET"

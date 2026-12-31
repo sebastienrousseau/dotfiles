@@ -26,10 +26,12 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 # shellcheck source=../../../lib/dot/log.sh
 # shellcheck disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
-# shellcheck source=../../../lib/dot/utils.sh
+# shellcheck source=../../../lib/dot/sdk.sh
 # shellcheck disable=SC1091
 # check_cmd, for plugins/doctor/libexec/heal-tools.sh which this file sources.
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/utils.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=check-cmd.sh
+source "$SCRIPT_DIR/check-cmd.sh"
 # shellcheck source=../../../lib/dot/lock.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/lock.sh"
 DOT_COMMAND="heal"
@@ -200,10 +202,9 @@ main() {
   _heal_run heal_missing_xdg_dirs
 
   # Pre-warm shell caches for fast startup (< 50ms target)
-  local prewarm_script="$REPO_ROOT/scripts/ops/prewarm.sh"
-  if [[ -f "$prewarm_script" ]] && [[ "$DRY_RUN" != "1" ]]; then
+  if dot_part_here shell && [[ "$DRY_RUN" != "1" ]]; then
     log_step "Performance"
-    _pkg_install "shell cache pre-warm" 0 1 bash "$prewarm_script" || true
+    _pkg_install "shell cache pre-warm" 0 1 dot_ask shell update || true
   fi
 
   _heal_summary

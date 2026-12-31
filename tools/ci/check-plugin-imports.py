@@ -14,7 +14,8 @@ A plugin under plugins/<domain>/ may source:
 
 It may also name, outside a comment, no script of the host (scripts/...) and
 no file of another plugin (plugins/<other>/...): in a repository of its own
-neither is there. It asks for `dot <domain> ...` instead.
+neither is there. It asks for `dot <domain> ...` instead (dot_ask). The parts
+that stay with dot itself, config and cli, may name the scripts of the host.
 
 Anything else is a coupling edge. Those left from before the SDK are
 recorded in tools/ci/plugin-imports-baseline.txt, one "<file> <target>"
@@ -55,12 +56,20 @@ SDK_FILES = {
     "install-go-helper.sh",
     "parts.sh",
     "whole-file.sh",
+    "provision-state.sh",
 }
+# These two stay with dot itself (P2.13): the scripts of the host are theirs.
+HOST_PARTS = {"config", "cli"}
 SOURCE = re.compile(r'^\s*(?:source|\.)\s+"([^"]+)"')
 SDK_FORM = re.compile(
-    r"^\$\{DOT_SDK:-[^}]*\}/([A-Za-z0-9_.-]+)$|^\$DOT_SDK/([A-Za-z0-9_.-]+)$"
+    r"^\$\{DOT_SDK:-(?:[^{}]|\{[^}]*\})*\}/([A-Za-z0-9_.-]+)$|^\$DOT_SDK/([A-Za-z0-9_.-]+)$"
 )
 REACH = re.compile(r"(?<![\w-])(scripts|plugins)/([A-Za-z0-9_-]+)(/[A-Za-z0-9_./-]+)?")
+# From a file's own folder to one of the checkout's: not there either, once
+# the part is installed by itself. dot's own library is the SDK's business.
+CLIMB = re.compile(
+    r"(?:\.\./)+(defaults|benches|tools|docs|install|share|bin|[a-z]+/libexec)(/[A-Za-z0-9_./-]+)?"
+)
 LOCAL_FORM = re.compile(r"^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?/(?!\.\./)[^$]*$")
 
 
@@ -86,10 +95,12 @@ def reaches(rel: str, line: str) -> list[str]:
     own = rel.split("/")[1]
     if line.lstrip().startswith("#"):
         return []
-    return [
+    climbs = [f"{rel} climb:{match.group(0)}" for match in CLIMB.finditer(line)]
+    return climbs + [
         f"{rel} path:{match.group(0)}"
         for match in REACH.finditer(line)
-        if match.group(1) == "scripts" or match.group(2) != own
+        if (match.group(1) == "scripts" and own not in HOST_PARTS)
+        or (match.group(1) == "plugins" and match.group(2) != own)
     ]
 
 

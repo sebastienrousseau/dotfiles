@@ -643,7 +643,7 @@ is still clean:
 - `dot fleet policy set`: `defaults/dot_config/dotfiles/agent-profiles.json`
 
 `dot theme set` is NOT one of them, contrary to an earlier note here.
-plugins/theme/libexec/switch.sh and bin/dot-theme-sync resolve the data file from
+plugins/theme/libexec/switch.sh and plugins/theme/libexec/dot-theme-sync resolve the data file from
 `$CHEZMOI_SOURCE_DIR`, then `$HOME/.dotfiles`, then
 `$HOME/.local/share/chezmoi`, and refuse with "Dotfiles source not found"
 when none exists — measured by pointing `$HOME/.dotfiles` at a synthetic tree

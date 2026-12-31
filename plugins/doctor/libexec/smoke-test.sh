@@ -10,9 +10,11 @@ SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 # shellcheck source=../../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
-# shellcheck source=../../../lib/dot/utils.sh
+# shellcheck source=../../../lib/dot/sdk.sh
 # shellcheck disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/utils.sh" # check_cmd
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=check-cmd.sh
+source "$SCRIPT_DIR/check-cmd.sh" # check_cmd
 # shellcheck disable=SC2034 # check_cmd reads it
 _DOT_MISE_ONCE=1
 ui_init

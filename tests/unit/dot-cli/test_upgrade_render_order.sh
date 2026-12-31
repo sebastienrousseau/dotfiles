@@ -93,10 +93,10 @@ assert_equals "" "$(inside "$out")" "and still nothing but steps inside the rend
 assert_contains "END" "$out" "and the update carries on to the end"
 
 test_start "agent_hooks_are_a_step_once_consented"
-mkdir -p "$WORK/bin/plugins/cli/libexec"
-printf 'echo "installer $*"\n' >"$WORK/bin/plugins/cli/libexec/hook-install.sh"
+mkdir -p "$WORK/bin/bin"
+printf 'echo "dot $*"\n' >"$WORK/bin/bin/dot"
 out="$(upgrade DOT_UPGRADE_HOOKS=1)"
-assert_contains "STEP hooks ok installer install" "$out" "the installer runs as its own step"
+assert_contains "STEP hooks ok dot cli hook install" "$out" "the dot that was just updated installs them, as a step of its own"
 assert_equals "" "$(inside "$out")" "inside the render, as a step only"
 out="$(upgrade)"
 assert_output_not_contains "STEP hooks" "printf '%s' '$out'" "and not without consent"

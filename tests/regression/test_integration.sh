@@ -291,7 +291,7 @@ assert_contains "alias ol='ollama'" "$IT_ALIASES" "AI aliases include ollama"
 # which init it holds.
 it_sandbox prewarm
 for it_t in mise starship zoxide atuin fzf gh; do it_stub "$it_t" "echo \"# $it_t \$*\""; done
-it_env bash "$REPO_ROOT/scripts/ops/prewarm.sh" >"$IT_S/prewarm.out" 2>&1
+it_env bash "$REPO_ROOT/plugins/shell/libexec/prewarm.sh" >"$IT_S/prewarm.out" 2>&1
 IT_CACHE="$IT_S/home/.cache"
 
 test_start "integration_prewarm_generates_completions"
@@ -603,7 +603,7 @@ it_sandbox smoke
 it_stub mise '[ "$1 $2" = "ls --installed" ] && echo "aqua:fixture/zz-fixture-tool  1.0.0" && echo "pipx:shell-gpt/sgpt  1.0.0"; exit 0'
 test_start "integration_smoke_test_checks_mise"
 it_rc=0
-it_env bash -c 'source "$1"; check_cmd zz-fixture-tool' _ "$REPO_ROOT/lib/dot/utils.sh" >/dev/null 2>&1 || it_rc=$?
+it_env bash -c 'source "$1"; check_cmd zz-fixture-tool' _ "$REPO_ROOT/plugins/doctor/libexec/check-cmd.sh" >/dev/null 2>&1 || it_rc=$?
 assert_equals "0" "$it_rc" "check_cmd falls back to mise ls --installed"
 
 # The smoke test uses that lookup: sgpt is found (via mise), so it gets as

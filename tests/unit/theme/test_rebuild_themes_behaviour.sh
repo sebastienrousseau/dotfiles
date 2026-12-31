@@ -52,8 +52,8 @@ setup() {
   mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/plugins/theme/libexec" "$W/stubs"
   echo defaults >"$W/home/.dotfiles/.chezmoiroot"
   mkdir -p "$W/lib/dot"
-  ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$REPO_ROOT/lib/dot/theme-catalog.sh" "$W/lib/dot/"
-  ln -s "$REPO_ROOT/plugins/theme/libexec/rebuild-themes.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild" "$REPO_ROOT/plugins/theme/libexec/fallback-themes.toml" "$W/plugins/theme/libexec/"
+  ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$W/lib/dot/"
+  ln -s "$REPO_ROOT/plugins/theme/libexec/rebuild-themes.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild" "$REPO_ROOT/plugins/theme/libexec/sync" "$REPO_ROOT/plugins/theme/libexec/fallback-themes.toml" "$W/plugins/theme/libexec/"
   trace_as "$W/plugins/theme/libexec/rebuild/discover.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild/discover.sh"
   cat >"$W/plugins/theme/libexec/extract-theme.py" <<'PY'
 import sys

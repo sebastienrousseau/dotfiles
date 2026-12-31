@@ -22,7 +22,9 @@ cov_setup_sandbox
 trap cov_teardown_sandbox EXIT
 
 FX="$(dot_fixture_new ai-chat)"
-mkdir -p "$FX/home" "$FX/stubs"
+mkdir -p "$FX/home" "$FX/stubs" "$FX/defaults/dot_local/bin"
+echo defaults >"$FX/.chezmoiroot"
+ln -sf "$REPO_ROOT/defaults/.chezmoidata.toml" "$FX/defaults/"
 dot_fixture_basebin "$FX/basebin"
 DOT_FIXTURE_HOME="$FX/home"
 
@@ -47,6 +49,7 @@ test_start "ai_chat_opens_the_repository_s_session"
 printf '#!/bin/sh\necho "tmux $*"\n[ "$1" != has-session ]\n' >"$FX/stubs/tmux"
 printf '#!/bin/sh\necho "an older helper"\n' >"$FX/stubs/dot-agent-session"
 chmod +x "${FX:?}/stubs/tmux" "${FX:?}/stubs/dot-agent-session"
+ln -sf "$REPO_ROOT/defaults/dot_local/bin/executable_dot-agent-session" "$FX/defaults/dot_local/bin/"
 DOT_AGENT_FORCE_TTY=1 TMUX="" ai_run ai chat cl --continue
 assert_contains "/claude --name" "$(grep 'tmux send-keys' <<<"$DOT_FIXTURE_OUT")" "with the agent"
 assert_contains " --continue C-m" "$DOT_FIXTURE_OUT" "and its arguments"

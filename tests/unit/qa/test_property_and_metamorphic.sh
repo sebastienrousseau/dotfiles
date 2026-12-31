@@ -84,7 +84,7 @@ assert_equals 0 $? "security-score grade_of is strictly non-decreasing on 0..100
 
 test_start "metamorphic_theme_dms_idempotency_and_dark_light_symmetry"
 _sed_i() { sed -i.bak "$@" && rm -f "${!#}.bak"; }
-source "$REPO_ROOT/lib/dot/theme-dms.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/dms.sh"
 
 WP="$WORK/wp"
 mkdir -p "$WP"

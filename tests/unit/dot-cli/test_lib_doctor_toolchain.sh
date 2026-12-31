@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for lib/dot/doctor-toolchain.sh.
+# Unit tests for plugins/doctor/libexec/diagnose/toolchain.sh.
 # Achieves full branch coverage of _toolchain_provisioned, _missing,
 # _doctor_core_shells, _doctor_modern_cli_tools, and _doctor_infrastructure.
 # shellcheck disable=SC1090,SC1091,SC2034
@@ -32,10 +32,10 @@ check_cmd() {
 }
 command_path() { printf '%s/bin/%s' "$WORK" "$1"; }
 
-source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/toolchain.sh"
 
 test_start "doctor_toolchain_resource_guard_is_idempotent"
-source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/toolchain.sh"
 assert_equals 0 $? "re-sourcing returns 0"
 
 test_start "tools_mise_did_not_install_are_a_finding"

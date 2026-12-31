@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Sourced by bin/dot-theme-sync; inherits set -euo pipefail
+# Sourced by plugins/theme/libexec/dot-theme-sync; inherits set -euo pipefail
 #
-# lib/dot/theme-nvim.sh: the Neovim target of dot-theme-sync. Finds the
+# plugins/theme/libexec/sync/nvim.sh: the Neovim target of dot-theme-sync. Finds the
 # running Neovim servers that belong to this user and builds the Lua that
 # switches their colourscheme. A server socket someone else planted is never
 # addressed, and a theme value is never spliced into Lua unless it is a
@@ -79,7 +79,7 @@ reload_nvim() {
   fi
   lua_cmd="$(_theme_nvim_lua_cmd "$nvim_colorscheme" "$nvim_style")"
 
-  # This user's own Neovim 0.10+ servers (lib/dot/theme-nvim.sh). Not
+  # This user's own Neovim 0.10+ servers (plugins/theme/libexec/sync/nvim.sh). Not
   # `local -A` for a dedupe: macOS /bin/bash 3.2 rejects it.
   local sockets=() sock
   local runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"

@@ -147,12 +147,23 @@ _doctor_linux_packages() {
   _packages="${_pkg_count} (${_pkg_mgr})"
 }
 
+# _doctor_os_name FILE: the name in an os-release file, read and never run.
+_doctor_os_name() {
+  local key value name="" id=""
+  while IFS='=' read -r key value || [[ -n "$key" ]]; do
+    value="${value#[\"\']}" value="${value%[\"\']}"
+    case "$key" in
+      PRETTY_NAME) name="$value" ;;
+      ID) id="$value" ;;
+    esac
+  done <"$1"
+  printf '%s' "${name:-$id}"
+}
+
 _doctor_detect_linux() {
   # Linux (Debian, Ubuntu, Arch, Fedora, RHEL, etc.)
   # The file is chosen at runtime (DOT_DOCTOR_OS_RELEASE in tests).
-  # shellcheck source=/dev/null
-  . "$os_release_file"
-  _os="${PRETTY_NAME:-$ID}"
+  _os="$(_doctor_os_name "$os_release_file")"
 
   _host="$(cat "$sys_root/devices/virtual/dmi/id/product_name" 2>/dev/null || cat "$sys_root/firmware/devicetree/base/model" 2>/dev/null || echo "Linux")"
 

@@ -15,9 +15,9 @@ source "$REPO_ROOT/tests/framework/cli_sandbox.sh"
 
 CACHE="$WORK/cache"
 export XDG_CACHE_HOME="$CACHE" HOME="$SANDBOX_HOME" NO_COLOR=1
-mkdir -p "$WORK/src/scripts/ops"
+mkdir -p "$WORK/src/plugins/shell/libexec"
 # shellcheck disable=SC2016 # the script expands it
-printf 'echo fresh >"$XDG_CACHE_HOME/zsh/made-init.zsh"\n' >"$WORK/src/scripts/ops/prewarm.sh"
+printf 'echo fresh >"$XDG_CACHE_HOME/zsh/made-init.zsh"\n' >"$WORK/src/plugins/shell/libexec/prewarm.sh"
 
 source "$REPO_ROOT/plugins/shell/libexec/shell.sh"
 set +e
@@ -72,7 +72,7 @@ assert_contains "at its next start" "$(cmd_prewarm 2>&1)" "it says who writes th
 
 test_start "a_prewarm_that_fails_fails_the_command"
 SOURCE="$WORK/src"
-echo 'exit 3' >"$WORK/src/scripts/ops/prewarm.sh"
+echo 'exit 3' >"$WORK/src/plugins/shell/libexec/prewarm.sh"
 rc=0
 (cmd_prewarm) >/dev/null 2>&1 || rc=$?
 assert_equals "3" "$rc" "with its status"

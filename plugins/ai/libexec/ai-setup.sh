@@ -8,11 +8,11 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../lib/dot/ui.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../lib/dot/ai-roster.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ai-roster.sh"
 
 # _boxed <bin>: whether it signs in inside the sandbox. It would keep its
 # sign-in in the desktop's keyring otherwise, where its agent cannot read it.
@@ -31,7 +31,7 @@ _run_login() {
     return
   fi
   empty="$(mktemp -d "${TMPDIR:-/tmp}/dot-login.XXXXXX")" || return 1
-  bash "$SCRIPT_DIR/../lib/dot/agent-sandbox.sh" --agent "$bin" --workspace "$empty" -- "$@" || rc=$?
+  bash "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/agent-sandbox.sh" --agent "$bin" --workspace "$empty" -- "$@" || rc=$?
   rm -rf "${empty:?}"
   return "$rc"
 }

@@ -14,8 +14,8 @@
 [[ "${_DOT_LIB_DOCTOR_JOBS_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_DOCTOR_JOBS_LOADED=1
 
-# shellcheck source=provision-state.sh
-source "${BASH_SOURCE[0]%/*}/provision-state.sh"
+# shellcheck source=../../../../lib/dot/provision-state.sh
+source "${DOT_SDK:-${BASH_SOURCE[0]%/*}/../../../../lib/dot}/provision-state.sh"
 
 # Every job the dotfiles can install (test_doctor_jobs_complete.sh
 # holds this against the files and the labels in the code).

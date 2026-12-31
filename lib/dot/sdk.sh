@@ -13,7 +13,8 @@
 # whole-file.sh (a file written whole or not at all),
 # launchd.sh (the ai and system plugins share it), install-go-helper.sh (the
 # mcp plugin shares it with the apply), parts.sh (what a check's parts add
-# up to; the ai and config plugins share it), and source-verify.sh and mise-source.sh
+# up to; the ai and config plugins share it), provision-state.sh (the installer
+# and the doctor share it), and source-verify.sh and mise-source.sh
 # (dot system update shares them with scripts/ops/chezmoi-update.sh).
 # tools/ci/check-plugin-imports.py fails a plugin that sources
 # anything else outside its own directory.
@@ -163,6 +164,12 @@ run_own_script() {
 ## and dot itself answers for a part that is not there.
 dot_ask() {
   bash "${_DOT_SDK_DIR%/lib/dot}/bin/dot" "$@"
+}
+
+## dot_part_here — Whether a part is installed, without asking for anything.
+## Usage: dot_part_here <part>
+dot_part_here() {
+  [[ -f "${_DOT_SDK_DIR%/lib/dot}/plugins/$1/dot-plugin.toml" ]]
 }
 
 ## require_source_dir — Print source dir path or exit 1 if not found.

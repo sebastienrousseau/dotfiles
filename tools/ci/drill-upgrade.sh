@@ -39,8 +39,8 @@ EXTRA=()
 
 # shellcheck source=../../lib/dot/provision-state.sh
 source "$ROOT/lib/dot/provision-state.sh"
-# shellcheck source=../../lib/dot/doctor-jobs.sh
-source "$ROOT/lib/dot/doctor-jobs.sh"
+# shellcheck source=../../plugins/doctor/libexec/diagnose/jobs.sh
+source "$ROOT/plugins/doctor/libexec/diagnose/jobs.sh"
 
 fail() {
   printf 'drill: %s\n' "$*" >&2

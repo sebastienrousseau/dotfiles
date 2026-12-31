@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-THEME_SYNC="$REPO_ROOT/bin/dot-theme-sync"
+THEME_SYNC="$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 WORK="$(mktemp -d -t dot-theme-transaction.XXXXXX)"
 REAL_BASH="${BASH:-$(command -v bash)}"
 REAL_PYTHON="$(command -v python3)"

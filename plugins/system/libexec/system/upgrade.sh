@@ -16,6 +16,8 @@
 
 [[ -n "${_DOT_UPGRADE_LOADED:-}" ]] && return 0
 _DOT_UPGRADE_LOADED=1
+# shellcheck source=../../../../lib/dot/sdk.sh
+source "${DOT_SDK:-${BASH_SOURCE[0]%/*}/../../../../lib/dot}/sdk.sh"
 
 # The system package manager `dot system update` would drive, if any.
 dot_upgrade_system_pm() {
@@ -109,13 +111,12 @@ dot_upgrade_prepare() {
 # The marker is written only when someone answered (a terminal, or -y), so
 # an unattended run asks again next time.
 _dot_upgrade_consent_hooks() {
-  local installer marker unwired
+  local marker unwired
   DOT_UPGRADE_HOOKS=0
-  installer="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../cli/libexec" 2>/dev/null && pwd)/hook-install.sh"
   marker="${XDG_STATE_HOME:-$HOME/.local/state}/dot/cli/hook-offer.asked"
-  [[ -f "$installer" && ! -f "$marker" ]] || return 0
+  dot_part_here cli && [[ ! -f "$marker" ]] || return 0
   [[ "${DOTFILES_YES:-0}" == "1" ]] || dot_can_ask || return 0
-  unwired="$(bash "$installer" unwired 2>/dev/null)" || true
+  unwired="$(dot_ask cli hook status --unwired 2>/dev/null)" || true
   [[ -n "$unwired" ]] || return 0
   if dot_consent "Report agent status to dot from ${unwired//$'\n'/, } (dot cli hook install)?"; then
     DOT_UPGRADE_HOOKS=1
@@ -278,7 +279,7 @@ _dot_upgrade_pipx() {
 dot_upgrade_hook_steps() {
   [[ "${DOT_UPGRADE_HOOKS:-0}" == 1 ]] || return 0
   _upgrade_step hooks "Agent hooks" "dot cli hook install…" -- \
-    bash "$1/plugins/cli/libexec/hook-install.sh" install
+    bash "$1/bin/dot" cli hook install
 }
 
 # dot_upgrade_app_steps: the app-store phase, when any store is installed.

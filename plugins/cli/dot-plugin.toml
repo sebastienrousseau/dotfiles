@@ -144,6 +144,23 @@ output = "cli/agent-event.v1"
 long = "json"
 summary = "Print the sessions as cli/agent-event.v1"
 
+[[commands.flags]]
+long = "live"
+summary = "Only the sessions of the last 24 hours"
+
+[[commands.flags]]
+long = "costs"
+value = "file"
+summary = "Add what each session cost, from this table"
+
+[[commands.flags]]
+long = "unwired"
+summary = "Name the agents that do not report to dot yet"
+
+[[commands.flags]]
+long = "broken"
+summary = "Name the agents whose hook calls a dot that is gone"
+
 [[commands]]
 object = "hook"
 verb = "run"

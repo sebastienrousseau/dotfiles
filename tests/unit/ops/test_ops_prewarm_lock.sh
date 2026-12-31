@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# The concurrency guard in scripts/ops/prewarm.sh.
+# The concurrency guard in plugins/shell/libexec/prewarm.sh.
 #
 # prewarm refuses to run twice at once, and it has two ways of deciding that:
 # flock where it exists, and a lock directory where it does not. macOS ships
@@ -20,7 +20,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
-PREWARM="$REPO_ROOT/scripts/ops/prewarm.sh"
+PREWARM="$REPO_ROOT/plugins/shell/libexec/prewarm.sh"
 
 WORK="$(mktemp -d -t prewarm.XXXXXX)"
 cov_setup_sandbox

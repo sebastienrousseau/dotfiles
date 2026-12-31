@@ -30,6 +30,9 @@ danger	rm -rf --one-file-system	security.aliases.sh	30
 EOF
 SHIM
 chmod +x "$aliases_tmp/repo/plugins/shell/libexec/aliases-manifest.sh"
+# The module beside the stand-ins: it starts the scripts of its own folder.
+ln -s "$ALIASES_FILE" "$aliases_tmp/repo/plugins/shell/libexec/aliases.sh"
+ALIASES_FILE="$aliases_tmp/repo/plugins/shell/libexec/aliases.sh"
 cat >"$aliases_tmp/repo/plugins/shell/libexec/aliases-cheatsheet.sh" <<'SHIM'
 #!/usr/bin/env bash
 printf '# Alias Cheatsheet\n\n- ll\n'
@@ -155,7 +158,6 @@ test_start "aliases_cmd_deep_branches_execute"
   # shellcheck disable=SC1091
   source "$ALIASES_FILE"
   _DOT_SOURCE_DIR_CACHE="$aliases_tmp/repo"
-  alias_manifest_path
   emit_alias_manifest
   cmd_aliases list
   cmd_aliases search git

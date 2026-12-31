@@ -5,7 +5,7 @@
 # theme looks like (wallpaper frames, fonts, cursor, shell theme, accent),
 # finds the running Linux desktop environment and applies it there. Uses
 # THEMES_FILE, RELOADED, SKIPPED and the output helpers from dot-theme-sync;
-# macOS is in theme-macos.sh.
+# macOS is in macos.sh.
 # Sourced by dot-theme-sync; inherits set -euo pipefail
 #
 # Bash 3.2 compatible (macOS /bin/bash).

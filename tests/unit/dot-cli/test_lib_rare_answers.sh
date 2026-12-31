@@ -38,9 +38,9 @@ cla 1 -" "$RC|$OUT" "a letter off, or two in a longer word"
 # ── the last update, for dot doctor ──────────────────────────────────────────
 test_start "the_last_update_is_a_warning_only_when_it_failed"
 update='_job_warn() { echo "$2"; }; pretty_path() { echo "$1"; }; last="$XDG_STATE_HOME/dot/config/update"; mkdir -p "$last"; '
-with_lib lib/dot/doctor-jobs.sh "$update"'_doctor_job_update; for code in 0 "" x3 3x; do echo "$code" >"$last/last.status"; _doctor_job_update; done'
+with_lib plugins/doctor/libexec/diagnose/jobs.sh "$update"'_doctor_job_update; for code in 0 "" x3 3x; do echo "$code" >"$last/last.status"; _doctor_job_update; done'
 assert_equals "0|" "$RC|$OUT" "not without a record, nor with one that is no status"
-with_lib lib/dot/doctor-jobs.sh "$update"'echo 3 >"$last/last.status"; _doctor_job_update; echo x >"$last/last.log"; _doctor_job_update'
+with_lib plugins/doctor/libexec/diagnose/jobs.sh "$update"'echo 3 >"$last/last.status"; _doctor_job_update; echo x >"$last/last.log"; _doctor_job_update'
 assert_equals "0|the last one failed (exit 3). Try again: dot config update
 the last one failed (exit 3); the log: $H/state/dot/config/update/last.log. Try again: dot config update" "$RC|$OUT" "and the log is named when there is one"
 
@@ -146,7 +146,7 @@ words
 words" "$RC|$OUT" "and only with gum"
 
 test_start "the_themes_are_merged_again_only_after_a_change"
-with_lib lib/dot/theme-catalog.sh 'dot_theme_own_file() { echo own.toml; };
+with_lib plugins/theme/libexec/sync/catalog.sh 'dot_theme_own_file() { echo own.toml; };
   echo a >own.toml; echo b >shipped.toml; exec 3>&2; _dot_theme_merge() { echo merge >&3; echo "$3"; }
   for change in "" "" own.toml "" shipped.toml ""; do [[ -z "$change" ]] || echo c >>"$change"; dot_theme_catalog shipped.toml >/dev/null; echo done; done'
 assert_equals "0|merge

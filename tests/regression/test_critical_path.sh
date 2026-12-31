@@ -251,7 +251,7 @@ assert_file_not_exists "$CP_WORK/destructive.spy" "no rm, chezmoi or mv is run w
 
 test_start "critical_prewarm_syntax"
 rm -rf "$CP_WORK/home/.cache"
-cp_env bash "$REPO_ROOT/scripts/ops/prewarm.sh" >/dev/null 2>&1 || true
+cp_env bash "$REPO_ROOT/plugins/shell/libexec/prewarm.sh" >/dev/null 2>&1 || true
 assert_file_contains "$CP_WORK/home/.cache/bash/starship-init.bash" "starship-init-for-bash" "prewarm writes the starship init cache"
 
 cp_apply 1

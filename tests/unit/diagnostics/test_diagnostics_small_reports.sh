@@ -6,7 +6,6 @@
 #
 #   plugins/doctor/libexec/conflicts.sh      alias/command conflict report
 #   plugins/doctor/libexec/snapshot.sh       system + tooling snapshot
-#   plugins/doctor/libexec/verify_state.sh   final environment verification
 #   plugins/doctor/libexec/smoke-test.sh     post-install toolchain smoke test
 #
 # Each runs against a synthetic source tree or a controlled PATH inside the
@@ -21,7 +20,6 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 CONFLICTS="$REPO_ROOT/plugins/doctor/libexec/conflicts.sh"
 SNAPSHOT="$REPO_ROOT/plugins/doctor/libexec/snapshot.sh"
-VERIFY="$REPO_ROOT/plugins/doctor/libexec/verify_state.sh"
 SMOKE="$REPO_ROOT/plugins/doctor/libexec/smoke-test.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
@@ -32,7 +30,7 @@ WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"
 
 test_start "diagnostic_scripts_exist"
-for f in "$CONFLICTS" "$SNAPSHOT" "$VERIFY" "$SMOKE"; do
+for f in "$CONFLICTS" "$SNAPSHOT" "$SMOKE"; do
   assert_file_exists "$f" "$(basename "$f") must exist"
 done
 
@@ -63,16 +61,20 @@ run() {
 }
 
 # ===========================================================================
-# conflicts.sh — needs a chezmoi source tree with an executable alias
-# manifest; the report is built from that manifest's TSV output.
+# conflicts.sh — asks dot for the aliases; the report is built from that
+# answer. It runs in a tree whose dot is a stand-in.
 # ===========================================================================
 CONF_HOME="$WORK/conflicts-home"
-mkdir -p "$CONF_HOME/.dotfiles/plugins/doctor/libexec" "$CONF_HOME/.dotfiles/plugins/shell/libexec"
-MANIFEST="$CONF_HOME/.dotfiles/plugins/shell/libexec/aliases-manifest.sh"
+mkdir -p "$CONF_HOME/.dotfiles/plugins/doctor/libexec" "$CONF_HOME/.dotfiles/bin"
+ln -s "$REPO_ROOT/lib" "$CONF_HOME/.dotfiles/lib"
+ln -s "$CONFLICTS" "$CONF_HOME/.dotfiles/plugins/doctor/libexec/conflicts.sh"
+CONFLICTS="$CONF_HOME/.dotfiles/plugins/doctor/libexec/conflicts.sh"
+MANIFEST="$CONF_HOME/.dotfiles/bin/dot"
 
 write_manifest() {
   cat >"$MANIFEST" <<EOF
 #!$REAL_BASH
+[ "\$*" = "shell alias list --tsv" ] || exit 64
 printf '%s\n' "$1"
 EOF
   chmod +x "$MANIFEST"
@@ -102,43 +104,13 @@ write_manifest "$(printf '%s\t%s\t%s\t%s\n' one ls a.sh 1 one ls b.sh 2 two 1 "$
 rc="$(SANDBOX_HOME="$CONF_HOME" run "$CONFLICTS")"
 assert_equals "three" "$(sed -n 's/.* \([a-z]*\) defined multiple times/\1/p' "$OUT")" "not the same value twice, nor the two sides of an if"
 
-test_start "conflicts_says_that_there_is_no_source"
-rc="$(SANDBOX_HOME="$WORK/no-source" run "$CONFLICTS")"
-assert_equals "1" "$rc" "nothing to read is an error"
-assert_file_contains "$ERR" "No dotfiles source was found" "and is said"
-
-test_start "conflicts_requires_an_executable_manifest"
-chmod -x "$MANIFEST"
+test_start "conflicts_without_the_aliases_is_an_error"
+printf '#!/bin/sh\nexit 3\n' >"$MANIFEST"
 rc="$(SANDBOX_HOME="$CONF_HOME" run "$CONFLICTS")"
-assert_equals "1" "$rc" "a non-executable manifest is fatal"
+assert_equals "1" "$rc" "nothing to read is an error"
 # An error is a diagnostic: stderr only (ADR-020 N14, ui_err since v0.2.548).
-assert_file_contains "$ERR" "Alias manifest" "the error names the manifest"
-assert_true "! grep -q 'Alias manifest' '$OUT'" "the error stays off stdout"
-chmod +x "$MANIFEST"
-
-test_start "conflicts_resolves_the_source_from_the_environment"
-ENVSRC="$WORK/conflicts-envsrc"
-mkdir -p "$ENVSRC/plugins/doctor/libexec" "$ENVSRC/plugins/shell/libexec"
-cp "$MANIFEST" "$ENVSRC/plugins/shell/libexec/aliases-manifest.sh"
-chmod +x "$ENVSRC/plugins/shell/libexec/aliases-manifest.sh"
-rc=0
-PATH="$BIN:/usr/bin:/bin" HOME="$WORK/empty-home" CHEZMOI_SOURCE_DIR="$ENVSRC" \
-  "$REAL_BASH" "$CONFLICTS" >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "0" "$rc" "CHEZMOI_SOURCE_DIR is honoured"
-assert_file_contains "$OUT" "Alias & Command Conflicts" "the report is produced"
-
-test_start "conflicts_resolves_the_legacy_source_location"
-LEGACY="$WORK/conflicts-legacy"
-mkdir -p "$LEGACY/.local/share/chezmoi/plugins/doctor/libexec" "$LEGACY/.local/share/chezmoi/plugins/shell/libexec"
-cp "$MANIFEST" "$LEGACY/.local/share/chezmoi/plugins/shell/libexec/aliases-manifest.sh"
-chmod +x "$LEGACY/.local/share/chezmoi/plugins/shell/libexec/aliases-manifest.sh"
-rc=0
-PATH="$BIN:/usr/bin:/bin" HOME="$LEGACY" CHEZMOI_SOURCE_DIR="" \
-  "$REAL_BASH" "$CONFLICTS" >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "0" "$rc" "the legacy chezmoi location is the last resort"
-assert_file_contains "$OUT" "Alias & Command Conflicts" "the report is produced"
+assert_file_contains "$ERR" "dot shell alias list says why" "and names the command to ask"
+assert_true "! grep -q 'not read' '$OUT'" "the error stays off stdout"
 
 # ===========================================================================
 # snapshot.sh
@@ -172,49 +144,6 @@ assert_file_contains "$OUT" "Snapshot" "the overwrite is reported"
 test_start "snapshot_ignores_unknown_arguments"
 rc="$(SANDBOX_HOME="$SNAP_HOME" run "$SNAPSHOT" --definitely-not-a-flag)"
 assert_equals "0" "$rc" "an unknown flag is skipped rather than fatal"
-
-# ===========================================================================
-# verify_state.sh — run from a synthetic checkout so the paths it checks
-# resolve inside the sandbox.
-# ===========================================================================
-test_start "verify_state_fails_when_the_expected_files_are_missing"
-VS="$WORK/verify-empty"
-mkdir -p "$VS"
-rc=0
-(cd "$VS" && PATH="$BIN:/usr/bin:/bin" HOME="$VS" "$REAL_BASH" "$VERIFY") >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "1" "$rc" "a bare tree fails verification"
-assert_file_contains "$OUT" "Missing file" "each missing file is named"
-assert_file_contains "$OUT" "Verification Failed" "the summary reports failure"
-
-test_start "verify_state_passes_on_a_complete_tree"
-VS2="$WORK/verify-full"
-mkdir -p "$VS2/defaults/.chezmoitemplates/aliases/security" \
-  "$VS2/defaults/.chezmoitemplates/aliases/legal" \
-  "$VS2/scripts/security" "$VS2/scripts/tools" "$VS2/tests" \
-  "$VS2/.github/workflows" "$VS2/home/.config/shell"
-: >"$VS2/defaults/.chezmoitemplates/aliases/security/README.md"
-: >"$VS2/defaults/.chezmoitemplates/aliases/legal/README.md"
-: >"$VS2/scripts/security/lock-configs.sh"
-: >"$VS2/scripts/tools/detect-collisions.py"
-: >"$VS2/tests/test-aliases.sh"
-: >"$VS2/.github/workflows/security-release.yml"
-printf 'lock-configs\nunlock-configs\nenable-signing\nscan-licenses\nadd-headers\n' \
-  >"$VS2/home/.config/shell/aliases.sh"
-rc=0
-(cd "$VS2" && PATH="$BIN:/usr/bin:/bin" HOME="$VS2/home" "$REAL_BASH" "$VERIFY") >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "0" "$rc" "a complete tree passes"
-assert_file_contains "$OUT" "Verification Passed" "the summary reports success"
-assert_file_contains "$OUT" "Verified alias: lock-configs" "each alias is verified"
-
-test_start "verify_state_reports_a_missing_alias_definition"
-printf 'lock-configs\n' >"$VS2/home/.config/shell/aliases.sh"
-rc=0
-(cd "$VS2" && PATH="$BIN:/usr/bin:/bin" HOME="$VS2/home" "$REAL_BASH" "$VERIFY") >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "1" "$rc" "a missing alias fails verification"
-assert_file_contains "$OUT" "Missing alias definition" "the missing alias is named"
 
 # ===========================================================================
 # smoke-test.sh

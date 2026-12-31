@@ -103,9 +103,9 @@ class Roster(InAFolder):
 
     def test_a_marker_must_be_one_we_know(self):
         with self.assertRaisesRegex(ValueError, "unknown roster marker kind: colour"):
-            self.roster.marked_line("colour", "", [])
+            self.roster.marked_line("colour", "", [], [], [])
         with self.assertRaisesRegex(ValueError, "a.toml: no `# roster:` marker"):
-            self.roster.rewrite_marked("values = []\n", [], pathlib.Path("a.toml"))
+            self.roster.rewrite_marked("values = []\n", [], pathlib.Path("a.toml"), [], [])
 
 
 class ManualSite(InAFolder):

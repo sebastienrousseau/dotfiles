@@ -164,7 +164,7 @@ echo "export PATH='$SANDBOX/stale'" >"$H/.cache/bash/mise-init.bash"
 echo "set -gx PATH $SANDBOX/stale" >"$H/.cache/fish/mise-init.fish"
 env -i HOME="$H" PATH="$H/stubs:$SANDBOX/prewarm:/usr/bin:/bin" TERM=dumb \
   XDG_CACHE_HOME="$H/.cache" XDG_DATA_HOME="$H/.local/share" \
-  bash "$REPO_ROOT/scripts/ops/prewarm.sh" >/dev/null 2>&1
+  bash "$REPO_ROOT/plugins/shell/libexec/prewarm.sh" >/dev/null 2>&1
 # prewarm has zsh write its mise cache again, through the zshrc's own
 # _cached_eval, so `dot doctor` finds it fresh and the next shell reads it.
 assert_file_exists "$CACHE" "prewarm leaves a fresh zsh mise cache"

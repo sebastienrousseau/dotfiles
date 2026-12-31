@@ -32,6 +32,8 @@ new_tree() {
   mkdir -p "$t/plugins/shell/libexec" "$t/plugins/shell/data" \
     "$t/defaults/.chezmoitemplates/aliases/gnu"
   ln -s "$GOV_REAL" "$t/plugins/shell/libexec/alias-governance.sh"
+  ln -s "$REPO_ROOT/lib" "$t/lib"
+  echo defaults >"$t/.chezmoiroot"
   printf '%b' "$2" >"$t/manifest.tsv"
   printf '#!/bin/sh\ncat "%s"\n' "$t/manifest.tsv" >"$t/plugins/shell/libexec/aliases-manifest.sh"
   chmod +x "$t/plugins/shell/libexec/aliases-manifest.sh"
@@ -59,6 +61,7 @@ gov() {
 test_start "alias_governance_requires_manifest_script"
 mkdir -p "$WORK/nomanifest/plugins/shell/libexec"
 ln -s "$GOV_REAL" "$WORK/nomanifest/plugins/shell/libexec/alias-governance.sh"
+ln -s "$REPO_ROOT/lib" "$WORK/nomanifest/lib"
 RC=0
 OUT="$(cd "$WORK/nomanifest" && "${BASH:-bash}" plugins/shell/libexec/alias-governance.sh 2>&1)" || RC=$?
 assert_equals 1 "$RC" "missing manifest generator exits 1"

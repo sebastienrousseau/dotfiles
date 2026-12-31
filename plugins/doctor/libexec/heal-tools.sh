@@ -103,7 +103,9 @@ _pkg_install() { ui_run_cmd "$@"; }
 
 # The mise conf.d the dotfiles deploy is the one source of tool versions;
 # heal installs what it pins, so a heal never moves a host off it.
-HEAL_MISE_CONF="${HEAL_MISE_CONF:-$HEAL_TOOLS_DIR/../../../defaults/dot_config/mise/conf.d/00-dotfiles.toml}"
+# shellcheck source=../../../lib/dot/sdk.sh
+source "${DOT_SDK:-$HEAL_TOOLS_DIR/../../../lib/dot}/sdk.sh"
+HEAL_MISE_CONF="${HEAL_MISE_CONF:-$(resolve_chezmoi_source_dir)/dot_config/mise/conf.d/00-dotfiles.toml}"
 
 # _mise_conf_version <tool>: the version conf.d's [tools] gives <tool> (a
 # plain string, or an inline table's version); nothing when it has none.

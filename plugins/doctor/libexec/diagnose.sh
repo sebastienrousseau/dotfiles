@@ -34,9 +34,11 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/platform.sh"
 # shellcheck source=../../../lib/dot/log.sh
 # shellcheck disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
-# shellcheck source=../../../lib/dot/utils.sh
+# shellcheck source=../../../lib/dot/sdk.sh
 # shellcheck disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/utils.sh" # check_cmd
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=check-cmd.sh
+source "$SCRIPT_DIR/check-cmd.sh" # check_cmd
 # shellcheck disable=SC2034 # check_cmd reads it
 _DOT_MISE_ONCE=1
 # shellcheck source=../../../lib/dot/ai-roster.sh
@@ -47,14 +49,14 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ai-roster.sh" # AI_ROSTER_BINS
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/probe.sh" # dot_probe
 # shellcheck source=../../../lib/dot/generations.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh" # dot_gen_pending
-# shellcheck source=../../../lib/dot/doctor-toolchain.sh
+# shellcheck source=diagnose/toolchain.sh
 # shellcheck disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/doctor-toolchain.sh" # the toolchain sections
-# shellcheck source=../../../lib/dot/doctor-desktop.sh
+source "$SCRIPT_DIR/diagnose/toolchain.sh" # the toolchain sections
+# shellcheck source=diagnose/desktop.sh
 # shellcheck disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/doctor-desktop.sh" # niri + DMS checks
-# shellcheck source=../../../lib/dot/doctor-jobs.sh
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/doctor-jobs.sh" # launchd and systemd jobs
+source "$SCRIPT_DIR/diagnose/desktop.sh" # niri + DMS checks
+# shellcheck source=diagnose/jobs.sh
+source "$SCRIPT_DIR/diagnose/jobs.sh" # launchd and systemd jobs
 # shellcheck source-path=SCRIPTDIR source=doctor/platform.sh
 source "$SCRIPT_DIR/diagnose/platform.sh"
 # shellcheck source-path=SCRIPTDIR source=doctor/performance.sh
@@ -292,12 +294,12 @@ _doctor_rollback() {
 }
 
 # --- Agent hooks: dot cli hook run wired into each agent present ---
-# plugins/cli/libexec/hook-install.sh unwired names the agents an install
-# would change; without the hook an agent's state never reaches dot. broken
+# dot cli hook status --unwired names the agents an install would
+# change; without the hook an agent's state never reaches dot. --broken
 # names those whose hooks call a dot that is gone: the policy check was on
 # and has stopped, so that is a failure, not a warning.
 _doctor_agent_hooks() {
-  local installer="$SCRIPT_DIR/../../../plugins/cli/libexec/hook-install.sh" a present="" unwired broken rc=0
+  local a present="" unwired broken rc=0
   for a in claude gemini codex; do
     [[ ! -d "$HOME/.$a" ]] || present="$present, $a"
   done
@@ -305,10 +307,10 @@ _doctor_agent_hooks() {
     _ok "agent hooks" "no agent configured"
     return 0
   fi
-  unwired="$(bash "$installer" unwired 2>/dev/null)" || rc=$?
+  unwired="$(dot_ask cli hook status --unwired 2>/dev/null)" || rc=$?
   if [[ "$rc" == 2 ]]; then
     _warn "agent hooks" "jq is needed to check them"
-  elif broken="$(bash "$installer" broken 2>/dev/null)" && [[ -n "$broken" ]]; then
+  elif broken="$(dot_ask cli hook status --broken 2>/dev/null)" && [[ -n "$broken" ]]; then
     _fail "agent hooks" "the AI policy check is not running for ${broken//$'\n'/, }: the hooks call a dot that is gone; run dot cli hook install"
   elif [[ -n "$unwired" ]]; then
     _warn "agent hooks" "not wired for ${unwired//$'\n'/, }; run dot cli hook install"
@@ -323,8 +325,8 @@ _doctor_agent_hooks() {
 # dot ai inventory show --json names each version off its pin; missing
 # hooks are _doctor_agent_hooks' to report.
 _doctor_ai_pins() {
-  local inventory="$SCRIPT_DIR/../../../plugins/ai/libexec/inventory.sh" out off line
-  out="$(INV_PINNED_ONLY=1 bash "$inventory" show --json 2>/dev/null)" || out=""
+  local out off line
+  out="$(INV_PINNED_ONLY=1 dot_ask ai inventory show --json 2>/dev/null)" || out=""
   if [[ "$out" != *'"schema":"ai/inventory.v1"'* ]]; then
     ui_info "AI pins" "not checked (dot ai inventory show needs jq)"
     return 0

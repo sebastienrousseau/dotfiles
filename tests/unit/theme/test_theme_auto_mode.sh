@@ -38,7 +38,7 @@ autoCommit = false
 TOML
 
 # Source guard prevents main() from running and exposes the state helpers.
-source "$REPO_ROOT/bin/dot-theme-sync"
+source "$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 
 before="$(cksum "$data_file")"
 write_theme maui-light auto

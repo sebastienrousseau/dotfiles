@@ -107,7 +107,7 @@ report exists rather than just `chezmoi status`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DOTFILES_DRIFT_SHOW_DIFF` | `0` | When `1`, append `chezmoi diff` (excluding scripts/install/tests) to the report. Equivalent to `--diff`. |
+| `DOTFILES_DRIFT_SHOW_DIFF` | `0` | When `1`, append `chezmoi diff` (without scripts, install and tests) to the report. Equivalent to `--diff`. |
 
 ## References
 

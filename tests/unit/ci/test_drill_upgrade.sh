@@ -16,12 +16,12 @@ DRILL="$REPO_ROOT/tools/ci/drill-upgrade.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/drill-upgrade.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 FAKE="$WORK/checkout" WEB="$WORK/web" STUBS="$WORK/stubs"
-mkdir -p "$FAKE/tools/ci" "$FAKE/lib/dot" "$FAKE/defaults" "$FAKE/.github/actions/mise-toolchain" "$WEB" "$STUBS"
+mkdir -p "$FAKE/tools/ci" "$FAKE/lib/dot" "$FAKE/plugins/doctor/libexec/diagnose" "$FAKE/defaults" "$FAKE/.github/actions/mise-toolchain" "$WEB" "$STUBS"
 trace_copy "$DRILL" "$FAKE/tools/ci/"
 trace_copy "$REPO_ROOT/tools/ci/upgrade-state.py" "$FAKE/tools/ci/"
 trace_copy "$REPO_ROOT/tools/ci/release-stand-in.py" "$FAKE/tools/ci/"
 trace_copy "$REPO_ROOT/lib/dot/provision-state.sh" "$FAKE/lib/dot/"
-trace_copy "$REPO_ROOT/lib/dot/doctor-jobs.sh" "$FAKE/lib/dot/"
+trace_copy "$REPO_ROOT/plugins/doctor/libexec/diagnose/jobs.sh" "$FAKE/plugins/doctor/libexec/diagnose/"
 printf 'previous_dotfiles_version = "1.0.0"\n' >"$FAKE/defaults/.chezmoidata.toml"
 git -C "$FAKE" init -q
 git -C "$FAKE" add -A

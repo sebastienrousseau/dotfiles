@@ -248,7 +248,8 @@ _ai_chat_exec() {
   [[ "$bin" != ollama ]] || set -- run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
   # The one that came with this dot: what dot config apply put on PATH may
   # be older, and not know --via.
-  local session_helper="$_AI_COMMANDS_DIR/../../../../defaults/dot_local/bin/executable_dot-agent-session"
+  local session_helper
+  session_helper="$(resolve_chezmoi_source_dir)/dot_local/bin/executable_dot-agent-session"
   [[ -x "$session_helper" ]] || session_helper="$(command -v dot-agent-session 2>/dev/null)" || true
   if [[ -x "$session_helper" ]]; then
     [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || exec "$session_helper" --via "${DOT_SANDBOX[@]}" "$bin" "$@"
@@ -259,7 +260,7 @@ _ai_chat_exec() {
 
 # cmd_ai_setup [tool…] — authenticate / initialize AI CLIs (dot ai login).
 cmd_ai_setup() {
-  run_script "scripts/ops/ai-setup.sh" "AI setup script" "$@"
+  exec bash "$_AI_COMMANDS_DIR/../ai-setup.sh" "$@"
 }
 
 # cmd_ai_query <question…> — RAG query over the dotfiles repo (dot ai ask).
@@ -423,7 +424,7 @@ cmd_ai_draft() {
 # agent's hook writes (dot cli hook install wires them); no watcher needed.
 # With the cockpit binary, the table has each session's cost.
 cmd_ai_agent_status() {
-  local hook="${BASH_SOURCE[0]%/*}/../../../cli/libexec/hook.sh" costs rc=0
+  local costs rc=0
   if [[ " $* " == *" --watch "* ]]; then
     ai_status_watch "$@"
     return
@@ -433,12 +434,12 @@ cmd_ai_agent_status() {
     return
   fi
   if [[ " $* " == *" --json "* ]] || ! has_command dot-ai-tui; then
-    bash "$hook" --status --live "$@"
+    dot_ask cli hook status --live "$@"
     return
   fi
   costs="$(mktemp "${TMPDIR:-/tmp}/dot-ai-costs.XXXXXX")" || return 1
   dot-ai-tui cost --by session --tsv >"$costs" 2>/dev/null || :
-  bash "$hook" --status --live --costs "$costs" "$@" || rc=$?
+  dot_ask cli hook status --live --costs "$costs" "$@" || rc=$?
   rm -f "$costs"
   return "$rc"
 }

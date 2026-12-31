@@ -10,6 +10,8 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../lib/dot/sdk.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 manifest_script="$SCRIPT_DIR/aliases-manifest.sh"
 deprecations_file="$SCRIPT_DIR/../data/alias-deprecations.tsv"
 policy="${DOTFILES_ALIAS_POLICY:-standard}"
@@ -35,9 +37,10 @@ version_ge() {
 
 # The version in package.json (0.0.0 when absent).
 _gov_repo_version() {
-  local v=""
-  if [[ -f "$SCRIPT_DIR/../../../package.json" ]]; then
-    v="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' "$SCRIPT_DIR/../../../package.json" | head -1)"
+  local v="" file
+  file="$(resolve_source_dir)/package.json"
+  if [[ -f "$file" ]]; then
+    v="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' "$file" | head -1)"
   fi
   printf '%s\n' "${v:-0.0.0}"
 }
@@ -123,8 +126,7 @@ _gov_still_defined() {
   local alias_name="$1"
   awk -F'\t' -v n="$alias_name" '$1==n{found=1} END{exit(found?0:1)}' "$tmp_manifest" && return 0
   _gov_grep_tree "^[[:space:]]*(function[[:space:]]+)?${alias_name}[[:space:]]*\\(\\)" \
-    "$SCRIPT_DIR/../../../defaults/.chezmoitemplates/aliases" \
-    "$SCRIPT_DIR/../../../scripts/dot"
+    "$(resolve_chezmoi_source_dir)/.chezmoitemplates/aliases"
 }
 
 # 4) Deprecation window enforcement

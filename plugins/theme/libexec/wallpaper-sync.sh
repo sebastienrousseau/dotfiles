@@ -26,8 +26,8 @@ if [[ -f "$_DOTFILES_ROOT/.chezmoiroot" ]]; then
   [[ -n "$_sub" && -d "$_DOTFILES_ROOT/$_sub" ]] && _CHEZMOI_SRC="$_DOTFILES_ROOT/$_sub"
 fi
 DATA_FILE="${_CHEZMOI_SRC}/.chezmoidata.toml"
-# shellcheck source=../../../lib/dot/theme-catalog.sh disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/theme-catalog.sh"
+# shellcheck source=sync/catalog.sh disable=SC1091
+source "$SCRIPT_DIR/sync/catalog.sh"
 THEMES_FILE="$(dot_theme_catalog "$_CHEZMOI_SRC/.theme-manifest/themes.toml")"
 
 WALLPAPER_DIR_EXISTS=true

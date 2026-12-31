@@ -65,9 +65,8 @@ prune_audit_logs() {
 
 # The log.v1 logs ($XDG_STATE_HOME/dot/<domain>/log.jsonl) keep
 # DOT_LOG_RETENTION_DAYS (30) days of records.
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 # shellcheck source=../../../lib/dot/log.sh
-source "$ROOT/lib/dot/log.sh"
+source "${DOT_SDK:-${BASH_SOURCE[0]%/*}/../../../lib/dot}/log.sh"
 # A prune that fails (no usable date) still lets the installer log rotate;
 # the step then reports the failure.
 rc=0
