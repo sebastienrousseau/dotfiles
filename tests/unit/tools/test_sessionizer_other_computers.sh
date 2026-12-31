@@ -100,7 +100,7 @@ assert_equals "On a9:CLA-harbor|" "$OUT|$CALLS" "it only says where it is"
 test_start "a_computer_that_is_off_opens_nothing"
 printf '#!/bin/sh\nprintf "✗\\tgone\\tdoes not answer\\n"\n' >"$WORK/here/fzf"
 picker --
-assert_equals "" "$(grep -E '^ssh|^tmux (new-|attach|switch)' <<<"$CALLS")" "enter on it does nothing"
+assert_equals "" "$OUT$(grep -E '^ssh|^tmux (new-|attach|switch)' <<<"$CALLS")" "enter on it does nothing, without an error"
 
 test_start "a_broken_zoxide_leaves_the_list"
 printf '#!/bin/sh\nexit 1\n' >"$WORK/here/zoxide"
