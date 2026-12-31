@@ -4,6 +4,8 @@
 # ADR-019: Family Repository Split Supersedes Single-Repository Framing
 
 Status: Accepted (2026-12-13; records Decisions D10 and D4).
+Since 2026-12-31 (Decision D42) four programs move to repositories of their own:
+`dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy`. The shell plugins stay, as point 2 says.
 
 ## Context
 

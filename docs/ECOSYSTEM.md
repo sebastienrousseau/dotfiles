@@ -43,9 +43,10 @@ configuration. The table is generated from
 | `dot-security` | `dot security` | plugin | `plugins/security` | 1 | ships inside .dotfiles |
 | `dot-ui` | `dot-ui` | binary | `defaults/dot_local/share/dot-ui`, `plugins/ui` | 1 | ships inside .dotfiles |
 | `dot-mcp` | `dot mcp` | plugin | `plugins/mcp`, `defaults/dot_local/share/dot-mcp` | 1 | ships inside .dotfiles |
+| `dot-policy` | `dot-policy` | binary | `defaults/dot_local/share/dot-policy` | 1 | ships inside .dotfiles |
 | `dot-secrets` | `dot secret` | plugin | `plugins/secret` | 2 | ships inside .dotfiles |
 | `dot-agent` | `dot agent` | plugin | `plugins/agent` | 2 | ships inside .dotfiles |
-| `dot-ai` | `dot ai` | plugin | `plugins/ai`, `defaults/dot_local/share/dot-ai-tui` | 2 | ships inside .dotfiles |
+| `dot-ai` | `dot ai` | plugin | `plugins/ai`, `defaults/dot_local/share/dot-ai-tui` | 1 | ships inside .dotfiles |
 | `dot-theme` | `dot theme` | plugin | `plugins/theme` | 3 | ships inside .dotfiles |
 | `dot-doctor` | `dot doctor` | plugin | `plugins/doctor` | 3 | ships inside .dotfiles |
 | `dot` | `dot` | cli | `bin/dot`, `lib/dot`, `plugins` | final split | ships inside .dotfiles |
