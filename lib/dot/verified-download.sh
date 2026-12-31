@@ -72,7 +72,7 @@ _dot_script_verified() {
     printf 'Installer checksum mismatch: %s [dot.security.E0001]\nExpected: %s\nActual:   %s\n' "$url" "$expected" "$actual" >&2
     return 1
   fi
-  if ! head -n 1 "$file" | grep -q '^#!'; then
+  if [[ "$(LC_ALL=C head -c 2 "$file" | tr -d '\0')" != '#!' ]]; then
     printf 'Verified artifact is not an executable script: %s [dot.security.E0001]\n' "$url" >&2
     return 1
   fi

@@ -125,7 +125,7 @@ COMPONENTS=(
 )
 
 for component in "${COMPONENTS[@]}"; do
-  if ! rustup component list --installed | grep -q "^${component}"; then
+  if ! grep -q "^${component}" <<<"$(rustup component list --installed)"; then
     log_info "Installing component: ${component}"
     rustup component add "$component" || log_warn "Failed to install ${component}"
   fi

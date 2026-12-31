@@ -2,6 +2,18 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `dot ai` marks where a crash or a power cut ended an answer: "Cut off here" stands in the thread, and the agent that goes on with it is told.
+
+### Fixed
+
+- `dot ai` no longer tells an agent that another assistant began a conversation when it was the same one.
+- `dot-theme-sync`, `dot fleet apply`, the installer check and the Rust setup ask their questions without a pipe that could turn a yes into a no. A test refuses new ones.
+- Zathura's search hits keep the text under them readable, at 7:1 or more.
+
 ## [0.2.582] - 2026-12-31
 
 ### Security

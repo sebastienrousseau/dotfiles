@@ -291,7 +291,7 @@ _fleet_apply_run() {
 # One host's result line and event; counts cmd_fleet_apply's ok / fail.
 _fleet_apply_result() {
   local name="$1" ssh="$2" err_summary="" _evt_status="unknown"
-  if [[ -s "$tmpdir/$name.status" ]] && head -1 "$tmpdir/$name.status" | grep -q '^ok'; then
+  if [[ -s "$tmpdir/$name.status" ]] && [[ "$(head -n 1 "$tmpdir/$name.status")" == ok* ]]; then
     ui_ok "$name" "$ssh"
     ok=$((ok + 1))
   else
