@@ -13,6 +13,9 @@
 # would rely on. The expected grant is read from package.json so this
 # check cannot drift from the manifest.
 #
+# The themes of the website come from another repository byte for byte, with
+# their licence files beside them, so they are left out.
+#
 # Usage:
 #   check-copyright-headers.sh [--extensions=sh,lua,nix,...] [--excludes=REGEX]
 #                              [--no-spdx-value]
@@ -25,7 +28,7 @@
 set -euo pipefail
 
 EXTENSIONS_DEFAULT="sh,lua,nix,py,js,ts,go,rs,java,cpp,c,h,hpp"
-EXCLUDES_DEFAULT='(^|/)(node_modules|\.git|vendor|target|build)/|\.tmpl$|(^|/)(defaults/)?\.chezmoitemplates/'
+EXCLUDES_DEFAULT='(^|/)(node_modules|\.git|vendor|target|build)/|\.tmpl$|(^|/)(defaults/)?\.chezmoitemplates/|^docs/site/themes/'
 
 EXTENSIONS="$EXTENSIONS_DEFAULT"
 EXCLUDES="$EXCLUDES_DEFAULT"
