@@ -287,14 +287,15 @@ PY
 
   # A name of an older version stops lazygit, or makes it rewrite this file.
   test_start "lazygit_takes_its_settings_as_they_are"
+  lg_old="$(grep -nE '^ *(paging|pagers|pager|useConfig|externalDiffCommand|editCommand|editCommandTemplate|openCommand|showBranchCommitHash|windowSize):' "$CFG/lazygit/config.yml")"
+  assert_equals "" "$lg_old" "none has a name of an older version"
+  # Where lazygit is installed, it is asked itself.
   if command -v lazygit >/dev/null 2>&1; then
     mkdir -p "$WORK/lg"
     cp "$CFG/lazygit/config.yml" "$WORK/lg/config.yml"
     lg_said="$(HOME="$WORK/lg" TERM=xterm timeout 20 lazygit -ucd "$WORK/lg" </dev/null 2>&1)"
     assert_equals "" "$(grep -iE 'migrated|validation|unrecognized' <<<"$lg_said")" "it has nothing to say about them"
     assert_equals "" "$(diff "$CFG/lazygit/config.yml" "$WORK/lg/config.yml")" "and leaves them alone"
-  else
-    test_skip "no lazygit here"
   fi
 
   # yazi reads past a section that it does not know, without a word.

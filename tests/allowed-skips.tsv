@@ -20,6 +20,7 @@ macos	GNU tar or zip is not installed
 macos	PyYAML is not installed
 macos	install is not GNU install
 macos	jsonschema is not installed
+macos	no GNU dircolors here
 macos	no /proc/sys/kernel/random/uuid here
 macos	no [secrets.policy] provider in .chezmoidata.toml
 macos	no bash 4 with GNU tools here
