@@ -10,6 +10,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot doctor` on a Mac with a minimal setup no longer reports a failure for
+  an Ollama that was never installed. It says how to install it.
 - Shift+Tab goes back through the completions in zsh and bash. In zsh with vi's keys it ended the typing instead.
 - `dot ai` no longer tells an agent that another assistant began a conversation when it was the same one.
 - `dot-theme-sync`, `dot fleet apply`, the installer check and the Rust setup ask their questions without a pipe that could turn a yes into a no. A test refuses new ones.
