@@ -3,8 +3,6 @@
 .github/actions/setup-chezmoi/action.yml inputs.version 1
 .github/actions/setup-chezmoi/action.yml steps.resolve.outputs.bin_dir 1
 .github/actions/setup-chezmoi/action.yml steps.resolve.outputs.version 1
-.github/workflows/reusable-copyright-lint.yml inputs.excludes 1
-.github/workflows/reusable-copyright-lint.yml inputs.extensions 1
 .github/workflows/reusable-lua-lint.yml inputs.luacheck_version 1
 .github/workflows/reusable-lua-lint.yml inputs.strict 1
 .github/workflows/reusable-lua-lint.yml inputs.stylua_version 1

@@ -34,7 +34,7 @@ func pagePart(t *testing.T, page, name string) string {
 
 // The page is written by hand, because dot-policy reads its own arguments: what
 // it names is what --help names, and the other way round.
-func TestTheManualPageNamesWhatHelpNames(t *testing.T) {
+func TestTheManualPageOfDotPolicyNamesWhatHelpNames(t *testing.T) {
 	raw, err := os.ReadFile("man/dot-policy.1")
 	if err != nil {
 		t.Fatal(err)
