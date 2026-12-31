@@ -104,6 +104,36 @@ fn a_command_is_found_by_its_names_alone() {
     shows(&test, "/the");
 }
 
+/// The new thread has what was said and none of what is the old one's alone:
+/// with its session, two threads would write into one.
+#[test]
+fn a_fork_is_a_thread_of_its_own() {
+    let stage = Stage::new("");
+    let mut head = Stage::head("a", "Kept", 60);
+    head.session = "its-session".into();
+    (head.pinned, head.settled) = (true, true);
+    let store = stage.world().store;
+    store.save(&head).unwrap();
+    store.append("a", &said()).unwrap();
+    let mut test = stage.open(120, 50);
+    click(&mut test, "Kept");
+    assert_eq!(
+        test.model().talk().head,
+        head,
+        "the old one, as it was kept"
+    );
+    command(&mut test, "fork");
+    let talk = test.model().talk();
+    assert_eq!(talk.items, said());
+    let of_its_own = (&*talk.head.id, &*talk.head.session, &*talk.head.title);
+    assert_eq!(of_its_own, ("", "", ""));
+    assert!(!talk.head.pinned && !talk.head.settled);
+    assert_eq!(
+        (&talk.head.agent, &talk.head.folder),
+        (&head.agent, &head.folder)
+    );
+}
+
 #[test]
 fn tab_writes_the_command_to_add_words_to_it() {
     let stage = Stage::new("");
