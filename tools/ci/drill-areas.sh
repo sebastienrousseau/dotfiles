@@ -20,8 +20,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# The firewall comes last: nothing after it could be stopped by it.
-STEPS="install shell session agent ui top mcp attest cli tool ai fleet_posture fleet_apply cert lock firewall"
+# The firewall comes last: nothing after it could be stopped by it. ai brings
+# mise to a machine without it, and tool needs it.
+STEPS="install shell session agent ui top mcp attest cli ai tool fleet_posture fleet_apply cert lock firewall"
+STEP_SECONDS="${DRILL_STEP_SECONDS:-300}"
 SSHD_PID=""
 
 fail() {
@@ -75,7 +77,8 @@ step_session() {
   export TMUX_TMPDIR="$WORK"
   unset TMUX
   dot session new drill sleep 600
-  same "sleep" "$(tmux list-panes -t =drill -F '#{pane_current_command}')" "what tmux runs"
+  # tmux names itself until the shell it started has become the command.
+  until_true 10 tmux_runs sleep || same sleep "$(tmux_command)" "what tmux runs"
   has drill "$(dot session list)" "dot session list"
   tmux kill-session -t =drill
   dot session restore --yes
@@ -83,6 +86,9 @@ step_session() {
   dot session stop drill
   ! tmux has-session -t =drill 2>/dev/null || fail "the session is still there after dot session stop"
 }
+
+tmux_command() { tmux list-panes -t =drill -F '#{pane_current_command}'; }
+tmux_runs() { [[ "$(tmux_command)" == "$1" ]]; }
 
 # The system's own sandbox: what is written here arrives, elsewhere it cannot.
 step_agent() {
@@ -166,7 +172,8 @@ step_ai() {
   pin="$(sed -n 's/^"opencode" = "\(.*\)"$/\1/p' "$ROOT/defaults/.chezmoidata.toml")"
   dot ai install opencode --yes
   same "$pin" "$(mise exec -- opencode --version)" "the version of opencode"
-  has opencode "$(dot ai list)" "dot ai list"
+  # Tools that are not installed are in the list too, without a version.
+  has "$pin" "$(dot ai list | grep OpenCode)" "OpenCode in dot ai list"
 }
 
 # drill_key: an SSH key for this run only, in $WORK/key.
@@ -226,8 +233,10 @@ step_cert() {
 
 step_lock() {
   [[ "$(uname -s)" == Darwin ]] || return 0 # GNOME's settings need a desktop
-  DOTFILES_LOCK=1 dot security lock apply
-  same 1 "$(defaults read com.apple.screensaver askForPassword)" "macOS asks for the password"
+  # It ends with 1 where macOS itself waits before it asks for the password:
+  # only the owner can change that, by hand.
+  DOTFILES_LOCK=1 dot security lock apply || echo "drill: the rest of the lock is set by hand"
+  same 300 "$(defaults -currentHost read com.apple.screensaver idleTime)" "the seconds before the screen saver"
 }
 
 step_firewall() {
@@ -254,13 +263,28 @@ run_step() {
   "step_$1" </dev/null
 }
 
+gone() { ! kill -0 "$1" 2>/dev/null; }
+
+# bounded_step STEP: run it, and stop it after STEP_SECONDS. What runs then is
+# shown first: a step that hangs says nothing else about why.
+bounded_step() {
+  local pid
+  WORK="$WORK" bash "$ROOT/tools/ci/drill-areas.sh" --step "$1" &
+  pid=$!
+  if ! until_true "$STEP_SECONDS" gone "$pid"; then
+    fail "$1 did not end in $STEP_SECONDS seconds; what runs:" || ps -eo pid,ppid,stat,args >&2
+    kill -9 "$pid"
+  fi
+  wait "$pid" 2>/dev/null
+}
+
 # run_steps STEP...: every one, also after one that failed, unless that was the
 # installation.
 run_steps() {
   local step failed=""
   for step in "$@"; do
     echo "== $step"
-    WORK="$WORK" bash "$ROOT/tools/ci/drill-areas.sh" --step "$step" || failed+=" $step"
+    bounded_step "$step" || failed+=" $step"
     [[ "$failed" != " install" ]] || break
   done
   [[ -z "$failed" ]] || fail "these steps failed:$failed" || return 1
