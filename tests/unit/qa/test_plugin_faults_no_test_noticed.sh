@@ -171,18 +171,6 @@ test_start "start_refuses_an_option_it_does_not_know"
 ai_fn _ai_rt_start_opts --no-such-option claude
 assert_equals "1" "$?" "and does not take it for the agent"
 
-test_start "a_full_roster_offers_nothing_to_install"
-offers() {
-  dot_can_ask() { :; }
-  _ai_can_offer
-}
-missing=(claude)
-ai_fn offers
-assert_equals "0" "$?" "a missing tool is offered"
-missing=()
-ai_fn offers
-assert_equals "1" "$?" "but not none"
-
 test_start "wait_refuses_an_option_it_does_not_know"
 (ulimit -t 5 && ai_fn cmd_ai_wait --no-such-option) >/dev/null 2>&1
 assert_equals "64" "$?" "and does not read it for ever"

@@ -6,8 +6,8 @@
 #
 # Every case runs ai.sh: the bridge prompt it builds (system metadata,
 # --pattern/--style/-p steering), the grouped provider listing of
-# `dot ai tools`, its status cache (cold probe, warm read, TTL expiry), and
-# the gum launcher's labels on a pseudo-terminal. The plugins/ai/libexec/ai/ai-commands.sh
+# `dot ai tools`, and its status cache (cold probe, warm read, TTL
+# expiry). The plugins/ai/libexec/ai/ai-commands.sh
 # bodies are exported recording stubs (the lib's re-source guard is set);
 # gum and every provider binary are PATH stubs; HOME/XDG live in a mktemp
 # sandbox; nothing touches the network or a real AI CLI.
@@ -168,52 +168,5 @@ cached="$(
   _ai_get_cached_status
 )"
 assert_equals "$(<"$CACHE")" "$cached" "_ai_get_cached_status prints the cache"
-
-# ── launcher on a pseudo-terminal ─────────────────────────────────────────
-TTY_OUT="$WORK/tty.out"
-tty_ai() {
-  local inner="$WORK/tty_inner.sh" rcfile="$WORK/tty.rc"
-  rm -f "$rcfile"
-  printf '%s %q ai tools\necho $? >%q\n' "$REAL_BASH" "$AI_SCRIPT" "$rcfile" >"$inner"
-  {
-    local _i=0
-    # script(1) hangs up once its stdin hits EOF; hold it open until done.
-    while [[ ! -f "$rcfile" && $_i -lt 1800 ]]; do
-      sleep 0.1
-      _i=$((_i + 1))
-    done
-  } | if [[ "$(uname -s)" == Darwin ]]; then
-    script -q "$TTY_OUT.raw" "$REAL_BASH" "$inner" >/dev/null 2>&1
-  else
-    # util-linux script(1) runs through $SHELL; dash would drop BASH_FUNC_*.
-    SHELL="$REAL_BASH" script -qec "$REAL_BASH '$inner'" "$TTY_OUT.raw" >/dev/null 2>&1
-  fi
-  tr -d '\r' <"$TTY_OUT.raw" >"$TTY_OUT"
-  cat "$rcfile" 2>/dev/null || echo 255
-}
-
-test_start "ai_picker_is_flat_with_role_labels"
-if ! command -v script >/dev/null 2>&1; then
-  test_skip "script(1) is not installed"
-else
-  # Every row cached so the missing-provider prompt stays out of the way.
-  mkdir -p "$(dirname "$CACHE")"
-  : >"$CACHE"
-  for b in claude codex goose crush amp kimi opencode \
-    autohand vibe qwen sgpt agy; do
-    printf '%s\t0\t\n' "$b" >>"$CACHE"
-  done
-  printf 'copilot\t1\t1.0.11\naider\t1\t0.86.1\nollama\t1\t0.12.0\n' >>"$CACHE"
-  : >"$CALLS"
-  # PATH without mise: the install offer needs mise, so it is skipped.
-  rc="$(GUM_LAUNCH="Copilot CLI      — agent" tty_ai)"
-  assert_equals "0" "$rc" "launcher flow exits 0"
-  assert_file_contains "$CALLS" "ARGS: choose --header Select an AI CLI" "picker uses Select wording"
-  picker="$(sed -n '/ARGS: choose --header Select an AI CLI/,$p' "$CALLS" | sed -n '2,4p')"
-  assert_equals "Copilot CLI      — agent
-Aider            — coding
-Ollama           — local" "$picker" "flat list of 16-wide names with role labels"
-  assert_file_contains "$CALLS" "launched copilot" "picked label resolves to its binary"
-fi
 
 print_summary

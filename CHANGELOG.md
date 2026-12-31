@@ -21,6 +21,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- `dot ai list` only lists. It no longer asks to install what is missing, or which tool to start: `dot ai install` and `dot ai` do that.
 - `dot ai` keeps its threads, undo copies and socket in `~/.local/state/dot/ai`. The next `dot ai` moves what is in `~/.local/state/dot-ai` and leaves a link there. End the agents that run in the sandbox before you update: those started earlier do not have the new folder hidden from them.
 - `DOT_AI_STATUS_TTL` and `DOT_AI_PROBE_JOBS` take the place of `DOTFILES_AI_STATUS_TTL` and `DOTFILES_AI_PROBE_JOBS`, which work until 0.2.584. `dot ai ask` no longer needs a program of its own in `~/.local/bin`.
 - doc.dotfiles.io has the Opensource theme of ssg in the colours of a Beonux, light and dark. The menu opens at the part you read, and each page links to its source.
@@ -36,6 +37,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot ai install` says why a tool cannot be installed when it has no fixed version, not only that it failed.
 - On a narrow terminal, `dot ai` without an AI gives each command to copy a line of its own, and the summary over a command goes on under itself by whole words.
 - The manual pages of the domains end in `.1dot`, so a package of a program such as `dot-top` can bring its own, and removing `dot` leaves that one alone.
 - `dot fleet posture` no longer waits for ever for a check that does not answer. After five minutes (`DOT_FLEET_CHECK_TIMEOUT`) the check is unknown.

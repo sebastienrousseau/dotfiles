@@ -5,9 +5,7 @@
 #
 # Behavioural coverage for the install / launcher / bridge branches of
 # plugins/ai/libexec/ai.sh that test_ai_exhaustive.sh does not reach:
-# the "missing providers" flow behind `dot ai tools` (gum "Install all",
-# "Choose which to install", pick-nothing, no-gum tips), the launcher
-# tip without gum, the run log hook, the bridge's --help / bad --style /
+# `dot ai list` at a terminal, the run log hook, the bridge's --help / bad --style /
 # cursor alias (no longer offered), the interactive-install prompts (gum confirm, plain read,
 # mise failure, no mise) and the deprecated verbs (local, ai-query,
 # tools install). Everything runs against sandboxed shims — no AI CLI,
@@ -175,82 +173,24 @@ PYTTY
 
 AI_TEST_TTY=1
 
-# ── `dot ai tools`: missing providers, gum "Install all" ────────────
-test_start "ai_tools_install_all_via_gum"
-MISE_FAIL_PKG="pipx:aider-chat" GUM_MISSING="Install all" \
-  run_ai "$GUM:$MISE:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "install-all flow exits 0"
-assert_contains "Run 'dot ai' again to see updated status" "$OUT" "install-all completes"
-assert_contains "Codex CLI" "$OUT" "codex listed"
-assert_file_contains "$CALLS" "mise use -g codex@$CODEX_PIN" "codex installed through mise"
-assert_file_contains "$CALLS" "mise use -g pipx:aider-chat[uvx_args=--python 3.12]@0.86.2" "aider attempted through mise"
-assert_contains "mise: install failed" "$OUT" "the failed mise install is reported"
-assert_contains "Ollama" "$OUT" "and the run continues past it"
-assert_contains "No AI CLIs installed" "$OUT" "nothing installed warning"
-assert_file_not_exists "$CACHE" "status cache invalidated after installs"
-
-# ── `dot ai tools`: gum "Choose which to install" with a selection ──
-test_start "ai_tools_choose_which_via_gum"
-GUM_MISSING="Choose which to install" GUM_PICK='Codex CLI\nOpenCode' \
-  run_ai "$GUM:$MISE:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "choose-which flow exits 0"
-assert_file_contains "$CALLS" "codex@$CODEX_PIN" "picked codex installed"
-assert_file_contains "$CALLS" "opencode@1.19.6" "picked opencode installed"
-if grep -q 'aider' "$CALLS"; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: unpicked provider must not be installed"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: unpicked provider not installed"
-fi
-
-# ── `dot ai tools`: gum "Choose which" but nothing picked ──────────
-test_start "ai_tools_choose_nothing_via_gum"
-GUM_MISSING="Choose which to install" GUM_PICK="" \
-  run_ai "$GUM:$MISE:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "empty pick exits 0"
-if grep -q 'mise use' "$CALLS"; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: nothing should be installed"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: nothing installed"
-fi
-
-test_start "ai_tools_enter_installs_nothing"
-GUM_MISSING=Enter run_ai "$GUM:$MISE:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "Enter exits 0"
+# ── `dot ai list` lists, also for a person at a terminal with gum ──
+test_start "ai_list_asks_nothing"
+GUM_MISSING="Install all" GUM_LAUNCH="Claude Code" run_ai "$GUM:$MISE:$BASE_PATH" ai tools
+assert_equals 0 "$RC" "it ends by itself"
 assert_contains "Codex CLI" "$OUT" "the roster is listed"
-assert_false "grep -q 'mise use' '$CALLS'" "and nothing is installed"
+assert_contains "No AI CLIs installed" "$OUT" "and that none is here"
+assert_contains "dot ai install NAME" "$OUT" "it says how to add one"
+assert_not_contains "[y/N]" "$OUT" "there is no question"
+assert_false "[[ \"\$OUT\" == *'Missing AI providers'* ]]" "and no menu"
+assert_false "grep -q 'mise use' '$CALLS'" "nothing is installed"
 
-# ── `dot ai tools`: mise present, no gum → a plain yes/no ──────────
-test_start "ai_tools_missing_without_gum_asks_and_respects_no"
-AI_TTY_INPUT=$'n\n' run_ai "$MISE:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "declining exits 0"
-assert_contains "missing AI tool(s)? [y/N]" "$OUT" "a plain yes/no is asked"
-assert_false "grep -q 'mise use' '$CALLS'" "no means nothing installs"
-
-test_start "ai_tools_missing_without_gum_yes_installs"
-AI_TTY_INPUT=$'y\n' run_ai "$MISE:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "consenting exits 0"
-assert_file_contains "$CALLS" "mise use -g codex@$CODEX_PIN" "yes installs the missing tools"
-
-# ── `dot ai tools`: gum's menu is drawn with symbols and arrows ─────
-test_start "ai_tools_asks_a_screen_reader_in_words"
-AI_TTY_INPUT=$'n\n' DOTFILES_ACCESSIBILITY=1 GUM_MISSING="Install all" run_ai "$GUM:$MISE:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "declining exits 0"
-assert_contains "missing AI tool(s)? [y/N]" "$OUT" "a plain yes/no is asked"
-assert_false "grep -q 'mise use' '$CALLS'" "no means nothing installs"
-
-# ── `dot ai tools`: something installed, no gum → launcher tip ─────
 mk_tool claude
-test_start "ai_tools_installed_without_gum"
-# Other tools are still missing, so the install question comes first: no.
-AI_TTY_INPUT=$'n\n' run_ai "$TOOLS:$BASE_PATH" ai tools
-assert_equals 0 "$RC" "launcher tip exits 0"
-assert_contains "Install gum for interactive launcher" "$OUT" "gum launcher tip"
-assert_file_exists "$CACHE" "status cache written"
-assert_file_contains "$CACHE" "claude" "cache lists the probed tool"
+test_start "ai_list_starts_nothing"
+GUM_LAUNCH="Claude Code" run_ai "$TOOLS:$GUM:$BASE_PATH" ai tools
+assert_equals 0 "$RC" "it ends by itself"
+assert_not_contains "claude-ran" "$OUT" "no agent is started"
+assert_not_contains "gum" "$OUT" "and no other program is advertised"
+assert_file_contains "$CACHE" "claude" "the cache has the probed tool"
 
 AI_TEST_TTY=0
 

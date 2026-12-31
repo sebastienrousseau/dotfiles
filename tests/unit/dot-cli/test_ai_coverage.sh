@@ -3,9 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC2034,SC2317
 # Behavioural coverage for plugins/ai/libexec/ai.sh: the status cache
-# (cold probe and warm read), the interactive install/launch flow of
-# `dot ai tools` on a pseudo-terminal (gum "Install all", "Choose which",
-# the no-gum mise path, the launcher), run_ai_with_context (styles, raw
+# (cold probe and warm read), run_ai_with_context (styles, raw
 # mode, every not-installed arm, the run log), and the whole dispatcher.
 #
 # The plugins/ai/libexec/ai/ai-commands.sh bodies (installers, cockpit, gateway, …) are
@@ -89,13 +87,7 @@ case "$1" in
   style) shift; printf "%s\n" "${@: -1}" ;;
   choose)
     cat >/dev/null
-    if [[ "$*" == *"Missing AI providers"* ]]; then
-      printf "%s\n" "${GUM_MISSING:-Skip}"
-    elif [[ "$*" == *--no-limit* ]]; then
-      printf "%b" "${GUM_PICK:-}"
-    else
-      printf "%s\n" "${GUM_LAUNCH:-}"
-    fi ;;
+    ;;
   spin) [[ "$*" == *Qwen* ]] && exit 1; exit 0 ;;
   confirm) exit "${GUM_CONFIRM_RC:-0}" ;;
 esac
@@ -123,39 +115,6 @@ ai() {
 seed_cache() {
   mkdir -p "$(dirname "$CACHE")"
   printf 'claude\t0\t\ncodex\t1\t\ngoose\t0\t\n' >"$CACHE"
-}
-
-# ── pty runner (script(1)); xtrace records replayed on stderr ─────────────
-# TTY_ANSWER, when set, is typed into the terminal first: a plain [y/N]
-# prompt reads it from /dev/tty instead of waiting out the cap below.
-TTY_OUT="$WORK/tty.out"
-tty_ai() {
-  local inner="$WORK/tty_inner.sh" rcfile="$WORK/tty.rc" rc
-  rm -f "$rcfile"
-  # `env -u CI`: these cases simulate a person at a terminal; under CI=true
-  # the consent rule (rightly) treats nobody as there to ask.
-  printf 'env -u CI %s %q ai tools\necho $? >%q\n' "$REAL_BASH" "$AI" "$rcfile" >"$inner"
-  {
-    local _i=0
-    [[ -z "${TTY_ANSWER:-}" ]] || printf '%s\n' "$TTY_ANSWER"
-    # script(1) hangs up the child once its stdin hits EOF, so stdin stays
-    # open until the flow reports back (generous cap for a loaded CI box).
-    while [[ ! -f "$rcfile" && $_i -lt 1800 ]]; do
-      sleep 0.1
-      _i=$((_i + 1))
-    done
-  } | if [[ "$(uname -s)" == Darwin ]]; then
-    script -q "$TTY_OUT.raw" "$REAL_BASH" "$inner" >/dev/null 2>&1
-  else
-    # util-linux script(1) runs the command through $SHELL; a dash /bin/sh
-    # would drop the exported BASH_FUNC_* stubs on the way through.
-    SHELL="$REAL_BASH" script -qec "$REAL_BASH '$inner'" "$TTY_OUT.raw" >/dev/null 2>&1
-  fi
-  tr -d '\r' <"$TTY_OUT.raw" >"$TTY_OUT.all"
-  grep -E '^\++@COV@:' "$TTY_OUT.all" >&2
-  grep -vE '^\++@COV@:' "$TTY_OUT.all" >"$TTY_OUT"
-  rc="$(cat "$rcfile" 2>/dev/null || echo 255)"
-  return "$rc"
 }
 
 # ===========================================================================
@@ -198,49 +157,6 @@ out="$(
   _ai_get_cached_status | head -1
 )"
 assert_equals $'0.9.1\ninstalled\nclaude\t0\t' "$out" "helpers behave"
-
-if ! command -v script >/dev/null 2>&1; then
-  test_start "pty_available"
-  test_skip "script(1) is not installed"
-else
-  test_start "tty_install_all_then_launch"
-  seed_cache
-  : >"$CALLS"
-  GUM_MISSING="Install all" GUM_LAUNCH="Codex CLI        — agent" tty_ai
-  rc=$?
-  assert_equals "0" "$rc" "flow exits 0"
-  assert_file_contains "$CALLS" "native goose Goose" "goose uses native installer"
-  for n in claude agy amp kimi; do
-    assert_file_contains "$CALLS" "native $n " "$n uses native installer"
-  done
-  assert_file_contains "$TTY_OUT" "install failed" "a failed install is reported"
-  assert_file_contains "$TTY_OUT" "Run 'dot ai' again" "done message"
-  assert_file_not_exists "$CACHE" "cache invalidated after installs"
-  assert_file_contains "$CALLS" "launched codex" "picked CLI is exec'd"
-
-  test_start "tty_choose_which_to_install"
-  seed_cache
-  : >"$CALLS"
-  GUM_MISSING="Choose which to install" GUM_PICK='Aider\n\nKimi CLI\n' GUM_LAUNCH="" tty_ai
-  assert_file_contains "$CALLS" "native kimi Kimi CLI" "picked native tool installed"
-  assert_file_contains "$TTY_OUT" "Aider" "picked mise tool installed"
-  assert_output_not_contains "launched codex" "cat '$CALLS'"
-
-  test_start "tty_install_without_gum_uses_mise"
-  seed_cache
-  : >"$CALLS"
-  TTY_ANSWER=y MISE_RC=1 PATH="$NOGUM_PATH" tty_ai
-  assert_file_contains "$TTY_OUT" "via mise (npm:crush@9.9.9)" "plain mise install announces the pinned version"
-  assert_file_contains "$CALLS" "mise use -g npm:crush@9.9.9" "mise invoked directly"
-  assert_file_contains "$TTY_OUT" "Install gum for interactive launcher" "no-gum launcher tip"
-
-  test_start "tty_no_gum_tips"
-  seed_cache
-  : >"$CALLS"
-  TTY_ANSWER=n PATH="$NOGUM_PATH" tty_ai
-  assert_file_contains "$TTY_OUT" "missing AI tool(s)? [y/N]" "without gum a plain yes/no is asked"
-  assert_true "! grep -q '^mise ' '$CALLS'" "answering no installs nothing"
-fi
 
 # ===========================================================================
 test_start "bridge_usage_and_style_errors"

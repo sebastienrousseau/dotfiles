@@ -146,7 +146,7 @@ preview_of() {
 only_shells() {
   local programs
   programs="$(tmux list-panes -s -t "=$1:" -F '#{pane_current_command}' 2>/dev/null)" || return 1
-  [[ -n "$programs" ]] && ! grep -qvxE '(ba|z|fi|da)?sh|nu|pwsh' <<<"$programs"
+  [[ -n "$programs" ]] && ! grep -qvxE 'bash|zsh|fish|dash|sh|nu|pwsh' <<<"$programs"
 }
 
 # sessions_over: the sessions of agents that ended: nobody looks at them, and

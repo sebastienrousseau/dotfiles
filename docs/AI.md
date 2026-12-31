@@ -56,7 +56,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai "<prompt>"` | One-shot prompt on Claude |
 | `dot ai <tool> "<prompt>"` | One-shot prompt on a named tool (e.g. `dot ai codex "add tests"`) |
 | `dot ai start [tool]` | Open an interactive session (picker if no tool) |
-| `dot ai list` | Install status of the roster, with an install picker (`dot ai tools`) |
+| `dot ai list` | Which AI tools are installed, and in which version (`dot ai tools`) |
 | `dot ai install [all\|native\|<tool>] [--yes]` | Install all missing tools, those with an installer of their own, or one, with what they need (asks first) |
 | `dot ai gateway serve [stop\|status]` | Start the local Claude gateway (API key by default) **and** route the other tools through it |
 | `dot ai gateway show [--json]` | The running gateway's requests, tokens, tool calls and cost |
@@ -331,7 +331,7 @@ These tools are not installed for you. Install what you want with `dot ai instal
 
 On the maintainer's computers (`features.maintainer`) four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
 
-`dot ai list` shows install status grouped by role and offers an interactive install picker. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOT_AI_STATUS_TTL`).
+`dot ai list` shows install status grouped by role. It only lists: `dot ai install NAME` adds a tool, and `dot ai` starts one. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOT_AI_STATUS_TTL`).
 
 ## Run cost and telemetry
 

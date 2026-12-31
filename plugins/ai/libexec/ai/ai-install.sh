@@ -73,7 +73,7 @@ ai_pinned_spec() {
   local version
   version="$(_ai_pinned_version "$1")"
   if [[ -z "$version" ]]; then
-    ui_warn "$1" "no pinned version in [ai_tools] (defaults/.chezmoidata.toml)"
+    ui_warn "$1" "no pinned version in [ai_tools] (defaults/.chezmoidata.toml)" >&2
     return 1
   fi
   printf '%s@%s\n' "$1" "$version"
