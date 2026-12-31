@@ -1,0 +1,4 @@
+{{- /* fzf-terminal-colors: fzf in the 16 colours of the terminal, which every
+       theme keeps at a contrast of 7:1, dark and light. fzf/fzf.zsh and
+       dot_bashrc are no templates and hold the same words. */ -}}
+16,fg:-1,bg:-1,hl:12,fg+:-1:bold,bg+:-1,hl+:12:bold,info:8,border:8,label:8,separator:8,scrollbar:8,preview-border:8,preview-scrollbar:8,prompt:12,pointer:12,marker:2,spinner:12,header:8,gutter:-1,query:-1,disabled:8

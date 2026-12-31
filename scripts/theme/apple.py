@@ -75,11 +75,6 @@ ANSI = {
 STATUS = {"error": "pink", "warning": "orange", "success": "green", "info": "blue"}
 LEADS = ("accent", "secondary", "tertiary")
 BLACK, WHITE = "#000000", "#ffffff"
-# WCAG 1.4.6 AAA for large-scale text (18pt, or 14pt bold): 4.5:1. The tmux
-# bar labels are terminal text; at the default 20pt they are large, so the
-# session blocks can be Apple's exact Default values (lowest: light purple
-# with white, 5.04:1). The template falls back to the 7:1 table below 18pt.
-LARGE_TEXT_RATIO = 4.5
 # Normal text (WCAG 1.4.6); equals aaa.MIN_RATIO, spelled out because
 # default arguments are evaluated while aaa may still be importing apple.
 TEXT_RATIO = 7.0
@@ -198,10 +193,9 @@ def apply(theme: dict[str, Any]) -> dict[str, Any]:
 
 
 # The tmux bars carry white labels. White needs a deep block, and Apple
-# defines one for every colour: its Increased contrast (light) value, which
-# reads at 4.54-6.12:1 under white, WCAG AAA for large text. So bar blocks are
-# those exact values in both appearances; only under the 7:1 rule (fonts below
-# 18pt) do they deepen further, keeping hue.
+# defines one for every colour: its Increased contrast (light) value. Where
+# that is under 7:1 with white it deepens further, keeping its hue. The bar is
+# never counted as large text: a phone or a zoomed-out window draws it small.
 BAR_LABEL = WHITE
 # The right-hand blocks (indicators, time) are always this colour, so no
 # session may take it, or any colour that sits beside it on the same bar
@@ -213,13 +207,13 @@ BAR_ALERT, BAR_ACTIVITY = "pink", "orange"
 FRAME = (BLACK, WHITE)
 
 
-def bar_block(name: str, ratio: float = TEXT_RATIO) -> str:
+def bar_block(name: str) -> str:
     """Apple's Increased contrast (light) `name`, deepened only if white needs it."""
-    return _deepen(SYSTEM[name][2], ratio)
+    return _deepen(SYSTEM[name][2])
 
 
-def _deepen(value: str, ratio: float) -> str:
-    if aaa.contrast(aaa.hex_rgb(value), aaa.hex_rgb(BAR_LABEL)) >= ratio:
+def _deepen(value: str) -> str:
+    if aaa.contrast(aaa.hex_rgb(value), aaa.hex_rgb(BAR_LABEL)) >= TEXT_RATIO:
         return value
     return aaa.legible(value, [BAR_LABEL])
 
@@ -228,11 +222,9 @@ def _near_bar(name: str) -> bool:
     return _delta_e(SYSTEM[name][2], SYSTEM[BAR_COLOUR][2]) < SUPPORT_MIN_DE
 
 
-def sessions(ratio: float = TEXT_RATIO) -> list[tuple[str, str]]:
+def sessions() -> list[tuple[str, str]]:
     """One white-labelled bar block per Apple colour distinct from the bar's."""
-    return [
-        (bar_block(name, ratio), BAR_LABEL) for name in SYSTEM if not _near_bar(name)
-    ]
+    return [(bar_block(name), BAR_LABEL) for name in SYSTEM if not _near_bar(name)]
 
 
 def sessions_toml() -> str:
@@ -245,25 +237,16 @@ def sessions_toml() -> str:
         "# out of the session lists); alert and activity mark prefix/bell and",
         "# activity; frame is the top bar's window block.",
     ]
-    tables = (
-        ("apple_sessions", TEXT_RATIO, "7:1 labels, for fonts under 18pt"),
-        (
-            "apple_sessions_large",
-            LARGE_TEXT_RATIO,
-            "exact Apple values; WCAG AAA large text (4.5:1)",
-        ),
-    )
-    for table, ratio, note in tables:
-        pairs = ", ".join(f'"{b}/{lab}"' for b, lab in sessions(ratio))
-        lines += ["", f"# {note}", f"[{table}]"]
-        lines += [f"dark = [{pairs}]", f"light = [{pairs}]"]
-        for key, name in (
-            ("bar", BAR_COLOUR),
-            ("alert", BAR_ALERT),
-            ("activity", BAR_ACTIVITY),
-        ):
-            lines.append(f'{key} = "{bar_block(name, ratio)}/{BAR_LABEL}"')
-        lines.append(f'frame = "{FRAME[0]}/{FRAME[1]}"')
+    pairs = ", ".join(f'"{b}/{lab}"' for b, lab in sessions())
+    lines += ["", "# Every label at 7:1", "[apple_sessions]"]
+    lines += [f"dark = [{pairs}]", f"light = [{pairs}]"]
+    for key, name in (
+        ("bar", BAR_COLOUR),
+        ("alert", BAR_ALERT),
+        ("activity", BAR_ACTIVITY),
+    ):
+        lines.append(f'{key} = "{bar_block(name)}/{BAR_LABEL}"')
+    lines.append(f'frame = "{FRAME[0]}/{FRAME[1]}"')
     return "\n".join(lines) + "\n"
 
 

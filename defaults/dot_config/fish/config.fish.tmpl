@@ -50,7 +50,11 @@ if not set -q LS_COLORS
         set -gx LS_COLORS (dircolors -c 2>/dev/null | string match -r "LS_COLORS='([^']+)'" | tail -1)
     else if test (uname -s) = "Darwin"
         set -gx CLICOLOR 1
-        set -gx LSCOLORS "ExFxCxDxBxegedabagacad"
+        set -gx LSCOLORS "ExFxCxDxBxDxDxGxGxCxCx"
+    end
+    # GNU's own list gets readable blocks, as in shell/40-ls-colors.sh.
+    if string match -q '*:ow=34;42:*' -- "$LS_COLORS"
+        set -gx LS_COLORS (string trim -r -c : -- "$LS_COLORS")":pi=33:bd=01;33:cd=01;33:or=01;31:su=07;31:sg=07;33:tw=07;32:ow=07;34:st=07;34:"
     end
 end
 

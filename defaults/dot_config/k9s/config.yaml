@@ -40,7 +40,7 @@ k9s:
 
   # Skin (Catppuccin Mocha)
   ui:
-    skin: catppuccin-mocha
+    skin: dotfiles
     enableSkins: true
 
   # Shell pod configuration

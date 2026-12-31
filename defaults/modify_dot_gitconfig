@@ -163,11 +163,17 @@
 
 [delta]
 	features = decorations
-{{- if $is_dark }}
-	syntax-theme = TwoDark
-{{- else }}
-	syntax-theme = GitHub
-{{- end }}
+	dark = {{ $is_dark }}
+	light = {{ not $is_dark }}
+	# The 16 colours of the terminal, which every theme keeps readable.
+	syntax-theme = ansi
+	minus-style = red
+	minus-emph-style = red bold reverse
+	plus-style = green
+	plus-emph-style = green bold reverse
+	line-numbers-minus-style = red
+	line-numbers-plus-style = green
+	line-numbers-zero-style = brightblack
 
 [diff]
 	colorMoved = default

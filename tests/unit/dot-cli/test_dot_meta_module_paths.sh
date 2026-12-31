@@ -43,6 +43,7 @@ mkdir -p "$FX/scripts/fonts"
 printf '#!/bin/sh\necho "fonts installed"\n' >"$FX/scripts/fonts/install-nerd-fonts.sh"
 dot_fixture_stub "$FX/stubs" chezmoi 1
 dot_fixture_stub "$FX/stubs" nvim 0
+mkdir -p "$FX/home/.dotfiles"
 
 test_start "meta_upgrade_survives_a_failing_phase"
 DOT_FIXTURE_PATH="$FX/stubs:$FX/basebin" \

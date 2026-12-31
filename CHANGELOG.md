@@ -7,6 +7,7 @@ This file documents all notable changes to this project. The format follows [Kee
 ### Security
 
 - `dot ai` no longer lets an agent run a program outside its sandbox. An agent could make a repository inside the project whose settings named one, and the snapshot of the next turn ran it. Snapshots now use a git folder of their own, `~/.local/state/dot-ai/snapshots`, and never read the project's git settings.
+- `dot update` can no longer take this project's own repository for someone else's, whose signatures it does not check. Two processes raced to say which it is, and very rarely an unsigned commit was let through. Whatever cannot be told is refused now.
 - SSH uses post-quantum key exchange only. The classical `curve25519` was still a fallback, and what is recorded over it can be read once a quantum computer exists. GitHub, GitLab, Codeberg and Bitbucket have it. A server that does not is refused; `~/.ssh/config.d/*.conf` can name it as an exception with `KexAlgorithms +curve25519-sha256`.
 
 ### Added
@@ -30,7 +31,11 @@ This file documents all notable changes to this project. The format follows [Kee
 - Codex asks before it changes a file instead of giving up, and always asks you, never a model of its own.
 - `Esc` stops an agent within two seconds in `dot ai`, also one that is slow to confirm it.
 - The sign-in of `dot ai login agy` is no longer lost when Antigravity runs outside the sandbox.
-- On Beonux `cat` shows the text in colour, without a frame or numbers.
+- All text of every program has a contrast of at least 7:1 (WCAG 2.2 AAA) in all 296 themes, light and dark. fzf, bat, delta, lazygit, yazi, starship and `ls` take the 16 colours of the terminal; btop, k9s, Zellij, Zathura, Mako, swaylock and old X11 terminals now follow the theme instead of a fixed dark one.
+- The status lines of `dot` and `dot ai` reach 7:1 too. In light themes a green "ready" was at about 2:1. A colour of the theme that cannot be read is moved until it can.
+- Fuzzel's chosen line in light themes can be read: it was black on black. Waybar draws text on solid ground, and tmux's bars reach 7:1 at any font size. `ls` has no blue on green any more.
+- No window is see-through: niri drew those without the focus at 90%, Ghostty its other splits at 95%. The ring shows the focus. Without DankMaterialShell niri reads its settings now, too.
+- On Beonux `cat` shows the text in the terminal's own colours, readable on dark and light, without a frame or numbers.
 - On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
 - `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.
@@ -50,6 +55,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- lazygit starts again: its settings named a key that it no longer knows, and it stopped there. Yazi uses its settings, keys and theme again, which had the names of an older version.
 - An agent starts about a second sooner: to find the sockets that the sandbox hides, `dot` cut up the system's whole list in bash, twice for each start.
 - Continue (`cn`) starts in the sandbox. It found an empty settings file, or wanted to write your `ANTHROPIC_API_KEY` into it in plain text; it no longer gets that key, so name a model in `~/.continue/config.yaml`.
 - `dot ai` shows only the answer of Ollama and of Aider, not what the model thinks or which version it is, and says how to set Goose up.
@@ -60,6 +66,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - A login shell of bash keeps the language that is set; it put American English over it. The kernel version in `OS_VERSION` and fish's `HOSTNAME` are those of now, not of the last update of the dotfiles.
 - `fd` puts no colour codes into a pipe.
 - `ls`, `ll`, `cat` and `du` work in Nushell. They stood for functions that only bash has, and ended in an error.
+- `wget` works in zsh where only a part of the dotfiles is installed, as on Beonux: `WGETRC` named a file that was not there, and wget then stops. Your `~/.wgetrc` is read there.
+- `dot update` and `dot theme list` say that the dotfiles are not installed in the account, where `dot` comes from a package. They said "exited 127" and "not found".
 - zsh starts without an error where the system has an alias such as `ll` (Fedora has one).
 - `dot ai cost` knows the price of OpenAI's models of today, `gpt-6.1-terra` and eight more, and takes `gpt-5.6-sol` at its new price. Prompts to Codex over 272,000 tokens, and what it writes to the cache, count at their own price.
 - After an update of a mise install, the checks no longer warn that `dot` is found in mise's folder: that is where it belongs.

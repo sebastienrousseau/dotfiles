@@ -46,7 +46,7 @@ import json, sys
 with open(sys.argv[1], encoding="utf-8") as f:
     sys.exit(0 if json.load(f).get("blurWallpaperOnOverview") is True else 1)
 PY
-  if grep -qF 'include "dms/wpblur.kdl"' "$2"; then
+  if grep -qE '^ *include (optional=true )?"dms/wpblur\.kdl"' "$2"; then
     _ok "DMS wpblur" "included in niri config"
   else
     _warn "DMS wpblur" "blurWallpaperOnOverview is true but dms/wpblur.kdl is not included"

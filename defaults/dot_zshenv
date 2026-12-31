@@ -24,7 +24,8 @@ export DOTFILES_AI="${DOTFILES_AI:-1}"
 
 # Tools
 export CURL_HOME="${XDG_CONFIG_HOME}/curl"
-export WGETRC="${XDG_CONFIG_HOME}/wget/wgetrc"
+# wget stops when the file is not there, and then ~/.wgetrc is the one to read.
+if [[ -r "${XDG_CONFIG_HOME}/wget/wgetrc" ]]; then export WGETRC="${XDG_CONFIG_HOME}/wget/wgetrc"; fi
 export GEMRC="${XDG_CONFIG_HOME}/gem/gemrc"
 export NANORC="${XDG_CONFIG_HOME}/nano/nanorc"
 

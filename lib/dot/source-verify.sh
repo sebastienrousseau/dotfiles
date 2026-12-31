@@ -30,16 +30,18 @@ _dot_source_refuse() {
 # _dot_source_origin <dir> <remote>: print "ours" for this project's own
 # repository, however it is spelled (https, ssh, an ssh host alias), "other" for
 # any other, or nothing when git cannot say. --get-url is what a fetch really
-# asks: the first of several URLs, after url.<base>.insteadOf.
+# asks: the first of several URLs, after url.<base>.insteadOf. "other" is not
+# checked, so only grep's plain "no match" says it. A pipe would too, now and
+# then: grep stops at its match, and what still writes to it then fails.
 _dot_source_origin() {
-  local urls
+  local urls rc=0
   urls="$(git -C "$1" ls-remote --get-url "$2" 2>/dev/null)" && [[ -n "$urls" ]] || return 0
   urls="$urls"$'\n'"$(git -C "$1" config --get-all "remote.$2.url")" || true
-  if printf '%s\n' "$urls" | grep -qiE '(^|[:/])sebastienrousseau/dotfiles(\.git)?/?$'; then
-    echo ours
-  else
-    echo other
-  fi
+  grep -qiE '(^|[:/])sebastienrousseau/dotfiles(\.git)?/?$' <<<"$urls" || rc=$?
+  case "$rc" in
+    0) echo ours ;;
+    1) echo other ;;
+  esac
 }
 
 # _dot_maintainer_signed <dir> <tag|commit> <name> [signers]: the installer's
@@ -55,7 +57,7 @@ _dot_maintainer_signed() {
 # cannot be told here (no gpg, or a key we do not have). gpg gets a home of its
 # own that holds only that key, so the user's keyring plays no part.
 _dot_github_signed() (
-  git -C "$1" cat-file commit "$2" | grep -q '^gpgsig.*BEGIN PGP SIGNATURE' || return 1
+  grep -q '^gpgsig.*BEGIN PGP SIGNATURE' <<<"$(git -C "$1" cat-file commit "$2")" || return 1
   command -v gpg >/dev/null 2>&1 || return 2
   GNUPGHOME="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/dot-gpg.XXXXXX")" || return 2
   export GNUPGHOME
