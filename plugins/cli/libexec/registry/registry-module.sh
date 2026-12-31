@@ -105,3 +105,24 @@ _registry_installed_record() {
     jq -R --arg home "$HOME" '$home + "/" + .' |
     jq -s --argjson meta "$1" '$meta + {files: .}'
 }
+
+## _registry_installed: the modules, then the parts of dot that are off.
+_registry_installed() {
+  local modules_dir record module version description
+  _registry_require_jq || return $?
+  modules_dir="$(_registry_data_dir)"
+  if [[ ! -d "$modules_dir" ]]; then
+    ui_info "registry" "no modules installed; dot cli list --available shows what there is"
+    bash "$SCRIPT_DIR/parts.sh" list
+    return
+  fi
+  # Not with find -exec: that would not be bin/dot's jq (_dot_plain_jq).
+  find "$modules_dir" -name installed.json -type f |
+    while IFS= read -r record; do
+      jq -r "$_REGISTRY_JQ_CLEAN"'"\(.name | clean)\t\(.version | clean)\t\(.description | clean)"' "$record" || true
+    done |
+    while IFS=$'\t' read -r module version description; do
+      ui_ok "$module" "v$version — $description"
+    done
+  bash "$SCRIPT_DIR/parts.sh" list
+}

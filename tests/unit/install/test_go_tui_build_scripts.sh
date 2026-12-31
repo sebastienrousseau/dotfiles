@@ -23,7 +23,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SRC="$WORK/src"
 mkdir -p "$SRC/.chezmoitemplates" "$SRC/dot_local/share" "$WORK/cz"
-cp "$REPO_ROOT"/defaults/.chezmoitemplates/{go-build-command,helper-source-hashes} "$SRC/.chezmoitemplates/"
+cp "$REPO_ROOT"/defaults/.chezmoitemplates/{dot-ai-on,go-build-command,helper-source-hashes} "$SRC/.chezmoitemplates/"
 cp "$REPO_ROOT"/defaults/run_onchange_2[45]-build-*.sh.tmpl "$SRC/"
 for app in dot-ui dot-ai-tui; do
   cp -R "$REPO_ROOT/defaults/dot_local/share/$app" "$SRC/dot_local/share/"
