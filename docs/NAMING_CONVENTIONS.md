@@ -48,6 +48,24 @@ closed verb list. The registries are the source of truth:
 | `schemas/cli/verbs.json` | The 39 approved verbs, their side-effect class and PowerShell verb |
 | `schemas/cli/flags.json` | Family-wide flags and exit codes |
 | `schemas/cli/manifest.v1.schema.json` | The naming fields of a plugin's `dot-plugin.toml` |
+| `schemas/cli/old-names.toml` | Names that do not follow the next table yet, and the release that ends each |
+
+## Names of a Part
+
+The word of a part gives all its names ([ADR-027](adr/ADR-027-one-word-for-each-part.md)).
+`tools/ci/check-part-names.py` checks them.
+
+| What | Name | For `ai` |
+|---|---|---|
+| Command, and in a text | `dot <part>` | `dot ai` |
+| Repository, package, crate, program, manual page | `dot-<part>` | `dot-ai` |
+| Another program of it | `dot-<part>-<noun>` | `dot-ai-gateway` |
+| Library | `dot_<part>` | `dot_ai` |
+| Variable | `DOT_<PART>_<NAME>` | `DOT_AI_GATEWAY_PORT` |
+| Settings, state | `~/.config/dot/<part>.toml`, `~/.local/state/dot/<part>/` | `~/.config/dot/ai.toml` |
+
+`DOTFILES_<NAME>` belongs to the distro: the installer, the shells and the
+settings of chezmoi.
 
 ---
 

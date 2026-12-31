@@ -403,6 +403,14 @@ _dot_entry_rest() {
   return 0
 }
 
+# _dot_part_version PART OPTION: `dot PART --version` prints the version of the
+# part, one line for a program to read (ADR-027).
+_dot_part_version() {
+  [[ $# -eq 2 && ("$2" == --version || "$2" == -V) ]] && _dot_record dom "$1" || return 0
+  printf 'dot-%s %s\n' "$1" "$VERSION"
+  exit 0
+}
+
 # _dot_names WORD...: the command line bin/dot should route, in _ARGV; no
 # command at all shows the overview.
 _dot_names() {
@@ -414,6 +422,7 @@ _dot_names() {
     exit 0
   fi
   [[ "$1" != @* ]] || dot_not_a_command "" "$1" # @<domain> is the resolver's own
+  _dot_part_version "$@"
   _dot_old_name "$@"
   set -- "${_ARGV[@]}"
   _WORDS=("$@")

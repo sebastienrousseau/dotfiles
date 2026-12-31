@@ -155,6 +155,7 @@ sections:
       - adr/ADR-024-agent-runtime-verbs.md
       - adr/ADR-025-enforced-ai-policy.md
       - adr/ADR-026-terminal-programs-in-rust.md
+      - adr/ADR-027-one-word-for-each-part.md
 
   - group: "Migration"
     files:
