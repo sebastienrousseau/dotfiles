@@ -17,7 +17,7 @@ assert_dir_exists "$TOOLS_DIR" "tools directory should exist"
 
 # Test: log-rotate.sh exists and valid
 test_start "tools_log_rotate_exists"
-if [[ -f "$TOOLS_DIR/log-rotate.sh" ]]; then
+if [[ -f "$REPO_ROOT/plugins/system/libexec/log-rotate.sh" ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: log-rotate.sh exists"
 else

@@ -10,12 +10,15 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- A session of an AI tool is named after the tool and the repository, such as `CLA-dotfiles`, and `dot-agent-session --role review` starts a second one. A session with an old name is joined while its agent runs. See `docs/SESSIONS.md`.
 - The scripts behind `dot agent`, `attest`, `doctor`, `fleet`, `mcp`, `secret`, `security`, `shell`, `system`, `theme` and `tool` are now in `plugins/<part>/libexec/`, no longer in `scripts/`. The commands are the same. This lets each part move to a repository of its own.
 - A program that has a repository of its own can be installed from there. The
   dotfiles name the one file they accept, so neither mise nor cosign is needed.
 
 ### Fixed
 
+- The session picker opens and ends the session you chose. Before, choosing one that had ended meanwhile could end another whose name began the same.
+- `tmks` ends your other tmux sessions and leaves those of AI agents running.
 - In an account without a dotfiles source, as on a ready-made image, `dot apply` says that there is nothing to apply, and `dot doctor` advises neither `install.sh` nor a link that only the dotfiles make.
 - `dot doctor` on a Mac with a minimal setup no longer reports a failure for
   an Ollama that was never installed. It says how to install it.

@@ -18,10 +18,11 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `dot_rt_backend` | hc or tmux; status 1 with neither. |
 | `dot_rt_name_rule` | what dot\_rt\_name\_ok asks, for whoever refuses a name. |
-| `dot_rt_name_ok` | dot\_rt\_name\_ok NAME: hc's rule, 1-32 of a-z 0-9 - \_, which tmux takes too; but one that starts with - is an option to whoever is given it. |
+| `dot_rt_name_ok` | dot\_rt\_name\_ok NAME: 1-48 of A-Z a-z 0-9 - \_, which tmux takes as it is (herdr-core takes no capitals: dot\_rt\_agent\_name gives it small letters); but one that starts with - is an option to whoever is given it. |
 | `dot_rt_live` | dot\_rt\_live BACKEND: the live terminals' names, one per line; status 1 when the runtime did not say. |
 | `dot_rt_names` | dot\_rt\_names BACKEND: the same, and none when the runtime did not say. |
-| `dot_rt_free_name` | dot\_rt\_free\_name BACKEND BASE: BASE-1, BASE-2, ... the first not in use. |
+| `dot_rt_agent_name` | dot\_rt\_agent\_name BACKEND CODE DIR: CODE-repository, the name of an agent's session (docs/SESSIONS.md); outside a repository the folder gives it. |
+| `dot_rt_free_name` | dot\_rt\_free\_name BACKEND BASE: BASE, BASE-2, BASE-3, ... the first not in use. |
 | `dot_rt_start` | dot\_rt\_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when none) in a new terminal NAME and return at once; CWD may be empty. |
 | `dot_rt_send` | dot\_rt\_send BACKEND NAME TEXT: paste TEXT and press Enter; the time is kept, so a tmux wait after it waits for the turn it started. |
 | `dot_rt_open` | dot\_rt\_open BACKEND NAME: put this terminal on NAME. |
@@ -43,6 +44,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | Function | Summary |
 | --- | --- |
 | `ai_roster_bin` | ai\_roster\_bin `<name\|alias>`: the tool's binary; 1 for a name not in the roster. |
+| `ai_roster_code` | ai\_roster\_code `<binary>`: the three capitals its sessions begin with. |
 | `ai_roster_package` | ai\_roster\_package `<binary>`: its mise package; 1 when it has none. |
 | `ai_roster_native` | ai\_roster\_native `<binary>`: its native installer function; 1 when it has none. |
 | `ai_roster_login` | ai\_roster\_login `<binary>`: the command `dot ai login` runs for it; 1 when it has none (signing in happens on first use). |

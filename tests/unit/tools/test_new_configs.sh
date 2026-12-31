@@ -500,13 +500,13 @@ assert_contains "tmux new-session -ds webapp -c $WORK/frecent/webapp" "$(cat "$C
   "picking it creates a session rooted there"
 assert_contains "zoxide add $WORK/frecent/webapp" "$(cat "$CALLS")" \
   "the visit is recorded back into zoxide"
-assert_contains "tmux attach-session -t webapp" "$(cat "$CALLS")" "the new session is attached"
+assert_contains "tmux attach-session -t =webapp:" "$(cat "$CALLS")" "the new session is attached"
 
 test_start "sessionizer_kill"
 run_sessionizer FZF_PICK=beta "TMUX_SESSIONS=alpha beta" -- --kill
 assert_equals $'alpha\nbeta' "$(cat "$WORK/fzf-input" 2>/dev/null)" \
   "the running sessions are offered"
-assert_contains "tmux kill-session -t beta" "$(cat "$CALLS")" "the picked session is killed"
+assert_contains "tmux kill-session -t =beta:" "$(cat "$CALLS")" "the picked session is killed"
 assert_contains "Killed:" "$(cat "$WORK/sess-out")" "the kill is reported"
 assert_equals "" "$(grep -e '-t alpha' "$CALLS")" "the other session survives"
 

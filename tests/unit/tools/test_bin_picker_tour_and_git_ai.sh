@@ -32,9 +32,9 @@ run_tool() {
 # --- tmux-sessionizer: sessions, then zoxide, then the other projects ---
 test_sessionizer_lists_open_sessions_first() {
   mkdir -p "$WORK/src"/{open,my.app,plain}
-  stub tmux 'case "$1 $2" in
-    "list-sessions -F") echo "open|2w|attached" ;;
-    "has-session -t=open") ;;
+  stub tmux 'case "$*" in
+    "list-sessions -F"*) echo "open|2w|attached" ;;
+    "has-session -t =open:") ;;
     *) exit 1 ;;
   esac'
   stub zoxide 'printf "%s\n" "$WORK/src/my.app" "$WORK/src/open" /gone'

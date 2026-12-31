@@ -39,7 +39,7 @@ case "\$1" in
     done
     [[ -n "\${SESSIONS:-}" ]]
     ;;
-  has-session) [[ " \${SESSIONS:-}" == *" \${2#-t=}|"* ]] ;;
+  has-session) [[ " \${SESSIONS:-}" == *" \$(t="\${3#=}"; echo "\${t%:}")|"* ]] ;;
   *) echo "tmux \$*" >>"$WORK/calls" ;;
 esac
 EOF
@@ -85,17 +85,17 @@ assert_contains $'○\tweb\t'"$WORK/src/web" "$LIST" "a path that begins another
 
 test_start "a_session_is_attached_or_switched_to"
 sess PICK=notes 'SESSIONS=web|2w|attached notes|1w|' --
-assert_equals "tmux attach-session -t notes" "$CALLS" "outside tmux it is attached"
+assert_equals "tmux attach-session -t =notes:" "$CALLS" "outside tmux it is attached"
 sess PICK=notes 'SESSIONS=notes|1w|' TMUX=/tmp/sock,1,0 --
-assert_equals "tmux switch-client -t notes" "$CALLS" "inside tmux the client switches"
+assert_equals "tmux switch-client -t =notes:" "$CALLS" "inside tmux the client switches"
 
 test_start "a_folder_becomes_a_session"
 sess PICK='api.v2$' --
 assert_equals "tmux new-session -ds api_v2 -c $WORK/src/api.v2
-tmux attach-session -t api_v2" "$CALLS" "named after it, dots replaced, rooted there"
+tmux attach-session -t =api_v2:" "$CALLS" "named after it, dots replaced, rooted there"
 sess -- "$WORK/src/web"
 assert_equals "tmux new-session -ds web -c $WORK/src/web
-tmux attach-session -t web" "$CALLS" "a folder on the command line skips the picker"
+tmux attach-session -t =web:" "$CALLS" "a folder on the command line skips the picker"
 assert_empty "$LIST" "fzf is not started"
 
 # The path was cut at the first blank, and the session opened in whatever
@@ -103,12 +103,12 @@ assert_empty "$LIST" "fzf is not started"
 test_start "names_with_blanks"
 sess PICK=app "TMUX_SESSIONIZER_DIRS=$WORK/my code" --
 assert_equals "tmux new-session -ds app -c $WORK/my code/app
-tmux attach-session -t app" "$CALLS" "a blank in the parent folder"
+tmux attach-session -t =app:" "$CALLS" "a blank in the parent folder"
 sess PICK=mycode "FRECENT=$WORK/my code\n" --
 assert_equals "tmux new-session -ds mycode -c $WORK/my code
-tmux attach-session -t mycode" "$CALLS" "or in the folder itself"
+tmux attach-session -t =mycode:" "$CALLS" "or in the folder itself"
 sess PICK=notes 'SESSIONS=my_notes|1w|' BLANK=1 --
-assert_equals "tmux attach-session -t my notes" "$CALLS" "or in a session's name"
+assert_equals "tmux attach-session -t =my notes:" "$CALLS" "or in a session's name"
 
 test_start "a_folder_that_moved_after_it_was_listed"
 # fzf returns a line whose folder is gone: zoxide may know the new place.
@@ -124,7 +124,7 @@ sess "ZOXIDE_HIT=$WORK/home" "PATH=$WORK/moved-bin:$STUBS:$HOST" --
 assert_contains "tmux new-session -ds home -c $WORK/home" "$CALLS" "zoxide's answer is used"
 sess "PATH=$WORK/moved-bin:$STUBS:$HOST" --
 assert_equals "tmux new-session -ds moved
-tmux attach-session -t moved" "$CALLS" "else a session with that name"
+tmux attach-session -t =moved:" "$CALLS" "else a session with that name"
 
 test_start "nothing_to_offer"
 sess TMUX_SESSIONIZER_DIRS="$WORK/none" --

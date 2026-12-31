@@ -108,8 +108,8 @@ These numbers are from `feat/v0.2.581`, not from a release, so no score has move
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
 | P1.42 Scorecard above 8.6 | Partial | A second maintainer, for Code-Review, Contributors and Branch-Protection |
 | P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | Work in the `dot-top` repository, 36 to 50 days by this plan's own estimate; nothing in dotfiles waits for it |
-| P2.11, P2.12 Extraction into repositories | Open | Decision D42: `dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy` in v0.2.583. The others wait for a shared shell library |
-| P2.13 The final split | Blocked | Decision D4 |
+| P2.11, P2.12 Extraction into repositories | Open | Decision D42: `dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy` in v0.2.583. Decision D43: the other parts in v0.2.584 and v0.2.585 |
+| P2.13 The final split | Open | Decision D43: v0.2.585 |
 
 v0.2.580 is out for the whole family: `dotfiles`, `dot-top`, `dotfiles.github.io` and dotfiles.io are at one version (`check-family.py`, 2026-12-29).
 
@@ -257,6 +257,9 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | D40 | SSH uses post-quantum key exchange only; a server without it is refused unless it is named as an exception | 2026-12-30 | `defaults/private_dot_ssh/private_config.tmpl` |
 | D41 | The phone waits for a later release: `/phone`, SSH for it and an AI's own remote session leave v0.2.582 untried, and are kept on the branch `feat/dot-ai-phone` (changes D39) | 2026-12-30 | P1.53 |
 | D42 | Four programs move to public repositories of their own in v0.2.583: `dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy`, with their history, tests and signed releases. The dotfiles install a fixed version of each, and the family of three releases as seven (changes D4 for these four, and carries out D37) | 2026-12-31 | P2.11, P2.12 |
+| D43 | v0.2.585 is the release that Beonux 0.0.1 ships. In it every part has a public repository of its own, one for each part, and the rest is `dot` and `dotfiles` (ends D4) | 2026-12-31 | P2.11 to P2.13; the family grows to 19 repositories |
+| D44 | The package is prepared for Nixpkgs, Fedora, Debian, CachyOS and Alpine; Raspberry Pi OS builds on Debian, and no way to submit there directly was found. The owner reads and submits each one | 2026-12-31 | P1.24 |
+| D45 | A session is named `CODE-repository`, or `CODE-repository-role` for a second one: three capitals for the AI tool, whole words for the role. What changes is kept in tmux options | 2026-12-31 | P1.55; section 10.1 of the standards |
 
 ## 3. Snapshot
 
@@ -1443,6 +1446,19 @@ What a review by the session of the Beonux terminal found on 2026-12-30, repaire
 
 What these trials found, all repaired on the branch: "auto-accept edits" let Claude and Codex run commands unasked, and now means the same for each AI; Codex asked eight times in one trial to read a file spelled with `~`, which it reads unasked as `/home/…`, and is let to: nine questions became two, and 37 s became 22; Codex was told that all is read-only and gave up in three of four trials instead of asking, and nobody told it to ask the person and not a model of its own; the question before a change was raw data with Copilot and Antigravity, and only the name of the file with Codex; a stop waited for the agent to confirm it, however long that took, and is over within two seconds now; Antigravity, Goose, OpenCode and Qwen changed files without asking in a supervised thread, the last three seen with a stand-in model; a run of Antigravity outside the sandbox took away the sign-in of the one in it; an agent took a second longer to start than it had to (1,070 ms; with the start of the tool itself Claude Code takes 112 ms now, Codex 109 ms and Antigravity 228 ms); `dot ai login` signed nobody in; the sign-ins of Copilot and Antigravity could not be read in the sandbox; a tool that waited for a sign-in showed only the clock; an early `y` went to the agent as a message; inside a tmux the colours were the nearest of 256.
 
+#### P1.55. Session Names That Say Which AI Tool (WP-UI5)
+
+- **Problem:** a session is named after its repository alone, so the name does not say which AI tool runs in it, and two tools cannot work in one repository. The picker matched names by their beginning and could end another session. `tmks` ended agents too.
+- **Change:** the names and options of `docs/SESSIONS.md`, in two steps. v0.2.583: the codes, the launcher, the background agents, exact names, `tmks`. v0.2.585: the picker with columns for tool, repository, role, host and state; the state in the bar; the host's name in front of a remote session's bar; a clean-up that ends only idle agents; the rule in the standards.
+- **Files:** `plugins/ai/roster.toml`, `lib/dot/agent-runtime.sh`, `defaults/dot_local/bin/`, `defaults/dot_config/tmux/`, `docs/SESSIONS.md`.
+- **Interface:** `dot-agent-session --role`.
+- **Test first:** ending a session that is not there ends another one today.
+- **Done when:** no script gives tmux a name without `=`, and every agent's session has a code.
+- **Gate:** the unit tests, and the proof of session names.
+- **Breaking:** new sessions have new names; one that runs is joined under its old name.
+- **Rollback:** revert.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
 #### P1.54. dot ai in Its Own Repository (WP-UI4)
 
 - **Problem:** `dot ai` is a part of the dotfiles (D37). Whoever wants it alone has to take all of them. `features.dot_ai = false` already leaves it out.
@@ -1621,6 +1637,15 @@ dot cli new <name> --lang bash|go|rust
 - **Done when:** seven repositories carry the same version and release together, and a new computer without any of them installs all four with checked signatures.
 - **Rollback:** the copies are still in the history, and the release of v0.2.582 builds them.
 
+##### The other parts, in v0.2.584 and v0.2.585 (D43)
+
+- **What a part loads:** its own folder and the files of the SDK (`$DOT_SDK`), nothing else. `check-plugin-imports.py` refuses a script of the host and a file of another part; 33 such ties are left, and each must be gone before its part moves.
+- **How parts reach each other:** by command, through `dot_ask`. A part that is not installed is answered by `dot` itself.
+- **v0.2.584:** `dot-fleet`, `dot-attest`, `dot-security`, `dot-secrets`, `dot-agent`, `dot-tool` and `dot-session`.
+- **v0.2.585:** `dot-theme`, `dot-doctor`, `dot-shell`, `dot-system`, and `dot` (the command, its library and `dot config`).
+- **What the dotfiles keep:** one list with the repository, commit, version, licence, paths and SHA-256 of each part. An image is put together from folders on the disk, without a network.
+- **Done when:** a build from the list alone passes the whole suite, on a computer without a network, and equals the installed tree of the release before it.
+
 #### P2.12. Extraction Wave 2: dot-secret, dot-agent, dot-ai, dot-tool (WP-P3.2)
 
 - **Problem:** roster and event contracts are consumed from the tree, not released artefacts.
@@ -1785,6 +1810,9 @@ dot ai audit export --since <date>
 | Parallel | P2 (M7) | P2.1 to P2.7 | No | Architecture and Features | 2027-01 to 2027-02 (Inferred) |
 | Parallel | P2 (M8) | P2.8 to P2.10 | No | Performance and Resources; Product, DX and Observability | P2.8 2026-12, P2.9 2027-01 (Inferred) |
 | Per family release | P2 (M9) | P2.11 to P2.13 | Yes (paths, with migrations) | Architecture and Features | After M6, subject to D4 |
+| 0.2.583 | P2 (M9) | P2.11, P2.12: four programs (D42) | No | Architecture and Features | After v0.2.582 |
+| 0.2.584 | P2 (M9) | P2.11, P2.12: seven parts (D43); P2.8; SLSA Level 3 | No | Performance and Resources; Security and Supply Chain | After v0.2.583 |
+| 0.2.585 | P2 (M9) | P2.13: five parts (D43); P1.24, P2.1 | Yes (paths, with migrations) | Architecture and Features; Product, DX and Observability | With Beonux 0.0.1 |
 | Demand-driven | P2 (M10) | P2.14 to P2.22 | Per item | Security and Supply Chain | Each with a user story |
 
 Plan 4.5's map (M4 at 0.2.567 to 0.2.568, M5 at 0.2.569 to 0.2.570, M6 at 0.2.571 to 0.2.573) is Modified: v0.2.567 became a Nushell fix release, so each milestone moves one release later. Every release also clears the hygiene gate first, ships a Keep a Changelog section and standard notes, and passes the 42 required checks.

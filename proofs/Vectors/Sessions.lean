@@ -12,7 +12,7 @@ open Dotfiles.Sessions Vectors
 
 def tries : List String :=
   ["web", "a", "", "-", "-a", "--all", "a-", "_x", "0", "a:b", ":", "a.b", "A", "a b", " a", "a/b", "..", "=a", "$1", "%1", "é", "a*",
-   String.ofList (List.replicate 32 'x'), String.ofList (List.replicate 33 'x')]
+   String.ofList (List.replicate 48 'x'), String.ofList (List.replicate 49 'x')]
 
 /-- a name, whether it can be given, and the target tmux is asked for -/
 def names : Rows :=
@@ -20,9 +20,9 @@ def names : Rows :=
 
 /-- what is live, and the name the next claude gets -/
 def freeNames : Rows :=
-  [[], ["web"], ["claude-1"], ["claude-2"], ["claude-1", "claude-2"], ["claude-3", "claude-1", "claude-2"],
-   ["claude-1", "claude-10"], ["claude-10", "claude"], ["xclaude-1"], (List.range 12).map fun i => s!"claude-{i + 1}"].map fun l =>
-    let name (n : Nat) := s!"claude-{n}"
+  let name (n : Nat) := if n = 1 then "claude" else s!"claude-{n}"
+  [[], ["web"], ["claude"], ["claude-2"], ["claude", "claude-2"], ["claude-3", "claude", "claude-2"],
+   ["claude", "claude-10"], ["claude-10", "claude-1"], ["xclaude"], (List.range 12).map fun i => name (i + 1)].map fun l =>
     [" ".intercalate l, name (free name l 1 l.length)]
 
 /-- the words after the name; the folder and the command, "|" between words -/
