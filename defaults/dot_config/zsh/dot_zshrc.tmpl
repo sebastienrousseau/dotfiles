@@ -643,9 +643,7 @@ if [[ "${DOTFILES_FAST}" != "1" ]]; then
     [[ "${DOTFILES_LAYERS_LOAD_STATE}" == "ready" ]] && return 0
     [[ -f "${HOME}/.config/shell/51-logic-functions-extra.sh" ]] && source "${HOME}/.config/shell/51-logic-functions-extra.sh"
     # Compile extra functions for faster future loads
-    if command -v zcompile >/dev/null 2>&1; then
-      { [[ ! -f "${HOME}/.config/shell/51-logic-functions-extra.sh.zwc" || "${HOME}/.config/shell/51-logic-functions-extra.sh" -nt "${HOME}/.config/shell/51-logic-functions-extra.sh.zwc" ]] && zcompile "${HOME}/.config/shell/51-logic-functions-extra.sh" } &!
-    fi
+    { zcompile_many "${HOME}/.config/shell/51-logic-functions-extra.sh" } &!
     DOTFILES_LAYERS_LOAD_STATE=ready
     DOTFILES_LAYERS_LOAD_STATUS=ready
     export DOTFILES_LAYERS_LOAD_STATUS
