@@ -15,7 +15,8 @@ source "$SCRIPT_DIR/../../framework/trace_env.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/pinned.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/bin" "$WORK/in"
-cp -R "$REPO_ROOT/lib" "$WORK/lib" # with pins of its own
+source "$REPO_ROOT/tests/framework/trace_env.sh"
+trace_copy "$REPO_ROOT/lib" "$WORK/lib" # with pins of its own
 source "$WORK/lib/dot/install-go-helper.sh"
 SYSTEM="$(_dot_helper_platform)"
 URL="https://github.com/o/dot-x/releases/download/v1.2.3/dot-x-1.2.3-$SYSTEM.tar.gz"

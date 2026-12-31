@@ -96,6 +96,12 @@ assert_contains "not a terminal" "$OUT" "and tmux there is asked to attach"
 test_start "the_preview_asks_no_computer"
 picker -- --preview $'◉\tCLA-harbor\tblocked  a9'
 assert_equals "On a9:CLA-harbor|" "$OUT|$CALLS" "it only says where it is"
+picker -- --preview $'✗\tgone\tdoes not answer'
+assert_equals "gone does not answer|" "$OUT|$CALLS" "or that it is off"
+mkdir -p "$WORK/projects/harbor" && touch "$WORK/projects/harbor/README"
+picker TMUX_SESSIONIZER_DIRS="$WORK/projects" -- --list
+picker TMUX_SESSIONIZER_DIRS="$WORK/projects" -- --preview "$(grep harbor <<<"$OUT" | head -n 1)"
+assert_equals "README" "$OUT" "a folder shows its files"
 
 test_start "a_computer_that_is_off_opens_nothing"
 printf '#!/bin/sh\nprintf "✗\\tgone\\tdoes not answer\\n"\n' >"$WORK/here/fzf"

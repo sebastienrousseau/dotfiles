@@ -20,7 +20,6 @@ source "${DOT_SDK:-$_TOP_DIR/../../lib/dot}/sdk.sh"
 _top_live() {
   [[ "$OSTYPE" == linux* || "$OSTYPE" == darwin* ]] || return 1
   [[ -t 0 && -t 1 ]] || return 1
-  command -v dot-top >/dev/null || return 1
   [[ "$(dot-top --help 2>/dev/null)" == *"live view"* ]]
 }
 

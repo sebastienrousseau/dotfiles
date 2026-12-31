@@ -33,6 +33,13 @@ fresh
 judge >"$WORK/out" && rc=0 || rc=$?
 assert_equals "0" "$rc" "$(cat "$WORK/out")"
 
+test_start "part_names_what_has_none_is_left_alone"
+sed -i.bak 's/^DOTFILES_PROFILE/EDITOR = ["", "x"]\nDOTFILES_PROFILE/' "$C/docs/settings.toml" && rm "$C/docs/settings.toml.bak"
+printf '\377\376 DotAI' >"$C/docs/picture.md"
+judge >"$WORK/out" && rc=0 || rc=$?
+assert_equals "0" "$rc" "a variable of others, and a file that is no text: $(cat "$WORK/out")"
+rm "$C/docs/picture.md"
+
 test_start "part_names_of_each_kind_are_judged"
 : >"$C/defaults/dot_local/bin/executable_dot-ai-tui"
 : >"$C/defaults/dot_local/bin/executable_dot-focus.tmpl"

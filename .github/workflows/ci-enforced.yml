@@ -405,7 +405,8 @@ jobs:
     runs-on: ubuntu-latest
     # The 60-mutant cap bounds the work, not the time: on #1405 the capped
     # sample ran 25, 28, 27 and once over 30 minutes, the old limit.
-    timeout-minutes: 45
+    # On #1588, with 508 related tests, 34 of the 60 took 45 minutes.
+    timeout-minutes: 90
     if: github.event_name == 'pull_request'
     steps:
       - name: Harden runner (audit mode)

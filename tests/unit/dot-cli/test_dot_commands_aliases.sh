@@ -32,6 +32,8 @@ SHIM
 chmod +x "$aliases_tmp/repo/plugins/shell/libexec/aliases-manifest.sh"
 # The module beside the stand-ins: it starts the scripts of its own folder.
 ln -s "$ALIASES_FILE" "$aliases_tmp/repo/plugins/shell/libexec/aliases.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
+trace_as "$aliases_tmp/repo/plugins/shell/libexec/aliases.sh" "$ALIASES_FILE"
 ALIASES_FILE="$aliases_tmp/repo/plugins/shell/libexec/aliases.sh"
 cat >"$aliases_tmp/repo/plugins/shell/libexec/aliases-cheatsheet.sh" <<'SHIM'
 #!/usr/bin/env bash

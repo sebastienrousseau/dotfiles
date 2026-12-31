@@ -66,3 +66,48 @@ file = "core/transaction/engine.go"
 reason = "another system"
 why = "The refusal where neither Linux nor macOS is."
 lines = ['return fmt.Errorf("DOT_E_POLICY: platform mutation driver unavailable")']
+
+[[unrun]]
+file = "tools/ci/build-distribution-package.sh"
+reason = "root"
+why = "Root in a container of Alpine or CachyOS; install-routes.yml runs them there."
+lines = [
+  "as_builder() { su builder -s /bin/bash -c \"cd '$work' && $1\"; }",
+  'bash "$ROOT/tools/ci/check-route-version.sh" "$route" "$version" dot-cli --version',
+  'dot -V 2>&1 | grep -i graphviz',
+  'adduser -D -G abuild builder',
+  'render alpine/APKBUILD >"$work/APKBUILD"',
+  'mkdir -p /var/cache/distfiles',
+  'cp "$archive" /var/cache/distfiles/',
+  'chown -R builder:abuild "$work" /var/cache/distfiles',
+  'apkbuild-lint "$work/APKBUILD"',
+  "as_builder 'abuild-keygen -an'",
+  'cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/',
+  'chown builder /home/builder',
+  "echo 'permit nopass :abuild' >/etc/doas.conf",
+  "as_builder 'abuild -r'",
+  'find /home/builder/packages -name "dotfiles-cli-$version-*.apk" -exec apk add --quiet {} +',
+  'beside_graphviz',
+  'local needs',
+  'useradd -m builder',
+  'render aur/PKGBUILD >"$work/PKGBUILD"',
+  'cp "$archive" "$work/"',
+  'chown -R builder "$work"',
+  "needs=\"$(as_builder 'makepkg --printsrcinfo' | sed -n 's/^\\t\\(make\\)\\{0,1\\}depends = //p' | tr '\\n' ' ')\"",
+  'pacman -Syu --noconfirm --needed graphviz namcap $needs >/dev/null',
+  'as_builder makepkg',
+  'namcap "$work/PKGBUILD" "$work"/*.pkg.tar.zst | tee "$work/namcap"',
+  "! grep -q ' E: ' \"$work/namcap\"",
+  'pacman -U --noconfirm "$work"/*.pkg.tar.zst >/dev/null',
+  'beside_graphviz',
+  'echo "build-distribution-package: $route: OK"',
+]
+
+[[unrun]]
+file = "tools/ci/build-distribution-package.sh"
+reason = "network"
+why = "Nix fetches what the package needs; install-routes.yml runs it."
+lines = [
+  'nix build --impure --print-build-logs --out-link "$work/result" --expr "',
+  'PATH="$work/result/bin:$PATH" beside_graphviz',
+]

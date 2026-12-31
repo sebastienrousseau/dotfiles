@@ -7,6 +7,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK:?}"' EXIT
 export HOME="$WORK/home" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1
@@ -48,7 +49,17 @@ chmod +x "${WORK:?}/bin/dot-ai"
 PATH="$WORK/bin:$PATH" DOT_ALLOW_PATH_PLUGINS=1 run ai
 assert_not_contains "taken" "$OUT" "also where such programs are allowed"
 
+test_start "a_path_is_no_part"
+run cli remove cli/../fleet --yes
+assert_equals "ai " "$(off)" "also when it leads to one"
+run cli remove fleet/../fleet --yes
+assert_equals "ai " "$(off)" "or begins with one"
+run cli remove fleet ai
+assert_equals "64" "$RC" "one at a time: $OUT"
+
 test_start "two_parts_off_and_one_on_again"
+run cli remove fleet --dry-run
+assert_equals "0 ai " "$RC $(off)" "a preview may be asked for, and writes nothing"
 run cli remove fleet --yes
 run cli remove fleet --yes
 assert_contains "is off already" "$OUT" "once is enough"
@@ -64,6 +75,17 @@ run cli install fleet --yes
 assert_file_not_exists "$OFF" "with none off there is no file"
 run cli install fleet --yes
 assert_contains "comes with dot, and is on" "$OUT" "nothing to do"
+
+test_start "a_list_that_cannot_be_written_is_said"
+mkdir -p "$HOME/.config"
+rm -rf "${HOME:?}/.config/dot"
+printf 'a file\n' >"$HOME/.config/dot"
+run cli remove fleet --yes
+assert_equals "1" "$RC" "it ends with an error"
+assert_contains "nothing changed" "$OUT" "and says what that means"
+rm "${HOME:?}/.config/dot"
+OUT="$(bash "$REPO_ROOT/plugins/cli/libexec/parts.sh" burn 2>&1)" && RC=0 || RC=$?
+assert_equals "127|dot: 'dot cli burn' is not a command; run 'dot help cli'" "$RC|$OUT" "nor another word"
 
 test_start "what_dot_needs_cannot_be_switched_off"
 for part in cli config ui; do
@@ -95,7 +117,8 @@ rm -f "$OFF"
 test_start "a_part_that_is_not_there_is_named_as_one"
 bare="$(mktemp -d "${TMPDIR:-/tmp}/dot-bare.XXXXXX")"
 mkdir "$bare/plugins"
-cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$bare/"
+trace_copy "$REPO_ROOT/bin" "$bare/bin"
+trace_copy "$REPO_ROOT/lib" "$bare/lib"
 for part in "$REPO_ROOT"/plugins/*/; do
   [[ "$part" == */fleet/ ]] || ln -s "${part%/}" "$bare/plugins/"
 done

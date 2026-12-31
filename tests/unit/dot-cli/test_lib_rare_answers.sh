@@ -88,6 +88,13 @@ with_lib lib/dot/sdk.sh '_dot_find_source() { REPLY="$HOME"; }; DOTFILES_VERSION
 assert_equals "0|1.2.3
 4.5.6" "$RC|$OUT" "the environment says it then"
 
+test_start "no_source_is_said_with_where_it_was_looked_for"
+with_lib lib/dot/source-tree.sh 'dot_source_tree() { [[ "$1" == here ]] && echo /src; }
+  dot_source_tree_or_say here; rc=0; dot_source_tree_or_say gone 2>&1 || rc=$?; echo "$rc"'
+assert_equals "0|/src
+No dotfiles source was found (DOTFILES_DIR, ~/.dotfiles, ~/.local/share/chezmoi). See: chezmoi source-path
+1" "$RC|$OUT" "and the one that is there is just named"
+
 test_start "a_launcher_that_works_is_left_alone"
 launcher='mkdir -p .local/bin co/bin; : >co/bin/dot; chmod +x co/bin/dot; dot_chezmoi_tree() { echo "$HOME/co"; }
   start() { echo "exec \"$1/defaults/../bin/dot\" \"\$@\"" >.local/bin/dot; }; keep() { rc=0; dot_launcher_keep_running || rc=$?; echo "$rc"; }; '

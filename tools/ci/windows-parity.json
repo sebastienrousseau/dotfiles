@@ -18,6 +18,8 @@
     "attest verify": "no wasmtime",
     "agent budget show": "no `dot-policy`",
     "cli hook status": "no agent session",
+    "top record show": "Linux and macOS only",
+    "top report show": "Linux and macOS only",
     "ai open": "no agent session",
     "ai status": "no agent session",
     "ai cost show": "no `dot-ai`",

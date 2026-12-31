@@ -24,7 +24,7 @@ mkdir -p "$SANDBOX/code/staticdatagen/src"
 git -C "$SANDBOX/code/.dotfiles" init -q
 
 # Stub agents: record their argv into $AGENT_LOG.
-for agent in agy claude codex gemini; do
+for agent in agy claude codex gemini ollama; do
   cat >"$SANDBOX/bin/$agent" <<EOF
 #!/usr/bin/env bash
 printf '%s:%s\n' "$agent" "\$*" >>"\$AGENT_LOG"
@@ -51,6 +51,9 @@ case "${1:-}" in
   list-panes)
     [[ -z "${MOCK_PANES_FAIL:-}" ]] || exit 1
     printf '%s\n' "${MOCK_PANES:-}"
+    ;;
+  show-options)
+    [[ "$*" != *default-shell* ]] || printf '%s\n' "${MOCK_SHELL:-/bin/sh}"
     ;;
   display-message)
     printf '%s\n' "${MOCK_CURRENT_SESSION:-}"
@@ -139,7 +142,25 @@ LEFT=OAI MOCK_SANDBOXED=on left_over "10 zsh" "10 1 10 Ss+" --via box "a b" -- c
 assert_contains 'box a\ b -- '"$SANDBOX/bin/codex C-m" "$(cat "$TMUX_LOG")" "one for the sandbox goes in it"
 assert_false "grep -q 'set-option -u' '$TMUX_LOG'" "and the mark stays"
 
+for shell in nu pwsh; do
+  MOCK_SHELL="/opt/$shell" left_over "10 $shell" "10 1 10 Ss+" claude --resume
+  assert_contains "respawn-pane -k -t =CLA-staticdata: -c $SANDBOX/code/staticdatagen sh -c cd " "$(cat "$TMUX_LOG")" "$shell does not read what is typed: the agent takes its place"
+  assert_contains '--resume; exec "${SHELL:-sh}"' "$(cat "$TMUX_LOG")" "and the shell comes back after it"
+  assert_false "grep -q 'send-keys' '$TMUX_LOG'" "nothing is typed"
+done
+for shell in /opt/gnu /opt/nux; do
+  MOCK_SHELL="$shell" left_over "10 zsh" "10 1 10 Ss+" claude
+  assert_true "grep -q 'send-keys' '$TMUX_LOG'" "${shell##*/} is another shell"
+done
+MOCK_SHELL=/opt/nu MOCK_SESSIONS="" DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" claude
+assert_contains "new-session -d -s CLA-staticdata -c $SANDBOX/code/staticdatagen sh -c cd " "$(cat "$TMUX_LOG")" "a new session starts with it"
+assert_false "grep -q 'send-keys' '$TMUX_LOG'" "nothing is typed there either"
+
 test_start "a_session_that_is_in_use_is_only_joined"
+for name in rzsh zsh-like; do
+  left_over "10 $name" "10 1 10 Ss+" claude
+  assert_false "grep -q 'send-keys' '$TMUX_LOG'" "$name is no shell"
+done
 left_over $'10 zsh\n20 claude' $'10 1 10 Ss+\n20 1 20 Ss+' claude
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "an agent in another pane"
 left_over "10 bash" $'10 1 11 Ss\n11 10 11 S+' claude
@@ -278,6 +299,13 @@ assert_equals "claude:doctor" "$(cat "$AGENT_LOG")" "claude doctor subcommand by
 
 DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" gemini mcp
 assert_equals "gemini:mcp" "$(cat "$AGENT_LOG")" "gemini mcp subcommand bypasses tmux"
+
+DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" ollama list
+assert_equals "ollama:list|" "$(cat "$AGENT_LOG")|$(cat "$TMUX_LOG")" "a command of ollama needs no session"
+DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" ollama
+assert_equals "ollama:|" "$(cat "$AGENT_LOG")|$(cat "$TMUX_LOG")" "nor does its menu"
+MOCK_SESSIONS="" DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" ollama run m
+assert_contains "new-session" "$(cat "$TMUX_LOG")" "its chat has one"
 
 DOT_AGENT_FORCE_TTY=1 DOT_AGENT_NO_TMUX=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" agy
 assert_equals "agy:" "$(cat "$AGENT_LOG")" "DOT_AGENT_NO_TMUX=1 bypasses tmux"

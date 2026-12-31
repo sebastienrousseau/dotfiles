@@ -32,6 +32,10 @@ with_functions plugins/security/libexec/settings-show.sh show_row 'source "$ROOT
   SEC_STATUS=pass SEC_DETAIL=fine SEC_VALUES=(zone=public); show_row firewall 1; show_row firewall 0'
 assert_equals "0|2|1" "$RC|$(grep -c 'firewall.*fine' <<<"$OUT")|$(grep -c 'zone.*public' <<<"$OUT")" "its values, when they are asked for"
 
+with_functions plugins/security/libexec/settings-show.sh show_known 'security_settings() { echo firewall dns; }
+  dot_usage_error() { echo "$1"; exit 64; }; show_known all; show_known dns; show_known fire'
+assert_equals "64|unknown setting 'fire'" "$RC|$OUT" "and a name that is none is refused"
+
 test_start "a_mac_that_does_not_lock_says_what_to_do_by_hand"
 mkdir -p "$WORK/mac"
 printf '#!/bin/sh\n' >"$WORK/mac/defaults"

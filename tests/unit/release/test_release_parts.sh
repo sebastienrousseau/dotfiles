@@ -49,6 +49,9 @@ assert_equals "$(grep -c '"name"' "$WORK/list.json")" "$(sort -u <<<"$(grep '"na
 test_start "what_a_build_left_is_no_part"
 git -C "$WORK/whole" init -q
 git -C "$WORK/whole" add -A -f
+git -C "$WORK/whole" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm x
+at="$(git -C "$WORK/whole" rev-parse HEAD)"
+assert_equals "" "$(python3 "$PARTS" list --root "$WORK/whole" | sed "s/$at/0123abc/" | diff - "$WORK/list.json")" "the commit is the one that git says"
 mkdir -p "$WORK/whole/plugins/top/__pycache__"
 touch "$WORK/whole/plugins/top/__pycache__/left.pyc"
 assert_equals "" "$(python3 "$PARTS" list --root "$WORK/whole" --commit 0123abc | diff - "$WORK/list.json")" "the list of a used checkout is the same"
@@ -64,6 +67,14 @@ assert_equals 0 "$(
   bash "$WORK/tree/bin/dot" session list >/dev/null 2>&1
   echo $?
 )" "its dot runs"
+
+test_start "a_list_with_a_wrong_digest_is_refused"
+python3 -c 'import json, sys
+listed = json.load(open(sys.argv[1]))
+listed["parts"][0]["sha256"] = "0" * 64
+json.dump(listed, open(sys.argv[2], "w"))' "$WORK/list.json" "$WORK/bad.json"
+LIST="$WORK/bad.json" put_together
+assert_contains "is not what the list says; nothing was copied" "$OUT" "also when each file is right"
 
 test_start "a_changed_part_copies_nothing"
 echo '# one more line' >>"$WORK/parts/dot-theme/dot-theme"

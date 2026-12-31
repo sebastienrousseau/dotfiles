@@ -45,10 +45,8 @@ def edge(mode: str) -> str:
     """The grey nearest to the ground that is seen as a line on all of them."""
     steps = range(256) if mode == "dark" else range(255, -1, -1)
     grounds = [maths.hex_rgb(g) for g in (*COLOURS["grounds"][mode], COLOURS["raised"][mode])]
-    for step in steps:
-        if all(maths.contrast((step,) * 3, ground) >= EDGE for ground in grounds):
-            return maths.rgb_hex((step,) * 3)
-    raise ValueError(f"no grey for {mode}")
+    seen = (step for step in steps if all(maths.contrast((step,) * 3, ground) >= EDGE for ground in grounds))
+    return maths.rgb_hex((next(seen),) * 3)
 
 
 def apple(mode: str) -> dict[str, str]:
