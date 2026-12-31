@@ -177,14 +177,6 @@ class Themes(InAFolder):
             themes.atomic_text(path, "new\n", expected_hash=themes.content_hash(path))
         self.assertEqual((path.read_text(), [p.name for p in self.dir.iterdir()]), ("new\n", ["config.toml"]))
 
-    def test_the_sessions_of_the_apple_theme_are_written(self):
-        apple = load("plugins/theme/libexec/apple.py")
-        data = self.write("defaults/.chezmoidata/apple.toml", "old\n")
-        with mock.patch.object(apple, "__file__", str(self.dir / "plugins/theme/libexec/apple.py")):
-            self.assertEqual(said(apple.main, []), (1, "apple.toml: stale\n"))
-            self.assertEqual(said(apple.main, ["--write-data"]), (0, f"wrote {data.resolve()}\n"))
-            self.assertEqual(said(apple.main, []), (0, "apple.toml: up to date\n"))
-
     def test_a_colour_no_screen_has_becomes_a_grey(self):
         extract = load("plugins/theme/libexec/extract-theme.py")
         lightness, a, b = extract._fit_lab_to_srgb((0.0, 128.0, 0.0))

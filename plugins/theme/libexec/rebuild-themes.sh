@@ -166,12 +166,12 @@ generator_digest() {
 _rt_generator_state() {
   GENERATOR_STAMP="$CACHE_DIR/.extract-theme.sha256"
   GENERATOR_HASH="$(generator_digest "$EXTRACT_SCRIPT")"
-  # extract-theme.py imports apple.py (Apple system colours) and aaa.py (the
-  # final AAA pass); an edit to either changes every generated palette too.
-  local module
-  for module in apple.py aaa.py; do
-    if [[ -f "$SCRIPT_DIR/$module" ]]; then
-      GENERATOR_HASH="$GENERATOR_HASH:$(generator_digest "$SCRIPT_DIR/$module")"
+  # What extract-theme.py imports: Apple's colours in a theme, the final AAA
+  # pass, and the colour library. An edit there changes every palette too.
+  local module library="${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/colour"
+  for module in "$SCRIPT_DIR"/{apple,aaa}.py "$library"/{colours.toml,maths.py,system.py}; do
+    if [[ -f "$module" ]]; then
+      GENERATOR_HASH="$GENERATOR_HASH:$(generator_digest "$module")"
     fi
   done
   GENERATOR_STALE=false

@@ -19,6 +19,7 @@ trap 'rm -rf "$WORK"' EXIT
 # py <code>: run Python with aaa importable, printing whatever the code prints.
 py() {
   PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 -c "import aaa
+from sdk_colour import maths
 $1"
 }
 
@@ -117,7 +118,7 @@ TOML
 cp "$WORK/cat.toml" "$WORK/pristine.toml"
 
 test_start "aaa_leaves_passing_colours_untouched"
-got="$(py 'print(aaa.legible("#ffffff", ["#000000"]), aaa.legible("#000000", ["#ffffff"]))')"
+got="$(py 'print(maths.legible("#ffffff", ["#000000"]), maths.legible("#000000", ["#ffffff"]))')"
 assert_equals "#ffffff #000000" "$got" "already-AAA colours are returned verbatim"
 
 # Selected text a wallpaper left lighter than a light selection: white is no
@@ -125,31 +126,31 @@ assert_equals "#ffffff #000000" "$got" "already-AAA colours are returned verbati
 test_start "aaa_turns_back_where_white_cannot_reach_7_to_1"
 got="$(py '
 for fg, bg in (("#ffffff", "#c0c8e0"), ("#eeeeff", "#90b0fe"), ("#000000", "#151c2c")):
-    print(aaa.contrast(aaa.hex_rgb(aaa.legible(fg, [bg])), aaa.hex_rgb(bg)) >= 7)')"
+    print(maths.contrast(maths.hex_rgb(maths.legible(fg, [bg])), maths.hex_rgb(bg)) >= 7)')"
 assert_equals $'True\nTrue\nTrue' "$got" "text on the wrong side of its surface crosses it"
 
 test_start "aaa_lifts_failing_text_to_7_to_1"
 got="$(py '
 for fg, bg in (("#575d70", "#151c2c"), ("#6c6d6e", "#ecf3fc"), ("#e0584a", "#151c2c")):
-    out = aaa.legible(fg, [bg])
-    print(round(aaa.contrast(aaa.hex_rgb(fg), aaa.hex_rgb(bg)), 2) < 7,
-          aaa.contrast(aaa.hex_rgb(out), aaa.hex_rgb(bg)) >= 7)')"
+    out = maths.legible(fg, [bg])
+    print(round(maths.contrast(maths.hex_rgb(fg), maths.hex_rgb(bg)), 2) < 7,
+          maths.contrast(maths.hex_rgb(out), maths.hex_rgb(bg)) >= 7)')"
 assert_equals $'True True\nTrue True\nTrue True' "$got" "each sub-AAA input comes out at 7:1 or better"
 
 test_start "aaa_keeps_the_hue"
 got="$(py '
 import math
 def hue(h):
-    _, a, b = aaa._lab(aaa.hex_rgb(h)); return math.degrees(math.atan2(b, a)) % 360
-before, after = "#e0584a", aaa.legible("#e0584a", ["#151c2c"])
+    _, a, b = maths.lab(maths.hex_rgb(h)); return math.degrees(math.atan2(b, a)) % 360
+before, after = "#e0584a", maths.legible("#e0584a", ["#151c2c"])
 print(after != before, abs(hue(after) - hue(before)) < 12)')"
 assert_equals "True True" "$got" "a dark-mode red is lightened, not turned into another hue"
 
 test_start "aaa_meets_every_surface_at_once"
 got="$(py '
 s = ["#ecf3fc", "#dfe6ef", "#cdd5df"]
-out = aaa.legible("#3f68c0", s)
-print(min(aaa.contrast(aaa.hex_rgb(out), aaa.hex_rgb(x)) for x in s) >= 7)')"
+out = maths.legible("#3f68c0", s)
+print(min(maths.contrast(maths.hex_rgb(out), maths.hex_rgb(x)) for x in s) >= 7)')"
 assert_equals "True" "$got" "surface text clears bg, panel and border together"
 
 test_start "aaa_check_mode_reports_pending_changes"
@@ -185,8 +186,9 @@ test_start "aaa_keeps_the_neutral_ramp"
 got="$(
   PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$WORK/cat.toml" <<'PY'
 import sys, tomllib, aaa
+from sdk_colour import maths
 for name, t in tomllib.load(open(sys.argv[1], "rb"))["themes"].items():
-    L = lambda k: aaa.luminance(aaa.hex_rgb(t["term"][k]))
+    L = lambda k: maths.luminance(maths.hex_rgb(t["term"][k]))
     print(name, L("c0") < L("c8") < L("c7") <= L("c15"))
 PY
 )"
@@ -204,15 +206,16 @@ test_start "aaa_derives_the_clock_container_in_both_modes"
 got="$(
   PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$WORK/cont.toml" <<'PY'
 import math, sys, tomllib, aaa
+from sdk_colour import maths
 def hue(h):
-    _, a, b = aaa._lab(aaa.hex_rgb(h)); return math.degrees(math.atan2(b, a)) % 360
+    _, a, b = maths.lab(maths.hex_rgb(h)); return math.degrees(math.atan2(b, a)) % 360
 for name, t in tomllib.load(open(sys.argv[1], "rb"))["themes"].items():
     ui = aaa.enforce(t)["ui"]
-    box, text = aaa.hex_rgb(ui["secondary_container"]), aaa.hex_rgb(ui["on_secondary_container"])
-    tint = aaa.luminance(box) < 0.05 if t["mode"] == "dark" else aaa.luminance(box) > 0.75
+    box, text = maths.hex_rgb(ui["secondary_container"]), maths.hex_rgb(ui["on_secondary_container"])
+    tint = maths.luminance(box) < 0.05 if t["mode"] == "dark" else maths.luminance(box) > 0.75
     same_hue = min(abs(hue(ui["secondary_container"]) - hue(ui["secondary"])) % 360,
                    360 - abs(hue(ui["secondary_container"]) - hue(ui["secondary"])) % 360) < 25
-    print(t["mode"], tint, aaa.contrast(text, box) >= 7, same_hue)
+    print(t["mode"], tint, maths.contrast(text, box) >= 7, same_hue)
 PY
 )"
 assert_equals $'dark True True True\nlight True True True' "$got" \

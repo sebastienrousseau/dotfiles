@@ -75,9 +75,19 @@ lines rather than sourcing the file, and ignore keys they do not know.
 - **Any other terminal** gets Apple's system colours, as its [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color) list them. Where one does not reach 7:1, its hue stays and only its lightness moves. `dot top` has just two colours, for warnings and alarms, and takes the terminal's own there and over SSH.
 - **Text is at 7:1 or more** (WCAG 2.2 AAA), and the borders of the built-in colours are at 3:1.
 - **One colour has one meaning.** Accent, success, warning and error look clearly different from each other and from the colours of projects.
+- **No file has a colour of its own.** tmux, the shells, the prompt, the editors, `dot ai` and the scripts take colours from your theme or from the 16 of the terminal, which the theme sets. `make check-colours` fails on any other.
 - **Colour is never alone.** A state is also a word or a sign, so it is there with `NO_COLOR`, too.
 
-The two built-in palettes are in `src/colours` of both programs. `plugins/theme/libexec/family.py` makes and checks them.
+### Change a Colour
+
+The values are in one file, `lib/dot/colour/colours.toml`, separate from the themes. To change one, edit it there and run:
+
+```bash
+make colours         # check it, then write it into every program
+make check-colours   # only check
+```
+
+If a text would be below 7:1, or two meanings would look alike, the command names it and writes nothing. It makes `src/colours` of `dot-ui` and `dot ai`, and the bars of tmux. Wallpaper themes take Apple's colours from the same file: rebuild them with `dot theme rebuild`.
 
 ## Switching Themes
 
