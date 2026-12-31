@@ -1643,7 +1643,7 @@ dot cli new <name> --lang bash|go|rust
 - **How parts reach each other:** by command, through `dot_ask`. A part that is not installed is answered by `dot` itself.
 - **v0.2.584:** `dot-fleet`, `dot-attest`, `dot-security`, `dot-secrets`, `dot-agent`, `dot-tool` and `dot-session`.
 - **v0.2.585:** `dot-theme`, `dot-doctor`, `dot-shell`, `dot-system`, and `dot` (the command, its library and `dot config`).
-- **What the dotfiles keep:** one list with the repository, commit, version, licence, paths and SHA-256 of each part. An image is put together from folders on the disk, without a network.
+- **What the dotfiles keep:** one list with the repository, commit, version, licence, paths and SHA-256 of each part. An image is put together from folders on the disk, without a network. `tools/release/parts.py` writes that list and does that; the tree it makes is the same, file for file.
 - **Done when:** a build from the list alone passes the whole suite, on a computer without a network, and equals the installed tree of the release before it.
 
 #### P2.12. Extraction Wave 2: dot-secret, dot-agent, dot-ai, dot-tool (WP-P3.2)

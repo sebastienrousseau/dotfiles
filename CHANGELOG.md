@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `tools/release/parts.py` lists the parts of a release (repository, commit, version, licence, path, digest) and puts a tree together from folders with that list alone, without a network. It copies nothing until every part is what the list says.
 - `dot ai` marks where a crash or a power cut ended an answer: "Cut off here" stands in the thread, and the agent that goes on with it is told.
 
 ### Changed
