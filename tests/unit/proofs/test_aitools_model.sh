@@ -204,7 +204,7 @@ login_row() {
   else
     trace_copy "$REPO_ROOT/plugins/ai/libexec/ai-setup.sh" "$TREE/plugins/ai/libexec/ai-setup.sh"
   fi
-  out="$(PATH="$WORK/bin:$PATH" bash "$TREE/plugins/ai/libexec/ai-setup.sh" ${names[@]+"${names[@]}"} 2>&1 </dev/null)" || rc=$?
+  out="$(DOT_SDK="$TREE/lib/dot" PATH="$WORK/bin:$PATH" bash "$TREE/plugins/ai/libexec/ai-setup.sh" ${names[@]+"${names[@]}"} 2>&1 </dev/null)" || rc=$?
   ready="$(sed -n 's/.*[^0-9]\([0-9]*\) of [12] tools ready.*/\1/p' <<<"$out")"
   printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "${ready:-0}" "$rc"
 }

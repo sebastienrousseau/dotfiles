@@ -64,7 +64,7 @@ test_start "a_changed_part_copies_nothing"
 echo '# one more line' >>"$WORK/parts/dot-theme/dot-theme"
 put_together
 assert_equals 1 "$RC" "refused"
-assert_contains "dot-theme is not what the list says" "$OUT" "by name"
+assert_contains "dot-theme is not what the list says: dot-theme is another file" "$OUT" "by name, and the file"
 assert_true "nothing_was_copied" "and the parts before it are not there either"
 sed -i.bak '$d' "$WORK/parts/dot-theme/dot-theme" && rm "$WORK/parts/dot-theme/dot-theme.bak"
 
@@ -78,11 +78,33 @@ test_start "a_file_too_many_and_a_link_are_refused"
 touch "$WORK/parts/dot-top/extra"
 put_together
 assert_equals 1 "$RC" "one that the list does not know"
+assert_contains "extra is not in the list" "$OUT" "by its name"
 rm "$WORK/parts/dot-top/extra"
 ln -s /etc "$WORK/parts/dot-top/extra"
 put_together
 assert_contains "is a link" "$OUT" "a link out of the part"
 rm "$WORK/parts/dot-top/extra"
+
+test_start "a_missing_file_is_named"
+mv "$WORK/parts/dot-top/dot-top" "$WORK/away"
+put_together
+assert_contains "dot-top is missing" "$OUT" "the file"
+mv "$WORK/away" "$WORK/parts/dot-top/dot-top"
+
+test_start "each_part_has_its_licences"
+assert_equals "1 1 []" "$(python3 - "$WORK/list.json" <<'PYTHON'
+import json, sys
+parts = {p["name"]: {l[68:]: l[:64] for l in p["files"]} for p in json.load(open(sys.argv[1]))["parts"]}
+names = ("LICENSE-APACHE", "LICENSE-MIT")
+print(*(len({files.get(name) for files in parts.values()}) for name in names),
+      [part for part, files in parts.items() if not all(files.get(name) for name in names)])
+PYTHON
+)" "each has both, and all have the same text"
+
+test_start "a_list_of_another_form_is_refused"
+sed 's|release/parts.v1|release/parts.v9|' "$WORK/list.json" >"$WORK/bad.json"
+LIST="$WORK/bad.json" put_together
+assert_contains "the list is not release/parts.v1" "$OUT" "and says which one it reads"
 
 test_start "a_missing_part_is_named"
 mv "$WORK/parts/dot-fleet" "$WORK/away"
