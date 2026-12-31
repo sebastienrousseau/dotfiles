@@ -16,6 +16,9 @@
 //! dot attest --json | wasmtime run target/wasm32-wasip1/release/dot-sys.wasm verify
 //! ```
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use dot_sys::attest::{Outcome, Report, MAX_AGE_DEFAULT};
 use dot_sys::{json, Error, ENGINE};
 

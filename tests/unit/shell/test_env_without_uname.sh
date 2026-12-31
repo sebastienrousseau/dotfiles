@@ -27,8 +27,16 @@ render() {
 
 test_start "zsh_env_renders_without_uname"
 without="$(render "$WORK/bin")"
-assert_contains "export OS_VERSION=''" "$without" "the version is empty"
+if [[ "$(uname -s)" != Linux ]]; then
+  assert_contains "export OS_VERSION=''" "$without" "the version is empty"
+fi
 assert_contains "export USER_LANGUAGE=" "$without" "and the rest is there"
-assert_contains "export OS_VERSION='$(uname -r)'" "$(render "$PATH")" "with uname, it is uname's"
+
+test_start "the_version_is_the_one_of_now"
+line="$(render "$PATH" | grep 'export OS_VERSION=')"
+assert_equals "$(uname -r)" "$(bash -c "$line"'; echo "$OS_VERSION"')" "it is uname's"
+if [[ "$(uname -s)" == Linux ]]; then
+  assert_false "[[ '$line' == *'$(uname -r)'* ]]" "read at the start of a shell: an update of the kernel changes it"
+fi
 
 print_summary

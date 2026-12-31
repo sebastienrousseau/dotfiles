@@ -91,6 +91,38 @@ _ai_version_newer() {
   }'
 }
 
+# _ai_version_in <file> <package>: the version <file>, one of mise's, gives
+# <package> in [tools], a plain string or an inline table's version; nothing
+# when it has none.
+_ai_version_in() {
+  [[ -r "$1" ]] || return 0
+  awk -v k="$2" '
+    /^\[/ { on = ($0 == "[tools]"); next }
+    !on || $2 != "=" { next }
+    { key = $1; gsub(/"/, "", key) }
+    key == k {
+      if (match($0, /version = "[^"]*"/)) v = substr($0, RSTART + 11, RLENGTH - 12)
+      else { v = $3; gsub(/"/, "", v) }
+      print v; exit
+    }' "$1"
+}
+
+_ai_mise_dir() { printf '%s' "${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"; }
+_ai_mise_global() { printf '%s' "${MISE_GLOBAL_CONFIG_FILE:-$(_ai_mise_dir)/config.toml}"; }
+
+# _ai_own_version <package>: the version in mise's global config, which
+# outranks conf.d: the user's own pin.
+_ai_own_version() { _ai_version_in "$(_ai_mise_global)" "$1"; }
+
+# _ai_effective_pin <package>: the newer one of the dotfiles' pin and your own.
+_ai_effective_pin() {
+  local pinned own
+  pinned="$(_ai_pinned_version "$1")"
+  own="$(_ai_own_version "${1%%\[*}")"
+  if [[ -n "$own" ]] && _ai_version_newer "$own" "$pinned"; then pinned="$own"; fi
+  printf '%s' "$pinned"
+}
+
 # _ai_latest <package> <pinned>: the newest release on the pinned major as
 # mise resolves it, honouring minimum_release_age. A new major is a migration
 # to choose, not a pin bump: anomalyco/opencode tags its separate v2 product
@@ -118,7 +150,7 @@ ai_pin_bumps() {
   _ai_pins_load
   while IFS= read -r pkg; do
     [[ -n "$pkg" ]] || continue
-    pinned="$(_ai_pinned_version "$pkg")"
+    pinned="$(_ai_effective_pin "$pkg")"
     latest="$(_ai_latest "$pkg" "$pinned")"
     if [[ -n "$latest" ]] && _ai_version_newer "$latest" "$pinned"; then
       printf '%s %s -> %s\n' "$pkg" "$pinned" "$latest"

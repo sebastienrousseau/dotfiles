@@ -87,9 +87,10 @@ for name in cursor-agent cursor grok cline; do
   assert_equals "1" "$(ai_roster_bin "$name" >/dev/null && echo 0 || echo 1)" "$name is not in the roster"
 done
 assert_equals "perplexity login" "$(ai_roster_login perplexity)" "perplexity signs in with its own command"
+assert_equals "kimi login" "$(ai_roster_login kimi)" "dot ai tells people to sign in with it"
 assert_equals "example-cli login" "$(AI_ROSTER_LOGIN_OF=$'example-cli=example-cli login\n' ai_roster_login example-cli)" \
   "a tool's login command comes from the roster"
-assert_equals "1" "$(ai_roster_login claude >/dev/null && echo 0 || echo 1)" "a tool that signs in on first use has none"
+assert_equals "1" "$(ai_roster_login aider >/dev/null && echo 0 || echo 1)" "a tool that signs in on first use has none"
 
 test_start "roster_rejects_a_login_that_is_not_a_string"
 root="$(fixture_root)"

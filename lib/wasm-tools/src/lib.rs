@@ -45,6 +45,7 @@
 //! round-trip equality, and checked under Miri.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::fmt::{self, Write as _};
 use std::str::FromStr;

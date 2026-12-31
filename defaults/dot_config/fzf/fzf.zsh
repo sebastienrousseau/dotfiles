@@ -38,7 +38,8 @@ if command -v fzf >/dev/null 2>&1; then
   export FZF_DEFAULT_OPTS="\
     --height=40% --layout=reverse --border=rounded \
     --info=inline --marker='*' --pointer='>' \
-    --bind='ctrl-/:toggle-preview'"
+    --bind='ctrl-/:toggle-preview' \
+    --color=16,fg:-1,bg:-1,hl:12,fg+:-1:bold,bg+:-1,hl+:12:bold,info:8,border:8,label:8,separator:8,scrollbar:8,preview-border:8,preview-scrollbar:8,prompt:12,pointer:12,marker:2,spinner:12,header:8,gutter:-1,query:-1,disabled:8"
 
   # Ctrl-T: file picker with preview
   export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:200 {} 2>/dev/null || cat {}'"

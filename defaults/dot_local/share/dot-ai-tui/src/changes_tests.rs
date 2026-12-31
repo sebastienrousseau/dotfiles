@@ -24,7 +24,7 @@ fn a_turn_s_changes_are_counted_by_file() {
     assert_eq!(between(f, &before, &before), []);
     write(f.join("a.txt"), "one\n2\n3\n").unwrap();
     write(f.join("new ü\tfile"), "x\n").unwrap();
-    write(f.join("secret"), "not looked at").unwrap();
+    write(f.join("secret"), "ignored by git\n").unwrap();
     let after = snapshot(f).unwrap();
     let files = between(f, &before, &after);
     let is = |path: &str, added, removed| File {
@@ -32,7 +32,12 @@ fn a_turn_s_changes_are_counted_by_file() {
         added,
         removed,
     };
-    assert_eq!(files, [is("a.txt", 2, 1), is("new ü\tfile", 1, 0)]);
+    let all = [
+        is("a.txt", 2, 1),
+        is("new ü\tfile", 1, 0),
+        is("secret", 1, 0),
+    ];
+    assert_eq!(files, all);
     assert!(patch(f, &before, &after, "a.txt").contains("-two\n+2\n+3\n"));
     assert!(!patch(f, &before, &after, "a.txt").contains("new"));
     assert!(patch(f, &before, &after, "").contains("+x\n"));
@@ -46,9 +51,8 @@ fn a_snapshot_leaves_the_person_s_index_as_it_was() {
     let status = git(f, &["status", "--porcelain"]);
     assert!(snapshot(f).is_some());
     assert_eq!(git(f, &["status", "--porcelain"]), status);
-    let left = fs::read_dir(f.join(".git")).unwrap().flatten();
-    let left = left.filter(|e| e.file_name().to_string_lossy().starts_with("dot-ai-index"));
-    assert_eq!(left.count(), 0);
+    let ours = Project::of(f).unwrap().store;
+    assert_eq!(fs::read_dir(ours.join("tmp")).unwrap().count(), 0);
 }
 
 #[test]
@@ -102,4 +106,39 @@ fn a_folder_without_git_has_no_snapshot() {
     assert_eq!(branch(&folder.path), "");
     assert_eq!(Project::of(&folder.path), None);
     assert_eq!(files(&folder.path, 9), Vec::<String>::new());
+}
+
+#[test]
+fn a_tree_has_a_long_name_of_hexadecimal_digits() {
+    for (name, is) in [
+        ("0123456789abcdef".repeat(3), true),
+        ("0123456789".repeat(4), true),
+        ("012345678".repeat(4), false),
+        ("x".repeat(40), false),
+    ] {
+        assert_eq!(is_tree(&name), is, "{name}");
+    }
+}
+
+#[test]
+fn the_first_file_of_an_empty_project_is_seen() {
+    let folder = Folder::new();
+    let f = folder.path.as_path();
+    git(f, &["init", "-q"]);
+    let before = snapshot(f).unwrap();
+    folder.write("made.txt", "x\n");
+    let after = snapshot(f).unwrap();
+    assert_eq!(between(f, &before, &after).len(), 1);
+    fs::remove_file(folder.at("made.txt")).unwrap();
+    assert_eq!(snapshot(f).unwrap(), before);
+}
+
+#[test]
+fn a_snapshot_reads_again_only_what_changed() {
+    let folder = Folder::new();
+    git(folder.path.as_path(), &["init", "-q"]);
+    folder.write("a.txt", "one");
+    let _ = snapshot(&folder.path).unwrap();
+    let store = crate::project::Project::of(&folder.path).unwrap().store;
+    assert!(store.join("index").is_file(), "it is left for the next one");
 }

@@ -6,6 +6,8 @@
 //! `Display` and `FromStr` agree with the inherent methods, and that the
 //! emitted JSON is a single line with every control character escaped.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use arbitrary::Arbitrary;

@@ -65,7 +65,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai cost show [--by agent\|host\|day\|model\|session] [--session ID] [--days N] [--json]` | What agent sessions cost (`dot ai cost`) |
 | `dot ai policy show [--agent A] [--mode M]` | The [enforced policy](#enforced-policy)'s rules in force for an agent (`dot ai policy`) |
 | `dot ai policy check` | Validate the policy and name the active mode |
-| `dot ai login [tool]` | Authenticate a tool |
+| `dot ai login [tool]` | Sign in to a tool with its own login; without a name it asks before each one. Copilot and Antigravity sign in inside the sandbox: they would keep the sign-in in the desktop's keyring, where their agent cannot read it. Copilot asks whether it may keep it in a file; it needs a yes. New shells tell Antigravity to leave its file there, or its next run outside the sandbox would move it |
 | `dot ai check [--on <host>]` | Health-check the roster and the gateway (`dot ai doctor`); `--on` runs it on a host in `fleet.toml` |
 | `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the tmux status bar shows the count (`3 agents · 1 blocked`) |
 | `dot ai status --watch` | Follow agents' states live; a desktop notification when one is blocked |
@@ -95,6 +95,20 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 
 Write a message and press Enter. While the agent works you can write on: the message goes to it at once where the agent can take it, and else waits for its turn. Several threads can work at the same time; the list says which one works, is done, or needs you.
 
+### Agents that go on
+
+With tmux installed, close the window, or lose the SSH connection, and your agents go on. `dot ai` in any window shows the same screen again, in the size of that window: a quarter of a display, or a phone over SSH. `Ctrl+D` closes the window; when no agent works the screen ends too.
+
+| Command | What it shows |
+| :--- | :--- |
+| `dot ai` | This folder. From your home folder, as after SSH: what was shown |
+| `dot ai -c` | The latest thread of this folder |
+| `dot ai -r` | The list of all threads |
+
+An agent with nothing to do is unloaded once four others have finished after it, so that they do not fill the memory; its thread goes on with the same session at your next message. What it had left running, such as a development server, ends then.
+
+The agents do not outlive a restart of the computer; the threads do, and a message takes one up again. `DOT_AI_TMUX=0` opens the screen without tmux. To do without the screen, set [`features.dot_ai`](reference/FEATURES.md) to `false`: the next `dot apply` removes it and keeps your threads.
+
 ### Any agent
 
 The agent, the model and the access stand in the box; click on one, or use its key. A thread goes on when you change its agent: the new one is told what was said so far. Each agent starts through `dot ai start`, so the [sandbox](#sandbox) and the [policy](#enforced-policy) hold here as on the command line.
@@ -102,37 +116,97 @@ The agent, the model and the access stand in the box; click on one, or use its k
 | Agent | How the cockpit speaks to it | Approvals |
 | --- | --- | --- |
 | `claude`, `codex` | their own protocols | yes |
-| `goose`, `kimi`, `agy`, `opencode`, `copilot`, `qwen` | the [Agent Client Protocol](https://agentclientprotocol.com) | yes, where the agent asks |
+| `goose`, `kimi`, `agy`, `opencode`, `copilot`, `qwen` | the [Agent Client Protocol](https://agentclientprotocol.com) | yes |
 | any other in the [roster](#the-roster) | as `dot ai run`: a message and its answer, as text | no |
 
 ### Approvals
 
-A new thread starts supervised: the agent asks before it runs a command or changes a file. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
+A new thread starts supervised: the agent asks before it runs a command or changes a file. Antigravity, Goose, OpenCode and Qwen do that only when told to, so `dot ai` tells them at each start; their own settings files stay as they are. Commands that your own settings of an agent allow still need no question. Should an agent change a file without asking all the same, the conversation says so. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
 
-`Shift+Tab` changes the access: supervised, auto-accept edits, auto, full access. A new thread takes the access used last, except full access, which you choose each time.
+`Shift+Tab` changes the access. It means the same for each agent:
+
+| Access | What passes unasked |
+| --- | --- |
+| Supervised | what the agent holds for harmless, such as reading a file of the project |
+| Auto-accept edits | also changes to the project's own files; a command, the network, a file elsewhere and a hidden one, such as `.claude/settings.json`, are asked for |
+| Auto (`claude`, `codex`) | what the agent's own reviewer allows; it asks least often short of full access |
+| Full access | all; the sandbox of `dot` still holds it |
+
+An agent that reads files outside of the project, such as instructions in your home folder, asks for each. A new thread takes the access used last, except full access, which you choose each time.
 
 ### Changes
 
-After each turn the thread lists the files that changed, whichever agent changed them, from what git sees before and after. `Ctrl+D` opens the diff. Commit, push and pull request open git's and `gh`'s own questions, and need no agent. A new thread in a worktree gets a branch and a folder of its own beside the project.
+After each turn the thread lists the files that changed, whichever agent changed them, from what git sees before and after. `/diff` opens the diff. Commit, push and pull request open git's and `gh`'s own questions, and need no agent. A new thread in a worktree gets a branch and a folder of its own beside the project.
+
+### Go back
+
+`/rewind`, or `Esc` twice in an empty box, lists your messages, the latest first, with how many files changed since. Choose one, then what goes back: the files, the conversation, or both.
+
+- The files are as they were to the byte, whatever changed them: an edit, a command the agent ran, or one of its helpers. Files it made are gone, files it deleted or renamed are back.
+- A file that you or someone else has changed since is left alone, and named.
+- Nothing is lost. The thread as it was is archived, and "Only the last change of files" in the same menu brings the files forth again.
+
+It needs a git repository, and does not touch your index or your commits. Files that git ignores, such as `.env`, go back too. Left as they are: such a file of more than 1 MB, an ignored folder of more than 100 files, such as `node_modules`, and what is over 500 ignored files or 16 MB in all. So are a file of more than 100 MB, files of more than 1 MB beyond 1 GB in all, a repository inside the project, and a file whose name is no text. Copies are kept for 30 days in `~/.local/state/dot-ai/snapshots`, which only you can read and no agent in the sandbox can; you can delete that folder, and with it the way back. The first turn of a day reads every file of the project once, so in a very large one it starts later. Not covered is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
+
+### Limits
+
+`/limit $5`, `/limit 30m` and `/limit 50 steps` stop the agent of a thread once it has used that much, counted from now; several together stop it at the first. `/limit` alone shows what was used and offers some, `/limit off` ends it. A step is one call of a tool.
+
+- The agent is stopped while it works, whether or not you look. One that has not stopped after 5 seconds is ended. The thread then stands under "Needs you" with the reason, and takes no message until you set another limit.
+- The limit and what was used stay with the thread, also after a restart.
+- Money is counted after each call of the model, so one call can go over. It is an estimate from the list prices, corrected by Claude Code's own sum after each turn. On a subscription it is what the tokens would have cost, not a bill.
+- Money works with Claude Code and Codex, and with an agent that says what it costs. With any other, `dot ai` refuses the limit rather than promise what it cannot keep; time and steps work with all but those that only print an answer, which have time alone.
 
 ### Keys
 
-`Ctrl+K`, or `/` in an empty box, lists every command.
+The list shows first the agents that need you, with the reason and since when: a question, then a failure, then a result you have not seen. Below stand those at work and what each one does. The title of the window begins with how many need you.
+
+The commands and keys are Claude Code's, and do the same whichever AI is loaded. `/` in an empty box lists every command, and below them those the AI has of its own; `?` shows all commands and keys. Where an AI has another way, `dot ai` translates: `/compact` is a request of its protocol to Codex, `/init` and `/simplify` are written out for an AI that does not know them. An AI that cannot do it says so.
+
+| Command | What it does |
+| :--- | :--- |
+| `/clear`, `/resume` | A new thread; your agents and threads |
+| `/ai`, `/model`, `/permissions` | The AI, its model, what it may do unasked; also with the choice after it: `/ai codex` |
+| `/rewind`, `/limit` | Go back to an earlier point, files too; stop the agent after so much money, time or steps |
+| `/plan`, `/btw`, `/branch`, `/worktree` | A plan first; a question beside the work; a second thread from here; a thread in a copy of the project |
+| `/diff`, `/commit`, `/push`, `/pr` | The changes, and what becomes of them |
+| `/compact`, `/context`, `/init`, `/memory` | What the AI remembers, and the instructions it reads |
+| `/usage`, `/status`, `/doctor`, `/mcp` | What `dot` says of costs, sessions, installs and tool servers |
+| `/copy`, `/export`, `/history`, `/editor` | The last answer; the thread as a file; an earlier message; your editor |
+| `/rename`, `/pin`, `/archive`, `/delete` | The thread in the list |
+| `/open` | The AI's own screen, for what only it has, such as `/config`, `/hooks` and `/logout` |
 
 | Key | What it does |
-| --- | --- |
+| :--- | :--- |
 | `Enter`; `Shift+Enter` or `Ctrl+J` | Send; a new line |
-| `@`, `$`, `/` | A file, a skill, a command |
-| `Tab` | The threads: type to search, Enter opens |
-| `Alt+↑`, `Alt+↓` | The thread above or below |
-| `Ctrl+N` | A new thread |
-| `Ctrl+G`, `Ctrl+P`, `Shift+Tab` | The agent, the model, the access |
-| `Ctrl+D` | The diff of the last changes |
-| `Ctrl+O` | Show or fold what the agent did |
-| `PgUp`, `PgDn`, the wheel | Move in the conversation |
-| `Ctrl+B`, `Ctrl+T` | Show or hide the threads, the panel |
-| `Esc` | Close what is open; stop the agent |
-| `Ctrl+C` | Empty the box, then quit; twice while an agent works |
+| `@`, `$`, `/`, `?` | A file, a skill, a command, help |
+| `Left`, `Tab` or `Ctrl+B` | Your agents and threads: type to search, Enter opens |
+| In the list: `Space` | Look at the thread, answer or write, and come back |
+| In the list: `Ctrl+X`, `Ctrl+T`, `Ctrl+R` | Stop the agent, and at the second time delete the thread; keep it on top; rename it |
+| `Alt+1` to `Alt+9`, `Alt+Up`, `Alt+Down` | The thread at that place; the one above or below |
+| `Alt+P`, `Shift+Tab` | The model, the access |
+| `Ctrl+R`, `Ctrl+G` | An earlier message; write the message in your editor |
+| `Ctrl+O`, `Ctrl+T`, `Ctrl+L` | Show or fold what the agent did; the panel; draw anew |
+| `PgUp`, `PgDn` | Scroll |
+| `Esc` | Stop the agent, within two seconds also when it does not listen; twice: empty the box |
+| `Ctrl+C`; `Ctrl+D` | Close, empty the box, stop, then leave; leave |
+
+### Without a network
+
+`dot ai` needs no network of its own: the screen, your threads, `/rewind` and `/limit` work anywhere. The agent needs a model, and one that runs on this computer will do. Goose with [Ollama](https://ollama.com), set up while you are online:
+
+```bash
+ollama pull qwen3.5:4b
+```
+
+```yaml
+# ~/.config/goose/config.yaml
+GOOSE_PROVIDER: ollama
+GOOSE_MODEL: qwen3.5:4b
+GOOSE_MODE: approve
+```
+
+Then `/ai goose`. It asks before it acts, as online. A small model is slow and makes more mistakes: expect about a minute for a small step on a laptop, and 5 GB of free memory for this one.
 
 ### Any window
 
@@ -278,9 +352,9 @@ The top-level provider shortcuts were removed in 0.2.538: each now exits 127 and
 | `dot ai-query` | `dot ai ask` |
 | `dot patterns` | `dot ai pattern` |
 
-These forms still work and name the new command. The words after `dot ai` say so once per terminal, and stop working in 0.2.582. <!-- version-sync:keep --> The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
+The words after `dot ai` were removed in 0.2.582: <!-- version-sync:keep --> each names the new command and runs nothing. `--pattern` still works. The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
 
-| Deprecated | Use instead |
+| Old | Use instead |
 |------------|-------------|
 | `dot ai dashboard` / `dot ai dash` | `dot ai` (the cockpit) |
 | `dot ai proxy …` / `dot ai local on\|off` | `dot ai gateway serve` (`stop` ends it); `dot-ai-proxy` has the single steps |
@@ -368,7 +442,7 @@ The choice is kept with the mode, and `DOT_AGENT_SANDBOX=on` or `off` overrides 
 What it does:
 
 - **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks, its configuration and the files that say where it is. On Linux only what exists can be locked, so `dot` makes what is missing: an empty settings file or folder in the agent's state, and `.git/commondir` and `.git/config.worktree`. Agents and git work with them as before. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
-- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. So are the key of `dot`'s own gateway, and the log of what agents were started with. Variables that look like secrets are dropped, except the agent's own keys.
+- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. So are the copies of files that undo in `dot ai` keeps, the key of `dot`'s own gateway, and the log of what agents were started with. Variables that look like secrets are dropped, except the agent's own keys.
 - **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
 - **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
 

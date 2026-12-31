@@ -3,8 +3,11 @@
 
 //! Text of others: what it says is shown, and none of it acts.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
-use super::stage::{AGENT, Stage, press, send, settle, text, wait};
+use super::stage::{AGENT, Stage, command, press, send, settle, text, wait};
 use crate::changes::File;
 use crate::provider::{Kind, Progress, Tool};
 use crate::threads::Item;
@@ -114,7 +117,7 @@ fn a_thread_of_somebody_else_does_not_act_on_the_terminal() {
         is_harmless(&test, "the thread");
         press(&mut test, "ctrl+o");
         is_harmless(&test, "its work, open");
-        for menu in ["ctrl+k", "ctrl+g", "ctrl+p", "ctrl+t"] {
+        for menu in ["ctrl+r", "alt+p", "ctrl+t"] {
             press(&mut test, menu);
             is_harmless(&test, menu);
             press(&mut test, "esc");
@@ -165,7 +168,7 @@ esac; done"#
     test.type_text("v");
     is_harmless(&test, "all of the question");
     press(&mut test, "esc");
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     is_harmless(&test, "the models");
     press(&mut test, "esc");
     settle(&mut test);

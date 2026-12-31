@@ -221,7 +221,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot ai gateway serve` | (default) start + fleet routing with the generated token; gateway refuses a missing token and a foreign Host; stop | `test_fm_ai_serve_gateway` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai login` | (default) | `test_fm_smoke_ai_login` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — interactive OAuth / API-key prompts (TTY, network) |
 | `dot ai` | dashboard / dash (deprecated cockpit alias) | `test_fm_smoke_ai_dashboard` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — launches the cockpit TUI (interactive TTY) |
-| `dot ai` | proxy / local (old names of `dot ai gateway serve`, until 0.2.582) | `test_fm_ai_proxy_deprecated` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot ai` | proxy / local (names of `dot ai gateway serve` until 0.2.582) | `test_fm_ai_proxy_removed` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai-setup` → `dot ai install --interactive` | guided AI tool setup | `test_fm_smoke_ai_setup` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — interactive tool authentication (TTY, network) |
 | `dot ai-query` → `dot ai ask` | deprecated alias of ai ask (usage without question) | `test_fm_ai_query_usage` | `run:ai-query-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot cl` → `dot ai run claude` | (usage without prompt; deprecated bridge) | `test_fm_ai_bridge_cl` | `run:cl-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -418,7 +418,6 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot agent delegate` | (no name or command, exit 1) | `test_fm_agent_delegate_usage` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent card show` | --a2a | `test_fm_agent_a2a_card` | `run:agent-a2a-card` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent card show` | --a2a --json | `test_fm_agent_a2a_card_json` | `run:agent-a2a-card-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent` | a2a-card --validate / --strict / -s (old name of `dot agent card show --a2a`, until 0.2.582) | `test_fm_agent_a2a_card_validate` | `run:agent-a2a-card-validate` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent card check` | (default) | `test_fm_agent_conformance` | `run:agent-conformance` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent card check` | --json / -j, --strict / -s | `test_fm_agent_conformance_json` | `run:agent-conformance-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent` | <unknown> (usage, exit 1) | `test_fm_agent_unknown` | `run:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |

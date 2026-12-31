@@ -22,3 +22,5 @@
 3	verdict	if once {	if once && !always {
 3	is_deliberate	shown >= SEEN && quiet >= QUIET	(shown >= SEEN || quiet >= QUIET)
 3	answer	if letter == LETTER_N && in_sight && box_is_ready	if letter == LETTER_N && may_allow
+1	turn_in_list	} else if !unseen {	} else if !unseen && state != FAILED {
+2	turn_in_list	if state == ASKING {	if state == ASKING && unseen {

@@ -67,7 +67,8 @@ _registry_proven() (
   tmp="$(mktemp -d -t dot-registry.XXXXXX)"
   trap 'rm -rf "${tmp:?}"' EXIT
   _registry_extract "$1/proof/module.tar.gz" "$tmp" >&2 || return $?
-  _registry_module_words "$_REGISTRY_MODULE_ROOT" | grep -qxF -e "$2" || return 1
+  words="$(_registry_module_words "$_REGISTRY_MODULE_ROOT")" || return 1
+  grep -qxF -e "$2" <<<"$words" || return 1
   _registry_proof_files "$_REGISTRY_MODULE_ROOT"
 )
 

@@ -95,6 +95,13 @@ impl Timeline {
         }
     }
 
+    /// Adds what a tool says while it waits, until the next drawing.
+    pub fn tell(&mut self, words: &str, look: Look<'_>) {
+        let lines = flow(&[span(shown(words), look.theme.muted)], look.columns);
+        self.rows.extend(lines.into_iter().map(row));
+        self.rows.push(row(""));
+    }
+
     /// The rows.
     #[must_use]
     pub fn rows(&self) -> &[Row] {

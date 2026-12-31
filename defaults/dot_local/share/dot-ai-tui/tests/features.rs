@@ -2,6 +2,9 @@
 // Copyright (c) 2015-2026 Sebastien Rousseau
 //! FEATURES.md names only tests that exist, and at least one for each feature.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::collections::BTreeSet;
 use std::path::Path;
 

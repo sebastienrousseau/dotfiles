@@ -176,7 +176,9 @@ DOT_SECRETS_SERVICE_PREFIX = ["dotfiles.secret", "Start of the names in the macO
 DOTFILES_AI = ["1", "`0` turns the AI helpers of the shells off, and does not install `dot-ai-tui`."]
 DOTFILES_AI_STATUS_TTL = ["300", "Seconds `dot ai list` remembers which tools are installed."]
 DOTFILES_AI_PROBE_JOBS = ["(one per processor)", "How many tools `dot ai list` looks at together."]
+DOT_AI_PROBE_SECONDS = ["8", "Seconds that `dot ai list` waits for a tool to say its version."]
 DOTFILES_OLLAMA_MODEL = ["qwen3.5:4b", "Model that `dot ai run ollama` starts."]
+DOT_AI_TMUX = ["1", "`0` opens the screen of `dot ai` without tmux: its agents then end with the window."]
 DOT_AI_RAW = ["unset", "Any value leaves out the banner of the `dot ai` commands."]
 DOT_AI_POLICY = ["~/.config/dotfiles/ai-policy.toml", "Policy file that says what agents may do."]
 DOT_AGENT_PROFILE = ["(the mode you set last)", "Mode of an agent. It wins over what `dot agent mode set` kept."]
@@ -226,6 +228,7 @@ DOT_THEME_CURSOR_LIGHT = ["Bibata-Modern-Ice", "Linux: mouse pointer of the ligh
 DOT_THEME_SEQUENTIAL = ["0", "`1` reloads one program after the other when the theme changes. For finding a fault."]
 DOT_THEME_SKIP_WALLPAPER_AGENT = ["0", "macOS: `1` changes the theme faster. Other Spaces keep their old wallpaper until you log in again."]
 DOT_THEME_LOCK_TIMEOUT = ["(120)", "Seconds a theme change waits for another one."]
+DOT_THEME_CHEZMOI_WAIT = ["300", "Seconds a theme change waits for an update that is running."]
 DOT_THEME_TRANSACTION_RETENTION = ["20", "How many past theme changes are kept."]
 DOTFILES_CURSOR_THEME = ["Bibata-Modern-Ice", "Mouse pointer that `scripts/theme/install-cursors.sh` installs."]
 DOTFILES_CURSOR_SIZE = ["24", "Its size in pixels."]
@@ -265,6 +268,7 @@ DOTFILES_RELEASE_TIMEOUT = ["3600", "Seconds after which it stops waiting for a 
 DOT_MUTATION_UNSANDBOXED = ["0", "`1` runs the mutation tests outside their sandbox."]
 
 [internal]
+"the screen of `dot ai` gets it from the tmux that `dot ai` starts" = ["DOT_AI_STAYS"]
 "set by dot itself for the programs it starts" = [
   "DOTFILES_LOGO_PRINTED", "DOTFILES_NVIM_UPGRADE", "DOTFILES_PROVISION_BESIDE", "DOTFILES_SOURCE_DIR",
   "DOT_COMMAND", "DOT_DOMAIN", "DOT_GENERATION", "DOT_HOOK_INTERACTIVE", "DOT_LOCKED", "DOT_LOG_DOMAIN",
@@ -320,6 +324,7 @@ signingkey = "Key that signs your Git commits."
 "features.dms" = "Linux desktop: installs the settings of Dank Material Shell and matugen."
 "features.zellij" = "Installs Zellij's settings, and Zellij on Linux."
 "features.rust_dev_tools" = "Also builds the Rust development tools. About 16 minutes."
+"features.dot_ai" = "The screen of `dot ai`: many agents side by side. `false` removes it and keeps your threads."
 "features.static_sites" = "Also installs the tool that builds the static websites. About 8 minutes."
 "features.extra_runtimes" = "Also installs Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc."
 "features.go_dev_tools" = "Also builds the Go development tools. Up to 4 minutes."
@@ -433,7 +438,6 @@ ai_tools = "Exact versions of the AI tools."
 ".config/pyrightconfig.json" = "Settings of Pyright, the Python type checker."
 ".config/raycast/" = "macOS: notes on the Raycast settings."
 ".config/redis/" = "Settings of the Redis client."
-".config/ripgrep/" = "Settings of ripgrep."
 ".config/shell/" = "What bash and zsh share: paths, safety, functions, aliases and the Homebrew lists."
 ".config/sops/" = "Rules for SOPS, which encrypts files."
 ".config/starship.toml" = "The prompt."

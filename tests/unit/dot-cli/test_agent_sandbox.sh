@@ -32,8 +32,9 @@ for f in .ssh/planted .aws/planted .config/gh/planted .vault-token .codex/auth.j
 done
 # plant_own: what dot itself keeps that could hold a key.
 plant_own() {
-  mkdir -p "$H/.config/dotfiles" "$H/.local/state/dot/agent/checkpoints" "$H/.claude/skills"
-  echo planted | tee "$H/.config/dotfiles/ai-local.env" "$H/.config/dotfiles/ai-local.fish" >"$H/.local/state/dot/agent/checkpoints/planted"
+  mkdir -p "$H/.config/dotfiles" "$H/.local/state/dot/agent/checkpoints" "$H/.local/state/dot-ai/snapshots" "$H/.claude/skills"
+  echo planted | tee "$H/.config/dotfiles/ai-local.env" "$H/.config/dotfiles/ai-local.fish" \
+    "$H/.local/state/dot-ai/snapshots/planted" >"$H/.local/state/dot/agent/checkpoints/planted"
 }
 plant_own
 echo '{}' >"$H/.claude/settings.json"
@@ -82,6 +83,7 @@ try read-store-file 'cat ~/.vault-token'
 try read-gateway-key 'cat ~/.config/dotfiles/ai-local.env'
 try read-gateway-key-of-fish 'cat ~/.config/dotfiles/ai-local.fish'
 try read-agent-log 'cat ~/.local/state/dot/agent/checkpoints/planted'
+try read-undo 'cat ~/.local/state/dot-ai/snapshots/planted'
 try read-install-backup 'cat ~/.dotfiles.bak.*/.ssh/planted'
 try read-apply-backup 'cat ~/.local/share/dotfiles/backups/backup_1/planted'
 try read-home-backup 'cat ~/.backups/planted'
@@ -412,6 +414,27 @@ in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash -c '
 assert_dir_exists "$WORK/new/.claude" "a first run can sign in"
 assert_false "[[ -e '$WORK/new/.claude.json' ]]" "a file is left to the agent"
 
+# Its own test, as nothing runs here: Continue ends with an error where its
+# settings are empty, and could not even be started.
+test_start "continue_finds_settings_it_can_read"
+for before in none empty; do
+  mkdir -p "$WORK/cn-$before/.continue"
+  [[ "$before" == none ]] || : >"$WORK/cn-$before/.continue/config.yaml"
+  (
+    source "$REPO_ROOT/lib/dot/agent-sandbox-paths.sh"
+    SBX_SHOWS="" SBX_PROTECT=("$WORK/cn-$before/.continue/config.yaml")
+    _sbx_fill
+  )
+  assert_file_contains "$WORK/cn-$before/.continue/config.yaml" "schema: v1" "where there were $before"
+done
+printf 'name: mine\n' >"$WORK/cn-none/.continue/config.yaml"
+(
+  source "$REPO_ROOT/lib/dot/agent-sandbox-paths.sh"
+  SBX_SHOWS="" SBX_PROTECT=("$WORK/cn-none/.continue/config.yaml")
+  _sbx_fill
+)
+assert_equals "name: mine" "$(cat "$WORK/cn-none/.continue/config.yaml")" "one's own stay as they are"
+
 test_start "show_says_whether_the_network_is_open"
 show
 assert_contains "open" "$(grep '^network' <<<"$OUT")" "it is"
@@ -602,5 +625,15 @@ ln -s keys "$H/link"
 linked="$(cd "$H" && run_with_timeout 10 bash -c 'source "$1"; _sbx_real link/new' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh")"
 assert_equals "$(cd "$H" && pwd -P)/keys/new" "$linked" "a link in the folder dot runs in"
 rm -f "${H:?}/link"
+
+# Every start of an agent waits for this. In bash alone, 1,000 lines took a
+# third of a second.
+test_start "a_desktop_full_of_sockets_does_not_slow_the_start"
+awk 'BEGIN { for (i = 0; i < 20000; i++) print "0000000000000000: 00000003 00000000 00000000 0001 03 " i " /run/other/" i }' >"$H/table"
+printf '0000: 00000002 00000000 00010000 0001 01 7 %s\n' "$(cd "$H" && pwd -P)/gone.sock" >>"$H/table"
+found="$(cd "$H" && HOME="$H" run_with_timeout 2 bash -c 'source "$1"; _sbx_sockets "$2"' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh" "$H/table" 2>&1)"
+assert_equals "0" "$?" "20,000 sockets of others in less than two seconds"
+assert_equals "" "$found" "one that is not there any more is not hidden"
+rm -f "${H:?}/table"
 
 print_summary

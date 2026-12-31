@@ -37,6 +37,11 @@ if [ -n "${ZSH_VERSION:-}" ]; then
   setopt aliases
 fi
 
+{{ if eq (default "" (index . "profile")) "beonux" -}}
+# Beonux gives the usual names to its own tools, before this file is read. What
+# was an alias by then is put back at the end, whatever its name.
+_dotfiles_system_aliases="$(if [ -n "${ZSH_VERSION:-}" ]; then alias -L; else alias -p; fi)"
+{{ end -}}
 {{ $coreCategories := list "archives" "cd" "clear" "configuration" "default" "diagnostics" "disk-usage" "editor" "git" "interactive" "installer" "mkdir" "modern" "rsync" "sudo" "system" "compliance" -}}
 {{ $aliasProfile := lower (default "standard" (env "DOTFILES_ALIAS_PROFILE")) -}}
 {{ $aliasBuckets := default (dict) .aliases.buckets -}}
@@ -137,4 +142,9 @@ fi
     {{- include . }}
     {{- "\n" }}
   {{- end }}
+{{- end }}
+{{- if eq (default "" (index . "profile")) "beonux" }}
+
+eval "$_dotfiles_system_aliases"
+unset _dotfiles_system_aliases
 {{- end }}

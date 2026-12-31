@@ -3,12 +3,14 @@
 
 //! The stand-in for `dot` and its agents, and the person's hands.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use crate::test_folder::Folder;
 use petitcarnets::Key;
 use petitcarnets::testing::TestProgram;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 
 /// A `dot` that acts as an agent: it answers with what the test says.
 pub(super) struct Stage {
@@ -20,9 +22,7 @@ impl Stage {
     pub(super) fn new(script: &str) -> Self {
         let folder = Folder::new();
         fs::create_dir(folder.path.join("harbor")).unwrap();
-        let dot = folder.path.join("dot");
-        fs::write(&dot, format!("#!/bin/sh\n{script}\n")).unwrap();
-        fs::set_permissions(&dot, fs::Permissions::from_mode(0o700)).unwrap();
+        folder.program("dot", format!("#!/bin/sh\n{script}\n"));
         Self { folder }
     }
 
@@ -33,6 +33,8 @@ impl Stage {
         };
         World {
             program: self.folder.path.join("dot").to_string_lossy().into_owned(),
+            itself: "true".into(),
+            home: self.folder.path.join("home"),
             store: Store::new(self.folder.path.join("threads")),
             folder: self.folder.path.join("harbor"),
             agents: vec![
@@ -41,6 +43,8 @@ impl Stage {
                 agent("aider", "Aider"),
             ],
             skills: vec!["review".into()],
+            editor: "true".into(),
+            stays_in: None,
             palette: String::new(),
             plain: true,
             still: false,
@@ -113,6 +117,8 @@ pub(super) fn press(test: &mut TestProgram<Screen>, name: &str) {
         ("esc", KeyCode::Esc),
         ("tab", KeyCode::Tab),
         ("up", KeyCode::Up),
+        ("left", KeyCode::Left),
+        ("right", KeyCode::Right),
         ("down", KeyCode::Down),
         ("pgup", KeyCode::PgUp),
         ("pgdown", KeyCode::PgDown),
@@ -183,15 +189,16 @@ pub(super) fn hides(test: &TestProgram<Screen>, what: &str) {
 }
 
 pub(super) fn command(test: &mut TestProgram<Screen>, name: &str) {
-    press(test, "ctrl+k");
-    test.type_text(name);
+    test.type_text(&format!("/{name}"));
     press(test, "enter");
 }
 
-/// Until no agent works.
+/// Until no agent works and the screen shows it.
 pub(super) fn finish(test: &mut TestProgram<Screen>) {
     for _ in 0..4000 {
         if !test.model().live.iter().any(|l| l.talk.is_busy()) {
+            // What is known may be a frame ahead of what is drawn.
+            test.advance(Duration::from_millis(20));
             return;
         }
         std::thread::sleep(Duration::from_millis(5));

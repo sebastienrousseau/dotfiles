@@ -61,12 +61,14 @@ theorem success_is_every_one (roster : List Tool) (target : Target) (agreed : Bo
 
 /-! ## Updating -/
 
-/-- The two places a pin is written in, and what is installed. -/
+/-- The places a pin is written in, and what is installed. -/
 structure Pins where
-  /-- `[ai_tools]`: what dot says is pinned -/
+  /-- `[ai_tools]`: what the dotfiles pin -/
   data : Nat
   /-- mise's file in the checkout -/
   config : Nat
+  /-- the user's own pin, in mise's global file; 0 is none -/
+  own : Nat
   installed : Nat
 deriving DecidableEq, Repr
 
@@ -83,51 +85,77 @@ deriving DecidableEq, Repr
 def move (p : Pins) (to : Nat) (l : Luck) : Pins × Bool :=
   if l.first && l.second && l.deploy then ({ p with data := to, config := to }, true) else (p, false)
 
-/-- `_ai_update_mise`: `latest` is the newest release mise names, none when it
-does not say; `checkout` whether there is one to move the pin in. And whether
-it says "up to date". -/
-def update (p : Pins) (latest : Option Nat) (checkout : Bool) (l : Luck) : Pins × Bool :=
-  let (p, ok) := match latest with
-    | none => (p, true)
-    | some v => if v ≤ p.data || !checkout then (p, true) else move p v l
-  if !ok then (p, false)
-  else if l.install then ({ p with installed := p.data }, true) else (p, false)
+/-- `_ai_update_pin`: the release in use before the update. Without a checkout
+the newer one of the dotfiles' pin and the user's own. -/
+def current (p : Pins) (checkout : Bool) : Nat := if checkout then p.data else max p.data p.own
 
-/-- **The two pins say the same, whatever fails:** a move is made in both
-places or in none. -/
+/-- What an update says. -/
+inductive Says
+  /-- the tool is at the newest release now, and was not before -/
+  | moved
+  | upToDate
+  /-- the pin is installed; mise did not say which release is the newest -/
+  | unknown
+  | failed
+deriving DecidableEq, Repr
+
+/-- `_ai_mise_install`: the release `v` is installed, and mise uses it: by the
+dotfiles' pin when that says so, else by the user's own. -/
+def settle (p : Pins) (v : Nat) (l : Luck) (says : Says) : Pins × Says :=
+  if l.install then ({ p with installed := v, own := if v = p.data then 0 else v }, says) else (p, .failed)
+
+/-- `_ai_update_mise`: `latest` is the newest release mise names, none when it
+does not say; `checkout` whether there is one to move the pin in. -/
+def update (p : Pins) (latest : Option Nat) (checkout : Bool) (l : Luck) : Pins × Says :=
+  match latest with
+  | none => settle p (current p checkout) l .unknown
+  | some v =>
+    if v ≤ current p checkout then settle p (current p checkout) l .upToDate
+    else if checkout then
+      let (q, ok) := move p v l
+      if ok then settle q v l .moved else (p, .failed)
+    else settle p v l .moved
+
+/-- **The two pins of the dotfiles say the same, whatever fails:** a move is
+made in both places or in none. -/
 theorem the_pins_move_together (p : Pins) (latest : Option Nat) (checkout : Bool) (l : Luck)
     (same : p.data = p.config) :
     (update p latest checkout l).1.data = (update p latest checkout l).1.config := by
-  unfold update move
-  cases latest with
-  | none => cases l.install <;> simp [same]
-  | some v =>
-    simp only
-    split <;> (try split) <;> simp_all <;> split <;> simp_all
+  unfold update move settle
+  cases latest <;> cases checkout <;> grind
 
-/-- **Never back to an older release,** and none that mise did not name. -/
+/-- **Never back to an older release:** what is in use afterwards is no older
+than what was, and it is that one or the one mise named. -/
 theorem no_step_back (p : Pins) (latest : Option Nat) (checkout : Bool) (l : Luck) :
-    p.data ≤ (update p latest checkout l).1.data ∧
-      ((update p latest checkout l).1.data = p.data ∨ latest = some (update p latest checkout l).1.data) := by
-  unfold update move
-  cases latest with
-  | none => cases l.install <;> simp
-  | some v =>
-    simp only
-    split <;> (try split) <;> simp_all <;> split <;> simp_all <;> omega
+    current p checkout ≤ current (update p latest checkout l).1 checkout ∧
+      (current (update p latest checkout l).1 checkout = current p checkout ∨
+        latest = some (current (update p latest checkout l).1 checkout)) := by
+  unfold update move settle current
+  cases latest <;> cases checkout <;> grind
 
-/-- **"Up to date" is said of what was installed:** the release that is pinned
-now is the one that mise installed. -/
-theorem up_to_date_is_installed (p : Pins) (latest : Option Nat) (checkout : Bool) (l : Luck)
-    (h : (update p latest checkout l).2 = true) :
-    (update p latest checkout l).1.installed = (update p latest checkout l).1.data := by
-  unfold update at h ⊢
+/-- **"Up to date" is said of the newest release:** when it says so, or that
+it moved, mise named a release and what is installed is no older. Said of the
+pin alone, it hid that a newer one was out. -/
+theorem up_to_date_is_newest (p : Pins) (latest : Option Nat) (checkout : Bool) (l : Luck)
+    (h : (update p latest checkout l).2 = .upToDate ∨ (update p latest checkout l).2 = .moved) :
+    ∃ v, latest = some v ∧ v ≤ (update p latest checkout l).1.installed := by
   revert h
-  generalize (match latest with
-    | none => (p, true)
-    | some v => if v ≤ p.data || !checkout then (p, true) else move p v l) = r
-  obtain ⟨q, ok⟩ := r
-  cases ok <;> cases l.install <;> simp
+  unfold update move settle
+  cases latest <;> cases checkout <;> grind
+
+/-- **Without a checkout the update is made all the same:** the newest release
+is installed, unless its install fails. -/
+theorem no_checkout_is_no_obstacle (p : Pins) (v : Nat) (l : Luck) (works : l.install = true) :
+    v ≤ (update p (some v) false l).1.installed := by
+  unfold update settle
+  grind
+
+/-- **An own pin never holds a tool back:** the one that an update leaves is
+newer than the dotfiles' pin, or there is none. -/
+theorem an_own_pin_is_newer (p : Pins) (latest : Option Nat) (l : Luck) (works : l.install = true) :
+    (update p latest false l).1.own = 0 ∨ p.data < (update p latest false l).1.own := by
+  unfold update settle current
+  cases latest <;> grind
 
 /-- The files of a move, with mise's own copy of its file. -/
 structure Files where

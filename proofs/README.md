@@ -40,14 +40,14 @@ report counts them apart:
 
 - **179 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **87 commands have a contract** and no theorem of their own: they only
+- **88 commands have a contract** and no theorem of their own: they only
   read. `Reads` gives for each what it needs, and a test runs the real
   command where all is there, where only that is there, where each part of it
   is missing, and with an option that does not exist. It leaves every file as
   it was, and its exit status says whether it worked. That is seen in those
   runs, not proved for all; what the command prints is tested elsewhere. What
   is proved is that no reading command is without a contract.
-- **744 have one only about the way there**: the command is reached with its
+- **747 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it.
 
@@ -264,7 +264,7 @@ programs are proved from the code itself: Google's
 compiler makes of the real `decide.rs`, and Lean checks the proofs against
 that. No model lies between, so no vectors are needed.
 
-Every `pub const fn` of both files is proved, 42 in all. `anneal/units.tsv`
+Every `pub const fn` of both files is proved, 44 in all. `anneal/units.tsv`
 says which file each unit reads, and `Spec.lean` in the unit's folder says in
 Lean what must hold:
 
@@ -272,7 +272,7 @@ Lean what must hold:
 |---|---|
 | `ai-decisions` | Nothing passes unasked but with full access, or a read or an edit inside the project where edits are allowed; a file on disk never gives full access; "this time" never becomes "from now on"; no letter allows anything before 700 ms in sight and 300 ms of quiet; what a click may do, which message goes next and which state is shown |
 | `ai-layout` | Pinned threads stand first and settled ones last of their kind; the panel, the head and the foot take no more room than there is; of two screens that change one thread, neither loses the change of the other |
-| `ai-numbers` | Every size, share and position of `dot ai` is between its limits, whatever the window and the list |
+| `ai-numbers` | Every size, share and position of `dot ai` is between its limits, whatever the window and the list; a limit is reached exactly when as much was used |
 | `ui` | The same for the lists and bars of `dot-ui`: the cursor stays in the list and in sight, a bar is full only at the end, and a hidden state is not shown |
 
 Each function returns for every argument: none panics or runs for ever. The

@@ -128,13 +128,13 @@ called "agy chat"
 ai _ai_invoke_provider perplexity "hello"
 called "perplexity computer exec"
 ai _ai_invoke_provider ollama "hello"
-called "ollama run qwen3.5:4b"
+called "ollama run --hidethinking qwen3.5:4b"
 DOTFILES_OLLAMA_MODEL="custom-model:small" ai _ai_invoke_provider ollama "hello"
-called "ollama run custom-model:small"
+called "ollama run --hidethinking custom-model:small"
 ai _ai_invoke_provider opencode "hello"
 called "opencode run hello"
 ai _ai_invoke_provider aider "hello"
-called "aider --message hello"
+called "aider --no-pretty --no-check-update --no-show-release-notes --message hello"
 ai _ai_invoke_provider qwen "hello"
 called "qwen --prompt hello"
 ai _ai_invoke_provider autohand "hello"
@@ -202,7 +202,7 @@ called "run_ai_with_context claude codexish prompt"
 
 # ── cockpit / chat ──────────────────────────────────────────────────────
 test_start "cockpit_runs_the_fallback_when_the_tui_is_absent"
-ai _ai_cockpit printf 'fallback ran\n'
+ai bash -c 'source "$0"; cmd_ai_status() { echo "fallback ran"; }; _ai_cockpit' "$AI_COMMANDS"
 assert_equals 0 "$RC" "rc"
 out_has "fallback ran" "fallback output"
 
@@ -477,6 +477,11 @@ printf '{"schema":"cli/agent-event.v1","time":"%s","agent":"codex","session":"li
 XDG_STATE_HOME="$DOTFILES_COV_TMPDIR/state" ai cmd_ai_agent_status --json
 assert_equals 0 "$RC" "rc"
 out_has '"session":"lib-1"' "the live record is printed"
+
+test_start "the_screen_as_json_is_the_list_of_the_live_sessions"
+XDG_STATE_HOME="$DOTFILES_COV_TMPDIR/state" ai _ai_cockpit --json
+assert_equals 0 "$RC" "rc"
+out_has '"session":"lib-1"' "no screen opens, the same record is printed"
 
 test_start "status_shows_each_sessions_cost"
 cat >"$BIN/dot-ai-tui" <<STUB

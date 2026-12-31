@@ -91,10 +91,10 @@ assert_contains "  - terse" "$out" "each by name"
 assert_not_contains "(none)" "$out" "and does not add that there are none"
 
 test_start "asking_a_tool_for_its_version_is_bounded"
-standin "$WORK/slow/timeout" "echo \"timeout \$1\" >>'$WORK/timeouts'; shift; exec \"\$@\""
-standin "$WORK/slow/claude" 'echo 2.1.3'
-PATH="$WORK/slow:$PATH" ai_fn _ai_refresh_status_cache "A|agent|Claude|claude|x" >/dev/null 2>&1
-assert_equals "timeout 8" "$(cat "$WORK/timeouts" 2>/dev/null)" "so that one that hangs is given up"
+standin "$WORK/slow/claude" 'sleep 60'
+began=$SECONDS
+DOT_AI_PROBE_SECONDS=1 PATH="$WORK/slow:$PATH" ai_fn _ai_refresh_status_cache "A|agent|Claude|claude|x" >/dev/null 2>&1
+assert_true "[[ $((SECONDS - began)) -lt 30 ]]" "so that one that hangs is given up"
 
 test_start "a_tool_that_nothing_installs_is_an_error"
 out="$(ai_fn _ai_ensure_installed made-up made-up 2>&1)"
@@ -116,6 +116,7 @@ lib() {
     ai_update_todo() { todo=(claude); }
     _ai_install_todo() { todo=(claude); }
     ai_prepare() { return "${PREPARED:-0}"; }
+    cmd_ai_status() { echo plain; }
     dot_consent() { return "${CONSENT:-0}"; }
     "$@"
   ) </dev/null
@@ -153,7 +154,7 @@ done
 
 test_start "the_cockpit_stays_out_of_a_pipe"
 standin "$WORK/tui/dot-ai-tui" 'echo cockpit'
-assert_equals "plain" "$(PATH="$WORK/tui:$PATH" lib _ai_cockpit echo plain)" "the plain list is printed"
+assert_equals "plain" "$(PATH="$WORK/tui:$PATH" lib _ai_cockpit)" "the plain list is printed"
 
 test_start "status_fails_when_it_could_not_ask"
 PATH="$WORK/tui:$PATH" TMPDIR="$WORK/no-such-directory" lib cmd_ai_agent_status >/dev/null 2>&1
@@ -241,9 +242,9 @@ assert_contains "ran 0.0.7" "$(STATUS=0 native no amp)" "amp gets its version wi
 
 if command -v jq >/dev/null 2>&1; then
   test_start "the_inventory_bounds_each_tool"
-  rm -f "$WORK/timeouts"
-  PATH="$WORK/slow:$PATH" bash "$REPO_ROOT/plugins/ai/libexec/inventory.sh" show --json >/dev/null 2>&1
-  assert_contains "timeout 8" "$(cat "$WORK/timeouts" 2>/dev/null)" "so that one that hangs is given up"
+  began=$SECONDS
+  DOT_AI_PROBE_SECONDS=1 PATH="$WORK/slow:$PATH" bash "$REPO_ROOT/plugins/ai/libexec/inventory.sh" show --json >/dev/null 2>&1
+  assert_true "[[ $((SECONDS - began)) -lt 45 ]]" "so that one that hangs is given up"
 
   test_start "the_inventory_asks_a_tool_that_mise_does_not_know"
   mkdir -p "$WORK/mise/shims"

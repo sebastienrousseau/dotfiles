@@ -9,11 +9,30 @@
 #
 # Bash 3.2 compatible (macOS /bin/bash).
 
+# _theme_chezmoi_waiting ARGS...: chezmoi ARGS, and again each second while
+# another chezmoi (an update) holds its lock, for DOT_THEME_CHEZMOI_WAIT
+# seconds at most (300). Not in a script that chezmoi itself runs: that one
+# holds the lock until the script ends.
+_theme_chezmoi_waiting() {
+  local err rc left="${DOT_THEME_CHEZMOI_WAIT:-300}"
+  [[ -z "${CHEZMOI:-}" ]] || left=0
+  while :; do
+    rc=0
+    # stdout goes where it went; only what chezmoi says on stderr is read.
+    { err="$(chezmoi "$@" 2>&1 >&3 3>&-)" || rc=$?; } 3>&1
+    [[ "$rc" -ne 0 && "$left" -gt 0 && "$err" == *"persistent state lock"* ]] || break
+    left=$((left - 1))
+    sleep 1
+  done
+  [[ -z "$err" ]] || printf '%s\n' "$err" >&2
+  return "$rc"
+}
+
 # Retain renderer diagnostics in the private transaction directory. Dry-run
 # stdout can contain whole configurations, so never print or retain that stream.
 _theme_chezmoi_apply() {
   local log="${THEME_TXN_OPERATION_DIR:?}/chezmoi.log" rc=0
-  chezmoi apply "$@" >/dev/null 2>>"$log" || rc=$?
+  _theme_chezmoi_waiting apply "$@" >/dev/null 2>>"$log" || rc=$?
   if [[ "$rc" -ne 0 ]]; then
     _err "Chezmoi" "apply exited $rc; diagnostics: $log"
     tail -n 8 "$log" >&2
@@ -42,7 +61,7 @@ _theme_chezmoi_target() {
 # chezmoi cannot say: better an old theme than a lost edit.
 _theme_unedited() {
   local status
-  status="$(chezmoi status "$1" 2>/dev/null)" && [[ "$status" != [MAD]* ]]
+  status="$(_theme_chezmoi_waiting status "$1" 2>/dev/null)" && [[ "$status" != [MAD]* ]]
 }
 
 # _theme_valid_targets: THEME_VALID_TARGETS, the transaction's targets the

@@ -301,18 +301,9 @@ window-rule {
     match app-id=r#"org.quickshell$"#
     open-floating true
 }
-// Visual focus hierarchy — dim unfocused windows{{ if not $perfMode }} with subtle niri 26.04 blur{{ end }}
-window-rule {
-    match is-focused=false
-    opacity 0.9
+// The ring shows which window has the focus: a see-through one would let the
+// wallpaper take the contrast of all its text.
 {{- if not $perfMode }}
-    background-effect {
-        blur true
-    }
-{{- end }}
-}
-{{- if not $perfMode }}
-
 // Native background blur for launcher and DMS overlay surfaces (niri 26.04+)
 layer-rule {
     match namespace="^(launcher|dms:.*)$"
@@ -355,14 +346,15 @@ recent-windows {
 }
 
 {{- if .features.dms }}
-// Include dms files (colors owned by chezmoi, not dms/colors.kdl)
-include "dms/layout.kdl"
-include "dms/alttab.kdl"
-include "dms/binds.kdl"
-include "dms/outputs.kdl"
-include "dms/cursor.kdl"
-include "dms/windowrules.kdl"
-include "dms/wpblur.kdl"
+// Include dms files (colors owned by chezmoi, not dms/colors.kdl). DMS writes
+// them; without DMS there are none.
+include optional=true "dms/layout.kdl"
+include optional=true "dms/alttab.kdl"
+include optional=true "dms/binds.kdl"
+include optional=true "dms/outputs.kdl"
+include optional=true "dms/cursor.kdl"
+include optional=true "dms/windowrules.kdl"
+include optional=true "dms/wpblur.kdl"
 
 // Power-user DMS IPC keybindings (non-colliding with dms/binds.kdl)
 binds {

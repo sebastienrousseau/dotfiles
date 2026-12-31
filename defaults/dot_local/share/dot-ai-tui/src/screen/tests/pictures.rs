@@ -5,9 +5,13 @@
 //! place, each mark and each click. When a change is meant, look at the file
 //! that the failing test names and put it there instead.
 
-use super::super::menu::Source;
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::Stage;
+use crate::changes::File;
+use crate::conversation::State;
 use crate::provider::{Kind, Model, Progress, Question, Tool};
 use crate::threads::Item;
 use petitcarnets::style::strip_ansi;
@@ -155,7 +159,7 @@ const SCENES: [Scene; 9] = [
         s.composer.set_value("one line\nand another");
     }),
     ("the commands", |s| {
-        s.menu = Some(s.command_menu(Source::Own));
+        s.menu = Some(s.command_menu());
         s.menu.as_mut().unwrap().move_by(9);
     }),
     ("a model by its name", |s| {
@@ -227,7 +231,7 @@ fn colours_on_dark_and_light_are_those_in_the_file() {
     ] {
         let (name, set) = SCENES[at];
         let mut screen = screen(&stage);
-        screen.theme = Theme::new(dark, "");
+        screen.wear(&Theme::new(dark, ""));
         screen.size = tea::Size::new(100, 30);
         set(&mut screen);
         screen.redraw();

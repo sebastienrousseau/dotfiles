@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Exercises the new configuration files with the programs that read them:
 #
-#   ripgreprc, .fdignore, bat/config   the real rg / fd / bat
+#   .fdignore, bat/config   the real fd / bat (bat/config rendered)
 #   firefox user.js, waybar, fish      rendered by the real chezmoi, then
 #                                      parsed (user.js, JSONC, CSS) or
 #                                      loaded into a real fish
@@ -40,13 +40,12 @@ skip_case() { # <name> <reason>
 
 # Config files that must exist
 configs=(
-  defaults/dot_config/ripgrep/ripgreprc
   defaults/dot_fdignore
   defaults/dot_config/mpv/mpv.conf
   defaults/dot_config/mpv/input.conf
-  defaults/dot_config/zathura/zathurarc
-  defaults/dot_config/mako/config
-  defaults/dot_config/bat/config
+  defaults/dot_config/zathura/zathurarc.tmpl
+  defaults/dot_config/mako/config.tmpl
+  defaults/dot_config/bat/config.tmpl
   defaults/dot_config/lazygit/config.yml
   defaults/dot_config/user-dirs.dirs
   defaults/dot_config/firefox/user.js.tmpl
@@ -61,32 +60,6 @@ for cfg in "${configs[@]}"; do
   test_start "${name}_exists"
   assert_file_exists "$REPO_ROOT/$cfg" "$name must exist"
 done
-
-# ===========================================================================
-# ripgrep: run rg with the config as RIPGREP_CONFIG_PATH
-# ===========================================================================
-RG_TREE="$WORK/rg"
-mkdir -p "$RG_TREE/src" "$RG_TREE/node_modules/pkg"
-printf 'Hello World\n' >"$RG_TREE/src/upper.txt"
-printf 'hello lower\n' >"$RG_TREE/src/lower.txt"
-printf 'hello shell\n' >"$RG_TREE/src/run.sh"
-printf 'hello vendored\n' >"$RG_TREE/node_modules/pkg/index.txt"
-
-rg_files() { # <args...> — sorted list of matching files, relative to the tree
-  (cd "$RG_TREE" && RIPGREP_CONFIG_PATH="$CFG/ripgrep/ripgreprc" rg --no-messages -l "$@" . </dev/null | sed "s,^\./,," | LC_ALL=C sort)
-}
-
-test_start "ripgrep_smart_case"
-if command -v rg >/dev/null 2>&1; then
-  assert_equals $'src/lower.txt\nsrc/run.sh\nsrc/upper.txt' "$(rg_files hello)" \
-    "an all-lowercase pattern matches case-insensitively"
-  assert_equals "src/upper.txt" "$(rg_files Hello)" \
-    "a pattern with an uppercase letter is case-sensitive"
-  assert_equals "src/run.sh" "$(rg_files -t shell hello)" \
-    "the custom 'shell' type selects shell scripts only"
-else
-  skip_case "ripgrep_smart_case" "ripgrep is not installed"
-fi
 
 # ===========================================================================
 # fd: the ignore file deployed as ~/.fdignore applies below $HOME
@@ -110,15 +83,18 @@ fi
 # bat: render a file with the config as BAT_CONFIG_PATH
 # ===========================================================================
 test_start "bat_has_style"
-if command -v bat >/dev/null 2>&1; then
+if command -v bat >/dev/null 2>&1 && command -v chezmoi >/dev/null 2>&1; then
+  printf '[data]\nprofile = "laptop"\n' >"$WORK/bat.toml"
+  chezmoi --config "$WORK/bat.toml" --source "$DEFAULTS" execute-template \
+    <"$CFG/bat/config.tmpl" >"$WORK/bat.config"
   printf 'echo hi\n' >"$WORK/sample.sh"
-  bat_out="$(cd "$WORK" && BAT_CONFIG_PATH="$CFG/bat/config" bat --color=never \
+  bat_out="$(cd "$WORK" && BAT_CONFIG_PATH="$WORK/bat.config" bat --color=never \
     --paging=never --decorations=always --terminal-width=60 sample.sh 2>"$WORK/bat.err")"
   assert_contains "File: sample.sh" "$bat_out" "the header style prints the file name"
   assert_contains "   1 │ echo hi" "$bat_out" "the numbers and grid styles frame each line"
   assert_equals "" "$(<"$WORK/bat.err")" "bat accepts every option (theme, pager, syntax maps)"
 else
-  skip_case "bat_has_style" "bat is not installed"
+  skip_case "bat_has_style" "bat or chezmoi is not installed"
 fi
 
 # ===========================================================================
@@ -205,7 +181,7 @@ PY
   assert_contains "left=niri/workspaces,niri/window" "$wb_facts" \
     "the rendered JSONC parses and puts niri workspaces on the left"
   assert_contains "format={icon}" "$wb_facts" "the niri/workspaces module is configured"
-  assert_contains "color='$(theme_value fallback-dark ui.accent)'" "$wb_facts" \
+  assert_contains "color='$(theme_value fallback-dark ui.accent_on_surface)'" "$wb_facts" \
     "the calendar is coloured with the theme accent"
 
   test_start "waybar_themed"
@@ -277,7 +253,7 @@ PY
 
   test_start "zathura_recolor"
   zathura_opts="$(
-    python3 - "$CFG/zathura/zathurarc" <<'PY'
+    python3 - "$CFG/zathura/zathurarc.tmpl" <<'PY'
 import shlex, sys
 for line in open(sys.argv[1]):
     words = shlex.split(line, comments=True)
@@ -290,7 +266,7 @@ PY
 
   test_start "mako_urgency"
   mako_crit="$(
-    python3 - "$CFG/mako/config" <<'PY'
+    python3 - "$CFG/mako/config.tmpl" <<'PY'
 import sys
 sections, cur = {}, ""
 for line in open(sys.argv[1]):
@@ -306,12 +282,49 @@ crit = sections["urgency=critical"]
 print(f"timeout={crit['default-timeout']} border={crit['border-color']}")
 PY
   )"
-  assert_equals "timeout=0 border=#f38ba8" "$mako_crit" \
+  assert_equals 'timeout=0 border={{ $t.term.c1 }}' "$mako_crit" \
     "critical notifications never time out and get their own border"
+
+  # A name of an older version stops lazygit, or makes it rewrite this file.
+  test_start "lazygit_takes_its_settings_as_they_are"
+  lg_old="$(grep -nE '^ *(paging|pagers|pager|useConfig|externalDiffCommand|editCommand|editCommandTemplate|openCommand|showBranchCommitHash|windowSize):' "$CFG/lazygit/config.yml")"
+  assert_equals "" "$lg_old" "none has a name of an older version"
+  # Where lazygit is installed, it is asked itself.
+  if command -v lazygit >/dev/null 2>&1; then
+    mkdir -p "$WORK/lg"
+    cp "$CFG/lazygit/config.yml" "$WORK/lg/config.yml"
+    lg_said="$(HOME="$WORK/lg" TERM=xterm timeout 20 lazygit -ucd "$WORK/lg" </dev/null 2>&1)"
+    assert_equals "" "$(grep -iE 'migrated|validation|unrecognized' <<<"$lg_said")" "it has nothing to say about them"
+    assert_equals "" "$(diff "$CFG/lazygit/config.yml" "$WORK/lg/config.yml")" "and leaves them alone"
+  fi
+
+  # yazi reads past a section that it does not know, without a word.
+  test_start "yazi_knows_every_section"
+  yazi_unknown="$(
+    python3 -I - "$CFG/yazi" <<'PY'
+import sys, tomllib
+known = {
+    "yazi.toml": "mgr preview opener open tasks plugin input confirm pick which",
+    "keymap.toml": "mgr tasks spot pick input confirm cmp help",
+    "theme.toml": "flavor app mgr tabs mode indicator status which confirm spot notify pick input cmp tasks help filetype icon",
+}
+for name, sections in known.items():
+    with open(f"{sys.argv[1]}/{name}", "rb") as file:
+        settings = tomllib.load(file)
+    for section in settings:
+        if section not in sections.split():
+            print(f"{name}: [{section}]")
+    rules = settings.get("filetype", settings.get("open", {}))
+    for rule in rules.get("rules", []) + rules.get("prepend_rules", []):
+        if not {"url", "mime"} & set(rule):
+            print(f"{name}: {rule} names no file")
+PY
+  )"
+  assert_equals "" "$yazi_unknown" "those that yazi renamed have their new names"
 
   test_start "lazygit_delta"
   if python3 -c 'import yaml' 2>/dev/null; then
-    lg_pager="$(python3 -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["git"]["paging"]["pager"])' \
+    lg_pager="$(python3 -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["git"]["diffRenderers"][0]["command"])' \
       "$CFG/lazygit/config.yml")"
     assert_equals "delta" "${lg_pager%% *}" "the git pager is delta"
     if command -v delta >/dev/null 2>&1; then

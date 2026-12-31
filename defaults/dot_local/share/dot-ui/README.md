@@ -32,8 +32,9 @@ says why. It runs on macOS and Linux; on Windows `dot` prints plain text.
   `#rgb` or `#rrggbb`. Anything else counts as not set. `lib/dot/ui.sh` takes
   them from the active theme (`~/.config/dotfiles/palette.env`).
 - A theme for dark terminals is not used on a light one, nor the reverse: the
-  fixed colours are, which read at 4.5:1 or better on both. Text and labels
-  keep the terminal's own colour.
+  fixed colours are, which read at 7:1 or better on both (WCAG 2.2 AAA). A
+  theme's colour that does not reach 7:1 on its own `DOT_UI_BG` is moved toward
+  white or black until it does. Text and labels keep the terminal's own colour.
 - `DOT_UI_SNAPSHOT=1` draws one still frame. Without a terminal that is what
   `run` does anyway.
 - `NO_COLOR`, `CLICOLOR_FORCE`, `COLORTERM` and `TERM` say how many colours
@@ -43,7 +44,7 @@ says why. It runs on macOS and Linux; on Windows `dot` prints plain text.
 
 ## Development
 
-Rust 1.86 or later. Everything runs from this folder.
+Rust 1.85 or later, which Debian Stable has. Everything runs from this folder.
 
 ```bash
 cargo build --release --locked            # what an apply compiles

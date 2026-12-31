@@ -29,7 +29,7 @@ for app in dot-ui dot-ai-tui; do
   cp -R "$REPO_ROOT/defaults/dot_local/share/$app" "$SRC/dot_local/share/"
 done
 # The build scripts read dotfiles_version, which .chezmoidata.toml supplies.
-printf '[data]\ndotfiles_version = "7.7.7"\n' >"$WORK/cz/chezmoi.toml"
+printf '[data]\ndotfiles_version = "7.7.7"\n[data.features]\ndot_ai = true\n' >"$WORK/cz/chezmoi.toml"
 
 # render <template>: the template rendered by chezmoi against $SRC.
 render() {
@@ -91,7 +91,7 @@ test_start "dot_ui_build_injects_the_framework_version"
 render "$UI" >"$WORK/ui.raw"
 printf '[data]\ndotfiles_version = "7.7.8"\n' >"$WORK/cz/chezmoi.toml"
 assert_equals "yes" "$([[ "$(render "$UI")" == "$(cat "$WORK/ui.raw")" ]] && echo no || echo yes)" "a version bump changes the rendered script"
-printf '[data]\ndotfiles_version = "7.7.7"\n' >"$WORK/cz/chezmoi.toml"
+printf '[data]\ndotfiles_version = "7.7.7"\n[data.features]\ndot_ai = true\n' >"$WORK/cz/chezmoi.toml"
 H="$WORK/ui-home"
 mkdir -p "$H/.local/share/dot-ui"
 : >"$H/.local/share/dot-ui/Cargo.toml"

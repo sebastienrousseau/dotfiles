@@ -62,6 +62,38 @@ impl Screen {
         ))
     }
 
+    /// The answer that stands alone in the box: its letter came too soon to
+    /// count, and Enter after it says that it was meant.
+    pub(super) fn answer_in_the_box(&self) -> Option<Answer> {
+        let written = self.composer.value();
+        let mut letters = written.trim().chars();
+        let (Some(key), None) = (letters.next(), letters.next()) else {
+            return None;
+        };
+        let question = self.talk().questions.front()?;
+        Answer::from_number(decide::answer(
+            key.into(),
+            question.lasting,
+            self.sees_the_question(),
+            self.focus == Focus::Composer,
+            u32::MAX,
+            u32::MAX,
+        ))
+    }
+
+    /// Enter with an answer in the box gives it, as soon as the question could
+    /// be read; false when there is none.
+    pub(super) fn answers_from_the_box(&mut self) -> bool {
+        let Some(answer) = self.answer_in_the_box() else {
+            return false;
+        };
+        if decide::may_click(answer as u8, decide::milliseconds(self.asked.shown)) {
+            self.composer.set_value("");
+            self.say(answer);
+        }
+        true
+    }
+
     /// Whether a letter typed now is meant for the question.
     pub(super) fn is_deliberate(&self) -> bool {
         decide::is_deliberate(
@@ -85,6 +117,9 @@ impl Screen {
             self.open_question();
         } else {
             self.answer(answer);
+            if self.looking && self.talk().questions.is_empty() {
+                self.back_to_the_list();
+            }
         }
     }
 

@@ -5,6 +5,7 @@
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -44,6 +45,22 @@ impl Folder {
         fs::write(&path, text).unwrap();
         path
     }
+
+    /// Writes a program that can be run at once. Another process writes it:
+    /// a file that this one has open for writing is also open in whatever
+    /// another test starts at that moment, and the system runs no such file.
+    pub(crate) fn program(&self, name: &str, text: impl AsRef<str>) -> PathBuf {
+        let path = self.at(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let write = r#"printf %s "$2" >"$1" && chmod 700 "$1""#;
+        let mut shell = Command::new("/bin/sh");
+        shell
+            .args(["-c", write, "sh"])
+            .arg(&path)
+            .arg(text.as_ref());
+        assert!(shell.status().unwrap().success());
+        path
+    }
 }
 
 /// Sets when a file was last written, in seconds since 1970.
@@ -53,8 +70,22 @@ pub(crate) fn set_written(path: &Path, seconds: u64) {
         .unwrap();
 }
 
+/// Where the snapshots of a project in such a folder are kept: beside it.
+pub(crate) fn store_of(project: &Path) -> Option<PathBuf> {
+    let is_ours = |at: &&Path| {
+        let name = at.file_name().unwrap_or_default().to_string_lossy();
+        name.starts_with("dot-ai-test-")
+    };
+    let folder = project.ancestors().find(is_ours)?;
+    let name = folder.file_name()?.to_str()?;
+    // A worktree beside it has the same first five parts.
+    let name: Vec<_> = name.split('-').take(5).collect();
+    Some(folder.with_file_name(format!("{}.store", name.join("-"))))
+}
+
 impl Drop for Folder {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.path);
+        let _ = fs::remove_dir_all(store_of(&self.path).unwrap());
     }
 }

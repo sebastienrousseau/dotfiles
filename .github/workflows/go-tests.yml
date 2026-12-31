@@ -182,7 +182,15 @@ jobs:
           cache: false
 
       - name: Verify Go module checksums
-        run: go mod verify
+        # The download gets three tries, since its server now and then does not
+        # answer. A wrong checksum fails all three, and `verify` after them.
+        run: |
+          for try in 1 2 3; do
+            go mod download && break
+            [[ "$try" -lt 3 ]] || exit 1
+            sleep $((try * 10))
+          done
+          go mod verify
 
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...

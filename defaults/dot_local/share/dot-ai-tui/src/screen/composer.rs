@@ -4,6 +4,7 @@
 //! What stands below the conversation: the menu, the agent's question, what
 //! waits, and the box to write in.
 
+use super::act::line_style;
 use super::frame::{Click, Part};
 use super::layout::Layout;
 use super::menu::{Entry, Menu, SHOWN, Source};
@@ -15,6 +16,18 @@ use crate::sanitise::marked;
 use petitcarnets::style::{Style, width};
 
 impl Screen {
+    /// Puts on `theme`: the box has styles of its own, which else bring colours
+    /// and a ground along that are of no theme.
+    pub(super) fn wear(&mut self, theme: &Theme) {
+        self.theme = *theme;
+        let mut styles = self.composer.styles();
+        for state in [&mut styles.focused, &mut styles.blurred] {
+            state.cursor_line = Style::new();
+            state.placeholder = theme.muted;
+        }
+        self.composer.set_styles(styles);
+    }
+
     /// The part, and the cursor's place in it. The box always fits; what is
     /// above it gets the rows that are left.
     pub(super) fn lower_part(&self, layout: Layout) -> (Part, Option<(usize, usize)>) {
@@ -45,7 +58,13 @@ impl Screen {
             return (Vec::new(), 0);
         };
         let text = shown(&marked(&question.text()));
-        let lines = flow(&[span(text, self.theme.text)], columns.saturating_sub(2));
+        let line = |line: &str| {
+            let is_change = question.kind == Kind::Edit;
+            let own = is_change.then(|| line_style(line, &self.theme));
+            span(line, own.unwrap_or(self.theme.text))
+        };
+        let spans: Vec<_> = text.split_inclusive('\n').map(line).collect();
+        let lines = flow(&spans, columns.saturating_sub(2));
         let answers = answers(question.lasting, columns).len();
         let room = rows.saturating_sub(1 + answers);
         // In a high window the conversation it is about stays in sight.
@@ -140,6 +159,13 @@ impl Screen {
         let words: Vec<String> = words.iter().map(|(w, _)| theme.muted.paint(w)).collect();
         let talk = self.talk();
         let right = match (talk.is_busy(), self.composer.value().trim().is_empty()) {
+            (true, false) if self.answer_in_the_box().is_some() => {
+                theme.accent.paint(match self.answer_in_the_box() {
+                    Some(Answer::Decline) => "⏎ decline",
+                    Some(Answer::Session) => "⏎ allow all",
+                    _ => "⏎ allow",
+                })
+            }
             (true, true) => theme.bad.paint("■ stop"),
             (true, false) if !talk.steers() => theme.accent.paint("⏎ next"),
             (_, false) => theme.accent.paint("⏎ send"),
@@ -192,8 +218,9 @@ impl Screen {
         self.menu_head(menu, part);
         let found = menu.found();
         if found.is_empty() {
-            let none = match (menu.title, menu.typed.is_empty()) {
-                ("Model", false) => "  Enter uses this name",
+            let none = match (menu.title.as_ref(), menu.typed.is_empty()) {
+                ("Model" | "Name", false) => "  Enter uses this name",
+                ("Name", true) => "  Write the new name of the thread",
                 ("Files", _) if self.files.is_empty() => "  Reading the files…",
                 _ => "  Nothing found",
             };
@@ -220,7 +247,7 @@ impl Screen {
         } else {
             "enter choose   esc close"
         };
-        let head = format!("{} {typed}", self.theme.strong.paint(menu.title));
+        let head = format!("{} {typed}", self.theme.strong.paint(&menu.title));
         let keys = self.theme.muted.paint(keys);
         part.line(&ends(&head, &keys, part.columns, Style::new()));
     }
@@ -231,7 +258,14 @@ impl Screen {
         } else {
             ("  ", Style::new())
         };
-        let left = ground.paint(&format!("{sign}{}", shown_in_line(&entry.label)));
+        let label = shown_in_line(&entry.label);
+        let left = if entry.says.is_empty() {
+            ground.paint(&format!("{sign}{label}"))
+        } else {
+            let says = self.theme.muted.inherit(ground);
+            let says = says.paint(&shown_in_line(&entry.says));
+            format!("{}{says}", ground.paint(&format!("{sign}{label:<14}")))
+        };
         let right = self.theme.muted.inherit(ground);
         let right = right.paint(&shown_in_line(&entry.detail));
         ends(&left, &right, columns, ground)

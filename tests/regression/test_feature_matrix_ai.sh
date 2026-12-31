@@ -183,27 +183,21 @@ test_fm_ai_query_usage() {
   fm_expect_any "Usage" "question"
 }
 
-test_fm_ai_proxy_deprecated() {
-  # Both deprecated verbs must warn and still hand off to dot-ai-proxy with
-  # their original argv: `proxy` strips itself (the proxy's default is
-  # status), `local` is forwarded as-is. The argv-echoing stub makes the
-  # hand-off observable on any host; removed afterwards (see fm_ai_doctor).
+test_fm_ai_proxy_removed() {
+  # Neither old word runs the proxy any more; each names the new command.
   fm_stub dot-ai-proxy 'printf "fm-proxy-stub argv=%s\n" "$*"'
-  test_start "fm_ai_proxy_deprecated"
-  fm_run ai proxy
-  fm_expect_rc 0
-  test_start "fm_ai_proxy_deprecated_warns"
-  fm_expect_err "use 'dot ai gateway serve'"
-  test_start "fm_ai_proxy_deprecated_hands_off_to_the_proxy"
-  fm_expect_out_matches "^fm-proxy-stub argv=$"
-  test_start "fm_ai_local_deprecated"
-  fm_run ai local status
-  fm_expect_rc 0
-  test_start "fm_ai_local_deprecated_warns"
-  fm_expect_err "use 'dot ai gateway serve'"
-  test_start "fm_ai_local_deprecated_hands_off_to_the_proxy"
-  fm_expect_out_matches "^fm-proxy-stub argv=local status$"
-  rm -f "$FM_SANDBOX/bin/dot-ai-proxy"
+  local words
+  for words in "proxy" "local status"; do
+    test_start "fm_ai_${words%% *}_removed"
+    # shellcheck disable=SC2086 # the words of one command
+    fm_run ai $words
+    fm_expect_rc 127
+    test_start "fm_ai_${words%% *}_removed_names_the_new_command"
+    fm_expect_err "use 'dot ai gateway serve'"
+    test_start "fm_ai_${words%% *}_removed_starts_nothing"
+    assert_equals "" "$FM_OUT" "the proxy did not run"
+  done
+  rm -f "${FM_SANDBOX:?}/bin/dot-ai-proxy"
 }
 
 # ── ai: rows that need the network or a TTY ────────────────────────────────
@@ -398,7 +392,7 @@ test_fm_ai_run_usage
 test_fm_ai_delegate_usage
 test_fm_ai_ask_usage
 test_fm_ai_query_usage
-test_fm_ai_proxy_deprecated
+test_fm_ai_proxy_removed
 test_fm_smoke_ai_cockpit
 test_fm_smoke_ai_run_prompt
 test_fm_smoke_ai_oneshot_bare

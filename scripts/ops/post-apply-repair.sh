@@ -89,7 +89,8 @@ validate_dot_cli() {
     ui_warn "dot alias collision" "legacy sessions may still map dot to navigation; run: unalias dot && exec zsh"
   fi
 
-  if [[ "$dot_path" == "$dot_bin" ]]; then
+  # The shim is what a login shell finds first when mise installed dot.
+  if [[ "$dot_path" == "$dot_bin" || "$dot_path" == "${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims/dot" ]]; then
     ui_ok "dot CLI resolution" "$dot_path"
   elif [[ -n "$dot_path" ]]; then
     ui_warn "dot CLI resolution" "resolved to ${dot_path} (expected ${dot_bin})"

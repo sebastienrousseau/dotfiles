@@ -8,8 +8,13 @@
 //! gives it lines and reads what comes out. The process is `process.rs`'s.
 
 pub mod acp;
+pub mod asks;
+pub mod beonux;
+mod change;
 pub mod claude;
 pub mod codex;
+mod meter;
+mod places;
 pub mod text;
 
 use crate::decide;
@@ -178,6 +183,25 @@ pub struct Model {
     pub name: String,
 }
 
+/// A command that the agent has of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Own {
+    /// What is typed after `/`.
+    pub name: String,
+    /// What the agent says it does.
+    pub says: String,
+}
+
+/// The commands in a list of an agent.
+fn own_commands(list: &Value) -> Vec<Own> {
+    let read = |c: &Value| Own {
+        name: c.get("name").as_str().to_lowercase(),
+        says: first_line(c.get("description").as_str(), 80),
+    };
+    let named = |c: &Own| !c.name.is_empty() && !c.name.contains(char::is_whitespace);
+    list.items().iter().map(read).filter(named).collect()
+}
+
 /// How a turn ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -198,6 +222,8 @@ pub enum Event {
     Models(Vec<Model>),
     /// The model in use.
     Model(String),
+    /// The commands it has of its own.
+    Commands(Vec<Own>),
     /// More of its answer.
     Text(String),
     /// More of its thinking.
@@ -210,6 +236,11 @@ pub enum Event {
     Withdrawn(String),
     /// Tokens in use, and how many fit.
     Context(u64, u64),
+    /// It cost so much more, in millionths of a US dollar; `None` when the
+    /// price of its model is not known.
+    Spent(Option<u64>),
+    /// Something the person should know.
+    Note(String),
     /// The turn is over.
     Done(Outcome),
 }
@@ -263,6 +294,11 @@ pub trait Wire: Send {
     fn answer(&mut self, id: &str, answer: Answer) -> Reply;
     /// The person wants the turn to stop.
     fn stop(&mut self) -> Reply;
+    /// Shortens what the agent remembers; no line where the protocol has no
+    /// word for it.
+    fn compact(&mut self) -> Reply {
+        Reply::default()
+    }
     /// Whether a message during a turn reaches it, or has to wait for its end.
     fn steers(&self) -> bool {
         false
@@ -278,6 +314,8 @@ pub enum Protocol {
     Codex,
     /// The Agent Client Protocol, with the words that turn it on.
     Acp(&'static [&'static str]),
+    /// The model of Beonux on this computer, by a program of our own.
+    Beonux,
     /// One run for each message, whose output is the answer.
     Text,
 }
@@ -291,6 +329,7 @@ pub fn protocol(agent: &str) -> Protocol {
         "codex" => Protocol::Codex,
         "goose" | "kimi" | "agy" | "opencode" => Protocol::Acp(&["acp"]),
         "copilot" | "qwen" => Protocol::Acp(&["--acp"]),
+        crate::beonux::NAME => Protocol::Beonux,
         _ => Protocol::Text,
     }
 }
@@ -302,6 +341,7 @@ pub fn wire(agent: &str, setup: Setup) -> Box<dyn Wire> {
         Protocol::Claude => Box::new(claude::Claude::new(setup)),
         Protocol::Codex => Box::new(codex::Codex::new(setup)),
         Protocol::Acp(words) => Box::new(acp::Acp::new(agent, words, setup)),
+        Protocol::Beonux => Box::new(beonux::Beonux::default()),
         Protocol::Text => Box::new(text::Text::new(agent)),
     }
 }
@@ -312,7 +352,7 @@ pub fn accesses(agent: &str) -> &'static [Access] {
     match protocol(agent) {
         Protocol::Claude | Protocol::Codex => &Access::ALL,
         Protocol::Acp(_) => &[Access::Supervised, Access::Edits, Access::Full],
-        Protocol::Text => &[],
+        Protocol::Beonux | Protocol::Text => &[],
     }
 }
 
@@ -350,122 +390,4 @@ fn text_of(content: &Value) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_unknown_access_word_is_the_careful_one() {
-        for a in Access::ALL {
-            assert_eq!(Access::from_word(a.word()), a);
-            assert_ne!(a.label(), "");
-        }
-        assert_eq!(Access::from_word("root"), Access::Supervised);
-    }
-
-    #[test]
-    fn each_choice_has_the_number_it_is_decided_by() {
-        let access = [
-            Access::Supervised,
-            Access::Edits,
-            Access::Auto,
-            Access::Full,
-        ];
-        assert_eq!(access.map(|a| a as u8), [0, 1, 2, 3]);
-        assert_eq!(access, Access::ALL);
-        let kinds = [Kind::Read, Kind::Edit, Kind::Run, Kind::Fetch, Kind::Other];
-        assert_eq!(kinds.map(|k| k as u8), [0, 1, 2, 3, 4]);
-        let answers = [0, 1, 2, 3, 4].map(Answer::from_number);
-        assert_eq!(
-            answers,
-            [
-                None,
-                Some(Answer::Once),
-                Some(Answer::Session),
-                Some(Answer::Decline),
-                None
-            ]
-        );
-        for access in Access::ALL {
-            let kept = Access::from_disk(access.word());
-            assert_eq!(kept == access, access != Access::Full);
-        }
-    }
-
-    #[test]
-    fn every_agent_has_a_wire_that_starts_it_by_name() {
-        for agent in [
-            "claude",
-            "codex",
-            "goose",
-            "copilot",
-            "aider",
-            "one-not-known",
-        ] {
-            assert_eq!(wire(agent, Setup::default()).command()[0], agent);
-        }
-        for (agent, word) in [
-            ("goose", "acp"),
-            ("kimi", "acp"),
-            ("agy", "acp"),
-            ("opencode", "acp"),
-            ("copilot", "--acp"),
-            ("qwen", "--acp"),
-        ] {
-            let command = wire(agent, Setup::default()).command();
-            assert_eq!(command, [agent, word]);
-        }
-        assert_eq!(accesses("claude").len(), 4);
-        assert!(!accesses("kimi").contains(&Access::Auto));
-        assert_eq!(accesses("aider"), &[]);
-    }
-
-    #[test]
-    fn an_agent_without_a_protocol_only_prints_its_answer() {
-        let mut aider = wire("aider", Setup::default());
-        let said = |text: &str| Reply {
-            events: vec![Event::Text(text.to_owned())],
-            lines: Vec::new(),
-        };
-        assert_eq!(aider.read("{}"), said("{}\n"));
-        // Nothing is written to it: it reads its message from its words.
-        for reply in [
-            aider.greet(),
-            aider.prompt("hi"),
-            aider.answer("q", Answer::Once),
-            aider.stop(),
-        ] {
-            assert_eq!(reply, Reply::default());
-        }
-        assert!(!aider.steers());
-    }
-
-    #[test]
-    fn a_question_says_its_title_once() {
-        let text = |title: &str, detail: &str| {
-            let (id, kind) = (String::new(), Kind::Other);
-            let (title, detail) = (title.to_owned(), detail.to_owned());
-            let lasting = false;
-            Question {
-                id,
-                kind,
-                title,
-                detail,
-                lasting,
-            }
-            .text()
-        };
-        assert_eq!(text("ls", "command: ls"), "command: ls");
-        assert_eq!(text("a…", "command: a\nb"), "command: a\nb");
-        assert_eq!(text("pay", "amount: 5"), "pay\namount: 5");
-        assert_eq!(text("pay", ""), "pay");
-    }
-
-    #[test]
-    fn a_long_title_is_cut_to_one_line() {
-        assert_eq!(first_line("\n  ls -la  \n", 20), "ls -la");
-        assert_eq!(first_line("a\nb", 20), "a…");
-        assert_eq!(first_line("abcdef", 3), "abc…");
-        assert_eq!(first_line("abc", 3), "abc");
-        assert_eq!(first_line("", 3), "");
-    }
-}
+mod tests;

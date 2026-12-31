@@ -39,16 +39,31 @@ fn codex_is_given_the_limits_of_each_access() {
         )
     };
     let is = |a: &str, b: &str, c: &str| (a.to_owned(), b.to_owned(), c.to_owned());
-    assert_eq!(limits(Access::Supervised), is("untrusted", "read-only", ""));
+    assert_eq!(
+        limits(Access::Supervised),
+        is("untrusted", "workspace-write", "user")
+    );
     assert_eq!(
         limits(Access::Edits),
-        is("on-request", "workspace-write", "")
+        is("untrusted", "workspace-write", "user")
     );
     assert_eq!(
         limits(Access::Auto),
         is("on-request", "workspace-write", "auto_review")
     );
-    assert_eq!(limits(Access::Full), is("never", "danger-full-access", ""));
+    assert_eq!(
+        limits(Access::Full),
+        is("never", "danger-full-access", "user")
+    );
+}
+
+#[test]
+fn codex_shortens_its_thread_once_there_is_one() {
+    let mut c = Codex::new(Setup::default());
+    assert_eq!(c.compact(), Reply::default());
+    let line = Value::parse(&open(Access::Supervised).compact().lines[0]).unwrap();
+    assert_eq!(line.get("method").as_str(), "thread/compact/start");
+    assert_eq!(line.at("params.threadId").as_str(), "th");
 }
 
 #[test]
@@ -232,6 +247,9 @@ fn codex_text_thought_models_and_room_are_told() {
     );
     let usage = r#"{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"totalTokens":5},"modelContextWindow":10}}}"#;
     assert_eq!(events(usage), [Event::Context(5, 10)]);
+    // A helper's use costs too, and does not fill the thread's own memory.
+    let helper = r#"{"method":"thread/tokenUsage/updated","params":{"threadId":"h","tokenUsage":{"last":{"outputTokens":5},"modelContextWindow":10}}}"#;
+    assert_eq!(events(helper), [Event::Spent(None)]);
     let models = r#"{"id":2,"result":{"data":[{"model":"x","displayName":"X"},{"model":"h","hidden":true}]}}"#;
     let shown = Model {
         id: "x".into(),
@@ -273,6 +291,12 @@ fn a_codex_question_shows_all_that_would_be_allowed() {
     assert_eq!(title, "Run a command");
     let shown = r#"networkApprovalContext: {"host":"evil.example"}"#;
     assert_eq!(detail, shown);
+    // What is always so is not worth a line; another value is.
+    let usual = r#"{"command":"ls","kind":"command","environmentId":"local"}"#;
+    assert_eq!(ask("commandExecution", usual).2, "ls");
+    let other = r#"{"command":"ls","kind":"x","environmentId":"far"}"#;
+    let shown = "ls\nkind: x\nenvironmentId: far";
+    assert_eq!(ask("commandExecution", other).2, shown);
     let more = r#"{"command":"ls","additionalPermissions":{"write":"/"}}"#;
     let (_, _, detail) = ask("commandExecution", more);
     assert_eq!(detail, "ls\nadditionalPermissions: {\"write\":\"/\"}");
@@ -327,7 +351,7 @@ fn a_codex_item_that_is_no_call_is_not_shown() {
     for id in ["b", "c", "b"] {
         assert_eq!(c.read(&item("fileChange", id)).events.len(), 1);
     }
-    let names = c.changes.iter().map(|(id, _)| id.as_str());
+    let names = c.changes.iter().map(|(id, ..)| id.as_str());
     assert_eq!(names.collect::<Vec<_>>(), ["a", "c", "b"], "each once");
 }
 
@@ -335,4 +359,109 @@ fn a_codex_item_that_is_no_call_is_not_shown() {
 fn a_count_of_tokens_without_a_limit_is_not_shown() {
     let usage = r#"{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"totalTokens":5}}}}"#;
     assert_eq!(open(Access::Supervised).read(usage), Reply::default());
+}
+
+#[test]
+fn codex_edits_the_project_unasked_and_asks_before_the_rest() {
+    let folder = crate::test_folder::Folder::new();
+    let ask = |access, method: &str, path: &str, more: &str| {
+        let mut c = Codex::new(Setup {
+            access,
+            folder: folder.path.to_str().unwrap().to_owned(),
+            ..Setup::default()
+        });
+        let item = format!(
+            r#"{{"method":"item/started","params":{{"item":{{"type":"fileChange","id":"f","changes":[{{"path":"a","diff":""}},{{"path":"{path}","diff":""}}]}}}}}}"#
+        );
+        let _ = c.read(&item);
+        let line = format!(
+            r#"{{"id":5,"method":"item/{method}/requestApproval","params":{{"itemId":"f"{more}}}}}"#
+        );
+        let reply = c.read(&line);
+        let accepted = reply.lines.iter().filter(|l| l.contains("accept"));
+        (accepted.count(), reply.events.len())
+    };
+    let (unasked, asked) = ((1, 0), (0, 1));
+    assert_eq!(ask(Access::Edits, "fileChange", "b", ""), unasked);
+    for access in [Access::Supervised, Access::Auto, Access::Full] {
+        assert_eq!(ask(access, "fileChange", "b", ""), asked, "{access:?}");
+    }
+    for (method, path, more) in [
+        ("fileChange", "/etc/b", ""),
+        ("fileChange", "b", r#","grantRoot":"/w""#),
+        ("commandExecution", "b", r#","command":"date > b""#),
+    ] {
+        assert_eq!(
+            ask(Access::Edits, method, path, more),
+            asked,
+            "{path}{more}"
+        );
+    }
+}
+
+/// What Codex 0.180.0 sends before it runs `inner`, and whether it is asked.
+fn is_asked(shell: &str, inner: &str, told: &str, more: &str) -> bool {
+    let quote = if inner.contains('\'') { '"' } else { '\'' };
+    let text = |s: &str| Value::from(s).to_string();
+    let command = text(&format!("{shell} -lc {quote}{inner}{quote}"));
+    let params = format!(
+        r#""command":{command},"cwd":"/w","commandActions":[{{"type":"unknown","command":{}}}]{more}"#,
+        text(told)
+    );
+    let method = "item/commandExecution/requestApproval";
+    let mut c = open(Access::Supervised);
+    let said = c.read(&format!(
+        r#"{{"id":5,"method":"{method}","params":{{{params}}}}}"#
+    ));
+    let is_asked = matches!(&said.events[..], [Event::Ask(_)]);
+    let passed = r#"{"id":5,"result":{"decision":"accept"}}"#;
+    assert!(is_asked || said.lines == [passed], "{:?}", said.lines);
+    is_asked
+}
+
+#[test]
+fn codex_reads_a_file_of_the_home_as_it_reads_any_other() {
+    let zsh = "/usr/bin/zsh";
+    for read in [
+        "cat ~/Code/AGENTS.md",
+        "sed -n '351,700p' ~/Code/AGENTS.md",
+        "sed -n '7p' ~/a",
+        "head -n 20 ~/a",
+        "tail -n 20 ~/a",
+        "wc -l ~/a",
+    ] {
+        assert!(!is_asked(zsh, read, read, ""), "{read}");
+    }
+    for more_than_that in [
+        "date > stamp.txt",
+        "cat ~/a > b",
+        "cat ~/a ~/b",
+        "cat ~/a; rm b",
+        "cat ~/a&rm b",
+        "cat ~/$(rm b)",
+        "cat ~/`rm b`",
+        "cat ~/",
+        "cat ~root/a",
+        "sed -n '1w b' ~/a",
+        "sed -n '1,2e' ~/a",
+        "sed -n ',p' ~/a",
+        "sed -n 1,2p ~/a",
+        "sed -i '1,2p' ~/a",
+        "tail -f ~/a",
+        "head -n -1 ~/a",
+        "tee ~/a",
+        "",
+    ] {
+        let asked = is_asked(zsh, more_than_that, more_than_that, "");
+        assert!(asked, "{more_than_that}");
+    }
+    let read = "cat ~/a";
+    assert!(is_asked(zsh, "cd /; cat ~/a", read, ""), "not all is told");
+    assert!(is_asked("/w/evil", read, read, ""), "another program");
+    assert!(is_asked("/w/bin/zsh", read, read, ""), "one of the project");
+    assert!(is_asked("/w/a /bin/zsh", read, read, ""));
+    assert!(!is_asked("/bin/bash", read, read, ""));
+    assert!(is_asked("X=1 /bin/sh", read, read, ""));
+    let more = r#","additionalPermissions":{"network":true}"#;
+    assert!(is_asked(zsh, read, read, more), "more than a read");
 }

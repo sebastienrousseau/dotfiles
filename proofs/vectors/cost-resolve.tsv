@@ -274,6 +274,9 @@ agent mode run zz --x	12
 agent card check	13
 agent card checkq	12
 agent card check zz --x	14
+ai open	9
+ai openq	9
+ai open zz --x	10
 ai list	9
 ai listq	9
 ai list zz --x	10

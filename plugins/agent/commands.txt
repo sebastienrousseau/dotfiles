@@ -78,7 +78,7 @@ usage|agent mode run|[<profile>] <command> [args...]
 pass|agent mode run|words||
 flag|agent card check|json|j||Print the result as JSON
 flag|agent card check|strict|s||Fail on a warning too
-alias|agent a2a-card|deprecated|agent card show --a2a|0.2.582
+alias|agent a2a-card|removed|agent card show --a2a|0.2.582
 alias|mode|removed|agent mode|0.2.538
 alias|agents|removed|agent context|0.2.538
 nolock|agent run||

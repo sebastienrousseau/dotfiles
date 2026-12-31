@@ -32,6 +32,7 @@
 .config/bat/config
 .config/brave-flags.conf
 .config/btop/btop.conf
+.config/btop/themes/dotfiles.theme
 .config/btop/themes/tokyonight.theme
 .config/bun/bunfig.toml
 .config/chrome/README.md	settings of a program, which you may use by now
@@ -104,6 +105,7 @@
 .config/fish/functions/dot.fish
 .config/fish/functions/fisher.fish	fisher keeps its own copy there
 .config/fish/functions/goto.fish
+.config/fish/functions/grep.fish
 .config/fish/functions/h.fish
 .config/fish/functions/l.fish
 .config/fish/functions/la.fish
@@ -166,6 +168,7 @@
 .config/just/justfile
 .config/k9s/config.yaml
 .config/k9s/skins/catppuccin-mocha.yaml
+.config/k9s/skins/dotfiles.yaml
 .config/kanshi/config
 .config/karabiner/karabiner.json
 .config/kitty/kitty.conf
@@ -238,7 +241,7 @@
 .config/raycast/README.md
 .config/rectangle/README.md	settings of a program, which you may use by now
 .config/redis/redisclirc
-.config/ripgrep/ripgreprc
+.config/ripgrep/ripgreprc	settings that no program reads by itself; your RIPGREP_CONFIG_PATH may name it
 .config/rofi/config.rasi	settings of a program, which you may use by now
 .config/shell/00-container-detect.sh
 .config/shell/00-core-paths.sh
@@ -449,11 +452,14 @@
 .local/share/dot-ai-tui/sanitise_test.go
 .local/share/dot-ai-tui/session.go
 .local/share/dot-ai-tui/session_test.go
+.local/share/dot-ai-tui/src/beonux.rs
+.local/share/dot-ai-tui/src/beonux/tests.rs
 .local/share/dot-ai-tui/src/calendar.rs
 .local/share/dot-ai-tui/src/changes.rs
 .local/share/dot-ai-tui/src/changes_tests.rs
 .local/share/dot-ai-tui/src/cli.rs
 .local/share/dot-ai-tui/src/conversation.rs
+.local/share/dot-ai-tui/src/conversation/limits.rs
 .local/share/dot-ai-tui/src/conversation/tests.rs
 .local/share/dot-ai-tui/src/cost/index.rs
 .local/share/dot-ai-tui/src/cost/index_tests.rs
@@ -475,9 +481,11 @@
 .local/share/dot-ai-tui/src/environment.rs
 .local/share/dot-ai-tui/src/format.rs
 .local/share/dot-ai-tui/src/fuzzing.rs
+.local/share/dot-ai-tui/src/git.rs
 .local/share/dot-ai-tui/src/json.rs
 .local/share/dot-ai-tui/src/json_text.rs
 .local/share/dot-ai-tui/src/lib.rs
+.local/share/dot-ai-tui/src/limit.rs
 .local/share/dot-ai-tui/src/lines.rs
 .local/share/dot-ai-tui/src/main.rs
 .local/share/dot-ai-tui/src/prices.rs
@@ -487,10 +495,19 @@
 .local/share/dot-ai-tui/src/provider.rs
 .local/share/dot-ai-tui/src/provider/acp.rs
 .local/share/dot-ai-tui/src/provider/acp/tests.rs
+.local/share/dot-ai-tui/src/provider/acp/unasked.rs
+.local/share/dot-ai-tui/src/provider/asks.rs
+.local/share/dot-ai-tui/src/provider/beonux.rs
+.local/share/dot-ai-tui/src/provider/beonux/tests.rs
+.local/share/dot-ai-tui/src/provider/change.rs
 .local/share/dot-ai-tui/src/provider/claude.rs
 .local/share/dot-ai-tui/src/provider/claude/tests.rs
 .local/share/dot-ai-tui/src/provider/codex.rs
+.local/share/dot-ai-tui/src/provider/codex/reads.rs
 .local/share/dot-ai-tui/src/provider/codex/tests.rs
+.local/share/dot-ai-tui/src/provider/meter.rs
+.local/share/dot-ai-tui/src/provider/places.rs
+.local/share/dot-ai-tui/src/provider/tests.rs
 .local/share/dot-ai-tui/src/provider/text.rs
 .local/share/dot-ai-tui/src/reader.rs
 .local/share/dot-ai-tui/src/reader_tests.rs
@@ -498,27 +515,42 @@
 .local/share/dot-ai-tui/src/runlog.rs
 .local/share/dot-ai-tui/src/sanitise.rs
 .local/share/dot-ai-tui/src/screen.rs
+.local/share/dot-ai-tui/src/screen/act.rs
+.local/share/dot-ai-tui/src/screen/ask.rs
 .local/share/dot-ai-tui/src/screen/commands.rs
 .local/share/dot-ai-tui/src/screen/composer.rs
+.local/share/dot-ai-tui/src/screen/door.rs
+.local/share/dot-ai-tui/src/screen/elsewhere.rs
 .local/share/dot-ai-tui/src/screen/frame.rs
 .local/share/dot-ai-tui/src/screen/keys.rs
 .local/share/dot-ai-tui/src/screen/layout.rs
+.local/share/dot-ai-tui/src/screen/limits.rs
 .local/share/dot-ai-tui/src/screen/markdown.rs
 .local/share/dot-ai-tui/src/screen/menu.rs
+.local/share/dot-ai-tui/src/screen/news.rs
+.local/share/dot-ai-tui/src/screen/page.rs
 .local/share/dot-ai-tui/src/screen/question.rs
+.local/share/dot-ai-tui/src/screen/rewind.rs
 .local/share/dot-ai-tui/src/screen/rich.rs
+.local/share/dot-ai-tui/src/screen/roster.rs
 .local/share/dot-ai-tui/src/screen/sidebar.rs
 .local/share/dot-ai-tui/src/screen/tests.rs
 .local/share/dot-ai-tui/src/screen/tests/approval.rs
+.local/share/dot-ai-tui/src/screen/tests/asking.rs
 .local/share/dot-ai-tui/src/screen/tests/choices.rs
 .local/share/dot-ai-tui/src/screen/tests/colours.txt
 .local/share/dot-ai-tui/src/screen/tests/commands.rs
 .local/share/dot-ai-tui/src/screen/tests/corners.rs
+.local/share/dot-ai-tui/src/screen/tests/door.rs
+.local/share/dot-ai-tui/src/screen/tests/every_ai.rs
 .local/share/dot-ai-tui/src/screen/tests/hostile.rs
 .local/share/dot-ai-tui/src/screen/tests/keys.rs
+.local/share/dot-ai-tui/src/screen/tests/limits.rs
 .local/share/dot-ai-tui/src/screen/tests/pictures.rs
 .local/share/dot-ai-tui/src/screen/tests/pictures.txt
 .local/share/dot-ai-tui/src/screen/tests/reading.rs
+.local/share/dot-ai-tui/src/screen/tests/rewind.rs
+.local/share/dot-ai-tui/src/screen/tests/roster.rs
 .local/share/dot-ai-tui/src/screen/tests/rows.rs
 .local/share/dot-ai-tui/src/screen/tests/saving.rs
 .local/share/dot-ai-tui/src/screen/tests/sizes.rs
@@ -528,9 +560,16 @@
 .local/share/dot-ai-tui/src/screen/timeline/tests.rs
 .local/share/dot-ai-tui/src/screen/work.rs
 .local/share/dot-ai-tui/src/search.rs
+.local/share/dot-ai-tui/src/seen.rs
+.local/share/dot-ai-tui/src/stay.rs
+.local/share/dot-ai-tui/src/stay/tests.rs
+.local/share/dot-ai-tui/src/store.rs
 .local/share/dot-ai-tui/src/test_folder.rs
 .local/share/dot-ai-tui/src/threads.rs
 .local/share/dot-ai-tui/src/threads/tests.rs
+.local/share/dot-ai-tui/src/undo.rs
+.local/share/dot-ai-tui/src/undo/tests.rs
+.local/share/dot-ai-tui/src/view.rs
 .local/share/dot-ai-tui/src/watch.rs
 .local/share/dot-ai-tui/src/watch/event.rs
 .local/share/dot-ai-tui/src/watch/listener.rs
@@ -544,6 +583,7 @@
 .local/share/dot-ai-tui/testdata/fuzz/FuzzHighlight/01850f5996a5f59d
 .local/share/dot-ai-tui/testdata/fuzz/FuzzHighlight/0294c6e829b9b3f4
 .local/share/dot-ai-tui/testdata/fuzz/FuzzRenderTranscript/82dca60e6d4f443a
+.local/share/dot-ai-tui/tests/beonux.rs
 .local/share/dot-ai-tui/tests/cost_golden.rs
 .local/share/dot-ai-tui/tests/data/cost-report.json
 .local/share/dot-ai-tui/tests/data/cost/go-index.json

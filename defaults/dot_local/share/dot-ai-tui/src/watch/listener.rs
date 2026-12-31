@@ -48,9 +48,19 @@ impl Listener {
         let runtime = runtime
             .ok_or_else(|| failed("no runtime dir: set XDG_RUNTIME_DIR or TMPDIR".to_owned()))?;
         let folder: PathBuf = Path::new(runtime).join("dot").components().collect();
-        make_private(&folder)
+        Self::at(environment, folder.join("agent-events.sock"))
+    }
+
+    /// The same at `path`, in a folder for this user alone.
+    ///
+    /// # Errors
+    ///
+    /// When somebody listens already, or the socket cannot be made.
+    pub fn at(environment: &Environment, path: PathBuf) -> Result<Self, Refusal> {
+        let failed = |why: String| Refusal::Failed(why);
+        let folder = path.parent().unwrap_or(Path::new("/"));
+        make_private(folder)
             .map_err(|e| failed(format!("mkdir {}: {}", folder.display(), reason(&e))))?;
-        let path = folder.join("agent-events.sock");
         if is_answered(&path) {
             return Err(Refusal::Running(path));
         }

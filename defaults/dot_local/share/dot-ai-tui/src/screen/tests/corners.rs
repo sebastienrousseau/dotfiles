@@ -4,9 +4,12 @@
 //! What happens seldom: news that comes late, and threads that lack
 //! something.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::commands::Command;
 use super::super::*;
-use super::stage::{AGENT, Stage, click, finish, git, press, send, shows, wait};
+use super::stage::{AGENT, Stage, click, command, finish, git, press, send, shows, wait};
 use crate::provider::{Kind, Question};
 use petitcarnets::testing::TestProgram;
 
@@ -63,13 +66,13 @@ fn what_waited_in_a_thread_not_shown_becomes_its_draft() {
     )
     .unwrap();
     let mut test = stage.open(120, 40);
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     test.type_text("aider");
     press(&mut test, "enter");
     send(&mut test, "first");
     send(&mut test, "second");
     assert_eq!(test.model().talk().queue, ["second"]);
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     assert_ne!(test.model().at, 0);
     finish(&mut test);
     assert_eq!(test.model().live[0].draft, "second");
@@ -84,9 +87,13 @@ fn a_command_gets_the_terminal_and_gives_it_back() {
     let mut screen = Screen::new(stage.world(), "");
     let _ = screen.run(Command::Commit);
     let mut test = TestProgram::new(screen, 120, 40);
-    super::stage::command(&mut test, "own screen");
+    super::stage::command(&mut test, "open");
     let ran = std::fs::read_to_string(stage.folder.path.join("dot.ran"));
     assert_eq!(ran.unwrap(), "ai start claude\n");
+    // The desktop's light and dark are for this screen alone.
+    let output = String::from_utf8_lossy(test.output()).into_owned();
+    let mut asks = output.split("\x1b[?2031").skip(1).map(|rest| &rest[..1]);
+    assert_eq!(asks.by_ref().collect::<String>(), "hlh");
     shows(&test, "What should we build");
 }
 
@@ -180,7 +187,7 @@ fn a_result_nobody_saw_is_named_in_the_list() {
     let mut test = stage.open(120, 40);
     shows(&test, "New thread");
     send(&mut test, "wait");
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     stage.folder.write("dot.go", "");
     wait(&mut test, "Done");
     assert!(test.model().live.iter().any(|l| l.unseen));
@@ -242,7 +249,8 @@ fn what_is_not_offered_does_nothing() {
 
 #[test]
 fn a_turn_that_changed_no_file_says_nothing_of_changes() {
-    let mut screen = Screen::new(Stage::new("").world(), "");
+    let stage = Stage::new("");
+    let mut screen = Screen::new(stage.world(), "");
     let live = &mut screen.live[0];
     live.talk.head = Stage::head("a", "Kept", 60);
     live.counting = true;
@@ -346,7 +354,7 @@ fn the_chosen_thread_of_many_is_in_sight_among_its_neighbours() {
                 "{shown:?}"
             );
             let text = lines[..rows.min(lines.len())].join("\n");
-            for (name, at) in [("Pinned", 0), ("Settled", 60)] {
+            for (name, at) in [("Pinned", 0), ("Archived", 60)] {
                 let is_new = shown.contains(&at) && first < at;
                 assert!(!is_new || text.contains(name), "{rows}: {row}\n{text}");
                 assert!(shown.contains(&at) || !text.contains(name), "{text}");

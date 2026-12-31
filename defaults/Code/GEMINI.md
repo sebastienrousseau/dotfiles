@@ -25,6 +25,10 @@ All commands that the user needs to run MUST ALWAYS be provided as a self-contai
 
 Every question, approval, choice or request for feedback MUST be a form the user can tap on a phone, never prose, a numbered list or a table in chat: one decision per question, ready answers with the recommended one first, and room for the user's own words ([`AGENTS.md`](AGENTS.md) §10.3).
 
+## Parallel Work
+
+Several sessions share one machine. Before a local model, a full test run, a build or a subagent, size the work to the computer and to what is free on it now: no more than the free processor cores, one heavy job for each 8 GB of free memory with a fifth of all memory left over, and one local model at a time, only if it fits. With 8 GB in all, that is one heavy job at a time and no subagents unless the user asks. Pause your own job when the machine is short, and never stop another session's work ([`AGENTS.md`](AGENTS.md) §10.4).
+
 ## Dependencies and Code Quality
 
 Add no third-party dependency of any kind (runtime, build, test, CI
@@ -43,3 +47,11 @@ unattended, refused), look at the result in every supported terminal or
 browser, and let nothing fail in silence. For each fault, fix the cause and
 add the check that would have caught it. A release with a known fault waits
 ([`AGENTS.md`](AGENTS.md) §17).
+
+## Design
+
+Begin with what the person wants to get done. The software decides whatever
+it can find out; a question remains only for consent, a secret, taste or a
+loss that cannot be undone. A screen that needs a manual is redesigned.
+Review each one in three answers: what is in the way, what to cut, and the
+detail that makes it ([`AGENTS.md`](AGENTS.md) §19).

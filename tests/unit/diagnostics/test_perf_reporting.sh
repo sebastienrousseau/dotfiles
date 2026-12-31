@@ -137,7 +137,9 @@ test_start "a_score_between_the_floors_follows_the_documented_formula"
 # Between the two floors the score is interpolated. The measured mean is
 # whatever the machine gives us, so the oracle recomputes the documented
 # formula from the report's own numbers instead of guessing a band.
+# A fast machine starts bash in the 1 ms that is the target, so bash waits.
 export DOTFILES_PERF_MAX_MS=100000 DOTFILES_PERF_TARGET_BASH_MS=100000
+echo 'sleep 0.05' >"$HOME/.bashrc"
 perf --json --shell bash --runs 1 --target 1
 assert_equals 0 "$RC" "rc"
 mean="$(jq -r .mean_ms <"$OUTF")"
@@ -157,7 +159,6 @@ assert_true "[[ $mean -gt $target && $mean -lt $max ]]" "the measurement sits in
 test_start "a_score_below_100_is_reported_as_good_or_needs_attention"
 # A 200ms ceiling puts a shell that takes 50ms below a perfect score.
 export DOTFILES_PERF_MAX_MS=200
-echo 'sleep 0.05' >"$HOME/.bashrc"
 perf --shell bash --runs 1 --target 1 --no-baseline-check
 assert_equals 0 "$RC" "rc"
 # Which of the two non-perfect verdicts applies depends on how loaded the

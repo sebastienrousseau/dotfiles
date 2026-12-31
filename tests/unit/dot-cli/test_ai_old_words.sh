@@ -72,7 +72,7 @@ EOT
 
 test_start "every_word_that_ends_is_tested_here"
 listed="$(sed -n "/^done <<'EOT'/,/^EOT/p" "${BASH_SOURCE[0]}" | awk -F'[ |]' 'NF > 2 && $1 != "done" { print $1 " " $2 }' | sort)"
-assert_equals "$(awk -F'|' '$1 == "alias" && $2 ~ / / && $3 == "deprecated" { print $2 }' "$REPO_ROOT/lib/dot/data/commands.txt" | sort)" \
+assert_equals "$(awk -F'|' '$1 == "alias" && $2 ~ / / && ($3 == "deprecated" || $5 == "0.2.582") { print $2 }' "$REPO_ROOT/lib/dot/data/commands.txt" | sort)" \
   "$listed" "a new one needs a line above"
 
 test_start "the_published_card_has_a_spelling_that_stays"

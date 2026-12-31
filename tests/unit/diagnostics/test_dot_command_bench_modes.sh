@@ -138,8 +138,8 @@ table 250
 dot_takes 0.3
 bench
 assert_equals 1 "$RC" "a case over its budget fails the run"
-assert_true "grep -qE '^::error::help:apply: dot apply --help: [0-9]+ms, over its budget of 250ms; then [0-9]+ms, with 250ms allowed at 1.00x$' '$WORK/err'" \
-  "named with its time, its budget, and the second look"
+assert_true "grep -qE '^::error::help:apply: dot apply --help: [0-9]+ms, over its budget of 250ms; then [0-9]+ms, with 250ms allowed at 1.00x; then [0-9]+ms, with 250ms allowed at 1.00x$' '$WORK/err'" \
+  "named with its time, its budget, and the two later looks"
 assert_contains "::error::1 case(s) are over their budget in benches/run-cases.txt" "$ERR" "and counted"
 
 # From here a run may stall for most of a second, as on a busy Mac, and still

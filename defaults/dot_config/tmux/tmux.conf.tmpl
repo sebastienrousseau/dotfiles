@@ -22,25 +22,20 @@
 {{- $warning := $t.ui.warning -}}
 {{- $status_text := (index $t.ui "status_text") | default $t.ui.accent_text -}}
 {{- $muted := (index $t.ui "text_muted") | default $t.term.fg -}}
-{{- /* Bar labels at 18pt or more are WCAG large text (AAA 4.5:1), which lets
-       every session block be Apple's exact Default colour; smaller fonts use
-       the 7:1 table. */ -}}
-{{- $largeText := ge (int (default 20 (index . "terminal_font_size"))) 18 -}}
-{{- $sessionTable := ternary "apple_sessions_large" "apple_sessions" $largeText -}}
-{{- $sessions := dig $sessionTable $t.mode (list) . -}}
+{{- $sessions := dig "apple_sessions" $t.mode (list) . -}}
 {{- /* The bars' fixed right-hand colour (Apple cyan) and the prefix/bell and
        activity blocks, all white-labelled Apple colours from apple.toml.
        Without the Apple table, audited theme pairs stand in. */ -}}
-{{- $barPair := dig $sessionTable "bar" (printf "%s/%s" ((index $t.ui "secondary") | default $t.ui.accent) $accent_text) . -}}
+{{- $barPair := dig "apple_sessions" "bar" (printf "%s/%s" ((index $t.ui "secondary") | default $t.ui.accent) $accent_text) . -}}
 {{- $bar := index (splitList "/" $barPair) 0 -}}
 {{- $bar_text := index (splitList "/" $barPair) 1 -}}
-{{- $alertPair := dig $sessionTable "alert" (printf "%s/%s" $t.ui.error ((index $t.ui "status_text") | default $accent_text)) . -}}
+{{- $alertPair := dig "apple_sessions" "alert" (printf "%s/%s" $t.ui.error ((index $t.ui "status_text") | default $accent_text)) . -}}
 {{- $alert := index (splitList "/" $alertPair) 0 -}}
 {{- $alert_text := index (splitList "/" $alertPair) 1 -}}
-{{- $activityPair := dig $sessionTable "activity" (printf "%s/%s" $t.ui.warning ((index $t.ui "status_text") | default $accent_text)) . -}}
+{{- $activityPair := dig "apple_sessions" "activity" (printf "%s/%s" $t.ui.warning ((index $t.ui "status_text") | default $accent_text)) . -}}
 {{- $activity := index (splitList "/" $activityPair) 0 -}}
 {{- $activity_text := index (splitList "/" $activityPair) 1 -}}
-{{- $framePair := dig $sessionTable "frame" "#000000/#ffffff" . -}}
+{{- $framePair := dig "apple_sessions" "frame" "#000000/#ffffff" . -}}
 {{- $frame := index (splitList "/" $framePair) 0 -}}
 {{- $frame_text := index (splitList "/" $framePair) 1 -}}
 {{- /* Badge styles, written once. Inside a #{?...} branch (the top bar) a
@@ -49,6 +44,8 @@
 {{- $frameStyle := printf "fg=%s,bg=%s,bold" $frame_text $frame -}}
 {{- $barStyleEsc := replace "," "#," $barStyle -}}
 {{- $frameStyleEsc := replace "," "#," $frameStyle -}}
+{{- /* Beonux has colours of its own, and none of our programs. */ -}}
+{{- $beonux := eq (default "" (index . "profile")) "beonux" -}}
 
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║  TMUX CONFIGURATION (Universal)                                          ║
@@ -57,8 +54,10 @@
 # --- GENERAL SETTINGS ---
 set -g default-terminal "xterm-256color"
 if-shell 'uname | grep -q Linux' 'set -g default-terminal "tmux-256color"'
+{{ if not $beonux -}}
 set-option -sa terminal-overrides ",*256col*:Tc"
 
+{{ end -}}
 unbind C-b
 set -g prefix C-a
 bind C-a send-prefix
@@ -69,6 +68,7 @@ set -g set-clipboard on
 set -g escape-time 10
 set -g focus-events on
 set -g repeat-time 600
+{{ if not $beonux -}}
 # New panes inherit an explicit appearance signal even when OSC 11 cannot pass
 # through tmux. Gemini, Qwen, Claude, OpenCode, and other adaptive TUIs use it.
 set-environment -g COLORTERM "truecolor"
@@ -80,6 +80,7 @@ set-environment -g AIDER_USER_INPUT_COLOR "{{ $t.term.c2 }}"
 set-environment -g AIDER_TOOL_ERROR_COLOR "{{ $t.term.c1 }}"
 set-environment -g AIDER_TOOL_WARNING_COLOR "{{ $t.term.c3 }}"
 set-environment -g AIDER_ASSISTANT_OUTPUT_COLOR "{{ $t.term.c4 }}"
+{{ end -}}
 setw -g xterm-keys on
 set -g base-index 1
 setw -g pane-base-index 1
@@ -90,7 +91,12 @@ set -g visual-activity off
 set -g visual-bell off
 set -g visual-silence off
 setw -g allow-rename off
+{{ if $beonux -}}
+# A window is named after its program, until a person names it.
+setw -g automatic-rename on
+{{ else -}}
 setw -g automatic-rename off
+{{ end -}}
 setw -g mode-keys vi
 
 # --- COPY MODE (Vim-style) ---
@@ -115,6 +121,7 @@ if-shell 'uname | grep -q Darwin' {
   bind ] run "pbpaste | tmux load-buffer - && tmux paste-buffer"
 }
 
+{{ if not $beonux -}}
 # --- SMART NAVIGATION (Neovim + Tmux) ---
 # Seamless C-h/j/k/l navigation between Neovim splits and Tmux panes.
 # When the active pane runs Neovim, keys are forwarded to it; otherwise
@@ -127,6 +134,7 @@ bind -n C-j if-shell "$is_vim" "send-keys C-j" "select-pane -D"
 bind -n C-k if-shell "$is_vim" "send-keys C-k" "select-pane -U"
 bind -n C-l if-shell "$is_vim" "send-keys C-l" "select-pane -R"
 
+{{ end -}}
 # Restore C-h/j/k/l in copy-mode-vi so scrolling / cursor movement
 # is not intercepted by the smart-navigation bindings above.
 bind -T copy-mode-vi C-h select-pane -L
@@ -139,6 +147,7 @@ bind -T copy-mode-vi C-l select-pane -R
 # Reload Config
 bind r source-file ~/.config/tmux/tmux.conf \; display "tmux.conf reloaded"
 
+{{ if not $beonux -}}
 # Themes without leaving tmux: the `dot theme` picker in a popup, or a random
 # wallpaper theme. Both run the same AAA pipeline and reload tmux themselves.
 bind T display-popup -E -w 80% -h 80% -T " Theme " "~/.local/bin/dot theme"
@@ -148,6 +157,7 @@ bind C-t run-shell -b "~/.local/bin/dot theme random >/dev/null 2>&1" \; display
 # for the picker.
 bind f display-popup -E -w 80% -h 80% -T " Sessions " "~/.local/bin/tmux-sessionizer"
 
+{{ end -}}
 # Window Management
 bind -r C-h previous-window
 bind -r C-l next-window
@@ -188,6 +198,11 @@ bind q kill-pane
 # Toggle synchronize-panes (type in all panes simultaneously)
 bind S setw synchronize-panes \; display "Sync panes: #{?synchronize-panes,ON,OFF}"
 
+{{ if $beonux -}}
+# The AI agents, in a window of their own.
+bind A new-window -n "dot ai" -c "#{pane_current_path}" "dot ai"
+
+{{ else -}}
 # AI cockpit — launch a provider in a named window rooted at the active pane.
 # The status bar detects these sessions and labels the active provider.
 # The pane id, never its path: the menu puts the value into a command tmux
@@ -204,12 +219,16 @@ bind A display-menu -T "#[align=centre] AI CLI cockpit " -x C -y C \
   "Kimi" k "run-shell '~/.local/bin/tmux-ai launch kimi #{pane_id}'" \
   "Qwen" q "run-shell '~/.local/bin/tmux-ai launch qwen #{pane_id}'"
 
+{{ end -}}
 # Session Management
 bind C-c new-session
 bind C-f command-prompt -p find-session 'switch-client -t %%'
 # Q, not K: K is resize-up in the Pane Resizing block above.
 bind Q confirm-before -p "kill all sessions? (y/n)" kill-server
 
+{{ if $beonux -}}
+{{ includeTemplate "tmux-beonux.conf" . }}
+{{ else -}}
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║  THEME — Session Block Bars                                              ║
 # ║  Colors from .theme-manifest/themes.toml ({{ $themeName }})  ║
@@ -220,11 +239,10 @@ bind Q confirm-before -p "kill all sessions? (y/n)" kill-server
 # indicators on Apple cyan; the bottom bar is the session's own Apple colour
 # (unique per session) with the time on the same cyan. Bar blocks are Apple's
 # Increased contrast (light) values, the deep variants Apple defines for
-# white text (exact at 18pt and up). Cyan is never a session colour. Nothing
+# white text, or deeper: every label reads at 7:1. Cyan is never a session colour. Nothing
 # appears in both bars, and nothing depends on the window width.
 # Following the Apple HIG colour guidance:
-#   - colour on large areas, white labels on every bar block (7:1, or WCAG
-#     large-text 4.5:1 for Apple's exact values at 18pt and up);
+#   - colour on large areas, white labels on every bar block, at 7:1;
 #   - one meaning per colour: session colour = this session, cyan = the
 #     fixed readouts (time, indicators), error = prefix armed or bell,
 #     warning = activity;
@@ -307,7 +325,7 @@ set -g pane-border-style "fg={{ $muted }}"
 # window block, so the top bar starts at the left edge like the reference.
 set -g pane-active-border-style "fg={{ $frame }},bg={{ $frame }}"
 set -g display-panes-colour "{{ $tertiary }}"
-set -g display-panes-active-colour "{{ $accent }}"
+set -g display-panes-active-colour "{{ $accent_on }}"
 
 # --- Messages & Menus: the clock's tint, so text stays 7:1 ---
 set -g message-style "bg={{ $clock_bg }},fg={{ $clock_fg }}"
@@ -315,22 +333,29 @@ set -g message-command-style "bg={{ $clock_bg }},fg={{ $clock_fg }}"
 set -g mode-style "bg={{ $border }},fg={{ $accent_on }},bold"
 
 # --- Clock ---
-setw -g clock-mode-colour "{{ $accent }}"
+setw -g clock-mode-colour "{{ $accent_on }}"
 setw -g clock-mode-style 24
 
 # --- Copy Mode Highlight ---
 set -g copy-mode-match-style "bg={{ $warning }},fg={{ $status_text }}"
 set -g copy-mode-current-match-style "bg={{ $accent }},fg={{ $accent_text }},bold"
 
+{{ end -}}
 # --- LINUX SPECIFIC ---
 if-shell 'uname | grep -q Linux' {
   bind -n WheelDownPane select-pane -t= \; send-keys -M
   bind -n WheelUpPane if-shell -F -t = "#{mouse_any_flag}" "send-keys -M" "if -Ft= '#{pane_in_mode}' 'send-keys -M' 'select-pane -t=; copy-mode -e; send-keys -M'"
+{{- if $beonux }}
+  bind-key -T copy-mode-vi Enter send-keys -X copy-selection-and-cancel
+  bind-key -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-selection-and-cancel
+{{- else }}
   # Use cb utility for cross-platform clipboard (Wayland, X11, WSL)
   bind-key -T copy-mode-vi Enter send-keys -X copy-pipe-and-cancel "cb"
   bind-key -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "cb"
+{{- end }}
 }
 
+{{ if not $beonux -}}
 # --- PLUGINS (TPM) ---
 set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'tmux-plugins/tmux-resurrect'
@@ -342,6 +367,7 @@ set -g @continuum-save-interval '15'
 # Initialize TMUX plugin manager
 run '~/.tmux/plugins/tpm/tpm'
 
+{{ end -}}
 # --- LOCAL OVERRIDES ---
 # Loaded last, so your own keys and options win over the generated defaults,
 # the theme and plugins, and survive every `dot theme` re-render. Optional.

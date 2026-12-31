@@ -40,6 +40,23 @@ fn a_message_sent_before_the_session_opens_is_not_lost() {
 }
 
 #[test]
+fn an_agent_says_which_commands_it_has() {
+    let mut a = open(Access::Supervised);
+    let list = r#""availableCommands":[{"name":"Compact","description":"Shorter"},{"name":""},{"name":"two words"}]"#;
+    let reply = a.read(&update("available_commands_update", list));
+    let own = crate::provider::Own {
+        name: "compact".into(),
+        says: "Shorter".into(),
+    };
+    assert_eq!(reply.events, [Event::Commands(vec![own])]);
+    assert_eq!(
+        a.compact(),
+        Reply::default(),
+        "the protocol has no word for it"
+    );
+}
+
+#[test]
 fn a_loaded_session_is_not_told_twice() {
     let mut a = agent(Setup {
         session: "old".into(),
@@ -120,6 +137,12 @@ fn an_agent_not_signed_in_says_how_to_sign_in() {
     assert_eq!(
         a.read(line).events,
         [Event::Done(Outcome::Failed("no provider".into()))]
+    );
+    let line = r#"{"id":2,"error":{"code":1,"message":"not found: GOOSE_PROVIDER"}}"#;
+    let why = "Goose has no model yet. Choose one with: goose configure";
+    assert_eq!(
+        a.read(line).events,
+        [Event::Done(Outcome::Failed(why.into()))]
     );
 }
 
@@ -309,7 +332,8 @@ fn acp_turns_end_as_their_reason_says() {
 
 #[test]
 fn acp_updates_become_events() {
-    let mut a = open(Access::Supervised);
+    // Where edits need no question, so that none is missed here.
+    let mut a = open(Access::Edits);
     let mut read = |kind: &str, rest: &str| a.read(&update(kind, rest)).events;
     assert_eq!(
         read(
@@ -321,6 +345,11 @@ fn acp_updates_become_events() {
     assert_eq!(
         read("usage_update", r#""used":5,"size":10"#),
         [Event::Context(5, 10)]
+    );
+    let costs = r#""used":5,"size":10,"cost":{"amount":0.25,"currency":"USD"}"#;
+    assert_eq!(
+        read("usage_update", costs),
+        [Event::Context(5, 10), Event::Spent(Some(250_000))]
     );
     assert_eq!(read("plan", r#""entries":[]"#), []);
     for (kind, ours) in [
@@ -383,7 +412,7 @@ fn an_acp_question_shows_its_input_and_nothing_empty() {
     let Event::Ask(question) = &open(Access::Supervised).read(ASK).events[0] else {
         panic!("it asks");
     };
-    assert_eq!(question.detail, r#"{"path":"a.txt"}"#);
+    assert_eq!(question.detail, "a.txt");
     let bare = ASK.replace(r#","rawInput":{"path":"a.txt"}"#, "");
     let Event::Ask(question) = &open(Access::Supervised).read(&bare).events[0] else {
         panic!("it asks");
@@ -398,4 +427,37 @@ fn an_acp_update_of_a_new_kind_means_nothing() {
         assert_eq!(a.read(&update(kind, rest)), Reply::default(), "{kind}");
     }
     assert_eq!(a.read(r#"{"method":"other/news"}"#), Reply::default());
+}
+
+#[test]
+fn a_file_changed_without_a_question_is_told_once() {
+    let notes = |a: &mut Acp, lines: &[&str]| {
+        let events = lines.iter().flat_map(|l| a.read(l).events);
+        events.filter(|e| matches!(e, Event::Note(_))).count()
+    };
+    let begins = |id: &str| {
+        let rest = format!(r#""toolCallId":"{id}","kind":"edit","status":"in_progress""#);
+        update("tool_call", &rest)
+    };
+    // Most agents say the kind in the first line only.
+    let ends = |id: &str, how: &str| {
+        let rest = format!(r#""toolCallId":"{id}","status":"{how}""#);
+        update("tool_call_update", &rest)
+    };
+    let mut a = open(Access::Supervised);
+    assert_eq!(notes(&mut a, &[&begins("a"), &ends("a", "failed")]), 0);
+    assert_eq!(notes(&mut a, &[&begins("b"), &ends("b", "completed")]), 1);
+    assert_eq!(notes(&mut a, &[&begins("d"), &ends("d", "completed")]), 0);
+    // One that was asked about, one that a yes for good allows, and one where
+    // edits need no question.
+    let mut a = open(Access::Supervised);
+    assert_eq!(
+        notes(&mut a, &[&begins("c"), ASK, &ends("c", "completed")]),
+        0
+    );
+    let _ = a.read(ASK);
+    let _ = a.answer("40", Answer::Session);
+    assert_eq!(notes(&mut a, &[&begins("e"), &ends("e", "completed")]), 0);
+    let mut a = open(Access::Edits);
+    assert_eq!(notes(&mut a, &[&begins("f"), &ends("f", "completed")]), 0);
 }

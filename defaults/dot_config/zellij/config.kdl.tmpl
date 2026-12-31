@@ -1,7 +1,10 @@
+{{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
+{{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
+{{- $t := index $themes $themeName -}}
 // Zellij Configuration
 // Modern terminal multiplexer alternative to tmux
 
-theme "catppuccin-mocha"
+theme "dotfiles"
 default_shell "{{ default "zsh" .default_shell }}"
 default_layout "compact"
 mouse_mode true
@@ -63,17 +66,17 @@ keybinds clear-defaults=true {
 }
 
 themes {
-    catppuccin-mocha {
-        bg "#1e1e2e"
-        fg "#cdd6f4"
-        red "#f38ba8"
-        green "#a6e3a1"
-        blue "#89b4fa"
-        yellow "#f9e2af"
-        magenta "#f5c2e7"
-        orange "#fab387"
-        cyan "#94e2d5"
-        black "#45475a"
-        white "#bac2de"
+    dotfiles {
+        bg "{{ $t.term.sel_bg }}"
+        fg "{{ $t.term.fg }}"
+        red "{{ $t.term.c1 }}"
+        green "{{ $t.term.c2 }}"
+        blue "{{ $t.term.c4 }}"
+        yellow "{{ $t.term.c3 }}"
+        magenta "{{ $t.term.c5 }}"
+        orange "{{ $t.term.c11 }}"
+        cyan "{{ $t.term.c6 }}"
+        black "{{ $t.term.bg }}"
+        white "{{ $t.term.fg }}"
     }
 }

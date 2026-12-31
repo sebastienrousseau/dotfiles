@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "agent"
 domain = "agent"
-version = "0.2.581"
+version = "0.2.582"
 summary = "modes, policy, sandbox, budgets"
 default = "status"
 
@@ -329,7 +329,7 @@ summary = "Fail on a warning too"
 [[aliases]]
 name = "agent a2a-card"
 target = "agent card show --a2a"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]

@@ -3,6 +3,9 @@
 
 //! What stands above the box, row by row, and in the menus and the list.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::frame::Part;
 use super::menu::{Choice, Entry, Menu, Source};
@@ -141,11 +144,7 @@ fn the_keys_of_a_menu_are_named_where_there_is_room() {
 
 #[test]
 fn what_begins_with_the_word_typed_comes_first_in_a_menu() {
-    let entry = |label: &str| Entry {
-        label: label.into(),
-        detail: String::new(),
-        choice: Choice::Insert(label.into()),
-    };
+    let entry = |label: &str| Entry::new(label, "", Choice::Insert(label.into()));
     let all = ["my-queue", "src/queue.ts", "queue/mine"].map(entry);
     let mut menu = Menu::new("Files", Source::Own, all.into());
     menu.narrow("que");
@@ -165,27 +164,27 @@ fn the_agent_of_the_thread_is_marked_in_its_menu() {
 #[test]
 fn a_menu_for_a_word_keeps_its_place_until_the_word_changes() {
     let mut screen = screen();
-    let row = |screen: &Screen| screen.menu.as_ref().map(|m| (m.title, m.row));
+    let row = |screen: &Screen| screen.menu.as_ref().map(|m| (m.title.clone(), m.row));
     screen.files = vec!["a1".into(), "a2".into()];
     screen.composer.set_value("@a");
     screen.follow_word();
     screen.menu.as_mut().unwrap().move_by(1);
     screen.follow_word();
-    assert_eq!(row(&screen), Some(("Files", 1)));
+    assert_eq!(row(&screen), Some(("Files".into(), 1)));
     screen.composer.set_value("$r");
     screen.follow_word();
-    assert_eq!(row(&screen), Some(("Skills", 0)));
+    assert_eq!(row(&screen), Some(("Skills".into(), 0)));
 }
 
 #[test]
 fn a_command_typed_in_the_box_is_not_left_there() {
-    let mut test = Stage::new("").open(120, 30);
+    let stage = Stage::new("");
+    let mut test = stage.open(120, 30);
     test.type_text("/hide");
     press(&mut test, "enter");
     assert_eq!(test.model().composer.value(), "");
     test.type_text("a draft");
-    press(&mut test, "ctrl+k");
-    test.type_text("hide");
+    press(&mut test, "alt+p");
     press(&mut test, "enter");
     assert!(test.model().menu.is_none(), "{}", text(&test));
     assert_eq!(test.model().composer.value(), "a draft");
@@ -225,7 +224,8 @@ fn an_agent_that_was_stopped_is_not_heard_any_more() {
 
 #[test]
 fn a_thread_learns_its_branch() {
-    let mut screen = screen();
+    let stage = Stage::new("");
+    let mut screen = Screen::new(stage.world(), "");
     screen.live[0].talk.head.id = "a".into();
     let _ = screen.hear(vec![News::Branch("a".into(), "main".into())]);
     assert_eq!(screen.talk().head.branch, "main");

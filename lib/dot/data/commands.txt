@@ -50,9 +50,10 @@ obj|ai cost|show|@ai|spend by agent and model
 obj|ai gateway|show||the local Claude gateway
 obj|ai inventory|show||installed agents and versions
 obj|ai policy|show||the enforced AI policy
+cmd|ai open|@ai open|read|Open the screen of your agents, or go back to it
 cmd|ai list|@ai list|read|Installed agents
 cmd|ai install|@ai install|write|Install agents
-cmd|ai update|@ai update|write|Move AI tool pins to their newest releases and install them
+cmd|ai update|@ai update|write|Update the AI tools to their newest releases
 cmd|ai start|@ai start|write|Start an agent
 cmd|ai run|@ai run|write|Run an agent once
 cmd|ai gateway serve|@ai gateway serve|read|Run the gateway in the foreground
@@ -259,7 +260,7 @@ cmd|ui show|@ui show|read|The primitives on offer
 cmd|ui select|@ui select|read|Pick one of the lines on standard input
 cmd|ui run|@ui run|write|Run a command behind one line; show its output if it fails
 cmd|ui table show|@ui table show|read|Draw tab-separated lines as a table
-alias|agent a2a-card|deprecated|agent card show --a2a|0.2.582
+alias|agent a2a-card|removed|agent card show --a2a|0.2.582
 alias|mode|removed|agent mode|0.2.538
 alias|agents|removed|agent context|0.2.538
 alias|ai-setup|removed|ai install --interactive|0.2.538
@@ -277,13 +278,13 @@ alias|opencode|removed|ai run opencode|0.2.538
 alias|aider|removed|ai run aider|0.2.538
 alias|autohand|removed|ai run autohand|0.2.538
 alias|qwen|removed|ai run qwen|0.2.538
-alias|ai chat|deprecated|ai start|0.2.582
-alias|ai serve|deprecated|ai gateway serve|0.2.582
-alias|ai watch|deprecated|ai status --watch|0.2.582
-alias|ai dashboard|deprecated|ai|0.2.582
-alias|ai dash|deprecated|ai|0.2.582
-alias|ai proxy|deprecated|ai gateway serve|0.2.582
-alias|ai local|deprecated|ai gateway serve|0.2.582
+alias|ai chat|removed|ai start|0.2.582
+alias|ai serve|removed|ai gateway serve|0.2.582
+alias|ai watch|removed|ai status --watch|0.2.582
+alias|ai dashboard|removed|ai|0.2.582
+alias|ai dash|removed|ai|0.2.582
+alias|ai proxy|removed|ai gateway serve|0.2.582
+alias|ai local|removed|ai gateway serve|0.2.582
 alias|attestation|removed|attest|0.2.538
 alias|completion|removed|cli completion|0.2.538
 alias|registry|removed|cli list --available|0.2.538
@@ -416,6 +417,9 @@ usage|agent mode run|[<profile>] <command> [args...]
 pass|agent mode run|words||
 flag|agent card check|json|j||Print the result as JSON
 flag|agent card check|strict|s||Fail on a warning too
+flag|ai open|json|||Print each agent's state instead (cli/agent-event.v1)
+flag|ai open|continue|c||At the latest thread of this folder
+flag|ai open|resume|r||At the list of all threads
 flag|ai install|yes|y||Install what is missing without asking
 usage|ai install|[all | <agent>...] [--yes]
 flag|ai update|check|||List the pins with a newer release; change nothing
@@ -470,6 +474,7 @@ usage|ai send|<name> <text...>
 pass|ai send|words||
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
 usage|ai wait|[<name>] [--timeout <seconds>]
+opt|ai|open||
 flag|attest show|json|j||Print JSON
 flag|attest show|write|w|file|Write the attestation to a file
 flag|attest show|max-age|a|seconds|Refuse a stored attestation older than this

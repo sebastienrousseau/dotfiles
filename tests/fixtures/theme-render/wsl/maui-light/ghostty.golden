@@ -26,7 +26,7 @@ window-padding-x = 16
 window-padding-y = 12
 window-padding-balance = true
 window-padding-color = background
-unfocused-split-opacity = 0.95
+unfocused-split-opacity = 1
 
 ############
 # macOS UI #

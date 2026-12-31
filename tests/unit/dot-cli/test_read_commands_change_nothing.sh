@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # A command that only reads changes nothing. tests/framework/read_only.py runs
-# every built command whose verb has the effect "read" in a home of its own,
+# every built command that is declared with the effect "read" in a home of its own,
 # with an empty environment and stand-ins for all that could reach the
 # network, and compares every file before and after. What may differ is in
 # tests/fixtures/read-only-allowed.tsv, each with its reason.

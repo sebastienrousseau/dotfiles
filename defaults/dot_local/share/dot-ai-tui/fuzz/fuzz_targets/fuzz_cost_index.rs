@@ -4,6 +4,8 @@
 //! Any bytes as the cost index: what is taken for one is written, read back
 //! and written again as the same text.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use dot_ai::fuzzing::rewrite_index;

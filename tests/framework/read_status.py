@@ -34,7 +34,9 @@ DESKTOP = """case "$3" in lock-enabled) echo true ;; automount*) echo false ;; i
 RESOLVER = r"""printf 'Global\n  Protocols: +DNSOverTLS\n  resolv.conf mode: stub\n  DNS Servers: 1.1.1.1\n'"""
 USAGE = """{"uptime_seconds":5,"requests":0,"errors":0,"streamed":0,"input_tokens":0,"output_tokens":0,"images":0,
 "tool_calls":0,"cost_usd":0,"budget":{"spent_today_usd":0,"daily_usd":0},"by_model":{}}"""
-CURL = f"""while [ $# -gt 0 ]; do
+# It reads the key as curl does: `printf | curl` fails when nobody does.
+CURL = f"""case " $* " in *" -K - "*) cat >/dev/null ;; esac
+while [ $# -gt 0 ]; do
   case "$1" in -o) to="$2" ;; file://*) from="${{1#file://}}" ;; esac
   shift
 done

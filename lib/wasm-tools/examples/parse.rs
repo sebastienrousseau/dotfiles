@@ -8,6 +8,9 @@
 //! cargo run --example parse
 //! ```
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use dot_sys::{Error, Status};
 
 fn main() -> Result<(), Error> {

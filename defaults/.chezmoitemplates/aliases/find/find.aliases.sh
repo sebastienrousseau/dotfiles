@@ -10,7 +10,7 @@
 if command -v fd &>/dev/null; then
   # fd: a simple, fast and user-friendly alternative to find
   # Always colorize output by default.
-  alias fd='fd --color always'
+  alias fd='fd --color auto'
 
   # List all files with absolute path.
   alias fda='fd --absolute-path'

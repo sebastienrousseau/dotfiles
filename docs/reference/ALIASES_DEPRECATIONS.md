@@ -4,14 +4,14 @@ render_with_liquid: false
 
 # Alias Deprecations
 
-Old names that still work, or did until lately: what to type instead, and
-the release that ends each one.
+Old names that worked until lately: what to type instead, and the release
+that ended each one.
 
 ## Commands
 
-These old words still run. The first use in a terminal prints the new command. From the release in the last column on, they run nothing and exit with status 127.
+These old words ended with the release in the last column. They run nothing, print the new command and exit with status 127. No other old word still runs.
 
-| Old command | Use instead | Remove In |
+| Old command | Use instead | Removed In |
 |-------------|-------------|-----------|
 | `dot ai chat` | `dot ai start` | `v0.2.582` <!-- version-sync:keep --> |
 | `dot ai serve` | `dot ai gateway serve` | `v0.2.582` <!-- version-sync:keep --> |

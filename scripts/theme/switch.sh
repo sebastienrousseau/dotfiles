@@ -33,7 +33,7 @@ ui_init
 source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 SRC_DIR="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || SRC_DIR=""
 if [ -z "$SRC_DIR" ]; then
-  ui_err "Dotfiles source" "not found"
+  ui_err "Themes" "are part of the dotfiles, which are not installed in this account"
   exit 1
 fi
 

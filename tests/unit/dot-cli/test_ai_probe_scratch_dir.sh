@@ -73,6 +73,35 @@ out="$(
 )"
 assert_equals "0.94.2" "$out" "_ai_extract_version skips the shim's noise"
 
+# An agent that starts an updater of its own, which outlives it and holds its
+# output open, and one that never answers.
+printf '#!/bin/sh\necho "goose 1.2.3"\nsleep 15 &\n' >"$WORK/bin/goose"
+printf '#!/bin/sh\nsleep 15\n' >"$WORK/bin/amp"
+chmod +x "${WORK:?}/bin/"*
+# probe BIN: its version line in $out, the whole seconds it took in $took.
+probe() {
+  took=$SECONDS
+  out="$(
+    cd "$WORK/cwd" || exit 1
+    set -- "$1" --help
+    BIN="$1"
+    shift
+    source "$AI" >/dev/null 2>&1
+    DOT_AI_PROBE_SECONDS="${LIMIT:-8}" _ai_probe_version "$BIN"
+  )"
+  took=$((SECONDS - took))
+}
+
+test_start "ai_probe_does_not_wait_for_what_an_agent_leaves_running"
+probe goose
+assert_equals "goose 1.2.3" "$out" "the version is read"
+assert_true "((took < 8))" "without waiting for its updater"
+
+test_start "ai_probe_gives_up_on_an_agent_that_never_answers"
+LIMIT=1 probe amp
+assert_equals "" "$out" "it has no version"
+assert_true "((took < 8))" "and holds nobody up"
+
 test_start "ai_probe_scratch_dirs_are_removed"
 assert_equals "" "$(ls -A "$TMPDIR" | grep dot-ai-probe || true)" "every probe scratch directory is removed"
 

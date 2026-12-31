@@ -93,7 +93,7 @@ wasmtime run lib/wasm-tools/target/wasm32-wasip1/release/dot-sys.wasm
 cargo install --path lib/wasm-tools --locked
 ```
 
-Minimum supported Rust version: **1.86** (`rust-version` in `Cargo.toml`,
+Minimum supported Rust version: **1.85** (`rust-version` in `Cargo.toml`,
 tested in CI with that exact toolchain).
 
 ## Usage
@@ -189,7 +189,7 @@ cargo bench --no-run && cargo bench -- --quick        # criterion, every public 
 for e in examples/*.rs; do cargo run --example "$(basename "$e" .rs)"; done
 cargo deny check                                      # licences, advisories, bans, sources
 cargo audit
-cargo +1.86.0 test --locked                           # MSRV
+cargo +1.85.1 test --locked                           # MSRV
 
 # WebAssembly
 rustup target add wasm32-wasip1
@@ -306,7 +306,7 @@ to a full commit SHA (`docs/security/CI_PINNING.md`).
 
 | Job        | Toolchain(s)                    | Purpose                                                                 |
 | :--------- | :------------------------------ | :---------------------------------------------------------------------- |
-| `test`     | stable, 1.86.0, beta × ubuntu, macos | `cargo test --locked`, release build + output-format smoke, fixture verification |
+| `test`     | stable, 1.85.1, beta × ubuntu, macos | `cargo test --locked`, release build + output-format smoke, fixture verification |
 | `wasm`     | stable + `wasm32-wasip1` + wasmtime 51.0.2 | clippy for the target, build the module, **execute it**, run `tests/wasm.rs` and the shell caller, upload the `.wasm` |
 | `fmt`      | stable                          | `cargo fmt --check` on the crate and the fuzz crate                     |
 | `clippy`   | stable                          | `-D warnings -W clippy::pedantic`, all targets                          |

@@ -102,7 +102,6 @@ Dotfiles saves a file before it replaces it. If a file you need was replaced, ru
 | `~/.config/pyrightconfig.json` | Settings of Pyright, the Python type checker. |
 | `~/.config/raycast/` | macOS: notes on the Raycast settings. |
 | `~/.config/redis/` | Settings of the Redis client. |
-| `~/.config/ripgrep/` | Settings of ripgrep. |
 | `~/.config/shell/` | What bash and zsh share: paths, safety, functions, aliases and the Homebrew lists. |
 | `~/.config/sops/` | Rules for SOPS, which encrypts files. |
 | `~/.config/starship.toml` | The prompt. |

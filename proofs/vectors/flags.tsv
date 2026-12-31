@@ -2,6 +2,7 @@
 -	dms	yes
 -	zellij	no
 -	rust_dev_tools	no
+-	dot_ai	yes
 -	static_sites	no
 -	extra_runtimes	no
 -	go_dev_tools	no
@@ -25,6 +26,7 @@ yes	alias_wrapper	yes
 yes	dms	yes
 yes	zellij	yes
 yes	rust_dev_tools	yes
+yes	dot_ai	yes
 yes	static_sites	yes
 yes	extra_runtimes	yes
 yes	go_dev_tools	yes
@@ -48,6 +50,7 @@ no	alias_wrapper	no
 no	dms	no
 no	zellij	no
 no	rust_dev_tools	no
+no	dot_ai	no
 no	static_sites	no
 no	extra_runtimes	no
 no	go_dev_tools	no

@@ -3,6 +3,9 @@
 
 //! What the menus offer, and what their commands do.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
 use super::stage::{
     AGENT, Stage, click, command, finish, hides, press, send, settle, shows, text, wait,
@@ -16,7 +19,7 @@ use std::fs;
 fn a_menu_is_moved_through_narrowed_and_closed() {
     let stage = Stage::new("");
     let mut test = stage.open(120, 40);
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     shows(&test, "› Claude Code");
     press(&mut test, "down");
     shows(&test, "› Codex CLI");
@@ -34,18 +37,18 @@ fn a_menu_is_moved_through_narrowed_and_closed() {
     shows(&test, "› Aider");
     press(&mut test, "esc");
     hides(&test, "› Aider");
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     test.type_text("zzz");
     press(&mut test, "enter");
     hides(&test, "Nothing found");
     shows(&test, "Claude Code · Default model");
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     click(&mut test, "Codex CLI");
     shows(&test, "Codex CLI · Default model");
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     click(&mut test, "What should we build");
     hides(&test, "› Claude Code");
-    press(&mut test, "ctrl+g");
+    command(&mut test, "ai");
     press(&mut test, "ctrl+c");
     hides(&test, "› Claude Code");
     assert!(!test.is_finished());
@@ -55,7 +58,7 @@ fn a_menu_is_moved_through_narrowed_and_closed() {
 fn a_model_is_chosen_from_the_list_or_named() {
     let stage = Stage::new(AGENT);
     let mut test = stage.open(120, 40);
-    press(&mut test, "ctrl+p");
+    press(&mut test, "alt+p");
     test.type_text("own-model");
     shows(&test, "Enter uses this name");
     press(&mut test, "enter");
@@ -65,11 +68,11 @@ fn a_model_is_chosen_from_the_list_or_named() {
     finish(&mut test);
     let words = fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
     assert!(words.contains("--model own-model"), "{words}");
-    press(&mut test, "ctrl+p");
+    press(&mut test, "alt+p");
     test.type_text("big");
     press(&mut test, "enter");
     shows(&test, "Claude Code · Big 9");
-    press(&mut test, "ctrl+p");
+    press(&mut test, "alt+p");
     shows(&test, "in use");
     test.type_text("own choice");
     press(&mut test, "enter");
@@ -84,8 +87,8 @@ fn a_menu_changes_nothing_while_the_agent_works() {
     wait(&mut test, "Working on it");
     press(&mut test, "shift+tab");
     shows(&test, "The agent works: stop it first, or wait.");
-    for (menu, choice) in [("ctrl+g", "codex"), ("ctrl+p", "other")] {
-        press(&mut test, menu);
+    for (menu, choice) in [("ai", "codex"), ("model", "other")] {
+        command(&mut test, menu);
         test.type_text(choice);
         press(&mut test, "enter");
         shows(&test, "The agent works: stop it first, or wait.");
@@ -102,14 +105,16 @@ fn a_menu_changes_nothing_while_the_agent_works() {
 fn a_command_that_cannot_be_done_now_is_not_done() {
     let stage = Stage::new("");
     let mut test = stage.open(120, 40);
-    press(&mut test, "ctrl+d");
+    command(&mut test, "diff");
+    shows(&test, "/diff has nothing to do here now.");
+    press(&mut test, "esc");
     let before = text(&test);
     assert!(test.model().page.is_none());
     press(&mut test, "esc");
     press(&mut test, "enter");
     assert_eq!(text(&test), before);
-    press(&mut test, "ctrl+k");
-    for absent in ["Stop", "Open diff", "Commit", "Pin", "Delete"] {
+    test.type_text("/");
+    for absent in ["/stop", "/diff", "/commit", "/pin", "/delete"] {
         hides(&test, absent);
     }
 }
@@ -148,6 +153,13 @@ fn what_needs_the_terminal_is_given_it() {
     assert_eq!(words(Command::PullRequest), "gh pr create");
     let own = format!("{} ai start claude", stage.world().program);
     assert_eq!(words(Command::Native), own);
+    let login = format!("{} ai login claude", stage.world().program);
+    assert_eq!(words(Command::Login), login);
+    assert!(words(Command::Memory).ends_with(" true CLAUDE.md"));
+    let mut screen = Screen::new(stage.world(), "");
+    screen.live[0].talk.head.agent = "codex".into();
+    let memory = screen.program_of(Command::Memory);
+    assert_eq!(memory.get_args().last().unwrap(), "AGENTS.md");
 }
 
 #[test]
@@ -178,10 +190,10 @@ fn two_questions_are_counted_and_two_agents_too() {
     settle(&mut test);
     test.type_text("n");
     wait(&mut test, "Approval needed: change files");
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     send(&mut test, "wait");
     wait(&mut test, "Working on it");
-    press(&mut test, "ctrl+c");
+    press(&mut test, "ctrl+d");
     shows(&test, "2 agents work still.");
 }
 

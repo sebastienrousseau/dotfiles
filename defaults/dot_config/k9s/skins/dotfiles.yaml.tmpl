@@ -1,0 +1,90 @@
+{{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
+{{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
+{{- $t := index $themes $themeName -}}
+# k9s in the colours of the active theme.
+
+k9s:
+  body:
+    fgColor: "{{ $t.term.fg }}"
+    bgColor: "{{ $t.term.bg }}"
+    logoColor: "{{ $t.term.c4 }}"
+  prompt:
+    fgColor: "{{ $t.term.fg }}"
+    bgColor: "{{ $t.term.bg }}"
+    suggestColor: "{{ $t.term.c11 }}"
+  info:
+    fgColor: "{{ $t.term.c4 }}"
+    sectionColor: "{{ $t.term.fg }}"
+  dialog:
+    fgColor: "{{ $t.term.fg }}"
+    bgColor: "{{ $t.term.bg }}"
+    buttonFgColor: "{{ $t.term.bg }}"
+    buttonBgColor: "{{ $t.term.c4 }}"
+    buttonFocusFgColor: "{{ $t.term.bg }}"
+    buttonFocusBgColor: "{{ $t.term.c2 }}"
+    labelFgColor: "{{ $t.term.c11 }}"
+    fieldFgColor: "{{ $t.term.fg }}"
+  frame:
+    border:
+      fgColor: "{{ $t.term.c4 }}"
+      focusColor: "{{ $t.term.c2 }}"
+    menu:
+      fgColor: "{{ $t.term.fg }}"
+      keyColor: "{{ $t.term.c4 }}"
+      numKeyColor: "{{ $t.term.c11 }}"
+    crumbs:
+      fgColor: "{{ $t.term.bg }}"
+      bgColor: "{{ $t.term.c4 }}"
+      activeColor: "{{ $t.term.c2 }}"
+    status:
+      newColor: "{{ $t.term.c12 }}"
+      modifyColor: "{{ $t.term.c3 }}"
+      addColor: "{{ $t.term.c2 }}"
+      pendingColor: "{{ $t.term.c11 }}"
+      errorColor: "{{ $t.term.c1 }}"
+      highlightColor: "{{ $t.term.c6 }}"
+      killColor: "{{ $t.term.c5 }}"
+      completedColor: "{{ $t.term.c8 }}"
+    title:
+      fgColor: "{{ $t.term.fg }}"
+      bgColor: "{{ $t.term.bg }}"
+      highlightColor: "{{ $t.term.c4 }}"
+      counterColor: "{{ $t.term.c11 }}"
+      filterColor: "{{ $t.term.c2 }}"
+  views:
+    charts:
+      bgColor: default
+      defaultDialColors:
+        - "{{ $t.term.c4 }}"
+        - "{{ $t.term.c1 }}"
+      defaultChartColors:
+        - "{{ $t.term.c4 }}"
+        - "{{ $t.term.c1 }}"
+    table:
+      fgColor: "{{ $t.term.fg }}"
+      bgColor: "{{ $t.term.bg }}"
+      cursorFgColor: "{{ $t.term.sel_fg }}"
+      cursorBgColor: "{{ $t.term.sel_bg }}"
+      markColor: "{{ $t.term.c3 }}"
+      header:
+        fgColor: "{{ $t.term.c4 }}"
+        bgColor: "{{ $t.term.bg }}"
+        sorterColor: "{{ $t.term.c2 }}"
+    xray:
+      fgColor: "{{ $t.term.fg }}"
+      bgColor: "{{ $t.term.bg }}"
+      cursorColor: "{{ $t.term.sel_bg }}"
+      graphicColor: "{{ $t.term.c4 }}"
+      showIcons: false
+    yaml:
+      keyColor: "{{ $t.term.c4 }}"
+      colonColor: "{{ $t.term.c8 }}"
+      valueColor: "{{ $t.term.fg }}"
+    logs:
+      fgColor: "{{ $t.term.fg }}"
+      bgColor: "{{ $t.term.bg }}"
+      indicator:
+        fgColor: "{{ $t.term.fg }}"
+        bgColor: "{{ $t.term.bg }}"
+        toggleOnColor: "{{ $t.term.c2 }}"
+        toggleOffColor: "{{ $t.term.c8 }}"

@@ -158,6 +158,7 @@ ai-query-usage|ai ask --help|0|50|210
 ai-delegate-usage|agent delegate run|64|60|180
 ai-inventory-show|ai inventory show|0|3450|4380
 ai-status|ai status|0|250|320
+ai-open|ai open --json|0|250|320
 ai-gateway-show|ai gateway show|1|50|180
 ai-gateway-export|ai gateway export|1|210|310
 ai-policy-show|ai policy show|0/1|50|160
@@ -175,7 +176,7 @@ agent-checkpoint-list|agent checkpoint list|0|70|240
 agent-delegate-usage|agent delegate list|0|70|210
 agent-a2a-card|agent card show --a2a|0|80|250
 agent-a2a-card-json|agent card show --a2a --json|0|80|290
-agent-a2a-card-validate|agent card check --strict|0|140|590
+agent-card-check-strict|agent card check --strict|0|140|590
 agent-conformance|agent card check|0|180|670
 agent-conformance-json|agent card check --json|0|150|580
 agent-export|agent export|0|3750|4770
@@ -253,7 +254,7 @@ do-agent-run|agent run --no-sandbox claude probe|0|370|470
 do-agent-skill-install|agent skill install probe|0|290|370
 do-agent-suspend|agent suspend --all --dry-run|0|230|290
 do-ai-install|ai install claude --yes|0|230|300
-do-ai-login|ai login claude|0|210|270
+do-ai-login|ai login claude|1|210|270
 do-ai-pattern-edit|ai pattern edit fm-bench-pattern|0|130|160
 do-ai-run|ai run --no-sandbox claude probe|0|180|230
 do-ai-send|ai send claude-1 probe|0|130|170

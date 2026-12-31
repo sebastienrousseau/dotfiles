@@ -6,7 +6,7 @@ name = "dot-sys-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
-rust-version = "1.86"
+rust-version = "1.85"
 license = "Apache-2.0 OR MIT"
 
 [package.metadata]

@@ -123,14 +123,41 @@ assert_contains "mise install npm:@github/copilot@$(pin_of npm:@github/copilot)"
   "the pinned release is installed"
 assert_not_contains "chezmoi apply" "$(cat "$CALLS")" "nothing to deploy"
 
-test_start "without_a_checkout_the_pin_stays_and_is_installed"
+# As for everybody who installed the dotfiles with mise: `dot ai update` said
+# "up to date" there while a newer release was out.
+bare() { lib "$1" STUB_SOURCE="$WORK/not-a-checkout/defaults" DOTFILES_DEV_DIR="$WORK/none" "${@:2}"; }
+OWN="$WORK/home/.config/mise/config.toml" NOTES="$WORK/home/.local/state/dot/ai/own-pins"
+test_start "without_a_checkout_the_newest_release_is_your_own_pin"
 reset
-rm -rf "$CHECKOUT/.git"
-out="$(lib 'ai_update_tool codex' STUB_SOURCE="$WORK/not-a-checkout/defaults" DOTFILES_DEV_DIR="$WORK/none")"
-assert_contains "rc=0" "$out" "the update still succeeds"
-assert_contains "no dotfiles checkout to pin it in" "$out" "and says the new release waits"
-assert_equals "\"codex\" = \"$(pin_of codex)\"" "$(pin_in "$DATA" "[ai_tools]" codex)" "the pin is unchanged"
-assert_contains "@$(pin_of codex)" "$(grep 'mise install' "$CALLS")" "the current pin is installed"
+rm -rf "${CHECKOUT:?}/.git"
+out="$(bare 'ai_update_tool codex; rc=$?; ai_update_report codex "$rc"; exit "$rc"')"
+assert_contains "rc=0" "$out" "the update succeeds"
+assert_contains "updated: $(pin_of codex) -> 0.999.0" "$out" "and says from what to what"
+assert_contains "mise use -g codex@0.999.0" "$(cat "$CALLS")" "mise uses the new release"
+assert_equals "\"codex\" = \"$(pin_of codex)\"" "$(pin_in "$DATA" "[ai_tools]" codex)" "the dotfiles are not touched"
+assert_equals "codex" "$(cat "$NOTES")" "dot notes that the pin is its own"
+printf '[tools]\ncodex = "0.999.0"\n' >"$OWN"
+out="$(bare 'ai_update_tool codex; ai_update_report codex $?')"
+assert_contains "up to date (0.999.0)" "$out" "the next update has nothing to do"
+assert_not_contains "unuse" "$(cat "$CALLS")" "and does not take it back"
+assert_equals "codex" "$(cat "$NOTES")" "noted once"
+
+test_start "what_is_not_known_is_not_called_up_to_date"
+reset
+out="$(bare 'ai_update_tool copilot; ai_update_report copilot $?')"
+assert_contains "mise did not say which release is the newest" "$out" "no answer, as without a network"
+assert_not_contains "up to date" "$out" "is no good news"
+
+test_start "what_mise_says_is_shown_only_when_it_fails"
+reset
+NOISY='mise() { echo "downloading artifact for lock-time provenance verification" >&2; [[ "$1" != use ]] || return "$BAD"; [[ "$1" != latest ]] || echo 0.999.0; }; '
+out="$(bare "$NOISY"'ai_update_tool codex >"$HOME/said" 2>&1; rc=$?; cat "$HOME/said"; exit "$rc"' BAD=0)"
+assert_contains "rc=0" "$out" "it is installed"
+assert_not_contains "provenance" "$out" "and mise's own words stay away"
+out="$(bare "$NOISY"'ai_update_tool codex' BAD=1)"
+assert_contains "rc=1" "$out" "a failed install is one"
+assert_contains "provenance" "$out" "and shows what mise said"
+rm -f "$NOTES"
 
 test_start "a_global_pin_that_outranks_conf_d_is_removed"
 reset

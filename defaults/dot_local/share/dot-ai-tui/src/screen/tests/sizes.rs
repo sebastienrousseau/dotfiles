@@ -4,14 +4,17 @@
 //! A window of any size: a whole screen, a half, a third or a quarter of one,
 //! beside or above another.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
-use super::stage::{AGENT, Stage, click, press, send, text, wait};
+use super::stage::{AGENT, Stage, click, command, press, send, text, wait};
 use crate::decide::{LEAST_COLUMNS, LEAST_ROWS};
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
 
 /// Columns and rows of the tiles of a laptop's and a large screen.
-fn tiles() -> Vec<(u16, u16)> {
+pub(super) fn tiles() -> Vec<(u16, u16)> {
     let mut tiles = vec![(LEAST_COLUMNS, LEAST_ROWS)]
         .into_iter()
         .map(|(c, r)| (u16::try_from(c).unwrap(), u16::try_from(r).unwrap()))
@@ -26,7 +29,7 @@ fn tiles() -> Vec<(u16, u16)> {
     tiles
 }
 
-fn box_is_whole(test: &TestProgram<Screen>, at: &str) {
+pub(super) fn box_is_whole(test: &TestProgram<Screen>, at: &str) {
     let picture = text(test);
     for part in ["╭", "╮", "╰", "╯"] {
         assert!(picture.contains(part), "{at}: no {part} in:\n{picture}");
@@ -78,7 +81,7 @@ fn a_long_question_says_that_there_is_more_of_it() {
 fn the_chosen_entry_is_in_sight_in_every_tile() {
     let stage = Stage::new("");
     let mut test = stage.open(160, 45);
-    press(&mut test, "ctrl+k");
+    test.type_text("/");
     for _ in 0..9 {
         press(&mut test, "down");
     }
@@ -148,7 +151,7 @@ fn a_narrow_window_says_what_other_threads_want() {
     let mut test = stage.open(53, 24);
     send(&mut test, "ask me");
     wait(&mut test, "Approval needed");
-    press(&mut test, "ctrl+n");
+    command(&mut test, "clear");
     assert!(text(&test).contains("1 waiting"), "{}", text(&test));
     click(&mut test, "1 waiting");
     assert!(text(&test).contains("Approval"));

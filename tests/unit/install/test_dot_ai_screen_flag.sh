@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# shellcheck disable=SC1090,SC1091
+# The screen of dot ai is a part of its own (features.dot_ai): switched off, its
+# source is not deployed and what was installed goes, but never the threads.
+# `dot ai -c` and `-r` open it at the latest thread and at the list.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-flag.XXXXXX")"
+trap 'rm -rf "${WORK:?}"' EXIT
+
+# rendered FLAG FILE: a template of the repository, for a host with the flag.
+rendered() {
+  printf '[data.features]\ndot_ai = %s\n' "$1" >"$WORK/chezmoi.toml"
+  chezmoi --source "$REPO_ROOT/defaults" --config "$WORK/chezmoi.toml" --destination "$WORK/home" \
+    execute-template <"$REPO_ROOT/defaults/$2"
+}
+
+ignored() {
+  rendered "$1" .chezmoiignore.tmpl 2>/dev/null | grep -qx '\.local/share/dot-ai-tui' && echo yes || echo no
+}
+
+if command -v chezmoi >/dev/null 2>&1; then
+  test_start "the_source_comes_only_with_the_flag"
+  assert_equals "no yes" "$(ignored true) $(ignored false)" "deployed when on, left out when off"
+
+  test_start "switched_off_the_program_and_its_source_go_and_the_threads_stay"
+  home="$WORK/home"
+  mkdir -p "$home/.local/bin" "$home/.local/share/dot-ai-tui/src" "$home/.local/state/dot-ai/threads"
+  touch "$home/.local/bin/dot-ai-tui" "$home/.local/bin/dot" "$home/.local/state/dot-ai/threads/a.jsonl"
+  rendered false run_onchange_25-build-dot-ai-tui.sh.tmpl >"$WORK/off.sh"
+  HOME="$home" DOTFILES_AI=1 bash "$WORK/off.sh" >/dev/null
+  assert_equals "0" "$?" "it ends well"
+  left="$(cd "$home" && find . \( -type f -o -name 'dot-ai-tui' \) | sort | tr '\n' ' ')"
+  assert_equals "./.local/bin/dot ./.local/state/dot-ai/threads/a.jsonl " "$left" "only the screen is gone"
+  HOME="$home" bash "$WORK/off.sh" >/dev/null
+  assert_equals "0" "$?" "and again, with nothing there"
+else
+  test_skip "chezmoi is not installed"
+fi
+
+# opened WORDS...: what `dot ai WORDS` gives the screen, on a terminal.
+mkdir -p "$WORK/bin"
+printf '#!/bin/sh\necho "screen<$*>"\n' >"$WORK/bin/dot-ai-tui"
+chmod +x "${WORK:?}/bin/dot-ai-tui"
+opened() {
+  local line
+  line="$(printf '%q ' bash "$REPO_ROOT/bin/dot" ai "$@")"
+  export PATH="$WORK/bin:$PATH" DOTFILES_NO_TUI=0 HOME="$WORK/user"
+  if [[ "$(uname)" == Darwin ]]; then
+    script -q /dev/null bash -c "$line" </dev/null
+  else
+    script -qec "$line" /dev/null </dev/null
+  fi | tr -d '\r' | sed -n 's/.*\(screen<.*>\).*/\1/p'
+}
+
+if command -v script >/dev/null 2>&1; then
+  for words in "" -c --continue -r --resume; do
+    test_start "dot_ai_${words//-/}_opens_the_screen"
+    # shellcheck disable=SC2086
+    assert_equals "screen<$words>" "$(opened $words)" "dot ai $words"
+    # shellcheck disable=SC2086
+    assert_equals "screen<$words>" "$(opened open $words)" "dot ai open $words"
+  done
+else
+  test_skip "script is not installed"
+fi
+
+print_summary
+[[ "$TESTS_FAILED" -eq 0 ]]

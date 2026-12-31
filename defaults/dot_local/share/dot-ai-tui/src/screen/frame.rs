@@ -81,7 +81,7 @@ impl Part {
     }
 
     /// Exactly `rows` lines.
-    fn fit(&mut self, rows: usize) {
+    pub(super) fn fit(&mut self, rows: usize) {
         self.lines.truncate(rows);
         while self.lines.len() < rows {
             self.line("");
@@ -194,7 +194,7 @@ fn main_part(screen: &Screen, layout: Layout) -> (Part, Option<(usize, usize)>) 
     let margin = layout.margin();
     header(screen, layout, &mut part);
     if screen.page.is_some() {
-        page(screen, layout, &mut part);
+        screen.page_part(&mut part);
         return (part, None);
     }
     conversation(screen, layout, &mut part);
@@ -280,24 +280,6 @@ fn greeting(screen: &Screen, layout: Layout, part: &mut Part) {
     }
 }
 
-fn page(screen: &Screen, layout: Layout, part: &mut Part) {
-    let theme = &screen.theme;
-    let Some(page) = &screen.page else { return };
-    let rows = usize::from(screen.size.height);
-    let fit = rows.saturating_sub(layout.head + 2);
-    let end = (page.from + fit).min(page.lines.len());
-    let place = theme
-        .muted
-        .paint(&format!("{end} of {} ", page.lines.len()));
-    let title = format!(" {}", theme.strong.paint(&page.title));
-    part.line(&ends(&title, &place, part.columns, Style::new()));
-    for line in &page.lines[page.from.min(end)..end] {
-        part.line(&format!(" {line}"));
-    }
-    part.fit(rows - 1);
-    part.line(&theme.muted.paint(" ↑↓ scroll   esc back"));
-}
-
 pub(super) fn footer(screen: &Screen, margin: usize, part: &mut Part) {
     let theme = &screen.theme;
     let lead = " ".repeat(margin);
@@ -306,9 +288,10 @@ pub(super) fn footer(screen: &Screen, margin: usize, part: &mut Part) {
         return part.line(&format!("{lead} {}", theme.warning.paint(&notice)));
     }
     let hints: &[&str] = match (screen.talk().is_busy(), screen.focus) {
-        (_, Focus::Threads) => &["↑↓ choose", "enter open", "esc back"],
-        (true, _) => &["esc stop", "ctrl+k commands", "tab threads"],
-        (false, _) => &["enter send", "ctrl+k commands", "tab threads", "ctrl+n new"],
+        (_, Focus::Threads) => &["↑↓ choose", "enter open", "space look", "esc back"],
+        _ if screen.looking => &["esc back to the list", "enter send"],
+        (true, _) => &["esc stop", "/ commands", "← agents"],
+        (false, _) => &["enter send", "/ commands", "← agents", "? help"],
     };
     // Whole hints only: half a hint helps nobody.
     let mut line = lead;
@@ -342,6 +325,9 @@ pub(super) fn panel_part(screen: &Screen, columns: usize) -> Part {
             &format!("{}% of {}k", decide::percent(used, size), size / 1000),
         ));
     }
+    if let Some((name, usage)) = screen.usage_line() {
+        part.line(&label(name, &usage));
+    }
     if talk.head.updated > 0 {
         part.line(&label(
             "Active",
@@ -371,7 +357,7 @@ pub(super) fn panel_part(screen: &Screen, columns: usize) -> Part {
     for command in [Command::Commit, Command::Push, Command::PullRequest] {
         if screen.offers(command) {
             part.click(
-                &theme.accent.paint(&format!(" {}", command.label())),
+                &theme.accent.paint(&format!(" {}", command.row().says)),
                 Click::Command(command),
             );
         }

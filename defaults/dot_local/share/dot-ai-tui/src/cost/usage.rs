@@ -263,7 +263,7 @@ impl<'a> Payload<'a> {
 
 /// The totals of a `token_count`; the cached input is counted apart.
 fn read_info(r: &mut Reader<'_>, to: &mut Option<Tokens>) -> Option<()> {
-    let (mut all, mut cached, mut output) = (0, 0, 0);
+    let (mut all, mut cached, mut written, mut output) = (0, 0, 0, 0);
     let there = r.members(|r, name| {
         if known(name, &["total_token_usage"]).is_empty() {
             return pass(r);
@@ -271,14 +271,16 @@ fn read_info(r: &mut Reader<'_>, to: &mut Option<Tokens>) -> Option<()> {
         let mut read = |r: &mut Reader<'_>, name: &str| match known(name, &CODEX_USAGE) {
             "input_tokens" => r.integer_into(&mut all),
             "cached_input_tokens" => r.integer_into(&mut cached),
+            "cache_write_input_tokens" => r.integer_into(&mut written),
             "output_tokens" => r.integer_into(&mut output),
             _ => pass(r),
         };
         r.members(&mut read).map(|_| ())
     })?;
-    let input = all.wrapping_sub(cached);
+    let input = all.wrapping_sub(cached).wrapping_sub(written);
     let totals = Tokens {
         input,
+        cache_write_5m: written,
         cache_read: cached,
         output,
         ..Tokens::default()
@@ -287,7 +289,12 @@ fn read_info(r: &mut Reader<'_>, to: &mut Option<Tokens>) -> Option<()> {
     Some(())
 }
 
-const CODEX_USAGE: [&str; 3] = ["input_tokens", "cached_input_tokens", "output_tokens"];
+const CODEX_USAGE: [&str; 4] = [
+    "input_tokens",
+    "cached_input_tokens",
+    "cache_write_input_tokens",
+    "output_tokens",
+];
 
 /// One line of the gateway's log.
 #[derive(Debug, Default)]

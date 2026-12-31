@@ -3,8 +3,10 @@
 
 //! What the screen has to know of this computer: folders, agents, skills.
 
+use crate::beonux;
 use crate::environment::Environment;
 use crate::roster::Tool;
+use crate::screen::theme::BEONUX;
 use crate::screen::{Agent, World};
 use crate::threads::Store;
 use std::collections::BTreeSet;
@@ -39,15 +41,34 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         name: t.name.to_owned(),
         title: t.title.to_owned(),
     };
+    // Last: who has another AI meant that one.
+    let ours = environment.program(beonux::PROGRAM).ok().map(|_| Agent {
+        name: beonux::NAME.to_owned(),
+        title: beonux::TITLE.to_owned(),
+    });
     let config = base("XDG_CONFIG_HOME", ".config");
+    // Without a theme of the person's own, a Beonux has its colours.
+    let colours = if ours.is_some() { BEONUX } else { "" };
     World {
         program: "dot".to_owned(),
+        itself: std::env::current_exe()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default(),
         store: Store::new(base("XDG_STATE_HOME", ".local/state").join("dot-ai/threads")),
-        agents: agents.map(agent).collect(),
+        agents: agents.map(agent).chain(ours).collect(),
         skills: skills(&home),
-        palette: std::fs::read_to_string(config.join("dotfiles/palette.env")).unwrap_or_default(),
+        home,
+        editor: ["VISUAL", "EDITOR"]
+            .into_iter()
+            .filter_map(|name| environment.variable(name))
+            .find(|editor| !editor.trim().is_empty())
+            .unwrap_or("vi")
+            .to_owned(),
+        palette: std::fs::read_to_string(config.join("dotfiles/palette.env"))
+            .unwrap_or_else(|_| colours.to_owned()),
         plain: environment.variable("NO_COLOR").is_some(),
         still: environment.variable("DOTFILES_NO_MOTION") == Some("1"),
+        stays_in: crate::stay::stays_in(environment),
         folder,
         now,
     }
@@ -98,6 +119,8 @@ mod tests {
                 ("PATH", home.join("bin").to_str().unwrap()),
                 ("XDG_STATE_HOME", "not/absolute"),
                 ("NO_COLOR", "1"),
+                ("VISUAL", ""),
+                ("EDITOR", "nvim -p"),
                 ("DOTFILES_NO_MOTION", "1"),
             ],
             "box",
@@ -113,6 +136,8 @@ mod tests {
             }]
         );
         assert_eq!(world.skills, ["a", "b"]);
+        assert!(world.itself.starts_with('/'));
+        assert_eq!(world.editor, "nvim -p");
         assert!(world.plain && world.still && world.palette.is_empty());
         let head = crate::threads::Head {
             id: "t".into(),
@@ -122,5 +147,38 @@ mod tests {
         world.store.save(&head).unwrap();
         assert!(home.join(".local/state/dot-ai/threads/t.json").is_file());
         assert!((world.now)() > 1_700_000_000);
+    }
+
+    #[test]
+    fn beonux_offers_its_own_ai_last() {
+        let folder = Folder::new();
+        fs::create_dir_all(folder.at("bin")).unwrap();
+        for name in ["claude", beonux::PROGRAM] {
+            let file = folder.write(&format!("bin/{name}"), "");
+            fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let path = folder.path("bin");
+        let environment = Environment::fixed(&[("PATH", &path)], "box", UNIX_EPOCH);
+        let world = world(&environment, folder.path.clone(), roster::TOOLS);
+        let names: Vec<&str> = world.agents.iter().map(|a| &*a.name).collect();
+        assert_eq!(names, ["claude", "beonux"]);
+        assert_eq!(world.agents[1].title, beonux::TITLE);
+    }
+
+    #[test]
+    fn a_beonux_has_its_colours_until_a_theme_is_chosen() {
+        let folder = Folder::new();
+        fs::create_dir_all(folder.at("bin")).unwrap();
+        fs::create_dir_all(folder.at("set/dotfiles")).unwrap();
+        let (path, set) = (folder.path("bin"), folder.path("set"));
+        let pairs = [("PATH", &*path), ("XDG_CONFIG_HOME", &*set)];
+        let environment = Environment::fixed(&pairs, "box", UNIX_EPOCH);
+        let palette = || world(&environment, folder.path.clone(), roster::TOOLS).palette;
+        assert_eq!(palette(), "", "another computer");
+        let file = folder.write(&format!("bin/{}", beonux::PROGRAM), "");
+        fs::set_permissions(file, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(palette(), BEONUX);
+        folder.write("set/dotfiles/palette.env", "MODE=dark");
+        assert_eq!(palette(), "MODE=dark");
     }
 }

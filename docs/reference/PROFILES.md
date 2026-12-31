@@ -32,6 +32,12 @@ The profile is a name, not a bundle of features. The setup and `dot config profi
 
 `dot config profile show` prints the profile (from `~/.config/chezmoi/chezmoi.toml`, else the source `.chezmoidata.toml`) and the `[features]` block from the source. `dot config profile set <laptop|desktop|server|minimal>` writes `profile` under `[data]` in `~/.config/chezmoi/chezmoi.toml`, which takes precedence over the source file (`chezmoi init` always writes one).
 
+### The Profile for the Beonux Image
+
+`beonux` is the general part of the dotfiles, for every account of the [Beonux](https://github.com/beonux) image: the settings of bash, zsh, fish and of the programs in the terminal. It is a list of the files that are let in (`defaults/.chezmoiignore.tmpl`), and no script runs and nothing is loaded from the network, whatever features are on.
+
+Beonux gives the usual names, such as `ls`, `grep` and `rm`, to tools of its own, and starts mise, atuin, starship and zoxide itself. With this profile they keep the meaning Beonux gave them, and no tool is started twice. The language, the terminal and dark or light stay as the person and the desktop chose them.
+
 ### Per-Machine Overrides
 
 Add keys to the `[data]` section of `~/.config/chezmoi/chezmoi.toml` on each machine to override the defaults in `defaults/.chezmoidata.toml`:

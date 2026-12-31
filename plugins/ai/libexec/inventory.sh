@@ -44,16 +44,15 @@ inv_mise_version() {
 # first dotted number in BIN's version line, or nothing.
 inv_version() {
   ! inv_mise_version "$1" || return 0
-  local to=""
-  ! has_command timeout || to="timeout 8"
-  _ai_probe_version "$1" "$to" | awk 'match($0, /[0-9]+(\.[0-9]+)+/) { print substr($0, RSTART, RLENGTH); exit }'
+  _ai_probe_version "$1" | awk 'match($0, /[0-9]+(\.[0-9]+)+/) { print substr($0, RSTART, RLENGTH); exit }'
 }
 
-# inv_pin BIN: BIN's pin in [ai_tools]; nothing for a native install.
+# inv_pin BIN: BIN's pin, in [ai_tools] or a newer one of your own that
+# `dot ai update` made; nothing for a native install.
 inv_pin() {
   local pkg
   pkg="$(ai_roster_package "$1" || true)"
-  [[ -z "$pkg" ]] || _ai_pinned_version "$pkg"
+  [[ -z "$pkg" ]] || _ai_effective_pin "$pkg"
 }
 
 # inv_keychain SERVICE: login, none (no such item) or unknown (macOS only).

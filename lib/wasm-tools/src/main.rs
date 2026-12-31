@@ -11,6 +11,7 @@
 //! `clock_time_get`.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::io;
 use std::process::ExitCode;

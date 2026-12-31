@@ -9,6 +9,9 @@
 //! cargo run --example cli
 //! ```
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::io;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

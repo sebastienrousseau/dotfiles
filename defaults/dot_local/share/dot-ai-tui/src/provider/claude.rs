@@ -3,10 +3,12 @@
 
 //! Claude Code: JSON lines both ways, with its questions as control requests.
 
+use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    first_line, text_of,
+    change, first_line, own_commands, places, text_of,
 };
+use crate::decide::passes_unasked;
 use crate::json::Value;
 
 /// A session with Claude Code.
@@ -19,6 +21,7 @@ pub struct Claude {
     stopping: bool,
     /// The questions open, with what an answer has to give back.
     open: Vec<(String, Value, Value)>,
+    meter: Meter,
 }
 
 impl Claude {
@@ -31,6 +34,7 @@ impl Claude {
             streamed: false,
             stopping: false,
             open: Vec::new(),
+            meter: Meter::default(),
         }
     }
 
@@ -49,7 +53,7 @@ impl Claude {
                 "text" if !self.streamed => {
                     out.event(Event::Text(block.get("text").as_str().to_owned()));
                 }
-                "tool_use" => out.event(Event::Tool(tool_started(block))),
+                "tool_use" => out.event(Event::Tool(tool_started(&self.setup.folder, block))),
                 _ => {}
             }
         }
@@ -79,11 +83,17 @@ impl Claude {
         self.open.retain(|(open, ..)| open != id);
         self.open
             .push((id.to_owned(), input.clone(), lasting.clone()));
+        let (access, kind) = (self.setup.access, kind(name));
+        let leaves = places::leave(&self.setup.folder, &places::named(input));
+        if access == Access::Edits && passes_unasked(access as u8, kind as u8, leaves) {
+            out.lines.extend(self.answer(id, Answer::Once).lines);
+            return;
+        }
         out.event(Event::Ask(Question {
             id: id.to_owned(),
-            kind: kind(name),
-            title: title(name, input),
-            detail: detail(input),
+            kind,
+            title: title(&self.setup.folder, name, input),
+            detail: change::input(&self.setup.folder, kind, input),
             lasting: !lasting.items().is_empty(),
         }));
     }
@@ -99,6 +109,9 @@ impl Claude {
     }
 
     fn result(&mut self, v: &Value, out: &mut Reply) {
+        let is_new = self.setup.session.is_empty();
+        let sum = self.meter.sum(v.get("total_cost_usd"), is_new);
+        out.events.extend(sum);
         let outcome = if self.stopping {
             Outcome::Stopped
         } else if v.get("is_error").is_true() || v.get("subtype").as_str().starts_with("error") {
@@ -121,8 +134,8 @@ impl Claude {
 impl Wire for Claude {
     fn command(&self) -> Vec<String> {
         let mode = match self.setup.access {
-            Access::Supervised => "manual",
-            Access::Edits => "acceptEdits",
+            // Its own mode for edits runs some commands unasked too.
+            Access::Supervised | Access::Edits => "manual",
             Access::Auto => "auto",
             Access::Full => "bypassPermissions",
         };
@@ -154,6 +167,7 @@ impl Wire for Claude {
         let Some(v) = Value::parse(line) else {
             return out;
         };
+        out.events.extend(self.meter.claude(&v));
         // What a helper of the agent's says is the helper's own talk.
         if v.get("parent_tool_use_id").is_null() {
             self.talk(&v, &mut out);
@@ -168,7 +182,10 @@ impl Wire for Claude {
                 self.open.retain(|(open, ..)| open != id);
                 out.event(Event::Withdrawn(id.to_owned()));
             }
-            "control_response" => models(v.at("response.response.models"), &mut out),
+            "control_response" => {
+                models(v.at("response.response.models"), &mut out);
+                commands(v.at("response.response.commands"), &mut out);
+            }
             "result" => self.result(&v, &mut out),
             _ => {}
         }
@@ -271,6 +288,12 @@ fn models(list: &Value, out: &mut Reply) {
     }
 }
 
+fn commands(list: &Value, out: &mut Reply) {
+    if !list.items().is_empty() {
+        out.event(Event::Commands(own_commands(list)));
+    }
+}
+
 fn kind(tool: &str) -> Kind {
     match tool {
         "Read" | "Glob" | "Grep" | "LS" => Kind::Read,
@@ -293,39 +316,25 @@ const TELLING: [&str; 8] = [
     "path",
 ];
 
-fn title(name: &str, input: &Value) -> String {
+fn title(folder: &str, name: &str, input: &Value) -> String {
     let telling = TELLING
         .iter()
         .map(|k| input.get(k).as_str())
         .find(|s| !s.is_empty());
     match (kind(name), telling) {
-        (Kind::Run | Kind::Edit | Kind::Read, Some(t)) => first_line(t, 200),
+        (Kind::Edit | Kind::Read, Some(t)) => first_line(change::short(folder, t), 200),
+        (Kind::Run, Some(t)) => first_line(t, 200),
         (_, Some(t)) => format!("{name}: {}", first_line(t, 200)),
         (_, None) => name.to_owned(),
     }
 }
 
-/// All a call was given, so that nobody allows what they could not read.
-fn detail(input: &Value) -> String {
-    let show = |(key, value): &(String, Value)| match value {
-        Value::String(s) if s.contains('\n') => format!("{key}:\n{s}"),
-        Value::String(s) => format!("{key}: {s}"),
-        other => format!("{key}: {other}"),
-    };
-    input
-        .members()
-        .iter()
-        .map(show)
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-fn tool_started(block: &Value) -> Tool {
+fn tool_started(folder: &str, block: &Value) -> Tool {
     let name = block.get("name").as_str();
     Tool {
         id: block.get("id").as_str().to_owned(),
         kind: kind(name),
-        title: title(name, block.get("input")),
+        title: title(folder, name, block.get("input")),
         output: String::new(),
         progress: Progress::Running,
     }

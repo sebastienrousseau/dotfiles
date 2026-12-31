@@ -266,13 +266,17 @@ else
   assert_true '[[ -n "$EP_KEX" ]]' "ssh accepts the rendered KexAlgorithms"
   test_start "ssh_config_has_kex_algorithms_2"
   assert_false 'grep -qE "(^|,)(ecdh-sha2-|diffie-hellman-)" <<<"$EP_KEX"' "no NIST ECDH or finite-field DH key exchange offered"
-  test_start "ssh_config_kex_prefers_post_quantum"
+  test_start "ssh_config_kex_is_post_quantum_only"
   if [[ "${EP_KEX_DEFAULT%%,*}" == mlkem* || "${EP_KEX_DEFAULT%%,*}" == sntrup* ]]; then
-    assert_true '[[ "${EP_KEX%%,*}" == mlkem* || "${EP_KEX%%,*}" == sntrup* ]]' \
-      "a hybrid post-quantum key exchange comes first (got ${EP_KEX%%,*})"
+    assert_equals "" "$(tr ',' '\n' <<<"$EP_KEX" | grep -vE '^(mlkem|sntrup)')" \
+      "every key exchange offered is a post-quantum hybrid"
   else
     test_skip "this ssh ($(ssh -V 2>&1)) does not default to a post-quantum key exchange"
   fi
+  test_start "ssh_config_one_host_can_be_an_exception"
+  printf 'Host old.example.invalid\n  KexAlgorithms +curve25519-sha256\n' >"$EP_WORK/old_host"
+  EP_OLD="$(cat "$EP_WORK/old_host" "$EP_WORK/ssh_config" >"$EP_WORK/ssh_config_old" && ssh -G -F "$EP_WORK/ssh_config_old" old.example.invalid 2>/dev/null)"
+  assert_contains "curve25519-sha256" "$(sed -n 's/^kexalgorithms //p' <<<"$EP_OLD")" "a host named before Host * may have it"
   # The FIDO2 key is rendered only where it exists: OpenSSH prints
   # "no such identity" on every connection for a missing IdentityFile.
   test_start "ssh_config_skips_absent_hardware_key"

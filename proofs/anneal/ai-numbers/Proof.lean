@@ -192,6 +192,12 @@ theorem cut_back : Returns Captured.program 13 Captured.body_13 Spec.cutBack := 
     · cases m : isLt b c <;> to_the_end <;> in_numbers [Spec.cutBack, Claim.cutBack] <;> omega
   · to_the_end <;> in_numbers [Spec.cutBack, Claim.cutBack] <;> omega
 
+theorem is_reached : Returns Captured.program 14 Captured.body_14 Spec.isReached := by
+  enter [n64, n64]
+  intro a la b lb
+  cases h : isLt 0 b <;> cases k : isLt a b <;> to_the_end <;>
+    in_numbers [Spec.isReached, Claim.isReached] <;> omega
+
 /-! ## All of them -/
 
 theorem each (i : DefId) (body : Body)
@@ -212,7 +218,8 @@ theorem each (i : DefId) (body : Body)
   | 11, found => cases found; exact verified first_shown _
   | 12, found => cases found; exact verified kept_after _
   | 13, found => cases found; exact verified cut_back _
-  | _ + 14, found => cases found
+  | 14, found => cases found; exact verified is_reached _
+  | _ + 15, found => cases found
 
 theorem property : claims Captured.program :=
   ⟨meets milliseconds rfl rfl [num .i32 0] (by admitted),
@@ -228,7 +235,8 @@ theorem property : claims Captured.program :=
     meets kept_in_place rfl rfl [num .isize 0, num .isize 0, num .isize 0] (by admitted),
     meets first_shown rfl rfl [num .isize 0, num .isize 0] (by admitted),
     meets kept_after rfl rfl [num .isize 0, num .isize 0, .bool false] (by admitted),
-    meets cut_back rfl rfl [num .i64 0, num .i64 0, num .i64 0] (by admitted)⟩
+    meets cut_back rfl rfl [num .i64 0, num .i64 0, num .i64 0] (by admitted),
+    meets is_reached rfl rfl [num .i64 0, num .i64 0] (by admitted)⟩
 
 public theorem verify : Expected.claim :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, each, property⟩

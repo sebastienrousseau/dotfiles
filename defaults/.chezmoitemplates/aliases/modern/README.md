@@ -25,6 +25,7 @@ The listing aliases call `dot_*` functions that use `eza` when it is installed a
 | `llm` | `command ls -ltA` |  |
 | `lx` | `command ls -la` |  |
 | `cat` | `dot_cat` | `bat` or `batcat` on a terminal, without a pager; `cat` in a pipe or with any option. |
+| `grep` | `dot_grep` | `rg` on a terminal, for plain words and options that both know; otherwise `grep`. |
 | `zz` | `zoxide` | Only when `zoxide` is on PATH. |
 | `zq` | `zoxide query` | Only when `zoxide` is on PATH. |
 | `ms` | `mise` | Only when `mise` is on PATH. |

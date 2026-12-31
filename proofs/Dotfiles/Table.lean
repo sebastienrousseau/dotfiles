@@ -116,9 +116,10 @@ def commands : List Row :=
    ⟨"agent context apply", "@agent context apply", "write", "Render the context file for every harness"⟩,
    ⟨"agent mode run", "@agent mode run", "write", "Run a command under a mode"⟩,
    ⟨"agent card check", "@agent card check", "read", "Check the card against the A2A spec"⟩,
+   ⟨"ai open", "@ai open", "read", "Open the screen of your agents, or go back to it"⟩,
    ⟨"ai list", "@ai list", "read", "Installed agents"⟩,
    ⟨"ai install", "@ai install", "write", "Install agents"⟩,
-   ⟨"ai update", "@ai update", "write", "Move AI tool pins to their newest releases and install them"⟩,
+   ⟨"ai update", "@ai update", "write", "Update the AI tools to their newest releases"⟩,
    ⟨"ai start", "@ai start", "write", "Start an agent"⟩,
    ⟨"ai run", "@ai run", "write", "Run an agent once"⟩,
    ⟨"ai gateway serve", "@ai gateway serve", "read", "Run the gateway in the foreground"⟩,
@@ -302,7 +303,7 @@ def legacy : List Row :=
 
 /-- The `alias` records -/
 def aliases : List Row :=
-  [⟨"agent a2a-card", "deprecated", "agent card show --a2a", "0.2.582"⟩,
+  [⟨"agent a2a-card", "removed", "agent card show --a2a", "0.2.582"⟩,
    ⟨"mode", "removed", "agent mode", "0.2.538"⟩,
    ⟨"agents", "removed", "agent context", "0.2.538"⟩,
    ⟨"ai-setup", "removed", "ai install --interactive", "0.2.538"⟩,
@@ -320,13 +321,13 @@ def aliases : List Row :=
    ⟨"aider", "removed", "ai run aider", "0.2.538"⟩,
    ⟨"autohand", "removed", "ai run autohand", "0.2.538"⟩,
    ⟨"qwen", "removed", "ai run qwen", "0.2.538"⟩,
-   ⟨"ai chat", "deprecated", "ai start", "0.2.582"⟩,
-   ⟨"ai serve", "deprecated", "ai gateway serve", "0.2.582"⟩,
-   ⟨"ai watch", "deprecated", "ai status --watch", "0.2.582"⟩,
-   ⟨"ai dashboard", "deprecated", "ai", "0.2.582"⟩,
-   ⟨"ai dash", "deprecated", "ai", "0.2.582"⟩,
-   ⟨"ai proxy", "deprecated", "ai gateway serve", "0.2.582"⟩,
-   ⟨"ai local", "deprecated", "ai gateway serve", "0.2.582"⟩,
+   ⟨"ai chat", "removed", "ai start", "0.2.582"⟩,
+   ⟨"ai serve", "removed", "ai gateway serve", "0.2.582"⟩,
+   ⟨"ai watch", "removed", "ai status --watch", "0.2.582"⟩,
+   ⟨"ai dashboard", "removed", "ai", "0.2.582"⟩,
+   ⟨"ai dash", "removed", "ai", "0.2.582"⟩,
+   ⟨"ai proxy", "removed", "ai gateway serve", "0.2.582"⟩,
+   ⟨"ai local", "removed", "ai gateway serve", "0.2.582"⟩,
    ⟨"attestation", "removed", "attest", "0.2.538"⟩,
    ⟨"completion", "removed", "cli completion", "0.2.538"⟩,
    ⟨"registry", "removed", "cli list --available", "0.2.538"⟩,
@@ -447,6 +448,9 @@ def options : List Row :=
    ⟨"agent mode run", "no-network", "", ""⟩,
    ⟨"agent card check", "json", "j", ""⟩,
    ⟨"agent card check", "strict", "s", ""⟩,
+   ⟨"ai open", "json", "", ""⟩,
+   ⟨"ai open", "continue", "c", ""⟩,
+   ⟨"ai open", "resume", "r", ""⟩,
    ⟨"ai install", "yes", "y", ""⟩,
    ⟨"ai update", "check", "", ""⟩,
    ⟨"ai update", "yes", "y", ""⟩,
@@ -667,7 +671,8 @@ def passes : List Row :=
 
 /-- The `opt` records -/
 def defaults : List Row :=
-  [⟨"doctor", "check", "", ""⟩,
+  [⟨"ai", "open", "", ""⟩,
+   ⟨"doctor", "check", "", ""⟩,
    ⟨"mcp", "check", "", ""⟩]
 
 /-- `lib/dot/data/routes.txt` -/
@@ -725,6 +730,7 @@ def flags : List (String × Bool) :=
    ("dms", true),
    ("zellij", false),
    ("rust_dev_tools", false),
+   ("dot_ai", true),
    ("static_sites", false),
    ("extra_runtimes", false),
    ("go_dev_tools", false),

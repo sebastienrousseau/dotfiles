@@ -2,11 +2,16 @@
 # See: https://github.com/sharkdp/bat
 
 # Theme
---theme="TwoDark"
+# The colours of the terminal, which every theme keeps readable, dark or light.
+--theme="ansi"
 
 # Style
+{{ if eq (default "" (index . "profile")) "beonux" -}}
+# There `cat` is bat: the text itself, in colour. `bat -n` adds the numbers.
+--style="plain"
+{{ else -}}
 --style="numbers,changes,header,grid"
-
+{{ end }}
 # Paging
 --paging=auto
 --pager="less -FR"

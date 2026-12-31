@@ -79,6 +79,11 @@ _upgrade_dotfiles() {
     dot_mise_source_update --no-tty
     return
   fi
+  # dot from a package, in an account that never installed the dotfiles.
+  if [[ ! -d "$update_source" && ! -d "$HOME/.dotfiles" ]]; then
+    printf 'not installed in this account; its package updates dot\n'
+    return "${EX_TEMPFAIL:-75}"
+  fi
   if ! dot_source_is_checkout "$update_source"; then
     chezmoi update --no-tty
     return

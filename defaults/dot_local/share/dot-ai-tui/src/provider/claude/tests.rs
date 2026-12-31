@@ -29,7 +29,7 @@ fn claude_is_started_with_the_access_model_and_session_asked_for() {
     assert!(
         words(Access::Supervised).ends_with("--permission-mode manual --model opus --resume s1")
     );
-    assert!(words(Access::Edits).contains("--permission-mode acceptEdits"));
+    assert!(words(Access::Edits).contains("--permission-mode manual"));
     assert!(words(Access::Auto).contains("--permission-mode auto"));
     assert!(words(Access::Full).contains("--permission-mode bypassPermissions"));
     assert!(
@@ -296,4 +296,70 @@ fn each_request_to_claude_has_a_name_of_its_own() {
 fn an_empty_list_of_models_is_no_news() {
     let list = r#"{"type":"control_response","response":{"response":{"models":[]}}}"#;
     assert_eq!(events(&mut session(), list), []);
+}
+
+#[test]
+fn a_last_word_without_the_kind_of_cache_is_not_counted_twice() {
+    // As Claude Code 2.1.358 sent it: only the first word on a message says
+    // how long its cache is kept. Its own sum was 0.1303764 dollars.
+    let mut wire = Claude::new(Setup::default());
+    let start = r#"{"type":"stream_event","event":{"type":"message_start","message":{"id":"m1",
+        "model":"claude-opus-5-6","usage":{"input_tokens":2,"cache_creation_input_tokens":15991,
+        "cache_read_input_tokens":11902,"cache_creation":{"ephemeral_5m_input_tokens":0,
+        "ephemeral_1h_input_tokens":15991},"output_tokens":3}}}}"#;
+    let end = r#"{"type":"stream_event","event":{"type":"message_delta","usage":{"input_tokens":2,
+        "cache_creation_input_tokens":15991,"cache_read_input_tokens":11902,"output_tokens":3}}}"#;
+    let mut spent = 0;
+    for line in [start, end] {
+        for event in wire.read(&line.replace('\n', "")).events {
+            if let Event::Spent(Some(more)) = event {
+                spent += more;
+            }
+        }
+    }
+    // Rounded up.
+    assert_eq!(spent, 130_377);
+}
+
+/// What Claude is told at once when it asks for a tool, and what the person is.
+fn asked_with(access: Access, tool: &str, input: &str) -> (usize, usize) {
+    let folder = crate::test_folder::Folder::new();
+    let mut c = Claude::new(Setup {
+        access,
+        folder: folder.path.to_str().unwrap().to_owned(),
+        ..Setup::default()
+    });
+    let line = format!(
+        r#"{{"type":"control_request","request_id":"q","request":{{"subtype":"can_use_tool","tool_name":"{tool}","input":{input}}}}}"#
+    );
+    let reply = c.read(&line);
+    let allowed = reply.lines.iter().filter(|l| l.contains(r#""allow""#));
+    (allowed.count(), reply.events.len())
+}
+
+#[test]
+fn claude_edits_the_project_unasked_and_asks_before_the_rest() {
+    let file = r#"{"file_path":"a.txt","content":"x"}"#;
+    let (unasked, asked) = ((1, 0), (0, 1));
+    assert_eq!(asked_with(Access::Edits, "Write", file), unasked);
+    for access in [Access::Supervised, Access::Auto, Access::Full] {
+        assert_eq!(asked_with(access, "Write", file), asked, "{access:?}");
+    }
+    for (tool, input) in [
+        ("Write", r#"{"file_path":"/etc/a","content":"x"}"#),
+        (
+            "Write",
+            r#"{"file_path":".git/hooks/pre-commit","content":"x"}"#,
+        ),
+        (
+            "Write",
+            r#"{"file_path":"./src/../.claude/settings.json","content":"x"}"#,
+        ),
+        ("Edit", r#"{"file_path":".envrc"}"#),
+        ("Write", r#"{"content":"x"}"#),
+        ("Bash", r#"{"command":"date > a.txt"}"#),
+        ("WebFetch", r#"{"url":"https://a.example"}"#),
+    ] {
+        assert_eq!(asked_with(Access::Edits, tool, input), asked, "{input}");
+    }
 }

@@ -5,6 +5,8 @@
 //! sandbox and its policy, starts a stand-in agent of each protocol in a home
 //! that is thrown away. No real agent is started and no prompt leaves.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![cfg(unix)]
 
 use dot_ai::screen::{Agent, Screen, World};
@@ -12,7 +14,6 @@ use dot_ai::threads::Store;
 use petitcarnets::testing::TestProgram;
 use petitcarnets::{Key, KeyCode};
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -73,8 +74,12 @@ impl Drop for Home {
 }
 
 fn program(path: &Path, text: &str) {
-    fs::write(path, text).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    // Another process writes it: what a second test starts meanwhile would
+    // else have it open, and the system runs no such file.
+    let write = r#"printf %s "$2" >"$1" && chmod 700 "$1""#;
+    let mut shell = Command::new("/bin/sh");
+    shell.args(["-c", write, "sh"]).arg(path).arg(text);
+    assert!(shell.status().unwrap().success());
 }
 
 /// The checkout, or `None` where only the crate was unpacked.
@@ -126,8 +131,12 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
         dot.display()
     );
     program(&base.join("bin/dot"), &start);
+    // For all tests here: the first one says where.
+    dot_ai::store::keep_in(Path::new(env!("CARGO_TARGET_TMPDIR")).join("snapshots"));
     let world = World {
         program: base.join("bin/dot").to_string_lossy().into_owned(),
+        itself: "true".into(),
+        home: base.join("home"),
         store: Store::new(base.join("threads")),
         folder: base.join("project"),
         agents: vec![Agent {
@@ -135,6 +144,8 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
             title: agent.into(),
         }],
         skills: Vec::new(),
+        editor: "true".into(),
+        stays_in: None,
         palette: String::new(),
         plain: true,
         still: false,

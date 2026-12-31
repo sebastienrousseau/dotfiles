@@ -5,7 +5,7 @@
 # repository into the image and runs .clusterfuzzlite/build.sh.
 
 # hadolint ignore=DL3006
-FROM gcr.io/oss-fuzz-base/base-builder-go@sha256:8c2efe0626c46a094ff31a9f2764e535dd0e46c7c7e1243ec120ed1cd62b235a
+FROM gcr.io/oss-fuzz-base/base-builder-go@sha256:2ceac8f1306d2da48ef38ac0bd0df8c30119bd5aa2299682e178f3a9ca85af4a
 
 LABEL maintainer="Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 

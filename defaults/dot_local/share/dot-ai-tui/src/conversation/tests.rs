@@ -221,9 +221,9 @@ fn a_long_conversation_is_handed_over_from_its_end() {
         Item::User("é".repeat(HANDOVER)),
         Item::Agent("the end".into()),
     ];
-    let told = handover(&items, "x");
+    let told = handover(&items, "x", HANDOVER);
     assert!(told.len() < HANDOVER + 300 && told.contains("the end"));
-    assert_eq!(handover(&[Item::Note("n".into())], "x"), "x");
+    assert_eq!(handover(&[Item::Note("n".into())], "x", HANDOVER), "x");
     assert_eq!(title(&"a".repeat(90)).chars().count(), 81);
 }
 
@@ -414,4 +414,22 @@ fn a_call_gets_its_better_title_and_the_agent_says_how_full_it_is() {
     let late = update(r#""usage_update","used":6,"size":10"#);
     let _ = c.read(&late);
     assert_eq!(c.context, Some((5, 10)), "nobody listens any more");
+}
+
+#[test]
+fn beonux_is_started_by_this_program_and_told_a_little() {
+    let head = Head {
+        agent: "beonux".into(),
+        ..Head::default()
+    };
+    let said = vec![Item::User("é".repeat(HANDOVER))];
+    let mut c = Conversation::new(head, said);
+    assert!(c.knows_its_cost() && !c.tells_its_steps());
+    let steps = c.send("and now?");
+    assert_eq!(steps[0], Step::Start(vec!["beonux".to_owned()]));
+    assert_eq!(steps[1], Step::Write("room".to_owned()));
+    let Step::Write(request) = &steps[2] else {
+        panic!("{steps:?}")
+    };
+    assert!(request.len() < HANDOVER_SMALL + 1_500 && request.contains("and now?"));
 }

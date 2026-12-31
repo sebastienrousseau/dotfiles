@@ -5,35 +5,26 @@
 //!
 //! The agent works in a sandbox; git is run here, outside of it. So nothing in
 //! the project may make git run a program, or read and write files that are
-//! not the project's. The settings that could are turned off, and git is told
-//! where the project is instead of being asked.
+//! not the project's. Git is given a repository of our own, see
+//! [`crate::store`], and from the project's it has only the objects to read.
 
-use std::ffi::OsStr;
+use crate::git::{answer, command, fed, names};
+use crate::store::{self, Index};
+use crate::view;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
-
-/// Settings that name a program to run.
-const NO_PROGRAMS: [&str; 4] = ["-c", "core.fsmonitor=", "-c", "core.hooksPath=/dev/null"];
-
-/// What git takes from the person's environment. The rest, such as `GIT_DIR`,
-/// would lead it to another repository.
-const KEPT: [&str; 4] = [
-    "GIT_CONFIG_GLOBAL",
-    "GIT_CONFIG_SYSTEM",
-    "GIT_CONFIG_NOSYSTEM",
-    "GIT_EXEC_PATH",
-];
+use std::process::Command;
 
 /// A git repository, and the folder it is of.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
     /// The folder that holds `.git`.
     pub root: PathBuf,
+    /// Where our own repository of it is.
+    pub store: PathBuf,
+    pub(crate) git: PathBuf,
+    pub(crate) common: PathBuf,
     folder: PathBuf,
-    git: PathBuf,
-    common: PathBuf,
 }
 
 /// The first folder with an entry `.git`, from `folder` up.
@@ -43,55 +34,48 @@ fn root_of(folder: &Path) -> Option<PathBuf> {
     Some(root.to_owned())
 }
 
-/// Whether git is told `name` of the person's environment.
-fn is_kept(name: &OsStr) -> bool {
-    let name = name.to_string_lossy();
-    !name.starts_with("GIT_") || KEPT.contains(&name.as_ref())
+/// Whether `path` is a file, and no link to one.
+pub(crate) fn is_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|kind| kind.is_file())
 }
 
-fn command(folder: &Path) -> Command {
-    let mut command = Command::new("git");
-    for (name, _) in std::env::vars_os().filter(|(name, _)| !is_kept(name)) {
-        command.env_remove(name);
-    }
-    command
-        .args(NO_PROGRAMS)
-        .current_dir(folder)
-        .stdin(Stdio::null())
-        .env("GIT_OPTIONAL_LOCKS", "0")
-        // An object that is missing is not fetched: the project says how, and
-        // that is a program too.
-        .env("GIT_NO_LAZY_FETCH", "1")
-        .env("GIT_ALLOW_PROTOCOL", "none");
-    command
-}
-
-/// What it prints, or the last line of its complaint.
-fn answer(command: &mut Command) -> Result<String, String> {
-    let output = command.output().map_err(|error| error.to_string())?;
-    if output.status.success() {
-        return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
-    }
-    let said = String::from_utf8_lossy(&output.stderr);
-    Err(said.lines().last().unwrap_or("git failed").to_owned())
+/// Where the text in `file` leads to, from the folder `from`.
+fn lead(file: &Path, from: &Path) -> Option<PathBuf> {
+    let text = fs::read_to_string(file).ok()?;
+    let path = text.trim_end_matches('\n');
+    fs::canonicalize(from.join(path.strip_prefix("gitdir: ").unwrap_or(path))).ok()
 }
 
 /// Whether the repository `git`, which a file `.git` in `root` points to, says
 /// itself that it is of `root`. Another repository does not, and an agent
 /// cannot write there.
 fn points_back(git: &Path, common: &Path, root: &Path) -> bool {
-    let leads_to = |path: &str, to: &Path| {
-        fs::canonicalize(git.join(path.trim_end_matches('\n'))).is_ok_and(|at| at == to)
-    };
     if git.parent() == Some(&common.join("worktrees")) {
-        let back = fs::read_to_string(git.join("gitdir"));
-        return back.is_ok_and(|path| leads_to(&path, &root.join(".git")));
+        return lead(&git.join("gitdir"), git).is_some_and(|back| back == root.join(".git"));
     }
     // A submodule's.
-    let mut words = command(root);
+    let mut words = command(Path::new("/"), false);
     words.args(["config", "--no-includes", "--get", "--file"]);
     let back = answer(words.arg(git.join("config")).arg("core.worktree"));
-    git == common && back.is_ok_and(|path| leads_to(&path, root))
+    let back = back.ok().and_then(|path| String::from_utf8(path).ok());
+    let leads_to = |path: String| fs::canonicalize(git.join(path.trim_end_matches('\n')));
+    git == common && back.is_some_and(|path| leads_to(path).is_ok_and(|at| at == root))
+}
+
+/// The repository that the entry `.git` in `root` is, or points to: its own
+/// folder, and the one it shares with the project's other worktrees.
+fn repository(root: &Path) -> Option<(PathBuf, PathBuf)> {
+    let entry = root.join(".git");
+    if store::is_folder(&entry) {
+        // The sandbox puts an empty one there, so that no agent can.
+        let shared = entry.join("commondir");
+        let is_alone = fs::symlink_metadata(&shared).is_err()
+            || is_file(&shared) && lead(&shared, &entry).as_ref() == Some(&entry);
+        return is_alone.then(|| (entry.clone(), entry));
+    }
+    let git = is_file(&entry).then(|| lead(&entry, root)).flatten()?;
+    let common = lead(&git.join("commondir"), &git).unwrap_or_else(|| git.clone());
+    points_back(&git, &common, root).then_some((git, common))
 }
 
 impl Project {
@@ -101,50 +85,147 @@ impl Project {
     pub fn of(folder: &Path) -> Option<Self> {
         let folder = fs::canonicalize(folder).ok()?;
         let root = root_of(&folder)?;
-        let entry = root.join(".git");
-        let words = ["rev-parse", "--path-format=absolute", "--git-dir"];
-        let said = answer(command(&root).args(words).arg("--git-common-dir")).ok()?;
-        let (git, common) = said.trim_end_matches('\n').split_once('\n')?;
-        let (git, common) = (fs::canonicalize(git).ok()?, fs::canonicalize(common).ok()?);
-        let kind = fs::symlink_metadata(&entry).ok()?;
-        let is_its_own = if kind.is_file() {
-            points_back(&git, &common, &root)
-        } else {
-            git == entry && common == entry
-        };
-        let objects = fs::symlink_metadata(common.join("objects")).ok()?;
-        (is_its_own && objects.is_dir()).then_some(Self {
+        let (git, common) = repository(&root)?;
+        if !store::is_folder(&common.join("objects")) {
+            return None;
+        }
+        Some(Self {
+            store: store::of(&root)?,
             root,
-            folder,
             git,
             common,
+            folder,
         })
     }
 
-    /// Git here, with an index of our own if one is given.
-    fn command(&self, index: Option<&Index>) -> Command {
-        let mut command = command(&self.folder);
+    /// Git with our own repository, at the top of the project.
+    fn command(&self, index: Option<&Index>, private: bool) -> Command {
+        let mut command = command(&self.root, private);
+        // Without an index of its own it finds none, and so knows no file.
+        let none = self.store.join("none");
         command
-            .env("GIT_DIR", &self.git)
-            .env("GIT_COMMON_DIR", &self.common)
-            .env("GIT_WORK_TREE", &self.root);
-        if let Some(index) = index {
-            command.env("GIT_INDEX_FILE", &index.path);
-            set_all(&mut command, &index.settings);
-        }
+            .env("GIT_DIR", &self.store)
+            .env("GIT_WORK_TREE", &self.root)
+            .env("GIT_INDEX_FILE", index.map_or(&none, |i| &i.place.0));
+        // What the project has need not be written again. Git passes over what
+        // has names of another kind.
+        let theirs = self.common.join("objects").to_string_lossy().into_owned();
+        let quoted = theirs.replace('\\', "\\\\").replace('"', "\\\"");
+        command.env("GIT_ALTERNATE_OBJECT_DIRECTORIES", format!("\"{quoted}\""));
         command
     }
 
     /// What git prints for `words`, or `None` when it fails.
     #[must_use]
     pub fn ask(&self, words: &[&str]) -> Option<String> {
-        answer(self.command(None).args(words)).ok()
+        let said = answer(self.command(None, false).args(words)).ok()?;
+        Some(String::from_utf8_lossy(&said).into_owned())
     }
 
-    /// The same, with an index of our own.
+    /// The files that `words` make git list. `git ls-files` knows none, so all
+    /// are "others".
     #[must_use]
-    pub fn ask_with(&self, index: &Index, words: &[&str]) -> Option<String> {
-        answer(self.command(Some(index)).args(words)).ok()
+    pub fn list(&self, words: &[&str]) -> Option<Vec<String>> {
+        self.list_in(&self.root, words)
+    }
+
+    /// The files in the folder that the project was found from, and below it.
+    #[must_use]
+    pub fn files(&self) -> Vec<String> {
+        let mut files = self.list_in(&self.folder, &[]).unwrap_or_default();
+        files.retain(|file| !file.ends_with('/'));
+        files
+    }
+
+    fn list_in(&self, folder: &Path, words: &[&str]) -> Option<Vec<String>> {
+        let mut command = self.command(None, false);
+        command.current_dir(folder).args(["ls-files", "-z", "-o"]);
+        self.leave_out_ignored(&mut command);
+        answer(command.args(words)).ok().map(|list| names(&list))
+    }
+
+    /// Tells `command` what git ignores in the project.
+    fn leave_out_ignored(&self, command: &mut Command) {
+        command.arg("--exclude-standard");
+        let own = self.common.join("info/exclude");
+        if is_file(&own) {
+            command.arg("--exclude-from").arg(own);
+        }
+    }
+
+    /// The files that git keeps for the person although it ignores them: only
+    /// the index of the project knows.
+    #[must_use]
+    pub fn kept_though_ignored(&self) -> Vec<String> {
+        let index = self.git.join("index");
+        if !is_file(&index) {
+            return Vec::new();
+        }
+        let mut command = self.command(None, false);
+        command.env("GIT_INDEX_FILE", index);
+        command.args(["ls-files", "-z", "--cached", "--ignored"]);
+        self.leave_out_ignored(&mut command);
+        names(&answer(&mut command).unwrap_or_default())
+    }
+
+    /// Makes `index` hold the files at `paths` as they are, and no other.
+    #[must_use]
+    pub fn hold(&self, index: &Index, paths: &[String]) -> Option<()> {
+        let mut command = self.command(Some(index), false);
+        let there = names(&answer(command.args(["ls-files", "-z", "--cached"])).ok()?);
+        let wanted: std::collections::BTreeSet<&String> = paths.iter().collect();
+        let gone: Vec<_> = there.into_iter().filter(|p| !wanted.contains(p)).collect();
+        self.update(index, &["--force-remove"], &gone)?;
+        self.update(index, &["--add", "--remove", "--replace"], paths)
+    }
+
+    fn update(&self, index: &Index, words: &[&str], paths: &[String]) -> Option<()> {
+        if paths.is_empty() {
+            return Some(());
+        }
+        let mut command = self.command(Some(index), false);
+        command.arg("update-index").args(words);
+        let done = fed(command.args(["-z", "--stdin"]), &paths.join("\0"));
+        done.ok().map(drop)
+    }
+
+    /// The tree of all that `index` holds, with `text` noted. The same two
+    /// have the same name again.
+    #[must_use]
+    pub fn note(&self, index: &Index, text: &str) -> Option<String> {
+        let tree = answer(self.command(Some(index), false).arg("write-tree")).ok()?;
+        let tree = String::from_utf8(tree).ok()?;
+        let mut command = self.command(None, false);
+        for who in ["AUTHOR", "COMMITTER"] {
+            for (what, is) in [("NAME", "dot ai"), ("EMAIL", "none"), ("DATE", "@0 +0000")] {
+                command.env(format!("GIT_{who}_{what}"), is);
+            }
+        }
+        command.args(["commit-tree", tree.trim_end()]);
+        let name = fed(&mut command, &format!("{text}\n")).ok()?;
+        Some(String::from_utf8(name).ok()?.trim_end().to_owned())
+    }
+
+    /// The text noted with a tree; `None` for one that has none.
+    #[must_use]
+    pub fn noted(&self, name: &str) -> Option<String> {
+        let commit = self.ask(&["cat-file", "commit", name])?;
+        let (_, text) = commit.split_once("\n\n")?;
+        Some(text.to_owned())
+    }
+
+    /// Writes the files at `paths` as they are in `tree`. When they are
+    /// `private`, only their owner can read them, from the start.
+    ///
+    /// # Errors
+    ///
+    /// What git says when it cannot.
+    pub fn restore(&self, tree: &str, paths: &[String], private: bool) -> Result<(), String> {
+        let index = Index::of(self);
+        let mut command = self.command(Some(&index), private);
+        let source = format!("--source={tree}");
+        command.args(["restore", "--worktree", &source, "--"]);
+        answer(command.args(paths)).map(drop)
     }
 
     /// Makes a worktree at `path` on a new branch.
@@ -153,78 +234,7 @@ impl Project {
     ///
     /// What git says when it cannot be made.
     pub fn add_worktree(&self, path: &Path, branch: &str) -> Result<(), String> {
-        let mut command = self.command(None);
-        set_all(&mut command, &self.no_filters());
-        command.args(["worktree", "add", "-b", branch]).arg(path);
-        answer(&mut command).map(drop)
-    }
-
-    /// The settings that turn off each filter the project itself brings. Those
-    /// of the person, such as git-lfs, stay.
-    fn no_filters(&self) -> Vec<(String, &'static str)> {
-        let names = r"^filter\..*\.(clean|smudge|process|required)$";
-        let words = ["config", "--show-scope", "--name-only", "-z"];
-        let words = [&words[..], &["--get-regexp", names]].concat();
-        own_filters(&self.ask(&words).unwrap_or_default())
-    }
-}
-
-/// The project's own among `list`, a scope and a name in turn, each turned off.
-fn own_filters(list: &str) -> Vec<(String, &'static str)> {
-    let mut parts = list.split('\0');
-    let mut settings = Vec::new();
-    while let (Some(scope), Some(key)) = (parts.next(), parts.next()) {
-        if matches!(scope, "local" | "worktree") {
-            let is_flag = key.ends_with(".required");
-            settings.push((key.to_owned(), if is_flag { "false" } else { "" }));
-        }
-    }
-    settings
-}
-
-/// Gives git settings that win over all others.
-fn set_all(command: &mut Command, settings: &[(String, &str)]) {
-    command.env("GIT_CONFIG_COUNT", settings.len().to_string());
-    for (i, (key, value)) in settings.iter().enumerate() {
-        command.env(format!("GIT_CONFIG_KEY_{i}"), key);
-        command.env(format!("GIT_CONFIG_VALUE_{i}"), value);
-    }
-}
-
-/// An index of our own, gone when it is dropped, and the settings that turn
-/// the project's filters off for it.
-pub struct Index {
-    path: PathBuf,
-    settings: Vec<(String, &'static str)>,
-}
-
-impl Index {
-    /// Beside the project's, and from a copy of it: git reads again only what
-    /// has changed since. Without one, as in a new repository, it reads all.
-    #[must_use]
-    pub fn beside(project: &Project) -> Option<Self> {
-        static COUNT: AtomicU64 = AtomicU64::new(0);
-        let count = COUNT.fetch_add(1, Ordering::Relaxed);
-        let name = format!("dot-ai-index-{}-{count}", std::process::id());
-        let (real, path) = (project.git.join("index"), project.git.join(name));
-        if let Ok(kind) = fs::symlink_metadata(&real) {
-            // A link would be a copy of any file of the person's, put where
-            // the agent can read it; and one laid at the new name would lead
-            // the copy anywhere.
-            let mut options = fs::OpenOptions::new();
-            let options = options.write(true).create_new(true);
-            let mut to = options.open(&path).ok().filter(|_| kind.is_file())?;
-            let mut from = fs::File::open(&real).ok()?;
-            let _ = std::io::copy(&mut from, &mut to);
-        }
-        let settings = project.no_filters();
-        Some(Self { path, settings })
-    }
-}
-
-impl Drop for Index {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.path);
+        view::add_worktree(self, path, branch)
     }
 }
 
@@ -243,8 +253,7 @@ pub fn branch(folder: &Path) -> String {
     match head.trim_end().strip_prefix("ref: refs/heads/") {
         Some(".invalid") => {
             let project = Project::of(folder);
-            let name = project.and_then(|p| p.ask(&["branch", "--show-current"]));
-            name.unwrap_or_default().trim_end().to_owned()
+            project.and_then(|p| view::branch(&p)).unwrap_or_default()
         }
         name => name.unwrap_or_default().to_owned(),
     }

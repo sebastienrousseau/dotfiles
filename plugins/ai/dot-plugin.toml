@@ -6,13 +6,15 @@
 schema = "cli/manifest.v1"
 name = "ai"
 domain = "ai"
-version = "0.2.581"
+version = "0.2.582"
 summary = "install, route and run coding agents"
 default = "tui"
 
 [entry]
 command = "dot-ai"
 fallback = true
+# The word alone runs this, so it takes its options.
+options = "open"
 
 [[objects]]
 name = "pattern"
@@ -41,6 +43,26 @@ summary = "the enforced AI policy"
 default = "show"
 
 [[commands]]
+verb = "open"
+effect = "read"
+output = "cli/agent-event.v1"
+summary = "Open the screen of your agents, or go back to it"
+
+[[commands.flags]]
+long = "json"
+summary = "Print each agent's state instead (cli/agent-event.v1)"
+
+[[commands.flags]]
+long = "continue"
+short = "c"
+summary = "At the latest thread of this folder"
+
+[[commands.flags]]
+long = "resume"
+short = "r"
+summary = "At the list of all threads"
+
+[[commands]]
 verb = "list"
 effect = "read"
 summary = "Installed agents"
@@ -59,7 +81,7 @@ summary = "Install what is missing without asking"
 [[commands]]
 verb = "update"
 effect = "write"
-summary = "Move AI tool pins to their newest releases and install them"
+summary = "Update the AI tools to their newest releases"
 usage = "[<agent>...]"
 
 [[commands.flags]]
@@ -457,41 +479,41 @@ summary = "Stop waiting after this long (default 180)"
 [[aliases]]
 name = "ai chat"
 target = "ai start"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai serve"
 target = "ai gateway serve"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai watch"
 target = "ai status --watch"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai dashboard"
 target = "ai"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai dash"
 target = "ai"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai proxy"
 target = "ai gateway serve"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"
 
 [[aliases]]
 name = "ai local"
 target = "ai gateway serve"
-kind = "deprecated"
+kind = "removed"
 until = "0.2.582"

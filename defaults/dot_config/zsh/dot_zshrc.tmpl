@@ -584,8 +584,16 @@ for core_layer in "${_core_layers[@]}"; do
 done
 unset _core_layers
 
+# What the system has started already (Beonux does, in /etc/profile.d) is not
+# started again: each tool leaves a function of its own.
+typeset -ga _dotfiles_running=()
+(( ${+functions[prompt_starship_precmd]} )) && _dotfiles_running+=(starship)
+(( ${+functions[__zoxide_z]} )) && _dotfiles_running+=(zoxide)
+(( ${+functions[_mise_hook]} )) && _dotfiles_running+=(mise)
+(( ${+functions[_atuin_preexec]} )) && _dotfiles_running+=(atuin)
+
 # Starship prompt (eager — must survive cache clears for consistent UI)
-if [[ "$DOTFILES_ARTIFACT_MODE" != "1" ]] && (( ${+commands[starship]} )); then
+if [[ "$DOTFILES_ARTIFACT_MODE" != "1" ]] && (( ! ${_dotfiles_running[(Ie)starship]} )) && (( ${+commands[starship]} )); then
   _cached_eval starship-init starship init zsh
   (( ${+functions[_dot_async_prompt]} )) && _dot_async_prompt
   # Transient Prompt: collapse the prompt of past commands to the
@@ -635,9 +643,7 @@ if [[ "${DOTFILES_FAST}" != "1" ]]; then
     [[ "${DOTFILES_LAYERS_LOAD_STATE}" == "ready" ]] && return 0
     [[ -f "${HOME}/.config/shell/51-logic-functions-extra.sh" ]] && source "${HOME}/.config/shell/51-logic-functions-extra.sh"
     # Compile extra functions for faster future loads
-    if command -v zcompile >/dev/null 2>&1; then
-      { [[ ! -f "${HOME}/.config/shell/51-logic-functions-extra.sh.zwc" || "${HOME}/.config/shell/51-logic-functions-extra.sh" -nt "${HOME}/.config/shell/51-logic-functions-extra.sh.zwc" ]] && zcompile "${HOME}/.config/shell/51-logic-functions-extra.sh" } &!
-    fi
+    { zcompile_many "${HOME}/.config/shell/51-logic-functions-extra.sh" } &!
     DOTFILES_LAYERS_LOAD_STATE=ready
     DOTFILES_LAYERS_LOAD_STATUS=ready
     export DOTFILES_LAYERS_LOAD_STATUS
@@ -779,7 +785,8 @@ if [[ "${DOTFILES_FAST}" != "1" ]]; then
       _dotfiles_load_heavy_layers
       return 0
     fi
-    "$HOME/.local/bin/dot" "$@"
+    # Without the dotfiles it may be another program, such as the one of graphviz.
+    if [[ -x "$HOME/.local/bin/dot" ]]; then "$HOME/.local/bin/dot" "$@"; else command dot "$@"; fi
   '
 fi
 
@@ -797,6 +804,7 @@ if [[ "${DOTFILES_FAST}" != "1" ]]; then
 _dotfiles_async_init() {
   [[ "$DOTFILES_FAST" == "1" ]] && return
   local tools=(mise atuin starship zoxide)
+  tools=(${tools:|_dotfiles_running})
   local t
   for t in $tools; do
     if [[ -x "${commands[$t]}" ]]; then

@@ -68,10 +68,11 @@ generate_uuid() {
   elif [[ -f /proc/sys/kernel/random/uuid ]]; then
     uuid=$(cat /proc/sys/kernel/random/uuid)
   else
-    # Fallback: 16 random bytes. `-N 16` bounds the read; without it od
-    # relied on SIGPIPE from head's exit to stop, and where SIGPIPE is
-    # ignored (CI runners) it read /dev/urandom until the job was killed.
-    uuid=$(od -x -N 16 /dev/urandom | head -1 | awk '{OFS="-"; print $2$3,$4,$5,$6,$7$8$9}')
+    # Fallback: 16 random bytes, in the form of version 4. Nothing here stops
+    # reading early: an od that writes line by line (uutils, Ubuntu 26.04)
+    # failed once `head -1` had its line.
+    uuid=$(od -An -v -tx1 -N 16 /dev/urandom | tr -d ' \n')
+    uuid="${uuid:0:8}-${uuid:8:4}-4${uuid:13:3}-8${uuid:17:3}-${uuid:20:12}"
   fi
 
   # Convert to lowercase first

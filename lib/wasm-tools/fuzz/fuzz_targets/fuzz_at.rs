@@ -5,6 +5,8 @@
 //! timestamp and checks they agree with each other and with the JSON round
 //! trip.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use std::time::{Duration, UNIX_EPOCH};

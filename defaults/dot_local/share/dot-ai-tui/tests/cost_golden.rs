@@ -10,6 +10,9 @@
 //! noon in London: the report, or after `! ` the error. One line is newer than
 //! Go: `unpriced` after `--spend`, the number its `--days 1 --json` gave.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use dot_ai::cost;
 use dot_ai::environment::Environment;
 use std::fs::{self, File};

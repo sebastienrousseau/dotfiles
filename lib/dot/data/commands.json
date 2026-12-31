@@ -397,7 +397,7 @@
     {
      "name": "agent a2a-card",
      "target": "agent card show --a2a",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
@@ -448,6 +448,29 @@
    ],
    "commands": [
     {
+     "spelling": "ai open",
+     "effect": "read",
+     "summary": "Open the screen of your agents, or go back to it",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print each agent's state instead (cli/agent-event.v1)"
+      },
+      {
+       "long": "continue",
+       "short": "c",
+       "summary": "At the latest thread of this folder"
+      },
+      {
+       "long": "resume",
+       "short": "r",
+       "summary": "At the list of all threads"
+      }
+     ],
+     "output": "cli/agent-event.v1"
+    },
+    {
      "spelling": "ai list",
      "effect": "read",
      "summary": "Installed agents",
@@ -470,7 +493,7 @@
     {
      "spelling": "ai update",
      "effect": "write",
-     "summary": "Move AI tool pins to their newest releases and install them",
+     "summary": "Update the AI tools to their newest releases",
      "built": true,
      "usage": "[<agent>...]",
      "flags": [
@@ -927,43 +950,43 @@
     {
      "name": "ai chat",
      "target": "ai start",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai serve",
      "target": "ai gateway serve",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai watch",
      "target": "ai status --watch",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai dashboard",
      "target": "ai",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai dash",
      "target": "ai",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai proxy",
      "target": "ai gateway serve",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     },
     {
      "name": "ai local",
      "target": "ai gateway serve",
-     "kind": "deprecated",
+     "kind": "removed",
      "until": "0.2.582"
     }
    ]

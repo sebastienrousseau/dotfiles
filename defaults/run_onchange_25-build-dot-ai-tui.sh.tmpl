@@ -7,6 +7,12 @@
 {{- if ne .chezmoi.os "windows" }}
 
 set -euo pipefail
+{{ if not .features.dot_ai }}
+# features.dot_ai is off: what was installed goes. The threads, which are in
+# ~/.local/state/dot-ai, stay.
+rm -f "${HOME:?}/.local/bin/dot-ai-tui"
+rm -rf "${HOME:?}/.local/share/dot-ai-tui"
+{{- else }}
 
 {{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-ai-tui") }}
 # The opt-in below is read from the environment, so it is rendered here too:
@@ -35,4 +41,5 @@ fi
 
 {{ template "go-build-command" . }}
 dot_install_go_helper
+{{- end }}
 {{- end }}

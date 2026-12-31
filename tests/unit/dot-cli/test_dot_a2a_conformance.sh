@@ -10,7 +10,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 # What the checker validates (each document, specVersion, skills, signing,
 # the a2a-ready protocol) is asserted by running it against fixtures in
 # tests/unit/diagnostics/test_a2a_conformance_fixtures.sh, and the
-# `dot agent a2a-card` subcommand in test_dot_agent_a2a.sh. This file
+# `dot agent card show --a2a` page in test_dot_agent_a2a.sh. This file
 # checks the shipped tree end to end.
 
 CONFORMANCE_SCRIPT="$REPO_ROOT/scripts/diagnostics/a2a-conformance.sh"

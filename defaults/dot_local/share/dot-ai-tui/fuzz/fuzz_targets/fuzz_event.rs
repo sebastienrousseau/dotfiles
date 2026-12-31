@@ -4,6 +4,8 @@
 //! Any bytes as a record of a hook: what is taken for one has plain names,
 //! which never leave the folder of the state files.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![no_main]
 
 use dot_ai::watch::Event;

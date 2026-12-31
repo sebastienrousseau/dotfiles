@@ -35,16 +35,23 @@ def installs : Rows :=
         let (done, ok) := install roster target agreed
         [r, word, flag agreed, " ".intercalate done, status ok]
 
-/-- the installed release (2 is pinned), the newest one, whether there is a
-checkout, what goes well of: writing mise's file, `[ai_tools]`, putting the
-file in place, the install; the two pins and what is installed then, and the status -/
+def says : Says → String
+  | .moved => "moved"
+  | .upToDate => "current"
+  | .unknown => "unknown"
+  | .failed => "failed"
+
+/-- the user's own pin (0 is none; 2 is the dotfiles'), the newest release,
+whether there is a checkout, what goes well of: writing mise's file,
+`[ai_tools]`, putting the file in place, the install; the pins and what is
+installed then, and what is said -/
 def updates : Rows :=
-  [1, 2].flatMap fun installed => [none, some 1, some 2, some 3].flatMap fun latest => bools.flatMap fun checkout =>
+  [0, 1, 3].flatMap fun own => [none, some 1, some 2, some 3, some 4].flatMap fun latest => bools.flatMap fun checkout =>
     [(true, true, true, true), (false, true, true, true), (true, false, true, true), (true, true, false, true),
       (true, true, true, false)].map fun (a, b, c, d) =>
-      let (p, ok) := update ⟨2, 2, installed⟩ latest checkout ⟨a, b, c, d⟩
-      [toString installed, (latest.map toString).getD "?", flag checkout, flag a, flag b, flag c, flag d,
-        toString p.data, toString p.config, toString p.installed, status ok]
+      let (p, word) := update ⟨2, 2, own, 1⟩ latest checkout ⟨a, b, c, d⟩
+      [toString own, (latest.map toString).getD "?", flag checkout, flag a, flag b, flag c, flag d,
+        toString p.data, toString p.config, toString p.own, toString p.installed, says word]
 
 /-- after how many steps the move from 2 to 3 is killed; the pin in mise's file,
 in its place and in `[ai_tools]` then, and after the next update -/

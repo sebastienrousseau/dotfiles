@@ -17,3 +17,5 @@
 2	percent	used / (size / 100)	used / (size / 50)
 2	within	value < least	value < most
 2	cut_back	length != end	length == end
+1	is_reached	limit > 0 && used >= limit	limit > 0 && used > limit
+2	is_reached	limit > 0 && used >= limit	used >= limit

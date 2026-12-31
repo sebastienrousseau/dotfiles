@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# Sourced by ai-provision.sh; inherits set -euo pipefail. Bash 3.2 compatible.
 # `dot ai update`: every installed roster tool, by the route that installs it
 # (ai_install_method), so install and update never disagree.
 #
@@ -9,10 +10,12 @@
 #           mise's conf.d move together in the dotfiles checkout, conf.d is
 #           deployed, then `mise install` installs it. The checkout's change
 #           is yours to commit; other hosts get it with the next release.
+#           Without a checkout, as when mise installed the dotfiles, the
+#           release becomes your own pin (`mise use -g`). dot notes that it
+#           made it, and drops it when the dotfiles pin that release or a
+#           newer one (install/migrate/retire-mise-tools.sh).
 #   native  the same verified installer `dot ai install` runs, again: each
 #           installs the vendor's current release.
-#
-# Sourced by ai-provision.sh; inherits set -euo pipefail. Bash 3.2 compatible.
 
 [[ -n "${_DOT_AI_UPDATE_LOADED:-}" ]] && return 0
 _DOT_AI_UPDATE_LOADED=1
@@ -99,46 +102,68 @@ _ai_pin_move() {
   _AI_PINS_FROM="" # [ai_tools] changed: read it again
 }
 
-# _ai_drop_global_pin <package>: remove a `mise use -g` pin from mise's global
-# config when conf.d pins the package: it outranks conf.d, so the pin there
-# would never move. The installs are kept.
-_ai_drop_global_pin() {
-  local global="${MISE_GLOBAL_CONFIG_FILE:-${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/config.toml}"
-  [[ -n "$(_ai_conf_d_version "$1")" ]] || return 0
-  grep -qF "\"$1\" =" "$global" 2>/dev/null || grep -qE "^$1 *=" "$global" 2>/dev/null || return 0
-  if (cd "$HOME" && mise unuse -g --no-prune "$1") >/dev/null 2>&1; then
-    ui_info "Unpinned" "$1 from $global (conf.d pins it)"
-  else
-    ui_warn "$1" "pinned in $global too, which outranks conf.d: mise unuse -g $1"
-  fi
+# The pins that dot made in mise's global config, one package per line.
+_ai_own_pins() { printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dot/ai/own-pins"; }
+
+# _ai_own_pin_note <package>: note that its global pin is dot's.
+_ai_own_pin_note() {
+  local file
+  file="$(_ai_own_pins)"
+  grep -qxF "$1" "$file" 2>/dev/null && return 0
+  mkdir -p "${file%/*}" && printf '%s\n' "$1" >>"$file"
 }
 
-# _ai_update_mise <package>: move the pin to the newest gated release, then
-# install the pin. Without a checkout the pin stays and is installed.
+# _ai_drop_global_pin <package>: remove a `mise use -g` pin from mise's global
+# config. The installs are kept.
+_ai_drop_global_pin() {
+  local global
+  global="$(_ai_mise_global)"
+  [[ -n "$(_ai_own_version "$1")" ]] || return 0
+  (cd "$HOME" && mise unuse -g --no-prune "$1") >/dev/null 2>&1 ||
+    ui_warn "$1" "pinned in $global too, which outranks conf.d: mise unuse -g $1"
+}
+
+# _ai_update_from <package> <checkout>: the pin an update starts from: the
+# dotfiles' in a checkout, else the one in effect.
+_ai_update_from() {
+  if [[ "$2" == yes ]]; then _ai_pinned_version "$1"; else _ai_effective_pin "$1"; fi
+}
+
+# _ai_update_settle <from> <latest>: sets _AI_SAYS, what ai_update_report
+# prints of the update (proofs/Dotfiles/AiTools.lean); 0 when the pin moves.
+_ai_update_settle() {
+  _AI_SAYS="unknown $1"
+  [[ -n "$2" ]] || return 1
+  _AI_SAYS="current $1"
+  _ai_version_newer "$2" "$1" || return 1
+  _AI_SAYS="moved $1 -> $2"
+}
+
+# _ai_update_mise <package>: install the newest gated release and make it the
+# pin: the dotfiles' in a checkout, else your own.
 _ai_update_mise() {
-  local key="${1%%\[*}" pinned latest rc=0
-  pinned="$(_ai_pinned_version "$1")"
-  [[ -n "$pinned" ]] || {
+  local key="${1%%\[*}" from latest checkout=no
+  ! _ai_pin_checkout >/dev/null || checkout=yes
+  from="$(_ai_update_from "$1" "$checkout")"
+  [[ -n "$from" ]] || {
     ui_warn "$key" "no pinned version in [ai_tools] (defaults/.chezmoidata.toml)"
     return 1
   }
-  latest="$(_ai_latest "$key" "$pinned")"
-  if [[ -n "$latest" ]] && _ai_version_newer "$latest" "$pinned"; then
-    _ai_pin_move "$key" "$pinned" "$latest" || rc=$?
-    case "$rc" in
-      0) pinned="$latest" ;;
-      3) ui_warn "$key" "$latest is out; no dotfiles checkout to pin it in, so $pinned stays" ;;
-      *) return 1 ;;
-    esac
+  latest="$(_ai_latest "$key" "$from")"
+  if ! _ai_update_settle "$from" "$latest"; then
+    _ai_mise_install "$1@$from"
+  elif [[ "$checkout" == yes ]]; then
+    _ai_pin_move "$key" "$from" "$latest" && _ai_mise_install "$1@$latest"
+  else
+    _ai_mise_install "$1@$latest" && _ai_own_pin_note "$key"
   fi
-  _ai_drop_global_pin "$key"
-  _ai_mise_install "$1@$pinned"
 }
 
 # ai_update_tool <bin>: update one installed tool. 0 updated (or current),
 # 1 failed, 2 no route (or its prerequisite is missing).
 ai_update_tool() {
   local method
+  _AI_SAYS=""
   method="$(ai_install_method "$1")" || return 2
   case "$method" in
     native:*)
@@ -152,11 +177,15 @@ ai_update_tool() {
   esac
 }
 
-# ai_update_report <bin> <status>: one line per tool's outcome.
+# ai_update_report <bin> <status>: one line per tool's outcome. A native
+# installer does not say which release it installed.
 ai_update_report() {
-  case "$2" in
-    0) ui_ok "$1" "up to date" ;;
-    2) ui_warn "$1" "skipped — no installer or prerequisite here" ;;
+  case "$2${_AI_SAYS:+:$_AI_SAYS}" in
+    0:moved*) ui_ok "$1" "updated: ${_AI_SAYS#* }" ;;
+    0:current*) ui_ok "$1" "up to date (${_AI_SAYS#* })" ;;
+    0:unknown*) ui_warn "$1" "${_AI_SAYS#* } stays: mise did not say which release is the newest" ;;
+    0) ui_ok "$1" "the vendor's current release is installed" ;;
+    2*) ui_warn "$1" "skipped — no installer or prerequisite here" ;;
     *) ui_err "$1" "update failed" ;;
   esac
 }

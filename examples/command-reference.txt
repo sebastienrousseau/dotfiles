@@ -28,9 +28,10 @@ dot — one command for this machine. Built commands, by domain:
   dot agent card check — Check the card against the A2A spec
 
 [ai] install, route and run coding agents
+  dot ai open — Open the screen of your agents, or go back to it
   dot ai list — Installed agents
   dot ai install — Install agents
-  dot ai update — Move AI tool pins to their newest releases and install them
+  dot ai update — Update the AI tools to their newest releases
   dot ai start — Start an agent
   dot ai run — Run an agent once
   dot ai gateway serve — Run the gateway in the foreground

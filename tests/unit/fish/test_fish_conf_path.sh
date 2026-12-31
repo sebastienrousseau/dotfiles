@@ -21,7 +21,7 @@ else
 fi
 
 # The system dirs end up in the order 00-core-paths.sh gives bash and zsh
-# (/usr/bin, /bin, /usr/sbin, /sbin), whatever order the parent left them in.
+# (/usr/local/bin, /usr/bin, /bin, /usr/sbin, /sbin), whatever order the parent left them in.
 # On a merged-/usr distro they are one directory, but tools that record the
 # path they were run from (mise writes it into every shim) must see the same
 # one in every shell, or each shell's reshim breaks the other's shims.
@@ -40,10 +40,10 @@ for start in "/bin:/usr/bin" "/sbin:/usr/sbin:/bin:/usr/bin" "/usr/local/bin:/us
   fi
   # shellcheck disable=SC2016 # fish code, expanded by fish
   got="$(env -i HOME="$WORK" PATH="$start" "$FISH_BIN" --no-config -c \
-    'source $argv[1]; for p in $PATH; contains -- $p /usr/bin /bin /usr/sbin /sbin; and echo $p; end' \
+    'source $argv[1]; for p in $PATH; contains -- $p /usr/local/bin /usr/bin /bin /usr/sbin /sbin; and echo $p; end' \
     "$PATH_BLOCK" 2>&1 | tr '\n' ' ')"
   want=""
-  for d in /usr/bin /bin /usr/sbin /sbin; do
+  for d in /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do
     [[ -d "$d" ]] && want+="$d "
   done
   assert_equals "$want" "$got" "system dirs from $start"
@@ -75,6 +75,32 @@ for start in \
   want="$SHIMS $UHOME/bin $UHOME/.local/bin $UHOME/.cargo/bin "
   [[ -d /usr/bin ]] && want+="/usr/bin "
   assert_equals "$want" "$got" "user dirs from $label"
+done
+
+# On Beonux, dot is /usr/local/bin/dot and /usr/bin/dot is graphviz. The same
+# list of system dirs, moved into a folder with both, has to find ours in every
+# shell, also when the parent had /usr/bin first.
+BOX="$WORK/box"
+mkdir -p "${BOX:?}/usr/local/bin" "${BOX:?}/usr/bin" "${BOX:?}/bin" "${BOX:?}/usr/sbin" "${BOX:?}/sbin"
+printf '#!/bin/sh\necho ours\n' >"${BOX:?}/usr/local/bin/dot"
+printf '#!/bin/sh\necho graphviz\n' >"${BOX:?}/usr/bin/dot"
+chmod +x "${BOX:?}/usr/local/bin/dot" "${BOX:?}/usr/bin/dot"
+CORE_FILE="$REPO_ROOT/defaults/dot_config/shell/00-core-paths.sh.tmpl"
+sed -n -e "s#path_prepend \"/#path_prepend \"$BOX/#" -e '/^path_prepend() {/,/^# 2\. Homebrew/p' "$CORE_FILE" >"$WORK/core.sh"
+sed -E "s#(^|[[:space:]])/(usr/|s?bin)#\1$BOX/\2#g" "$PATH_BLOCK" >"$WORK/core.fish"
+for shell in bash zsh fish; do
+  test_start "dot_is_ours_before_graphviz_in_$shell"
+  SHELL_BIN="$(command -v "$shell" || true)"
+  if [[ -z "$SHELL_BIN" ]]; then
+    test_skip "$shell is not installed"
+    continue
+  fi
+  file="$WORK/core.sh" quiet="-f"
+  [[ "$shell" == bash ]] && quiet="--norc"
+  [[ "$shell" == fish ]] && file="$WORK/core.fish" quiet="--no-config"
+  got="$(env -i HOME="$WORK" PATH="$BOX/usr/bin:$BOX/usr/local/bin:/usr/bin:/bin" \
+    "$SHELL_BIN" "$quiet" -c "source '$file'; dot --version" 2>&1)"
+  assert_equals "ours" "$got" "$shell starts the dot in /usr/local/bin"
 done
 
 print_summary

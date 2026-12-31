@@ -114,6 +114,9 @@ lib/**
 .config/zellij
 .config/zellij/**
 {{- end }}
+{{- if not .features.dot_ai }}
+.local/share/dot-ai-tui
+{{- end }}
 {{- if not .features.static_sites }}
 .config/mise/conf.d/10-static-sites.toml
 {{- end }}
@@ -368,4 +371,54 @@ Code/{{ $f }}
 {{-       end }}
 {{-     end }}
 {{-   end }}
+{{- end }}
+
+# The profile "beonux" is the general part for a public image: shells, aliases
+# and the settings of terminal programs, for every account. It is a list of what
+# is let in, never of what is kept out, so that a new private file, script or
+# download cannot get in by itself (tests/unit/misc/test_beonux_profile.sh).
+{{- if eq (default "" .profile) "beonux" }}
+**
+!.bashrc
+!.config
+!.config/alacritty
+!.config/alacritty/alacritty.toml
+!.config/bat
+!.config/bat/config
+!.config/fish
+!.config/fish/conf.d
+!.config/fish/conf.d/000-perf-cache.fish
+!.config/fish/conf.d/aliases.fish
+!.config/fish/conf.d/env.fish
+!.config/fish/conf.d/init.fish
+!.config/fish/conf.d/zzz-path-cleanup.fish
+!.config/fish/config.fish
+!.config/fish/functions
+!.config/fish/functions/_cached_eval.fish
+!.config/fzf
+!.config/fzf/fzf.zsh
+!.config/inputrc
+!.config/shell
+!.config/shell/00-core-paths.sh
+!.config/shell/05-core-safety.sh
+!.config/shell/40-fzf-defaults.sh
+!.config/shell/40-ls-colors.sh
+!.config/shell/50-logic-functions-core.sh
+!.config/shell/90-ux-aliases.sh
+!.config/tmux
+!.config/tmux/tmux.conf
+!.config/zsh
+!.config/zsh/.zprofile
+!.config/zsh/.zshenv
+!.config/zsh/.zshrc
+!.config/zsh/rc.d
+!.config/zsh/rc.d/00-alias-shims.zsh
+!.config/zsh/rc.d/10-env.zsh
+!.config/zsh/rc.d/30-options.zsh
+!.config/zsh/rc.d/40-bell.zsh
+!.inputrc
+!.profile
+!.zprofile
+!.zshenv
+!.zshrc
 {{- end }}

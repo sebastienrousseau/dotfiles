@@ -55,12 +55,15 @@ if command -v less >/dev/null 2>&1; then
 fi
 
 # --- Locale Configuration ---
+_dot_language="${LANG:-C}"
 export LANG="${LANG:-en_US.UTF-8}"
-# LC_ALL only in a locale that this machine has: with another one, bash and
-# perl warn at every start. A system that cannot say (musl) takes any.
+# A language that is set and that this machine has stays, and so do formats
+# (LC_TIME) in another: LC_ALL would overrule both. Else LC_ALL is a locale that
+# is there: with another one, bash and perl warn at every start. A system that
+# cannot say (musl) takes any.
 if ! command -v locale >/dev/null 2>&1; then
-  export LC_ALL="${LC_ALL:-en_US.UTF-8}"
-elif [ -z "${LC_ALL:-}" ]; then
+  export LC_ALL="${LC_ALL:-$LANG}"
+elif [ -z "${LC_ALL:-}" ] && [ "$(LC_ALL="$_dot_language" locale charmap 2>/dev/null)" != UTF-8 ]; then
   for _dot_locale in en_US.UTF-8 "$LANG" C.UTF-8; do
     [ "$(LC_ALL="$_dot_locale" locale charmap 2>/dev/null)" = UTF-8 ] || continue
     export LC_ALL="$_dot_locale"
@@ -68,6 +71,7 @@ elif [ -z "${LC_ALL:-}" ]; then
   done
   unset _dot_locale
 fi
+unset _dot_language
 
 # --- PATH Configuration ---
 # Ensure ~/bin is in PATH (dotfiles tools)

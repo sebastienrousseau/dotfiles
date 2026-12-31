@@ -56,6 +56,9 @@ case $- in
   *) return ;;
 esac
 
+# fzf in the colours of the terminal, as in .chezmoitemplates/fzf-terminal-colors.
+export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---color=16,fg:-1,bg:-1,hl:12,fg+:-1:bold,bg+:-1,hl+:12:bold,info:8,border:8,label:8,separator:8,scrollbar:8,preview-border:8,preview-scrollbar:8,prompt:12,pointer:12,marker:2,spinner:12,header:8,gutter:-1,query:-1,disabled:8}"
+
 # --- Shell Options ---
 # Enable useful Bash options
 shopt -s histappend   # Append to history instead of overwriting
@@ -94,10 +97,18 @@ else
 fi
 
 _deferred_hydration() {
-  # Remove self from PROMPT_COMMAND
-  local last=$((${#PROMPT_COMMAND[@]} - 1)) line_end=$'\n'
-  if ((last > 0)) && [[ "${PROMPT_COMMAND[last]}" == "_deferred_hydration" ]]; then
-    unset "PROMPT_COMMAND[last]"
+  # Once only. A tool may have put its hook behind this one, or on the same
+  # line: whatever stays here does nothing, and hands on the exit status.
+  _deferred_hydration() { return $?; }
+  local at line_end=$'\n'
+  if ((${#PROMPT_COMMAND[@]} > 1)); then
+    for at in "${!PROMPT_COMMAND[@]}"; do
+      if [[ "${PROMPT_COMMAND[at]}" == "_deferred_hydration" ]]; then
+        unset "PROMPT_COMMAND[at]"
+      else
+        PROMPT_COMMAND[at]="${PROMPT_COMMAND[at]%"${line_end}_deferred_hydration"}"
+      fi
+    done
   elif [[ "$PROMPT_COMMAND" == "_deferred_hydration" ]]; then
     unset PROMPT_COMMAND
   else
@@ -294,14 +305,17 @@ _deferred_hydration() {
     printf 'Cleared %d cached eval file(s) from %s\n' "$count" "$cache_dir"
   }
 
+  # Each tool below leaves a function of its own: where the system has started
+  # it already (Beonux does, in /etc/profile.d), it is not started again.
+
   # Use Starship prompt if available
-  if command -v starship &>/dev/null; then
+  if command -v starship &>/dev/null && ! declare -F starship_precmd >/dev/null; then
     _cached_eval "starship-init" starship init bash || true
   fi
 
   # --- Tool Integration ---
   # Zoxide (smart cd)
-  if command -v zoxide &>/dev/null; then
+  if command -v zoxide &>/dev/null && ! declare -F __zoxide_z >/dev/null; then
     _cached_eval "zoxide-init" zoxide init bash || true
   fi
 
@@ -316,7 +330,9 @@ _deferred_hydration() {
     # typed. After one that HISTIGNORE left out, that is the command before it,
     # which atuin would then save a second time.
     unset HISTIGNORE
-    _cached_eval "atuin-init" atuin init bash --disable-up-arrow || true
+    if ! declare -F __atuin_history >/dev/null; then
+      _cached_eval "atuin-init" atuin init bash --disable-up-arrow || true
+    fi
   fi
 
   # direnv (directory environments)
@@ -351,27 +367,26 @@ if [[ -z "$BASH_EXECUTION_STRING" ]]; then
 fi
 
 # --- Core Aliases ---
-# These provide essential functionality even without full shell config
-alias ls='ls --color=auto'
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
-alias grep='grep --color=auto'
-alias fgrep='fgrep --color=auto'
-alias egrep='egrep --color=auto'
-alias ..='cd ..'
-alias ...='cd ../..'
+# These provide essential functionality even without full shell config. A name
+# that the system has given already keeps its meaning.
+_core_aliases() {
+  local pair
+  for pair in "$@"; do
+    alias "${pair%%=*}" &>/dev/null || alias "${pair?}"
+  done
+}
+_core_aliases 'ls=ls --color=auto' 'll=ls -alF' 'la=ls -A' 'l=ls -CF' \
+  'grep=grep --color=auto' 'fgrep=fgrep --color=auto' 'egrep=egrep --color=auto' \
+  '..=cd ..' '...=cd ../..'
 
 # Safety aliases
-alias rm='rm -i'
-alias cp='cp -i'
-alias mv='mv -i'
+_core_aliases 'rm=rm -i' 'cp=cp -i' 'mv=mv -i'
 
 # Editor aliases
 if command -v nvim &>/dev/null; then
-  alias vim='nvim'
-  alias vi='nvim'
+  _core_aliases 'vim=nvim' 'vi=nvim'
 fi
+unset -f _core_aliases
 
 # --- Shared dotfiles hub (aliases + functions) ---
 # The generated ~/.config/shell/*.sh layers are the single source of truth for

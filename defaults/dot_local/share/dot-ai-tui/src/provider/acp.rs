@@ -6,14 +6,16 @@
 //! The protocol has no word for "edits need no asking", so the answer to such
 //! a question is given here, by what the agent says the call is.
 
+use super::meter::Meter;
+mod unasked;
+
 use super::{
-    Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire, first_line,
-    text_of,
+    Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
+    asks, change, first_line, own_commands, places, text_of,
 };
 use crate::decide::{self, passes_unasked};
 use crate::json::Value;
-use std::fs;
-use std::path::{Component, Path, PathBuf};
+use unasked::Unasked;
 
 const HELLO: u64 = 1;
 const SESSION: u64 = 2;
@@ -34,6 +36,8 @@ pub struct Acp {
     replaying: bool,
     /// The questions open: the id to answer, and the choices there are.
     open: Vec<(String, Value, Value)>,
+    unasked: Unasked,
+    meter: Meter,
 }
 
 impl Acp {
@@ -50,6 +54,8 @@ impl Acp {
             waiting: None,
             replaying: false,
             open: Vec::new(),
+            unasked: Unasked::default(),
+            meter: Meter::default(),
         }
     }
 
@@ -148,12 +154,16 @@ impl Acp {
             data
         };
         if error.get("code").to_string() == "-32000" {
+            let message = message.trim_end_matches('.');
             return format!("{message}. Sign in with: dot ai login {}", self.agent);
+        }
+        if message.contains("GOOSE_PROVIDER") {
+            return "Goose has no model yet. Choose one with: goose configure".to_owned();
         }
         message.to_owned()
     }
 
-    fn update(&self, update: &Value, out: &mut Reply) {
+    fn update(&mut self, update: &Value, out: &mut Reply) {
         if self.replaying {
             return;
         }
@@ -161,11 +171,29 @@ impl Acp {
         match update.get("sessionUpdate").as_str() {
             "agent_message_chunk" => out.event(Event::Text(text())),
             "agent_thought_chunk" => out.event(Event::Thought(text())),
-            "tool_call" | "tool_call_update" => out.event(Event::Tool(tool(update))),
+            "tool_call" | "tool_call_update" => {
+                let tool = tool(update);
+                let is_news = self.unasked.saw(&tool);
+                out.event(Event::Tool(tool));
+                if is_news && self.setup.access == Access::Supervised {
+                    out.event(Event::Note(unasked::note(&self.agent)));
+                }
+            }
+            "available_commands_update" => {
+                out.event(Event::Commands(own_commands(
+                    update.get("availableCommands"),
+                )));
+            }
             "usage_update" => {
                 let (used, size) = (update.get("used").as_u64(), update.get("size").as_u64());
                 if let (Some(used), Some(size)) = (used, size) {
                     out.event(Event::Context(used, size));
+                }
+                let cost = update.get("cost");
+                if cost.get("currency").as_str() == "USD" {
+                    let is_new = self.setup.session.is_empty();
+                    out.events
+                        .extend(self.meter.sum(cost.get("amount"), is_new));
                 }
             }
             _ => {}
@@ -188,21 +216,17 @@ impl Acp {
         let (call, options) = (v.at("params.toolCall"), v.at("params.options"));
         let asked = tool(call);
         let id = v.get("id").to_string();
+        self.unasked.asked(&asked.id);
         // An id used again is a new question: the old one is not answered.
         self.open.retain(|(open, ..)| *open != id);
         self.open
             .push((id.clone(), v.get("id").clone(), options.clone()));
-        let leaves = leaves(&self.setup.folder, call);
+        let leaves = places::leave(&self.setup.folder, &paths(call));
         if passes_unasked(self.setup.access as u8, asked.kind as u8, leaves) {
             out.lines.extend(self.answer(&id, Answer::Once).lines);
             return;
         }
-        let given = call.get("rawInput");
-        let input = if given.is_null() {
-            String::new()
-        } else {
-            given.to_string()
-        };
+        let input = change::of_call(&self.setup.folder, asked.kind, call);
         let detail = [asked.output, input].into_iter().filter(|s| !s.is_empty());
         out.event(Event::Ask(Question {
             id,
@@ -217,7 +241,10 @@ impl Acp {
 impl Wire for Acp {
     fn command(&self) -> Vec<String> {
         let words = self.words.iter().map(|w| (*w).to_owned());
-        std::iter::once(self.agent.clone()).chain(words).collect()
+        let asks = asks::words(&self.agent, self.setup.access).iter();
+        let asks = asks.map(|w| (*w).to_owned());
+        let agent = std::iter::once(self.agent.clone());
+        agent.chain(words).chain(asks).collect()
     }
 
     fn greet(&mut self) -> Reply {
@@ -270,6 +297,9 @@ impl Wire for Acp {
             return out;
         };
         let (_, id, options) = self.open.remove(at);
+        if answer == Answer::Session {
+            self.unasked.for_good();
+        }
         let outcome = match chosen(&options, answer) {
             Some(option) => {
                 Value::object([("outcome", "selected".into()), ("optionId", option.into())])
@@ -349,37 +379,9 @@ fn paths(call: &Value) -> Vec<&str> {
     let lists = [call.get("locations"), call.get("content")];
     let listed = lists.into_iter().flat_map(Value::items);
     let mut paths: Vec<&str> = listed.map(|place| place.get("path").as_str()).collect();
-    add_paths(call.get("rawInput"), false, &mut paths);
     paths.retain(|path| !path.is_empty());
+    paths.extend(places::named(call.get("rawInput")));
     paths
-}
-
-/// Adds the texts in `value` that stand under a name for a file; `is_named`,
-/// when the value itself does.
-fn add_paths<'a>(value: &'a Value, is_named: bool, paths: &mut Vec<&'a str>) {
-    if is_named {
-        paths.push(value.as_str());
-    }
-    for item in value.items() {
-        add_paths(item, is_named, paths);
-    }
-    for (key, value) in value.members() {
-        add_paths(value, names_a_file(key), paths);
-    }
-}
-
-/// Whether a member called `key` says which file, and not what is in it.
-fn names_a_file(key: &str) -> bool {
-    let key = key.to_lowercase();
-    let is_content = key.contains("text") || key.contains("content");
-    key.contains("path") || (key.contains("file") && !is_content)
-}
-
-/// Whether a call may touch more than the project's own files. One that names
-/// no file may.
-fn leaves(folder: &str, call: &Value) -> bool {
-    let paths = paths(call);
-    paths.is_empty() || paths.iter().any(|path| is_outside(folder, path))
 }
 
 /// How a turn ended that ended for `reason`.
@@ -390,55 +392,6 @@ fn outcome(reason: &str) -> Outcome {
         "max_tokens" => Outcome::Failed("The answer hit its size limit.".to_owned()),
         _ => Outcome::Finished,
     }
-}
-
-/// Whether `path` is not one of the project's own files: outside `folder`, or
-/// in git's, where a change can make git run a program. An agent may take `..`
-/// as it is written or as the system does, behind a link: neither may leave.
-fn is_outside(folder: &str, path: &str) -> bool {
-    let path = path.strip_prefix("file://").unwrap_or(path);
-    if path.starts_with('~') {
-        return true;
-    }
-    let folder = Path::new(folder);
-    let real = fs::canonicalize(folder).unwrap_or_else(|_| folder.to_owned());
-    let whole = folder.join(path);
-    let is_own = |place: PathBuf| {
-        let inside = place.strip_prefix(folder).or(place.strip_prefix(&real));
-        inside.is_ok_and(|inside| !is_of_git(inside))
-    };
-    !is_own(as_written(&whole)) || !followed(&whole).is_some_and(is_own)
-}
-
-fn is_of_git(path: &Path) -> bool {
-    let mut parts = path.components();
-    parts.any(|part| part.as_os_str().eq_ignore_ascii_case(".git"))
-}
-
-/// `path` without its `..`, and without a look at what is there.
-fn as_written(path: &Path) -> PathBuf {
-    path.components().fold(PathBuf::new(), step)
-}
-
-fn step(mut place: PathBuf, part: Component) -> PathBuf {
-    if part == Component::ParentDir {
-        place.pop();
-    } else {
-        place.push(part);
-    }
-    place
-}
-
-/// Where `path` leads once each link in it is followed, as far as there is
-/// something; `None` for a link that leads nowhere yet.
-fn followed(path: &Path) -> Option<PathBuf> {
-    path.components().try_fold(PathBuf::new(), |place, part| {
-        let place = step(place, part);
-        match fs::canonicalize(&place) {
-            Ok(real) => Some(real),
-            Err(_) => fs::symlink_metadata(&place).is_err().then_some(place),
-        }
-    })
 }
 
 /// The models a new session offers, the one in use, and whether they come as

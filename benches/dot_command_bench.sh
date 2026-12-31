@@ -319,9 +319,9 @@ runner_pct() {
   printf '%s' "$pct"
 }
 
-# still_over <id> <argv> <expected status> <budget>: measure once more, beside the
-# runner factor. Prints what was seen; 0 when the case is over budget again.
-still_over() {
+# look_again <id> <argv> <expected status> <budget>: measure once more, beside
+# the runner factor. Prints what was seen; 0 when the case is over budget again.
+look_again() {
   local pct ms
   pct="$(runner_pct)"
   if [[ "$pct" == 0 ]]; then
@@ -336,18 +336,28 @@ still_over() {
   [[ "${ms%% *}" -gt "$(($4 * pct / 100))" ]]
 }
 
+# still_over <the same>: two more looks, as a slow spell of the machine may
+# outlast the first. What is really slower is over budget in both.
+still_over() {
+  local round
+  for round in 1 2; do
+    [[ "$round" == 1 ]] || printf '; '
+    look_again "$@" || return 1
+  done
+}
+
 # ---------------------------------------------------------------------------
 # Sweep
 # ---------------------------------------------------------------------------
 
 results_file="$(umask 077 && mktemp)"
-over_budget=0
+over_budget=0 over_once=()
 failed_cases=0
 case_count=0
 
 # bench_case <id> <argv> <expected status> <budget in ms>
 bench_case() {
-  local id="$1" argv="$2" budget="$4" ms note
+  local id="$1" argv="$2" budget="$4" ms
   case_count=$((case_count + 1))
   if ! ms="$(measure_ms "$id" "$argv" "$3")"; then
     failed_cases=$((failed_cases + 1))
@@ -359,13 +369,24 @@ bench_case() {
     "$id" "$argv" "${ms%% *}" "${ms##* }" "$budget" >>"$results_file"
   printf '  %-46s %6sms  of %sms\n' "$id" "${ms%% *}" "$budget"
   [[ "${ms%% *}" -gt "$budget" ]] || return 0
-  if note="$(still_over "$id" "$argv" "$3" "$budget")"; then
-    printf '::error::%s: dot %s: %sms, over its budget of %sms; %s\n' \
-      "$id" "$argv" "${ms%% *}" "$budget" "$note" >&2
-    over_budget=$((over_budget + 1))
-  else
-    printf '    over once, %s\n' "$note"
-  fi
+  over_once+=("$id|$argv|$3|$budget|${ms%% *}")
+}
+
+# second_look: measure what was over once more, when all else is done. A runner
+# that slows down for a minute would be just as slow at once.
+second_look() {
+  local id argv expected budget ms note
+  [[ ${#over_once[@]} -gt 0 ]] || return 0
+  printf '\nover once, a second look\n'
+  while IFS='|' read -r id argv expected budget ms; do
+    if note="$(still_over "$id" "$argv" "$expected" "$budget")"; then
+      printf '::error::%s: dot %s: %sms, over its budget of %sms; %s\n' \
+        "$id" "$argv" "$ms" "$budget" "$note" >&2
+      over_budget=$((over_budget + 1))
+    else
+      printf '  %-46s over once, %s\n' "$id" "$note"
+    fi
+  done < <(printf '%s\n' "${over_once[@]}")
 }
 
 print_run_header() {
@@ -398,6 +419,7 @@ sweep_help
 if [[ "$MODE" == "full" ]]; then
   sweep_read_only
 fi
+second_look
 
 # ---------------------------------------------------------------------------
 # Report

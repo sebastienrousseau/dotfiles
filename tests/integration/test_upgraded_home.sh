@@ -66,7 +66,7 @@ before="$(cat "$H/.config/mise/conf.d/00-dotfiles.toml")"
 run dot ai update crush
 assert_equals "$before" "$(cat "$H/.config/mise/conf.d/00-dotfiles.toml")" "the old checkout's pins stay out"
 assert_equals "" "$(git -C "$H/.dotfiles" status --porcelain)" "and it is not edited"
-assert_contains "1.99.0 is out" "$OUT" "the newer release is named"
+assert_contains "updated: 1.0.0 -> 1.99.0" "$OUT" "the newer release is named"
 
 # ── dot doctor restore ──────────────────────────────────────────────────
 test_start "restoring_an_older_release_leaves_the_old_checkout_alone"

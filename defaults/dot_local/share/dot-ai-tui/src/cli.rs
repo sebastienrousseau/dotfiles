@@ -4,7 +4,8 @@
 //! What the program was asked to do, from its first word.
 
 use crate::environment::Environment;
-use crate::{cost, runlog, watch};
+use crate::stay::Ask;
+use crate::{beonux, cost, runlog, watch};
 use std::io::Write;
 
 /// What is left to do after the words were read.
@@ -12,8 +13,8 @@ use std::io::Write;
 pub enum Next {
     /// Nothing: a command ran, and ended well.
     Done,
-    /// There was no word: open the screen.
-    OpenScreen,
+    /// There was no word but what to show: open the screen.
+    OpenScreen(Ask),
 }
 
 /// The release, which the build puts into `DOT_VERSION`.
@@ -34,7 +35,9 @@ fn named(told: Option<&'static str>) -> &'static str {
 const USAGE: &str = "\
 Usage: dot-ai-tui [COMMAND]
 
-  (no command)       open the screen of `dot ai`
+  (no command)       open the screen of `dot ai`, or go back to it
+  -c, --continue     the same, at the latest thread of this folder
+  -r, --resume       the same, at the list of all threads
   cost [OPTIONS]     what agent sessions cost, as `dot ai cost show`
   watch              follow the agents' states, as `dot ai status --watch`
   --version          print the version
@@ -53,8 +56,16 @@ pub fn run(
     out: &mut dyn Write,
 ) -> Result<Next, String> {
     let Some((command, rest)) = arguments.split_first() else {
-        return Ok(Next::OpenScreen);
+        return Ok(Next::OpenScreen(Ask::Here));
     };
+    let ask = match command.as_str() {
+        "-c" | "--continue" => Some(Ask::Latest),
+        "-r" | "--resume" => Some(Ask::List),
+        _ => None,
+    };
+    if let Some(ask) = ask.filter(|_| rest.is_empty()) {
+        return Ok(Next::OpenScreen(ask));
+    }
     match command.as_str() {
         "--version" => {
             let line = writeln!(out, "dot-ai-tui {}", version());
@@ -66,6 +77,11 @@ pub fn run(
         }
         "--log-event" => runlog::log_event(rest, environment),
         "watch" => watch::run(environment, out),
+        beonux::NAME => {
+            let socket = beonux::socket(environment);
+            let talk = beonux::talk(&socket, std::io::stdin().lock(), std::io::stdout);
+            talk.map_err(|e| crate::environment::reason(&e))
+        }
         "cost" => cost::run(rest, environment, out),
         _ => Err(format!("unknown command {command:?}\n{USAGE}")),
     }
@@ -131,11 +147,24 @@ mod tests {
 
     #[test]
     fn only_no_word_at_all_opens_the_screen() {
-        assert_eq!(answer(&[]), (Ok(Next::OpenScreen), String::new()));
+        for (words, ask) in [
+            (vec![], Ask::Here),
+            (vec!["-c"], Ask::Latest),
+            (vec!["--continue"], Ask::Latest),
+            (vec!["-r"], Ask::List),
+            (vec!["--resume"], Ask::List),
+        ] {
+            assert_eq!(answer(&words), (Ok(Next::OpenScreen(ask)), String::new()));
+        }
         for help in ["--help", "-h"] {
             assert_eq!(answer(&[help]), (Ok(Next::Done), USAGE.to_owned()));
         }
-        for words in [vec!["frob"], vec!["costs"], vec!["", "cost"]] {
+        for words in [
+            vec!["frob"],
+            vec!["costs"],
+            vec!["", "cost"],
+            vec!["-c", "x"],
+        ] {
             let (next, text) = answer(&words);
             let why = next.unwrap_err();
             assert!(why.starts_with(&format!("unknown command {:?}\nUsage: ", words[0])));

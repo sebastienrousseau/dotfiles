@@ -72,6 +72,15 @@ if status is-interactive
         source "$_alias_cache"
     end
 
+{{- if eq (default "" (index . "profile")) "beonux" }}
+
+    # Beonux gives the usual names to its own tools (/etc/fish/conf.d), as
+    # functions; an abbreviation of the same name would hide them.
+    for _name in (abbr --list)
+        functions -q -- $_name; and abbr --erase -- $_name
+    end
+{{- end }}
+
     # Remove stale alias wrappers that reference bash-only helper functions.
     if functions -q cat; and not functions -q dot_cat
         set -l _cat_def (functions cat)

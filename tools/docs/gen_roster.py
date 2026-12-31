@@ -82,7 +82,7 @@ def load(root: pathlib.Path) -> list[dict]:
         if tool["group"] not in GROUPS:
             raise ValueError(f"{ROSTER}: {tool['name']} has unknown group {tool['group']}")
         tool = {"aliases": [], "processes": [tool["bin"]], "package": "", "native": "",
-                "login": "", "chat": True, "cockpit": True, "state": [], "protect": [],
+                "login": "", "login_boxed": False, "chat": True, "cockpit": True, "state": [], "protect": [],
                 "sign_in": tool.get("state", []), "keys": [], "keychain": False, **tool}
         if not isinstance(tool["login"], str):
             raise ValueError(f"{ROSTER}: {tool['name']} login must be a string of words")
@@ -160,6 +160,8 @@ def render_shell(tools: list[dict]) -> str:
         f"AI_ROSTER_NATIVE_OF={_sh_table([(t['bin'], t['native']) for t in tools if t['native']])}",
         "# binary=the command `dot ai login` runs (absent: <binary> --version)",
         f"AI_ROSTER_LOGIN_OF={_sh_table([(t['bin'], t['login']) for t in tools if t['login']])}",
+        "# Tools that sign in inside the sandbox, or it could not read the sign-in.",
+        f"AI_ROSTER_LOGIN_BOXED={_sh_list([t['bin'] for t in tools if t['login_boxed']])}",
         "# For lib/dot/agent-sandbox.sh, binary=a:b:c, paths from the home directory:",
         "# what the agent writes, what of that stays read-only, its sign-in files, and",
         "# the environment variables that sign it in.",

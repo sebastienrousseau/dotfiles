@@ -48,6 +48,9 @@ agent context check	--no-such-option	all	yes	no
 agent card check		all	yes	yes
 agent card check		only	yes	yes
 agent card check	--no-such-option	all	yes	no
+ai open		all	yes	yes
+ai open		only	yes	yes
+ai open	--no-such-option	all	yes	no
 ai list		all	yes	yes
 ai list		only	yes	yes
 ai list	--no-such-option	all	yes	no

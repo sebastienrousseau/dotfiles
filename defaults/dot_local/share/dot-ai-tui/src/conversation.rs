@@ -7,15 +7,19 @@
 
 use crate::decide;
 use crate::provider::{
-    Answer, Event, Model, Outcome, Progress, Protocol, Question, Reply, Setup, Tool, Wire,
+    Answer, Event, Model, Outcome, Own, Progress, Protocol, Question, Reply, Setup, Tool, Wire,
     protocol, wire,
 };
 use crate::threads::{Head, Item};
 use std::collections::VecDeque;
 
+mod limits;
+
 /// The most of a conversation that a new agent is told, in bytes: more would
 /// not fit in one argument of a program on Linux (128 KiB).
 const HANDOVER: usize = 90_000;
+/// The same for a small model, with room for its answer.
+const HANDOVER_SMALL: usize = 6_000;
 
 /// The most of a tool's output that is kept, in bytes.
 const OUTPUT: usize = 20_000;
@@ -23,7 +27,8 @@ const OUTPUT: usize = 20_000;
 /// What has to be done outside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
-    /// Start `dot` with these words, in the thread's folder.
+    /// Start `dot` with these words, in the thread's folder; or this program,
+    /// for Beonux's own AI.
     Start(Vec<String>),
     /// Write a line to it.
     Write(String),
@@ -71,10 +76,14 @@ pub struct Conversation {
     pub queue: VecDeque<String>,
     /// The models on offer, once the agent has said them.
     pub models: Vec<Model>,
+    /// The commands the agent has of its own.
+    pub commands: Vec<Own>,
     /// Tokens in use, and how many fit.
     pub context: Option<(u64, u64)>,
     /// What it is doing.
     pub state: State,
+    /// Whether the agent's cost can be told, once that is seen.
+    priced: Option<bool>,
     /// How many items are on disk.
     pub kept: usize,
     wire: Option<Box<dyn Wire>>,
@@ -96,8 +105,10 @@ impl Conversation {
             questions: VecDeque::new(),
             queue: VecDeque::new(),
             models: Vec::new(),
+            commands: Vec::new(),
             context: None,
             state: State::Idle,
+            priced: None,
             wire: None,
             known: false,
         }
@@ -131,7 +142,11 @@ impl Conversation {
         let prompt = if told {
             text.to_owned()
         } else {
-            handover(&self.items, text)
+            let most = match protocol(&self.head.agent) {
+                Protocol::Beonux => HANDOVER_SMALL,
+                _ => HANDOVER,
+            };
+            handover(&self.items, text, most)
         };
         self.items.push(Item::User(text.to_owned()));
         self.turn = self.items.len();
@@ -140,6 +155,27 @@ impl Conversation {
             return self.with_wire(|w| w.prompt(&prompt));
         }
         self.start(&prompt)
+    }
+
+    /// Whether the agent has a command of its own by this name. Claude Code
+    /// names its commands once it runs, and has these always.
+    #[must_use]
+    pub fn has(&self, command: &str) -> bool {
+        let is_claude = protocol(&self.head.agent) == Protocol::Claude;
+        is_claude || self.commands.iter().any(|c| c.name == command)
+    }
+
+    /// Has the agent shorten what it remembers: a turn like any other. `None`
+    /// where its protocol has no word for it, or nothing runs.
+    pub fn compact(&mut self) -> Option<Vec<Step>> {
+        let steps = self.with_wire(|w| w.compact());
+        if steps.is_empty() {
+            return None;
+        }
+        self.items.push(Item::User("/compact".to_owned()));
+        self.turn = self.items.len();
+        self.state = State::Working;
+        Some(steps)
     }
 
     /// A message while the agent works: it takes it at once, or it waits.
@@ -180,7 +216,13 @@ impl Conversation {
                 session: self.head.session.clone(),
             },
         );
-        let mut words = vec!["ai".to_owned(), "start".to_owned()];
+        // Beonux's AI is no agent: it can do nothing, and the sandbox of the
+        // agents would hide its socket.
+        let start: &[&str] = match protocol(&agent) {
+            Protocol::Beonux => &[],
+            _ => &["ai", "start"],
+        };
+        let mut words: Vec<String> = start.iter().map(|w| (*w).to_owned()).collect();
         words.extend(wire.command());
         self.wire = Some(wire);
         let mut steps = vec![Step::Start(words)];
@@ -240,7 +282,9 @@ impl Conversation {
         self.head.model.clear();
         self.head.session.clear();
         self.models.clear();
+        self.commands.clear();
         self.context = None;
+        self.priced = None;
         if !self.items.is_empty() {
             self.items.push(Item::Note(format!("Now with {agent}")));
         }
@@ -314,6 +358,7 @@ impl Conversation {
                 self.known = true;
             }
             Event::Models(models) => self.models = models,
+            Event::Commands(commands) => self.commands = commands,
             Event::Model(model) => self.head.model = model,
             Event::Context(used, size) => self.context = Some((used, size)),
             Event::Text(more) | Event::Thought(more) => self.say(more, is_thought),
@@ -323,6 +368,11 @@ impl Conversation {
                 self.questions.retain(|q| q.id != id);
                 self.state = self.state.with_questions(self.questions.len());
             }
+            Event::Spent(more) => {
+                self.head.used.money += more.unwrap_or_default();
+                self.priced = Some(more.is_some());
+            }
+            Event::Note(text) => self.items.push(Item::Note(text)),
             Event::Done(outcome) => self.end_turn(outcome),
         }
     }
@@ -338,6 +388,7 @@ impl Conversation {
                 _ => None,
             });
         let Some(old) = old else {
+            self.head.used.steps += 1;
             return self.items.push(Item::Tool(new));
         };
         old.progress = new.progress;
@@ -364,6 +415,8 @@ impl Conversation {
         }
         self.questions.clear();
         self.state = State::Idle;
+        // It had its turn to say what it cost.
+        self.priced = Some(self.knows_its_cost());
         match outcome {
             Outcome::Finished => {}
             Outcome::Stopped => self.items.push(Item::Note("Stopped".to_owned())),
@@ -408,7 +461,7 @@ fn tail(text: String, most: usize) -> String {
 
 /// The message for an agent that was not there: what was said, its latest
 /// part when it is long, and then the message.
-fn handover(items: &[Item], text: &str) -> String {
+fn handover(items: &[Item], text: &str, most: usize) -> String {
     let said = items.iter().filter_map(|item| match item {
         Item::User(t) => Some(format!("User: {t}")),
         Item::Agent(t) => Some(format!("Assistant: {t}")),
@@ -416,7 +469,7 @@ fn handover(items: &[Item], text: &str) -> String {
     });
     let said = tail(
         said.collect::<Vec<_>>().join("\n\n"),
-        HANDOVER.saturating_sub(text.len()),
+        most.saturating_sub(text.len()),
     );
     if said.is_empty() {
         return text.to_owned();

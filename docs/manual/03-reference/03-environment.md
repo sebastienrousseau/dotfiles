@@ -211,7 +211,9 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_AI` | `1` | `0` turns the AI helpers of the shells off, and does not install `dot-ai-tui`. | `dot` and others |
 | `DOTFILES_AI_STATUS_TTL` | `300` | Seconds `dot ai list` remembers which tools are installed. | `dot ai` |
 | `DOTFILES_AI_PROBE_JOBS` | one per processor | How many tools `dot ai list` looks at together. | `dot ai` |
+| `DOT_AI_PROBE_SECONDS` | `8` | Seconds that `dot ai list` waits for a tool to say its version. | `dot ai` |
 | `DOTFILES_OLLAMA_MODEL` | `qwen3.5:4b` | Model that `dot ai run ollama` starts. | `dot ai` |
+| `DOT_AI_TMUX` | `1` | `0` opens the screen of `dot ai` without tmux: its agents then end with the window. | `dot-ai-tui` |
 | `DOT_AI_RAW` | unset | Any value leaves out the banner of the `dot ai` commands. | `dot ai`, `dot-ai-tui` |
 | `DOT_AI_POLICY` | `~/.config/dotfiles/ai-policy.toml` | Policy file that says what agents may do. | `dot agent`, `dot ai`, `dot cli`, `dot fleet`, `dot-ai-serve`, `dot-policy` |
 | `DOT_AGENT_PROFILE` | the mode you set last | Mode of an agent. It wins over what `dot agent mode set` kept. | `dot-policy` |
@@ -267,6 +269,7 @@ A default of `0` means off, and `1` means on.
 | `DOT_THEME_SEQUENTIAL` | `0` | `1` reloads one program after the other when the theme changes. For finding a fault. | `dot theme` |
 | `DOT_THEME_SKIP_WALLPAPER_AGENT` | `0` | macOS: `1` changes the theme faster. Other Spaces keep their old wallpaper until you log in again. | `dot theme` |
 | `DOT_THEME_LOCK_TIMEOUT` | 120 | Seconds a theme change waits for another one. | `dot theme` |
+| `DOT_THEME_CHEZMOI_WAIT` | `300` | Seconds a theme change waits for an update that is running. | `dot theme` |
 | `DOT_THEME_TRANSACTION_RETENTION` | `20` | How many past theme changes are kept. | `dot theme` |
 | `DOTFILES_CURSOR_THEME` | `Bibata-Modern-Ice` | Mouse pointer that `scripts/theme/install-cursors.sh` installs. | `dot theme` |
 | `DOTFILES_CURSOR_SIZE` | `24` | Its size in pixels. | `dot theme` |
@@ -317,6 +320,7 @@ The code also uses these names. Setting them yourself does nothing useful.
 
 | Why | Names |
 |:---|:---|
+| The screen of `dot ai` gets it from the tmux that `dot ai` starts | `DOT_AI_STAYS` |
 | Set by dot itself for the programs it starts | `DOTFILES_LOGO_PRINTED`, `DOTFILES_NVIM_UPGRADE`, `DOTFILES_PROVISION_BESIDE`, `DOTFILES_SOURCE_DIR`, `DOT_COMMAND`, `DOT_DOMAIN`, `DOT_GENERATION`, `DOT_HOOK_INTERACTIVE`, `DOT_LOCKED`, `DOT_LOG_DOMAIN`, `DOT_MCP_DOT_BIN`, `DOT_MCP_REPO_ROOT`, `DOT_REPO_ROOT`, `DOT_SDK`, `DOT_STAGE_ROOT`, `DOT_THEME_OPERATION_ID`, `DOT_TRACE_ID`, `DOT_UPGRADE_GLOBALS`, `DOT_UPGRADE_HOOKS`, `DOT_UPGRADE_SYSTEM`, `DOT_VERBOSE` |
 | Set by the shells at their start, for you to read | `DOTFILES_OS`, `DOTFILES_THEME`, `DOTFILES_VERSION` |
 | A variable inside one script or function | `DOTFILES_ALLOWED_SIGNERS`, `DOTFILES_APPLY_UMASK`, `DOTFILES_DEFAULT_EXPECT_STATUS`, `DOTFILES_DEFAULT_METHOD`, `DOTFILES_DEFAULT_TIMEOUT`, `DOTFILES_HEADERS`, `DOTFILES_HYDRATED`, `DOTFILES_INIT_DONE`, `DOTFILES_LAST_UPDATED`, `DOTFILES_LAYERS_LOADED`, `DOTFILES_LAYERS_LOAD_STATE`, `DOTFILES_SOURCE`, `DOT_AI_WATCH_LABEL`, `DOT_AI_WATCH_UNIT`, `DOT_ARGV`, `DOT_ARGV_RAW`, `DOT_BIN`, `DOT_GEN_KEPT`, `DOT_GEN_SAFETY`, `DOT_HELPER_LIB`, `DOT_HELPER_REPO`, `DOT_MISE_SOURCE_SPEC`, `DOT_MISE_SOURCE_TOOL`, `DOT_SANDBOX`, `DOT_SYSTEM_LABEL`, `DOT_SYSTEM_LOG`, `DOT_SYSTEM_UNIT`, `DOT_VERSION` |

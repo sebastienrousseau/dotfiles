@@ -1,3 +1,6 @@
+{{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
+{{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
+{{- $t := index $themes $themeName -}}
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Mako notification daemon config
@@ -24,22 +27,22 @@ icon-location=left
 default-timeout=5000
 ignore-timeout=0
 
-# Colors (Catppuccin Mocha)
-background-color=#1e1e2eee
-text-color=#cdd6f4
-border-color=#89b4fa
+# Colours of the active theme. Nothing shines through behind the text.
+background-color={{ $t.term.bg }}
+text-color={{ $t.term.fg }}
+border-color={{ $t.term.c4 }}
 
 # Urgency
 [urgency=low]
-border-color=#313244
+border-color={{ $t.term.c8 }}
 default-timeout=3000
 
 [urgency=normal]
-border-color=#89b4fa
+border-color={{ $t.term.c4 }}
 default-timeout=5000
 
 [urgency=critical]
-border-color=#f38ba8
+border-color={{ $t.term.c1 }}
 default-timeout=0
 ignore-timeout=0
 

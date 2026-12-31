@@ -4,8 +4,11 @@
 //! What is kept when the disk is full, when the person leaves, and when two
 //! screens show one thread.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use super::super::*;
-use super::stage::{AGENT, Stage, finish, press, send, shows, wait};
+use super::stage::{AGENT, Stage, finish, hides, press, send, settle, shows, wait};
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
 use std::fs::{self, Permissions};
@@ -66,8 +69,8 @@ fn an_answer_under_way_is_kept_when_the_person_leaves() {
     let mut test = stage.open(120, 40);
     send(&mut test, "wait please");
     wait(&mut test, "Working on it");
-    press(&mut test, "ctrl+c");
-    press(&mut test, "ctrl+c");
+    press(&mut test, "ctrl+d");
+    press(&mut test, "ctrl+d");
     assert!(test.is_finished());
     drop(test);
     let id = only_head(&stage).id;
@@ -97,14 +100,14 @@ fn two_screens(stage: &Stage) -> (TestProgram<Screen>, TestProgram<Screen>) {
 fn a_screen_keeps_what_the_other_screen_changed() {
     let stage = Stage::new(AGENT);
     let (mut one, mut two) = two_screens(&stage);
-    super::stage::command(&mut one, "pin or");
+    super::stage::command(&mut one, "pin");
     let mut head = only_head(&stage);
     assert!(head.pinned);
     head.title = "Renamed elsewhere".into();
     stage.world().store.save(&head).unwrap();
     send(&mut two, "from two");
     finish(&mut two);
-    super::stage::command(&mut two, "settle");
+    super::stage::command(&mut two, "archive");
     let head = only_head(&stage);
     assert_eq!(
         (head.pinned, head.settled, head.title.as_str()),
@@ -112,7 +115,7 @@ fn a_screen_keeps_what_the_other_screen_changed() {
     );
     assert_eq!(head.updated, 1_003_600);
     // And back: what the first screen has still is not what counts.
-    super::stage::command(&mut one, "pin or");
+    super::stage::command(&mut one, "pin");
     let head = only_head(&stage);
     assert_eq!((head.pinned, head.settled), (false, true));
     assert_eq!(head.updated, 1_003_600);
@@ -130,4 +133,117 @@ fn a_thread_taken_up_again_is_as_the_other_screen_left_it() {
     press(&mut test, "tab");
     press(&mut test, "enter");
     assert_eq!(test.model().talk().head, head);
+}
+
+#[test]
+fn a_turn_that_was_cut_off_says_so_and_the_thread_goes_on() {
+    let stage = Stage::new(AGENT);
+    let store = stage.world().store;
+    let mut head = Stage::head("cut", "Cut off", 60);
+    head.folder = stage.world().folder.to_string_lossy().into_owned();
+    head.session = "s1".into();
+    store.save(&head).unwrap();
+    store
+        .append(
+            "cut",
+            &[Item::User("one".into()), Item::Agent("I be".into())],
+        )
+        .unwrap();
+    let mut test = stage.open(120, 40);
+    press(&mut test, "left");
+    press(&mut test, "enter");
+    shows(&test, "This turn was cut off, or another window has it.");
+    send(&mut test, "go on");
+    finish(&mut test);
+    let log = std::fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
+    assert!(log.contains("--resume s1"), "{log}");
+    // A turn that ended says nothing.
+    let mut test = stage.open(120, 40);
+    press(&mut test, "left");
+    press(&mut test, "enter");
+    hides(&test, "cut off, or");
+}
+
+#[test]
+fn only_the_latest_agents_with_nothing_to_do_stay_loaded() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    let loaded = |screen: &Screen| -> Vec<String> {
+        let all = screen.live.iter().filter(|l| l.process.is_some());
+        all.map(|l| l.talk.head.title.clone()).collect()
+    };
+    send(&mut test, "wait here");
+    wait(&mut test, "Working on it");
+    // No digits: the folder of a test has some, and is searched too.
+    let all = ["ant", "bee", "cow", "dog", "elk", "fox", "gnu"];
+    for name in all {
+        test.type_text("/clear");
+        press(&mut test, "enter");
+        send(&mut test, name);
+        for _ in 0..4000 {
+            let live = test.model().live.last().unwrap();
+            if !live.talk.is_busy() && !live.counting {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+            test.advance(Duration::from_millis(5));
+        }
+    }
+    // The one at work, the one shown, and four at rest.
+    let want = ["wait here", "cow", "dog", "elk", "fox", "gnu"];
+    assert_eq!(loaded(test.model()), want);
+    // One that rests goes on with what it knew.
+    press(&mut test, "left");
+    test.type_text("ant");
+    press(&mut test, "enter");
+    send(&mut test, "and more");
+    for _ in 0..4000 {
+        if !test.model().talk().is_busy() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        test.advance(Duration::from_millis(5));
+    }
+    let log = fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
+    assert!(log.lines().last().unwrap().contains("--resume s1"), "{log}");
+}
+
+/// Waits until the thread opened last has nothing to do.
+fn rest(test: &mut TestProgram<Screen>) {
+    for _ in 0..4000 {
+        let live = test.model().live.last().unwrap();
+        if !live.talk.is_busy() && !live.counting {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        test.advance(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn a_thread_that_rests_is_read_again_from_disk_when_it_is_shown() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    // No digits: the folder of a test has some, and is searched too.
+    let all = [
+        "ant", "bee", "cow", "dog", "elk", "fox", "gnu", "hen", "ibex",
+    ];
+    for name in all {
+        send(&mut test, name);
+        rest(&mut test);
+        test.type_text("/clear");
+        press(&mut test, "enter");
+    }
+    let open = test.model().live.iter().map(|l| l.talk.head.title.clone());
+    let open: Vec<String> = open.filter(|t| !t.is_empty()).collect();
+    // Four at rest, and the one that was shown when the last turn ended.
+    assert_eq!(open, all[4..]);
+    assert_eq!(test.model().heads.len(), 9, "all stay in the list");
+    press(&mut test, "left");
+    test.type_text("bee");
+    press(&mut test, "enter");
+    settle(&mut test);
+    assert_eq!(test.model().talk().head.title, "bee");
+    let ran = |i: &Item| matches!(i, Item::Agent(_));
+    assert!(test.model().talk().items.iter().any(ran));
 }

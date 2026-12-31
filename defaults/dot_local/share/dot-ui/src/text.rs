@@ -83,11 +83,16 @@ pub fn lines(input: impl Read) -> impl Iterator<Item = String> {
             .take(LONGEST_LINE)
             .read_until(b'\n', &mut line)
             .ok()?;
-        let is_whole = line.pop_if(|b| *b == b'\n').is_some();
+        let is_whole = line.last() == Some(&b'\n');
+        if is_whole {
+            line.pop();
+        }
         if read == 0 || (!is_whole && line.len() as u64 == LONGEST_LINE) {
             return None;
         }
-        let _ = line.pop_if(|b| *b == b'\r');
+        if line.last() == Some(&b'\r') {
+            line.pop();
+        }
         Some(decoded(&line))
     })
     .fuse()

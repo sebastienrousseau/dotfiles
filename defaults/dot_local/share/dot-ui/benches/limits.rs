@@ -4,6 +4,9 @@
 //! How long each feature of `dot-ui` takes, with a limit: `cargo bench`
 //! prints the median of each and ends with status 1 when one is over.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use dot_ui::pick::Picker;
 use dot_ui::{Session, dispatch};
 use petitcarnets::testing::TestProgram;

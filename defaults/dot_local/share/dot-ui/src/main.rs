@@ -4,6 +4,9 @@
 //! The entry point: the process's own arguments, streams and environment go
 //! to the library, and its answer is the exit status.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::io::{self, IsTerminal as _};
 use std::process::ExitCode;
 

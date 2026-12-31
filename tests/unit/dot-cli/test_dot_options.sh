@@ -97,7 +97,7 @@ refused "doctor check" --foo doctor --foo
 refused "fleet status" --foo fleet --foo
 refused "secret status" --foo secret --foo
 refused "top" --foo top --foo
-refused "ai" --foo ai --foo
+refused "ai open" --foo ai --foo
 
 test_start "words_for_another_program_are_not_read"
 taken agent run claude --any -x

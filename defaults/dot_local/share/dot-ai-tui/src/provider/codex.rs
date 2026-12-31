@@ -3,11 +3,14 @@
 
 //! Codex: its app server, JSON-RPC by lines.
 
+use super::meter::Meter;
 use super::{
     Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    first_line,
+    change, first_line, places,
 };
+use crate::decide::passes_unasked;
 use crate::json::Value;
+use reads::only_reads;
 
 const HELLO: u64 = 1;
 const MODELS: u64 = 2;
@@ -27,7 +30,9 @@ pub struct Codex {
     open: Vec<(String, Value)>,
     /// The files of each change of this turn, by the change's id: a question
     /// about one names the id alone.
-    changes: Vec<(String, String)>,
+    /// Whether each stays in the project comes last.
+    changes: Vec<(String, String, bool)>,
+    meter: Meter,
 }
 
 impl Codex {
@@ -43,6 +48,7 @@ impl Codex {
             stop_asked: false,
             open: Vec::new(),
             changes: Vec::new(),
+            meter: Meter::default(),
         }
     }
 
@@ -54,8 +60,10 @@ impl Codex {
     /// When it asks, and what its own sandbox lets it write.
     fn limits(&self) -> (&'static str, &'static str) {
         match self.setup.access {
-            Access::Supervised => ("untrusted", "read-only"),
-            Access::Edits | Access::Auto => ("on-request", "workspace-write"),
+            // It asks before every edit, and every command that does more than
+            // read. Told that all is read-only, it gave up instead.
+            Access::Supervised | Access::Edits => ("untrusted", "workspace-write"),
+            Access::Auto => ("on-request", "workspace-write"),
             Access::Full => ("never", "danger-full-access"),
         }
     }
@@ -67,9 +75,13 @@ impl Codex {
             ("approvalPolicy".to_owned(), approval.into()),
             ("sandbox".to_owned(), sandbox.into()),
         ];
-        if self.setup.access == Access::Auto {
-            members.push(("approvalsReviewer".to_owned(), "auto_review".into()));
-        }
+        // Always said: with some accounts it would ask a model otherwise.
+        let who = if self.setup.access == Access::Auto {
+            "auto_review"
+        } else {
+            "user"
+        };
+        members.push(("approvalsReviewer".to_owned(), who.into()));
         if !self.setup.model.is_empty() {
             members.push(("model".to_owned(), self.setup.model.as_str().into()));
         }
@@ -117,7 +129,12 @@ impl Codex {
             Some(THREAD) if failed.is_empty() => {
                 result.at("thread.id").as_str().clone_into(&mut self.thread);
                 out.event(Event::Session(self.thread.clone()));
-                out.event(Event::Model(result.get("model").as_str().to_owned()));
+                self.meter.serve(result.get("serviceTier"));
+                result
+                    .get("model")
+                    .as_str()
+                    .clone_into(&mut self.setup.model);
+                out.event(Event::Model(self.setup.model.clone()));
                 for text in std::mem::take(&mut self.waiting) {
                     let line = self.turn_line(&text);
                     out.line(&line);
@@ -142,9 +159,27 @@ impl Codex {
         }));
     }
 
+    /// The tokens of the thread, or of one of its helpers.
+    fn usage(&mut self, params: &Value, out: &mut Reply) {
+        let (thread, usage) = (params.get("threadId").as_str(), params.get("tokenUsage"));
+        let is_own = thread.is_empty() || thread == self.thread;
+        let is_old = is_own && self.turn.is_empty();
+        let spent = self.meter.codex(thread, &self.setup.model, usage, is_old);
+        out.events.extend(spent);
+        if is_own {
+            out.events.extend(context(usage));
+        }
+    }
+
     fn notification(&mut self, method: &str, params: &Value, out: &mut Reply) {
         let delta = || params.get("delta").as_str().to_owned();
         match method {
+            "thread/settings/updated" => {
+                let is_own = params.get("threadId").as_str() == self.thread;
+                if is_own {
+                    self.meter.serve(params.at("threadSettings.serviceTier"));
+                }
+            }
             "turn/started" => {
                 params.at("turn.id").as_str().clone_into(&mut self.turn);
                 if std::mem::take(&mut self.stop_asked) {
@@ -161,15 +196,14 @@ impl Codex {
                     out.event(Event::Tool(tool));
                 }
             }
-            "thread/tokenUsage/updated" => {
-                out.events.extend(context(params.get("tokenUsage")));
-            }
+            "thread/tokenUsage/updated" => self.usage(params, out),
             _ => {}
         }
     }
 
     fn question(&mut self, v: &Value, out: &mut Reply) {
         let params = v.get("params");
+        let mut leaves = true;
         let (kind, unnamed, about) = match v.get("method").as_str() {
             "item/commandExecution/requestApproval" => {
                 let command = params.get("command").as_str().to_owned();
@@ -177,8 +211,11 @@ impl Codex {
             }
             "item/fileChange/requestApproval" => {
                 let id = params.get("itemId").as_str();
-                let change = self.changes.iter().find(|(change, _)| change == id);
-                let files = change.map(|(_, files)| files.clone());
+                let change = self.changes.iter().find(|(change, ..)| change == id);
+                // Room to write in for the rest of the session is more.
+                let is_all = params.get("grantRoot").is_null();
+                leaves = !change.is_some_and(|(.., stays)| *stays && is_all);
+                let files = change.map(|(_, files, _)| files.clone());
                 (Kind::Edit, "Change files", files.unwrap_or_default())
             }
             _ => return out.line(&refusal(v.get("id"))),
@@ -192,21 +229,32 @@ impl Codex {
         // An id used again is a new question: the old one is not answered.
         self.open.retain(|(open, _)| *open != id);
         self.open.push((id.clone(), v.get("id").clone()));
+        let access = self.setup.access;
+        let is_edit = access == Access::Edits && passes_unasked(access as u8, kind as u8, leaves);
+        // With a host or a folder to be opened it is no mere read.
+        let more = more(params);
+        if is_edit || more.is_empty() && only_reads(params) {
+            out.lines.extend(self.answer(&id, Answer::Once).lines);
+            return;
+        }
         out.event(Event::Ask(Question {
             id,
             kind,
             title,
-            detail: detail(about, params),
+            detail: detail(about, params, more),
             lasting: true,
         }));
     }
 
     fn remember_change(&mut self, item: &Value) {
-        let files = files_of(item).join("\n");
+        let changes = item.get("changes").items().iter();
+        let changes = changes.map(|c| change::of_codex(&self.setup.folder, c));
+        let files = changes.collect::<Vec<_>>().join("\n");
         if !files.is_empty() {
             let id = item.get("id").as_str();
-            self.changes.retain(|(change, _)| change != id);
-            self.changes.push((id.to_owned(), files));
+            let stays = !places::leave(&self.setup.folder, &places::named(item.get("changes")));
+            self.changes.retain(|(change, ..)| change != id);
+            self.changes.push((id.to_owned(), files, stays));
         }
     }
 
@@ -300,6 +348,16 @@ impl Wire for Codex {
         out
     }
 
+    fn compact(&mut self) -> Reply {
+        let mut out = Reply::default();
+        if !self.thread.is_empty() {
+            let id = self.next();
+            let body = Value::object([("threadId", self.thread.as_str().into())]);
+            out.line(&call(id, "thread/compact/start", body));
+        }
+        out
+    }
+
     fn steers(&self) -> bool {
         true
     }
@@ -321,6 +379,9 @@ fn refusal(id: &Value) -> Value {
     Value::object([("id", id.clone()), ("error", error)])
 }
 
+/// What a question says of itself on every computer.
+const USUAL: [(&str, &str); 2] = [("kind", "command"), ("environmentId", "local")];
+
 /// What a question says that is only for the protocol, or shown already.
 const NOT_SHOWN: [&str; 12] = [
     "threadId",
@@ -340,11 +401,20 @@ const NOT_SHOWN: [&str; 12] = [
 
 /// All that would be allowed: what it is about, where, why, and whatever else
 /// comes with it, such as a folder or a host to be opened.
-fn detail(about: String, params: &Value) -> String {
+fn detail(about: String, params: &Value, more: Vec<String>) -> String {
     let text = |key| params.get(key).as_str().to_owned();
     let mut lines = vec![about, text("cwd"), text("reason")];
+    lines.extend(more);
+    lines.retain(|line| !line.trim().is_empty());
+    lines.join("\n")
+}
+
+/// What comes with a question and is not usual.
+fn more(params: &Value) -> Vec<String> {
+    let mut lines = Vec::new();
     for (key, value) in params.members() {
-        if !NOT_SHOWN.contains(&key.as_str()) && !value.is_null() {
+        let is_usual = USUAL.contains(&(key.as_str(), value.as_str()));
+        if !NOT_SHOWN.contains(&key.as_str()) && !value.is_null() && !is_usual {
             let value = match value {
                 Value::String(s) => s.clone(),
                 other => other.to_string(),
@@ -352,8 +422,7 @@ fn detail(about: String, params: &Value) -> String {
             lines.push(format!("{key}: {value}"));
         }
     }
-    lines.retain(|line| !line.trim().is_empty());
-    lines.join("\n")
+    lines
 }
 
 /// The files an item changes.
@@ -407,5 +476,6 @@ fn tool(item: &Value, ended: bool) -> Option<Tool> {
     })
 }
 
+mod reads;
 #[cfg(test)]
 mod tests;

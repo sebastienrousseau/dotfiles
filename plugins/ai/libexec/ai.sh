@@ -119,24 +119,22 @@ _ai_refresh_status_cache() {
     i=$((i + 1))
   done
 
-  local _TO=""
-  command -v timeout >/dev/null 2>&1 && _TO="timeout 8 "
   # shellcheck disable=SC2016
   local probe_script='
-    payload="$1"; out_dir="$2"; to="$3"
+    payload="$1"; out_dir="$2"
     i="${payload%%|*}"; bin="${payload#*|}"
     if ! command -v "$bin" >/dev/null 2>&1; then
       printf "%s\t0\t\n" "$bin" >"$out_dir/$i"
     else
-      output=$(_ai_probe_version "$bin" "$to")
+      output=$(_ai_probe_version "$bin")
       version=$(printf "%s" "$output" | sed "s/^[^0-9]*//;s/[[:space:]]*$//;s/\.$//")
       printf "%s\t1\t%s\n" "$bin" "$version" >"$out_dir/$i"
     fi
   '
   printf '%s\0' "${indexed[@]}" |
     AI_VERSION_RE="$AI_VERSION_RE" xargs -0 -I{} -P"$jobs" \
-      bash -c "$(declare -f _ai_version_line _ai_probe_version)$probe_script" \
-      _ {} "$probe_dir" "$_TO" \
+      bash -c "$(declare -f dot_bounded dot_probe _ai_version_line _ai_probe_version)$probe_script" \
+      _ {} "$probe_dir" \
       2>/dev/null || true
 
   local n
@@ -385,7 +383,9 @@ _ai_refuse_near_verb() {
 _ai_other_verb() {
   case "${1:-}" in
     # Bare `dot ai` → the screen of threads (or the launcher fallback).
-    "" | dashboard | dash) _ai_cockpit cmd_ai_status ;;
+    "" | dashboard | dash) _ai_cockpit ;;
+    -c | --continue | -r | --resume) _ai_cockpit "$1" ;;
+    open) _ai_cockpit "${@:2}" ;;
     tools)
       shift
       if [[ "${1:-}" == install ]]; then

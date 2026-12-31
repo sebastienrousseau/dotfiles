@@ -42,7 +42,7 @@ The pages of this manual write `~/.dotfiles` for the source. After an install wi
 An excerpt of `defaults/.chezmoidata.toml`:
 
 ```toml
-dotfiles_version = "0.2.581"
+dotfiles_version = "0.2.582"
 profile = "laptop"
 
 machine = ""
@@ -89,8 +89,8 @@ To change a key for one machine, put it under `[data]` in the per-host file belo
 
 | Key | Default | What it does |
 |:---|:---|:---|
-| `dotfiles_version` | `0.2.581` | Version of these dotfiles. A release sets it; do not change it. |
-| `previous_dotfiles_version` | `0.2.580` | The version before it. A release sets it; do not change it. |
+| `dotfiles_version` | `0.2.582` | Version of these dotfiles. A release sets it; do not change it. |
+| `previous_dotfiles_version` | `0.2.581` | The version before it. A release sets it; do not change it. |
 | `profile` | `laptop` | Kind of machine: `laptop`, `desktop`, `server` or `minimal`. See [Profiles](../../reference/PROFILES.md). |
 | `machine` | empty | Name of a hardware preset in `defaults/.chezmoidata/hardware.toml`, for the screen settings of Niri and Kanshi. |
 | `theme` | `maui-dark` | The palette in use. `dot theme set` writes it. |
@@ -107,6 +107,7 @@ To change a key for one machine, put it under `[data]` in the per-host file belo
 | `features.dms` | `true` | Linux desktop: installs the settings of Dank Material Shell and matugen. |
 | `features.zellij` | `false` | Installs Zellij's settings, and Zellij on Linux. |
 | `features.rust_dev_tools` | `false` | Also builds the Rust development tools. About 16 minutes. |
+| `features.dot_ai` | `true` | The screen of `dot ai`: many agents side by side. `false` removes it and keeps your threads. |
 | `features.static_sites` | `false` | Also installs the tool that builds the static websites. About 8 minutes. |
 | `features.extra_runtimes` | `false` | Also installs Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc. |
 | `features.go_dev_tools` | `false` | Also builds the Go development tools. Up to 4 minutes. |

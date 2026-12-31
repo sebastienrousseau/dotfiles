@@ -15,8 +15,8 @@ for every task:
    more specific, it wins), then its `README.md` and contribution guide.
 2. **Hygiene** (§0): clear what the health check finds.
 3. **Do the task** within the invariants (§1), adding no dependency (§11)
-   and holding the code to the four principles (§12), its names to §18 and
-   the result to the quality bar (§17), on the right branch (§3).
+   and holding the code to the four principles (§12), its names to §18,
+   what a person meets to §19 and the result to the quality bar (§17), on the right branch (§3).
 4. **Verify** (§2): the repository's single gate, then report what ran, what
    it showed, and what could not be checked.
 5. **Hand over** (§4): commit with attribution, open the pull request, and
@@ -527,6 +527,62 @@ language has an established equivalent.
   Each repository records the ones it uses in its dependency inventory.
   Any other engine still needs the human's approval by name.
 
+### 6.2 The minimum Rust version is Debian Stable's
+
+Every Rust repository supports the `rustc` of the current Debian Stable, and
+names it as its minimum: `rust-version` is that major and minor version. It is
+1.85 while Debian 13 (trixie) is Stable. A person on the distribution that
+changes least can then build all of it with what `apt` installs, and one number
+holds for the whole portfolio.
+
+- **Which package.** `rustc` in the `main` section of `stable`. Backports and
+  `rustc-web` do not count. Debian says it itself:
+
+  ```bash
+  curl -fsS 'https://api.ftp-master.debian.org/madison?package=rustc&s=stable'
+  ```
+
+- **Where it stands.** In `rust-version` of every `Cargo.toml` that has a
+  package, a workspace's members and fuzz crate included, and in the README's
+  requirements. Never higher than Debian Stable, also not for a new language
+  feature or a function of the standard library.
+- **CI proves it.** One job builds and tests the committed lockfile with
+  exactly that `rustc` (`cargo test --locked`), and fails when `rust-version`
+  names another. A number without that job is a claim. Tools that need a
+  nightly compiler, such as `cargo-fuzz` and Miri, run beside it and do not
+  raise it.
+- **Dependencies follow.** A dependency that needs a newer `rustc`, a
+  development dependency too, stays at its newest version that does not. If
+  only a newer one fixes an advisory, the human decides (§11.2).
+- **When it moves.** When Debian releases a new Stable: each repository takes
+  its `rustc` in its next release, with a line in the CHANGELOG. A point
+  release of Debian does not move it.
+
+### 6.3 Every crate root forbids unsafe code and asks for documentation
+
+Every Rust crate root starts with these two lines, after its header and its
+`//!` documentation:
+
+```rust
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+```
+
+- **Every root.** `lib.rs` and `main.rs`, and also each program in `src/bin/`,
+  each file of `tests/`, `benches/` and `examples/`, each fuzz target and
+  `build.rs`: the compiler takes every one of them as a crate of its own.
+- **In the source.** `[lints]` in `Cargo.toml` may say the same, but does not
+  replace the lines. Whoever reads the file sees the promise.
+- **`forbid`, not `deny`.** An `#[allow(unsafe_code)]` further down can undo
+  `deny`; with `forbid` it is an error.
+- **CI makes the warning count.** Clippy runs over all targets with
+  `-D warnings`, so an item without documentation fails the build.
+- **What needs unsafe code.** It uses a maintained crate with a safe interface,
+  such as `rustix` for calls to the system. A repository that has unsafe code of
+  its own replaces it. Where that is not possible, the agent leaves the code as
+  it is and the human decides; it neither drops a line nor lowers `forbid`.
+- **When.** New code at once; an existing repository in its next release.
+
 ---
 
 ## 7. Canonical README Standard
@@ -872,6 +928,44 @@ tool.
    its reply: short questions, each with its ready answers, the recommended
    one first. It asks another session's human only through that session
    (10.1).
+
+### 10.4 No more work at once than the machine can bear
+
+Several sessions share one machine, and none of them sees what the others
+start. Before a heavy job (a local model, a full test run, a build or a
+subagent), an agent sizes its work to the computer it is on and to what is
+free on it now. It never assumes that size, or takes it from another
+computer.
+
+1. **Look before starting.** The agent checks the open sessions, the load
+   (`uptime`), and what the computer has and has free:
+
+   | System | Processor and memory | Graphics chip |
+   | :--- | :--- | :--- |
+   | Linux | `nproc`, `free -h` | `nvidia-smi`; for AMD, `mem_info_vram_*` and `gpu_busy_percent` in `/sys/class/drm/card*/device/` |
+   | macOS | `sysctl -n hw.ncpu hw.memsize`, `memory_pressure \| tail -1` | On Apple silicon it has no memory of its own: it takes from the main memory |
+
+2. **The limit follows from the computer.** The smallest of these holds:
+
+   | Part | Limit |
+   | :--- | :--- |
+   | Processor | The jobs of all sessions together use at most the number of cores. A test run or a build gets only the cores that the load leaves free. |
+   | Memory | One heavy job for each 8 GB that is free, with at least a fifth of all memory left over. |
+   | Graphics chip | One local model at a time, and only when it fits in the free video memory. Where memory is shared, it counts as main memory. |
+
+   Without a graphics chip, or with a busy one, the agent takes a smaller
+   model or waits, and never spills into swap. The numbers are a start:
+   what the agent measures while a job runs goes before them.
+3. **On a quiet machine one heavy job is always allowed**, also with less
+   than 8 GB free, and rule 4 still holds. A computer with 8 GB in all runs
+   one at a time, and no subagents unless the human asks for them.
+4. **Pause when the machine is short.** When free memory falls under about
+   20%, or the load goes well over the number of processor cores, the agent
+   pauses its own job, says so, and resumes it when the machine is quiet.
+5. **Never stop the work of another session** to make room. The agent tells
+   the human what is running instead.
+6. **Slow is not skipped.** The limit changes when a check runs, never
+   whether it runs (§2). One that had to wait is named in the report.
 
 ---
 
@@ -1250,3 +1344,78 @@ program can: case, words to avoid, short words, statements that are too
 short, and test names that occur twice. Copy it into the repository and run
 it in its gate. It cannot judge grammar, or whether a name is true: that is
 part of every review.
+
+---
+
+## 19. Products People Love
+
+Section 17 asks whether a thing is right. This one asks whether it deserves
+to exist and whether anybody needs help to use it. It holds for whatever a
+person sees or does: an app, an installer, a website, a command, a message,
+the first page of a README. The rules follow the design philosophy that
+Steve Jobs brought to Apple, in our words. An agent keeps to them and
+speaks for itself: it plays no person, and puts no words in anybody's mouth.
+
+### 19.1 The rules
+
+1. **One sentence says why it deserves to exist**, and it names what a
+   person can now do. A sentence that only names a feature means there is
+   no product yet. *Evidence: it opens the README and the plan.*
+2. **Experience first, technology second.** Begin with what the person
+   wants to feel and get done, then find the technology that gives it.
+   Impressive technology that takes away no real trouble stays out.
+3. **Design is how it works.** If a screen needs a manual, a tour or a
+   tooltip to be understood, it is redesigned, not explained. *Evidence:
+   somebody who has never seen it reaches the goal without a question.*
+4. **Say no.** Every button, setting, step, dialog and word has to earn
+   its place, and a good idea is cut so that a great one can be seen.
+5. **The software decides.** Before asking a person anything, answer:
+   why do they decide this and not the software? What can be found out is
+   found out. What has a right answer is done. A question remains only for
+   what is the person's alone: consent, a secret, taste, or a loss that
+   cannot be undone.
+6. **Own the whole journey.** From the first page a person sees to the day
+   they remove the product, no step hands them to something broken. Where
+   another company's screen cannot be avoided, the product prepares the
+   person for it, brings them there, and takes over again afterwards.
+7. **The first thirty seconds need no effort.** No account, no choice and
+   no reading stands before the first result.
+8. **Waiting is a fault.** Measure it, remove it, and where it cannot be
+   removed, show honest progress and let the person leave. A wait is never
+   hidden behind an animation made to fill it.
+9. **Words are part of the design.** Warm, short, plain, and never the
+   language of the machine. An error says what happened, that nothing is
+   lost if that is so, and the one thing to do next.
+10. **Finish what nobody will notice**: the loading state, the empty state,
+    the movement between two screens, the message for a case that comes up
+    once a year. Section 17.5 says the same of code.
+11. **Meet the need that nobody named.** A list of requests describes the
+    product people already know. Watch what they do, find the trouble they
+    have stopped noticing, and show them something better.
+12. **Tell what it lets people do**, not what is inside it. A launch text
+    begins with a person, and its facts still hold to section 17.11.
+
+### 19.2 The review
+
+Every new screen, flow, command or public text is reviewed in this form
+before it is built, and again when it runs. The review is direct, and about
+the work and never the person (§12). It says:
+
+1. **What is in the way**: what is unclear, slow, or one step too many, seen
+   by somebody who meets it for the first time.
+2. **What to cut**: the simpler way, with each decision, screen and word
+   that goes.
+3. **The detail that makes it**: one thing in the words, the speed, the
+   movement or a rare case that a person will remember.
+
+*Evidence: the pull request holds the three answers, and the number of
+steps, decisions and words before and after.*
+
+### 19.3 What it does not allow
+
+Simple never means that something is kept from the person. Consent, danger,
+cost, a licence and what cannot be undone are said plainly, before it
+happens, even when that costs a step. Simplicity never takes away access:
+the keyboard, touch, a screen reader and strong contrast work in every
+version of the design. Taste decides between two honest designs. It proves
+no claim (§17.11) and lifts no other rule of this file.

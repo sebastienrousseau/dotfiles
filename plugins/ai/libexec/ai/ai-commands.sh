@@ -40,7 +40,7 @@ _ai_stdin_command() {
     codex) cmd=(codex exec -) ;;
     agy) cmd=(agy chat) ;;
     perplexity) cmd=(perplexity computer exec) ;;
-    ollama) cmd=(ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}") ;;
+    ollama) cmd=(ollama run --hidethinking "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}") ;;
     *) return 1 ;;
   esac
 }
@@ -54,7 +54,7 @@ _ai_argument_command() {
     amp) cmd=(amp -x "$2") ;;
     kimi) cmd=(kimi -p "$2" --quiet) ;;
     continue | cn) cmd=(cn -p "$2") ;;
-    aider) cmd=(aider --message "$2") ;;
+    aider) cmd=(aider --no-pretty --no-check-update --no-show-release-notes --message "$2") ;;
     autohand | qwen) cmd=("$1" --prompt "$2") ;;
     *) return 1 ;;
   esac
@@ -76,14 +76,19 @@ _ai_invoke_provider() {
   return "$rc"
 }
 
-# _ai_cockpit <fallback-cmd…> — open the screen of threads (dot-ai-tui)
-# when it is built and we're on a TTY; otherwise run the fallback (the plain
-# roster launcher for CI, pipes, --plain, or before the binary is built).
+# _ai_cockpit [-c|-r|--json]: open the screen of threads (dot-ai-tui), at the latest
+# thread of this folder (-c) or at the list (-r), when it is built and we're
+# on a TTY; otherwise the plain roster (CI, pipes, --plain, or before the
+# binary is built).
 _ai_cockpit() {
-  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
-    exec dot-ai-tui
+  if [[ "${1:-}" == --json ]]; then
+    cmd_ai_agent_status --json
+    return
   fi
-  "$@"
+  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
+    exec dot-ai-tui "$@"
+  fi
+  cmd_ai_status
 }
 
 # _ai_oneshot [tool] <prompt…> — run a one-shot. An optional leading tool
@@ -132,8 +137,7 @@ cmd_ai_update() {
 }
 
 # _ai_update [--yes] [tool]: update the installed roster tools (or one), each
-# by the route that installs it (ai-update.sh). Moving pins writes the
-# dotfiles checkout, so a bulk update asks once. Non-zero when any failed.
+# by the route that installs it (ai-update.sh). A bulk update asks once. Non-zero when any failed.
 _ai_update() {
   local target="" arg
   local -a todo=()
@@ -143,7 +147,7 @@ _ai_update() {
   [[ ${#todo[@]} -gt 0 ]] || return 0
   ai_prepare "${todo[@]}" || return 1
   if [[ "${target:-all}" == all ]] &&
-    ! dot_consent "Update ${#todo[@]} AI tool(s), moving their pins in the dotfiles checkout: ${todo[*]}?"; then
+    ! dot_consent "Update ${#todo[@]} AI tool(s) to their newest releases: ${todo[*]}?"; then
     ui_info "AI roster" "nothing updated — rerun with --yes, or: dot ai update <tool>"
     return 0
   fi

@@ -153,7 +153,7 @@ while IFS='|' read -r _ command _; do
     "ai policy "*) [[ ! -x "$H/.local/bin/dot-policy" ]] || row 0 "$command" ;;
     "ai run") row 0 "$command" claude hello ;;
     "ai start") row 0 "$command" claude ;;
-    "ai login") row 0 "$command" codex ;;
+    "ai login") TTY=1 row 0 "$command" codex ;; # signs in with somebody there only
     "ai ask") row 0 "$command" hello ;;
     "ai gateway serve") row 0 "$command" start ;;
     "ai gateway show") FIRST="ai gateway serve start" row 0 "$command" ;;

@@ -5,7 +5,7 @@
 name = "dot-ai-tui"
 version = "0.0.0" # the release sets DOT_VERSION, which --version prints
 edition = "2024"
-rust-version = "1.86"
+rust-version = "1.85"
 license = "Apache-2.0 OR MIT"
 description = "The screen of `dot ai`: threads with any coding agent, in the terminal"
 repository = "https://github.com/sebastienrousseau/dotfiles"

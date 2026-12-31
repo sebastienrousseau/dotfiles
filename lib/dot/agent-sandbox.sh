@@ -178,6 +178,10 @@ _sbx_git() {
   while IFS= read -r REPLY; do SBX_PROTECT+=("$REPLY"); done < <(_sbx_git_leads "$SBX_GIT")
 }
 
+# _sbx_undo: make the folder with the copies that undo in dot ai keeps. It is
+# hidden, and one that is made later would not be.
+_sbx_undo() { (umask 077 && _sbx_make "$(_sbx_path .local/state/dot-ai/snapshots)") 2>/dev/null || true; }
+
 # _sbx_state: the agent's own directories, and the one its hooks report to
 # (dot ai wait and dot ai status read it).
 _sbx_state() {
@@ -211,20 +215,18 @@ _sbx_stores() {
 
 # _sbx_sockets: the Unix sockets other programs have open under the home
 # directory (Linux). A read-only mount does not stop a connection, and an
-# ssh-agent or a daemon behind one acts outside the sandbox.
+# ssh-agent or a daemon behind one acts outside the sandbox. A test names a
+# table of its own.
 _sbx_sockets() {
-  local path home table
+  local path home table="${1:-/proc/net/unix}"
   home="$(_sbx_real "$HOME")"
-  [[ -r /proc/net/unix ]] || return 0
-  # In one piece: `read` asks the kernel for one byte at a time, and a desktop
-  # has a thousand lines here.
-  table="$(</proc/net/unix)"
-  while [[ "$table" == *" $home/"* ]]; do
-    table="$home/${table#*" $home/"}"
-    path="${table%%$'\n'*}"
-    table="${table#"$path"}"
+  [[ -r "$table" ]] || return 0
+  # grep picks the lines: a desktop has a thousand here, and to cut them up in
+  # bash took a third of a second at every start of an agent.
+  while IFS= read -r path; do
+    path="$home/${path#*" $home/"}"
     [[ ! -S "$path" ]] || printf '%s\n' "$path"
-  done | sort -u
+  done < <(LC_ALL=C command grep -F " $home/" "$table") | sort -u
 }
 
 _sbx_plan() {
@@ -232,6 +234,7 @@ _sbx_plan() {
   _sbx_workspace || return 1
   _sbx_holds_home "$SBX_WS" || _sbx_git
   _sbx_state
+  _sbx_undo
   while IFS= read -r path; do
     [[ -n "$path" ]] || continue
     path="${path/#\~\//$HOME/}"

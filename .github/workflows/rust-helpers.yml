@@ -54,7 +54,7 @@ jobs:
       matrix:
         crate: [dot-ui, dot-ai-tui]
         os: [ubuntu-latest, macos-latest]
-        toolchain: [stable, '1.86.0']
+        toolchain: [stable, '1.85.1']
     defaults:
       run:
         working-directory: defaults/dot_local/share/${{ matrix.crate }}
@@ -72,7 +72,7 @@ jobs:
         if: matrix.toolchain != 'stable'
         env:
           OLDEST: ${{ matrix.toolchain }}
-        run: grep -q "^rust-version = \"${OLDEST%.0}\"" Cargo.toml
+        run: grep -q "^rust-version = \"${OLDEST%.*}\"" Cargo.toml
 
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
@@ -118,7 +118,7 @@ jobs:
           toolchain: stable
           components: llvm-tools-preview
 
-      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-llvm-cov
 
@@ -191,7 +191,7 @@ jobs:
           toolchain: nightly
           components: rust-src
 
-      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-fuzz
 

@@ -186,6 +186,7 @@ assert_file_contains "$OUT" "Ollama" "the last tool is still listed"
 assert_file_contains "$OUT" "Codex CLI                           — OpenAI" "a tool with no row reads as not installed"
 
 test_start "dead_helpers_extract_version_and_cached_status"
+stub "$BIN/mute" ":"
 seed_cache
 out="$(
   set -- --help
@@ -193,7 +194,7 @@ out="$(
   source "$AI" >/dev/null 2>&1
   set +e
   _ai_extract_version codex
-  _ai_extract_version true
+  _ai_extract_version mute
   _ai_get_cached_status | head -1
 )"
 assert_equals $'0.9.1\ninstalled\nclaude\t0\t' "$out" "helpers behave"

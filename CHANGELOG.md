@@ -2,6 +2,88 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.582] - 2026-12-31
+
+### Security
+
+- `dot ai` no longer lets an agent run a program outside its sandbox. An agent could make a repository inside the project whose settings named one, and the snapshot of the next turn ran it. Snapshots now use a git folder of their own, `~/.local/state/dot-ai/snapshots`, and never read the project's git settings.
+- `dot update` can no longer take this project's own repository for someone else's, whose signatures it does not check. Two processes raced to say which it is, and very rarely an unsigned commit was let through. Whatever cannot be told is refused now.
+- SSH uses post-quantum key exchange only. The classical `curve25519` was still a fallback, and what is recorded over it can be read once a quantum computer exists. GitHub, GitLab, Codeberg and Bitbucket have it. A server that does not is refused; `~/.ssh/config.d/*.conf` can name it as an exception with `KexAlgorithms +curve25519-sha256`.
+
+### Added
+
+- `dot ai login claude`, and that of Codex, Copilot, Goose, Crush, Amp, Kimi, Antigravity and OpenCode, starts the tool's own login. It only printed the tool's version, although `dot ai` sends people there. Copilot and Antigravity sign in inside the sandbox: outside it they keep the sign-in in the desktop's keyring, and their agent then said "Authentication required".
+- A tool that waits without an answer, such as Amp for a sign-in in the browser, now shows in `dot ai` after 6 seconds what it says, with the address to open. Before, only the clock ran.
+- In `dot ai`, a `y`, `a` or `n` typed before a question could be read stays in the box, and Enter now confirms it; the box says what Enter does. Before, Enter sent the letter to the agent as a message.
+- `dot ai` has the colours of the desktop on a Beonux, dark and light, until you choose a theme.
+- `dot ai` in a tmux shows all its colours. It used the nearest of 256 when no window was attached as it started.
+- `dot ai` follows a change between light and dark when you come back to its window, and the box to write in has no band of another colour any more.
+- tmux on Beonux looks like its terminal and `dot ai`: one quiet line in the terminal's own colours, with a terminal sign and the session at the left, the windows in the middle and the time at the right. Windows are named after their program, and Ctrl+L clears the screen again. States are words, and no program or plugin is started that Beonux does not have.
+- Antigravity, Goose, OpenCode and Qwen ask before they change a file in a supervised thread of `dot ai`. They wrote it without a question before, unless their own settings said otherwise.
+- Undo in `dot ai` no longer removes what you put in the place of a file that the agent had deleted, nor the files of a repository inside the project. CRLF line ends come back as they were.
+- Undo in `dot ai` no longer deletes files such as `.env` after an agent changed `.gitignore`, and a file that only you could read stays so.
+- Undo covers files that git ignores, up to 1 MB each.
+- **`dot ai` takes a yes only once you saw the end**: the page of a question folds long lines, so nothing is hidden behind the right edge, and a yes counts from its last line on (`G`). Only Esc, Enter, `q` and `v` close it.
+- `dot ai` changes its colours at once when the desktop turns light or dark, in a terminal that reports it (mode 2031).
+- Codex in `dot ai` no longer asks for each part of a file under `~/` that it reads. It read the same file unasked when it was spelled `/home/...`.
+- "Auto-accept edits" means the same for every agent: Claude and Codex ran commands unasked with it, and now ask first.
+- `dot ai` shows a change it asks about as `-` and `+` lines, the same for every agent; Codex named only the file.
+- Codex asks before it changes a file instead of giving up, and always asks you, never a model of its own.
+- `Esc` stops an agent within two seconds in `dot ai`, also one that is slow to confirm it.
+- The sign-in of `dot ai login agy` is no longer lost when Antigravity runs outside the sandbox.
+- All text of every program has a contrast of at least 7:1 (WCAG 2.2 AAA) in all 296 themes, light and dark. fzf, bat, delta, lazygit, yazi, starship and `ls` take the 16 colours of the terminal; btop, k9s, Zellij, Zathura, Mako, swaylock and old X11 terminals now follow the theme instead of a fixed dark one.
+- The status lines of `dot` and `dot ai` reach 7:1 too. In light themes a green "ready" was at about 2:1. A colour of the theme that cannot be read is moved until it can.
+- Fuzzel's chosen line in light themes can be read: it was black on black. Waybar draws text on solid ground, and tmux's bars reach 7:1 at any font size. `ls` has no blue on green any more.
+- No window is see-through: niri drew those without the focus at 90%, Ghostty its other splits at 95%. The ring shows the focus. Without DankMaterialShell niri reads its settings now, too.
+- On Beonux `cat` shows the text in the terminal's own colours, readable on dark and light, without a frame or numbers.
+- On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
+- `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
+- `/rewind` in `dot ai`, or `Esc` twice: go back to an earlier message, with the files, the conversation or both. The files are as they were to the byte, also those that a command changed. What you changed since is left alone, and you can go forth again.
+- `/limit $5`, `/limit 30m` or `/limit 50 steps` in `dot ai`: the agent of a thread is stopped at work once it has used that much, whether or not you look. An agent whose cost is not known gets no limit of money, and `dot ai` says so.
+
+### Changed
+
+- Agents in `dot ai` go on when its window closes or an SSH connection breaks off. `dot ai` in any window shows the same screen in that window's size, `dot ai -c` the latest thread of the folder and `dot ai -r` the list. It needs tmux; `DOT_AI_TMUX=0` opens the screen without it.
+- `features.dot_ai = false` takes the screen of `dot ai` away and keeps your threads. The other `dot ai` commands work without it.
+- `dot ai` lists the agents that need you first, with the reason and since when, then those at work and what each one does. `Space` looks at one: answer or write, and you are back in the list. `Ctrl+X` stops it and `Ctrl+T` pins it there; the window's title begins with how many need you.
+- `dot ai` has Claude Code's commands and keys, and they do the same whichever AI is loaded: `/clear`, `/model`, `/compact`, `/btw`, `/usage` and more, with the AI's own commands below them. Where an AI has another way, `dot ai` translates. `Ctrl+N`, `Ctrl+P`, `Ctrl+K`, `Ctrl+G`, `Ctrl+B` and `Ctrl+D` no longer mean what they did: `?` shows the keys.
+- `grep` runs ripgrep on a terminal where it prints the same: for plain words and the options that both know. For every other pattern or option, in a pipe and in a script it is `grep`, and `command grep` always is.
+- The profile `beonux` holds the general part of the dotfiles for the Beonux image: a list of what is let in, no script, no download. The names that Beonux gives to its own tools keep their meaning, and none of mise, atuin, starship and zoxide starts twice.
+- The `~/Code` standards follow release 0.0.36: section 6.2, the minimum Rust version is that of Debian Stable, section 6.3, no Rust crate has unsafe code, section 19 of `AGENTS.md`, "Products People Love", and section 10.4, no more work at once than the machine can bear.
+- The Rust programs build with Rust 1.85, which Debian Stable has; they needed 1.86. CI builds and tests them with exactly that version, and the benchmarks lock nine packages fewer.
+- The maintainer's rules for AI agents say how much work to run at once, by the cores, memory and graphics chip of the computer they run on.
+
+### Fixed
+
+- `caffeine shutdown` prints no error when it stops the daemon while that reads its state.
+- fish finds programs in `/usr/local/bin` before those in `/usr/bin`, as bash and zsh do. Where graphviz is installed, `dot` in fish started graphviz.
+- `dot doctor` on a Mac with a minimal setup no longer reports a failure for
+  an Ollama that was never installed. It says how to install it.
+- zsh no longer writes "zcompile: can't open file" into a new window where a profile leaves out the extra functions, as Beonux's does.
+- lazygit starts again: its settings named a key that it no longer knows, and it stopped there. Yazi uses its settings, keys and theme again, which had the names of an older version.
+- An agent starts about a second sooner: to find the sockets that the sandbox hides, `dot` cut up the system's whole list in bash, twice for each start.
+- Continue (`cn`) starts in the sandbox. It found an empty settings file, or wanted to write your `ANTHROPIC_API_KEY` into it in plain text; it no longer gets that key, so name a model in `~/.continue/config.yaml`.
+- `dot ai` shows only the answer of Ollama and of Aider, not what the model thinks or which version it is, and says how to set Goose up.
+- `Home`, `End` and `Delete` work in zsh. In vi mode `Home` left the insert mode, and the letters typed after it were commands. A key that you or the system bound keeps what it does.
+- The bash prompt shows that a command failed also where another tool adds its own hook. Our start code then ran at every prompt, and hid the exit status.
+- The colours follow light and dark also when an update runs at that moment: the job waits for it, where it gave up.
+- `uuid` no longer fails on a system without `uuidgen` whose `od` writes line by line, as on Ubuntu 26.04.
+- A login shell of bash keeps the language that is set; it put American English over it. The kernel version in `OS_VERSION` and fish's `HOSTNAME` are those of now, not of the last update of the dotfiles.
+- `fd` puts no colour codes into a pipe.
+- `ls`, `ll`, `cat` and `du` work in Nushell. They stood for functions that only bash has, and ended in an error.
+- `wget` works in zsh where only a part of the dotfiles is installed, as on Beonux: `WGETRC` named a file that was not there, and wget then stops. Your `~/.wgetrc` is read there.
+- `dot update` and `dot theme list` say that the dotfiles are not installed in the account, where `dot` comes from a package. They said "exited 127" and "not found".
+- zsh starts without an error where the system has an alias such as `ll` (Fedora has one).
+- `dot ai cost` knows the price of OpenAI's models of today, `gpt-6.1-terra` and eight more, and takes `gpt-5.6-sol` at its new price. Prompts to Codex over 272,000 tokens, and what it writes to the cache, count at their own price.
+- After an update of a mise install, the checks no longer warn that `dot` is found in mise's folder: that is where it belongs.
+- `dot ai update` updates the tools also where mise installed the dotfiles: the newest release becomes your own pin, until the dotfiles pin that one or a newer. It says "up to date" only of the newest release, names what it moved from and to, and shows what mise says only when an install fails.
+- `dot ai list` and `dot ai check` no longer hang on an agent that gives no answer to `--version`, or that leaves an updater running: each has 8 seconds, on macOS too.
+
+### Removed
+
+- `~/.config/ripgrep/ripgreprc`: no program read it. Your copy stays, for the case that a `RIPGREP_CONFIG_PATH` of yours names it.
+- The old words of `dot ai` that 0.2.581 announced: `chat`, `serve`, `watch`, `dashboard`, `dash`, `proxy` and `local`, and `dot agent a2a-card`. Each names its new command and exits with 127.
+
 ## [0.2.581] - 2026-12-30
 
 ### Security
@@ -2907,6 +2989,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.582]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.581...v0.2.582
 [0.2.581]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.580...v0.2.581
 [0.2.580]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.579...v0.2.580
 [0.2.579]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.578...v0.2.579

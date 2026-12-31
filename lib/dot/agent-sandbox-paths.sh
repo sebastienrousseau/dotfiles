@@ -89,14 +89,14 @@ _sbx_git_leads() {
   done
 }
 
-# _sbx_fill: make the protected paths that are not there, saying what their
-# program takes for granted without them. bubblewrap can only lay a lock on
+# _sbx_fill: make the protected paths that are not there or empty, saying what
+# their program takes for granted without them. bubblewrap can only lay a lock on
 # what is there, and the agent could make what is not.
 _sbx_fill() {
   local path
   [[ -z "$SBX_SHOWS" ]] || return 0
   for path in ${SBX_PROTECT[@]+"${SBX_PROTECT[@]}"}; do
-    [[ -e "$path" || -L "$path" ]] || _sbx_fill_one "$path" 2>/dev/null || true
+    [[ -s "$path" || -d "$path" || -L "$path" ]] || _sbx_fill_one "$path" 2>/dev/null || true
   done
 }
 
@@ -105,6 +105,8 @@ _sbx_fill_one() {
     */worktrees/*/commondir | */worktrees/*/gitdir) ;; # git wrote them, or it is no worktree
     */commondir) printf '.\n' >"$1" ;;
     *.json | *.jsonc) printf '{}\n' >"$1" ;;
+    # Continue does not start with an empty one.
+    */.continue/config.yaml) printf 'name: Local\nversion: 0.0.1\nschema: v1\n' >"$1" ;;
     *.toml | *.yaml | *.md | */config | */config.worktree) : >"$1" ;;
     *) mkdir -p "$1" ;;
   esac
