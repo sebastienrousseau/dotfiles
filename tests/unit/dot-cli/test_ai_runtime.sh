@@ -281,6 +281,14 @@ if command -v tmux >/dev/null 2>&1; then
     "$WORK/tmux" kill-session -t =CLA-harbor-docs: 2>/dev/null
   fi
 
+  test_start "an_agent_without_a_hook_is_ready_when_it_shows_its_prompt"
+  printf '#!/bin/sh\nsleep 1\nprintf ">>> Send a message"\nread -r line\necho "$* got: $line" >"%s/chat"\nsleep 60\n' "$WORK" >"$WORK/bin/ollama"
+  begin=$SECONDS
+  ai tmux start --bg --name OLM-ready ollama "one word"
+  assert_true "(( SECONDS - begin < 8 ))" "the task does not wait for the ten seconds"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$WORK/chat" ]] || sleep 0.2; done
+  assert_equals "run qwen3.5:4b got: one word" "$(cat "$WORK/chat" 2>/dev/null)" "and arrives"
+
   test_start "tmux_wait_times_out_and_sees_an_exit"
   "$WORK/tmux" new-session -d -s quiet 'sleep 30'
   "$WORK/tmux" set-option -q -t =quiet: @dot_agent 1

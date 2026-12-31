@@ -292,10 +292,11 @@ _dot_rt_tmux_wait() {
   done
 }
 
-# dot_rt_ready BACKEND NAME TIMEOUT: wait up to TIMEOUT seconds for the
+# dot_rt_ready BACKEND NAME TIMEOUT [PROMPT]: wait up to TIMEOUT seconds for the
 # agent in NAME to report its first state, so text sent next is not typed
 # into a program still starting; 1 when it never did (send anyway: an
-# agent without hooks never reports).
+# agent without hooks never reports). In tmux such an agent is ready as soon
+# as a line of its screen begins with PROMPT.
 dot_rt_ready() {
   local deadline=$((SECONDS + $3))
   if [[ "$1" == hc ]]; then
@@ -305,9 +306,18 @@ dot_rt_ready() {
   while :; do
     _dot_rt_session_state "$2"
     [[ "$RT_STATE" == running ]] || return 0
+    ! _dot_rt_shows "$2" "${4:-}" || return 0
     ((SECONDS < deadline)) || return 1
     sleep "${DOT_RT_POLL:-1}"
   done
+}
+
+# _dot_rt_shows NAME TEXT: whether a line on the screen of NAME begins so.
+_dot_rt_shows() {
+  local screen
+  [[ -n "$2" ]] || return 1
+  screen=$'\n'"$(_dot_rt_tmux capture-pane -p -t "=$1:" 2>/dev/null)"
+  [[ "$screen" == *$'\n'"$2"* ]]
 }
 
 # _dot_rt_tmux_agents: the sessions dot started an agent in.
