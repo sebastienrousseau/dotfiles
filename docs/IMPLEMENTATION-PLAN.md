@@ -72,7 +72,7 @@ These numbers are from `feat/v0.2.581`, not from a release, so no score has move
 | Contracts proved by Anneal | None | 42 of 42; 52 of 52 planted faults noticed. A report, not a condition for a merge | `tools/ci/anneal.sh` |
 | Commands with a speed limit | None | Every command, on both systems | `dot-cli-bench` |
 | Shell files on a nightly schedule of planted faults | 30% of the places for a fault | All of them | `tools/ci/mutation-schedule.py --check` |
-| Terminal programs | Go | Rust, on petitcarnets | `defaults/dot_local/share/dot-ai-tui`, `dot-ui` |
+| Terminal programs | Go | Rust, on petitcarnets | `defaults/dot_local/share/dot-ai`, `dot-ui` |
 
 ### The Facts of v0.2.580
 
@@ -727,7 +727,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | --- | --- | --- | --- | --- |
 | P2.1 Org `.github` repository and the nightly family check (WP-G8.3) | Kept | Blocked | Reusable workflows pinned by SHA; forms; Renovate preset; nightly member check filling `docs/ecosystem.toml` | The nightly check fails on a mismatched member. Blocked: the owner creates the repository; its community files are written. Built without it (v0.2.577): `check-family.py` compares versions and `check-family-files.py` compares files, every week |
 | P2.2 Plugin template and `dot cli new` (WP-P2T) | Kept | Done | `plugins/cli/libexec/new.sh` (`dot cli new <name> --lang bash\|go\|rust`) | **Done (v0.2.577):** `dot cli new`, and a module from anyone adds `dot <word>` without touching core: signed index, archive digest, and installed files checked before each run. It is not containment |
-| P2.3 Family release check (WP-R0) | Modified: a check, not a driver | Done | `tools/release/check-family.py`: the published releases of `dot-top` and `dotfiles.github.io`, and the version dotfiles.io installs, against dotfiles' own | Runs every Monday in `release-attestation-check.yml` and as step 4 of `RELEASE_PIPELINE.md`; a member behind, or one that cannot be read, fails (`tests/unit/ci/test_check_family.sh`). **Done 2026-12-28** (v0.2.577): on its first run it found both repositories and the site at v0.2.567, eight releases behind. `family-release.sh`, which only looked for clean checkouts, is deleted. It never tags, pushes or publishes |
+| P2.3 Family release check (WP-R0) | Modified: a check, not a driver | Done | `tools/release/check-family.py`: the published releases of every member in `docs/family-files.toml`, and the version dotfiles.io installs, against dotfiles' own | Runs every Monday in `release-attestation-check.yml` and as step 4 of `RELEASE_PIPELINE.md`; a member behind, or one that cannot be read, fails (`tests/unit/ci/test_check_family.sh`). **Done 2026-12-28** (v0.2.577): on its first run it found both repositories and the site at v0.2.567, eight releases behind. `family-release.sh`, which only looked for clean checkouts, is deleted. It never tags, pushes or publishes |
 | P2.4 Standards track S0 to S3 (WP-S0) | Kept | Done | Every standard a page names has evidence in `docs/security/claims.toml`; the SBOM is validated; the manual is checked for WCAG 2.2 AA | **Done (v0.2.577):** a malformed SBOM fails the release, and a claim without evidence fails every pull request. The claim of SLSA Level 3 for the files was false and is gone. Left to the owner: self-certifying to OpenChain (D20) |
 | P2.5 PRIVACY.md and retention (WP-X1) | Kept | Done | `PRIVACY.md` + D22 14d/90d log retention in `log-rotate.sh` | **Done (v0.2.577):** `PRIVACY.md` lists every file kept and for how long; `dot config apply`, `dot sync`, `dot system clean --logs` and the maintenance job remove what is past its time (`test_log_retention_policy.sh`). `dot` makes no recordings |
 | P2.6 Migration framework for the split (WP-X2) | Kept | Dropped | None: chezmoi's `run_before`, `run_after` and `run_onchange` hooks already order, record and retry the scripts in `install/migrate/` | **Dropped (2026-12-28):** `lib/dot/migrations.sh` had no caller and added nothing to them, so it was removed. The gaps that were real are closed: `dot doctor rollback state-layout` undoes the state move, and a mise tool that could not be unregistered is retried at the next apply |
@@ -1354,7 +1354,7 @@ dot cli verify <plugin>
 
 - **Problem:** the owner calls the cockpit cluttered and unusable. It has seven views, and only a streamed text answer: no approvals, no changes, no thread to come back to.
 - **Change:** a new program with the list of threads at the left, the conversation in the middle, the project at the right and one box below. A window of any size gets a layout of its own.
-- **Files:** `defaults/dot_local/share/dot-ai-tui/src/`, `plugins/ai/libexec/ai/ai-commands.sh`, `docs/AI.md`.
+- **Files:** `defaults/dot_local/share/dot-ai/src/`, `plugins/ai/libexec/ai/ai-commands.sh`, `docs/AI.md`.
 - **Interface:** `dot ai`; `dot ai cost`, `dot ai watch` and `dot ai status` keep their output, byte for byte.
 - **Test first:** in a window of 53 columns the Decline answer was cut off.
 - **Done when:** as in the table; the tests go through 49 window sizes, and stand-in agents speak each protocol through the real `dot ai start`.
@@ -1406,7 +1406,7 @@ dot cli verify <plugin>
 
 - **Problem:** the owner works with several AI CLIs all day, and each has its own commands and keys. `dot ai` adds a third set: Ctrl+D shows changes where Claude Code leaves. An agent ends when its window closes, and a phone cannot reach it.
 - **Change:** one table of commands and keys, Claude Code's, translated for each protocol; the list puts what needs the person first and says why; the screen runs in tmux; undo and limits. Nothing else is added: the owner asked not to overload it.
-- **Files:** `defaults/dot_local/share/dot-ai-tui/src/`, `plugins/ai/`, `docs/AI.md`.
+- **Files:** `defaults/dot_local/share/dot-ai/src/`, `plugins/ai/`, `docs/AI.md`.
 - **Interface:** `dot ai` and the commands typed after `/`. The old keys of v0.2.581 are gone where Claude Code uses them for something else.
 - **Test first:** `/clear` finds nothing in the menu today, and Ctrl+D opens the changes.
 - **Done when:** as in the table.
@@ -1470,10 +1470,10 @@ What these trials found, all repaired on the branch: "auto-accept edits" let Cla
 
 - **Problem:** `dot ai` is a part of the dotfiles (D37). Whoever wants it alone has to take all of them. `features.dot_ai = false` already leaves it out.
 - **Change:** in two steps, each a release of its own.
-  1. The screen. `defaults/dot_local/share/dot-ai-tui` becomes the repository `dot-ai`, with its history. The dotfiles name a tag of it with its commit, and their release builds the program from there into the same signed archive. Nothing changes for a user.
+  1. The screen. `defaults/dot_local/share/dot-ai` becomes the repository `dot-ai`, with its history. The dotfiles name a tag of it with its commit, and their release builds the program from there into the same signed archive. Nothing changes for a user.
   2. The commands. `plugins/ai`, the roster and the sandbox follow. `dot agent` uses the same sandbox, so it has to be a part that both load. From then on `dot-ai` runs without the dotfiles.
 - **Tried on 2026-12-30:** a draft of step 1, on one computer and not published: 74 commits and 160 files. It builds on its own and its 675 tests pass. The tests through the real `dot` are left out there; they stay in the dotfiles.
-- **Files:** `defaults/dot_local/share/dot-ai-tui/`, `defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl`, `lib/dot/install-go-helper.sh`, `tools/release/build-go-helpers.sh`; then `plugins/ai/`, `lib/dot/agent-sandbox*.sh`.
+- **Files:** `defaults/dot_local/share/dot-ai/`, `defaults/run_onchange_25-build-dot-ai.sh.tmpl`, `lib/dot/install-go-helper.sh`, `tools/release/build-go-helpers.sh`; then `plugins/ai/`, `lib/dot/agent-sandbox*.sh`.
 - **Interface:** unchanged.
 - **Test first:** a build from the pinned tag gives the same bytes as the one from the tree.
 - **Done when:** a machine without the dotfiles runs a turn, and one with them notices nothing.
@@ -1637,10 +1637,11 @@ dot cli new <name> --lang bash|go|rust
 
 ##### The first four, in v0.2.583 (D42)
 
-- **What moves:** the program with its tests, fuzz targets and benchmarks: `dot-ai-tui` to `dot-ai`, and `dot-ui`, `dot-mcp`, `dot-policy`. None of them refers to a file outside its own folder. The history comes along with `git subtree split`.
+- **What moves:** the program with its tests, fuzz targets and benchmarks: `dot-ai`, `dot-ui`, `dot-mcp`, `dot-policy`. None of them refers to a file outside its own folder. The history comes along with `git subtree split`.
 - **What stays for now:** the shell part of `dot ai`, `dot ui` and `dot mcp`. It sources `lib/dot` and `scripts/`, which need a shared library first.
 - **How a user gets it:** the dotfiles name one version and one checksum of each program and install the signed build. `dot ai` can be left out, and then says how to install it.
 - **Order:** v0.2.582 is released; the four repositories are made from it; each passes its own checks; the dotfiles install the released programs beside their own copies until both behave the same; the copies are removed.
+- **Where it is (2026-12-31):** the four repositories are public, with their history, CI, protected `main` and a release workflow that builds twice, compares, signs and leaves a draft. The program of `dot ai` is called `dot-ai` everywhere, and an old copy is renamed by the next apply. `check-family.py` and `check-family-files.py` read all seven. `tools/release/pin-programs.py` writes `lib/dot/programs.sha256` from the four releases, and takes only files that GitHub attests; `publish-release.sh` refuses a release of the dotfiles until that is done. Next: release the four, name their files, and take the copies out.
 - **Done when:** seven repositories carry the same version and release together, and a new computer without any of them installs all four with checked signatures.
 - **Rollback:** the copies are still in the history, and the release of v0.2.582 builds them.
 
