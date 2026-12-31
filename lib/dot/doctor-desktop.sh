@@ -11,6 +11,9 @@
 [[ "${_DOT_LIB_DOCTOR_DESKTOP_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_DOCTOR_DESKTOP_LOADED=1
 
+# shellcheck source=source-tree.sh
+source "${BASH_SOURCE[0]%/*}/source-tree.sh"
+
 # _doctor_desktop_niri <niri_cfg>: niri validates its config.
 _doctor_desktop_niri() {
   check_cmd niri && [[ -f "$1" ]] || return 0
@@ -22,7 +25,8 @@ _doctor_desktop_niri() {
 }
 
 # _doctor_desktop_dms_link <dms_link> <dms_dir>: ~/.config/DankMaterialShell
-# points at the dms directory.
+# points at the dms directory. The dotfiles make that link, so an account that
+# never had them does not miss it.
 _doctor_desktop_dms_link() {
   local dms_link="$1" dms_dir="$2" target
   if [[ -L "$dms_link" ]]; then
@@ -32,7 +36,7 @@ _doctor_desktop_dms_link() {
     else
       _warn "DMS config link" "unexpected target: $target"
     fi
-  elif [[ -d "$dms_dir" ]]; then
+  elif [[ -d "$dms_dir" ]] && ! dot_home_without_source; then
     _warn "DMS config link" "missing ~/.config/DankMaterialShell -> dms"
   fi
 }

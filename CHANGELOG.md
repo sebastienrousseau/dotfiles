@@ -15,6 +15,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- In an account without a dotfiles source, as on a ready-made image, `dot apply` says that there is nothing to apply, and `dot doctor` advises neither `install.sh` nor a link that only the dotfiles make.
 - `dot doctor` on a Mac with a minimal setup no longer reports a failure for
   an Ollama that was never installed. It says how to install it.
 - The nightly run that uses each area for real waits for tmux, reads `dot ai list` as it is now, brings mise before it needs it, and shows what runs when a step hangs.

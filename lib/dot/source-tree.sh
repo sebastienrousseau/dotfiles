@@ -61,6 +61,15 @@ dot_chezmoi_tree() {
   (cd "$dir" && pwd -P)
 }
 
+## dot_home_without_source — Whether chezmoi names a source that is not there:
+## nobody set up dotfiles in this account. An image with ready-made files is so.
+## Exit: 1 when the source is there, or chezmoi gives no answer.
+dot_home_without_source() {
+  local dir
+  dir="$(chezmoi source-path 2>/dev/null)" || return 1
+  [[ "$dir" == /* && ! -d "$dir" ]]
+}
+
 ## dot_applied_tree — Print the dotfiles tree to read what is applied from.
 ## Usage: dot_applied_tree <own-tree>
 ## That is dot_chezmoi_tree, or without it dot_source_tree <own-tree>. Only for
