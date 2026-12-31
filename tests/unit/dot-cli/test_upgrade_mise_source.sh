@@ -168,5 +168,10 @@ assert_equals "$INSTALLS/0.2.568" "$(printf '%s\n' "$out" | head -1)" "a whole r
 assert_contains "rc=0" "$out" "and succeeds"
 
 echo ""
+test_start "an_account_without_the_dotfiles_has_nothing_to_update"
+assert_equals "75" "$(phase HOME="$WORK/none" SOURCE="$WORK/none")" "the phase is skipped"
+assert_equals "" "$(cat "$WORK/calls")" "neither mise nor chezmoi is asked to update"
+assert_contains "not installed in this account" "$(cat "$WORK/out")" "and it says why"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
