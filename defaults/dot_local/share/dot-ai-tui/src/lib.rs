@@ -35,6 +35,7 @@ pub mod sanitise;
 pub mod screen;
 mod search;
 pub mod seen;
+pub mod state;
 pub mod stay;
 pub mod store;
 #[cfg(test)]

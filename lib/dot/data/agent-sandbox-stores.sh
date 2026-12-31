@@ -14,7 +14,7 @@ _SBX_STORES=(
   .config/git/credentials .git-credentials .netrc .npmrc .pypirc .gem/credentials
   .local/share/gem/credentials .cargo/credentials.toml .cargo/credentials .config/chezmoi .config/sops
   .config/age .config/dotfiles/secrets .config/dotfiles/ai-local.env
-  .config/dotfiles/ai-local.fish .local/state/dot/ai/serve .local/state/dot/agent .local/state/dot-ai/snapshots .local/share/keyrings
+  .config/dotfiles/ai-local.fish .local/state/dot/ai/serve .local/state/dot/agent .local/state/dot/ai/snapshots .local/state/dot-ai/snapshots .local/share/keyrings
   .local/share/kwalletd .Xauthority .mozilla .thunderbird .config/mozilla .config/google-chrome
   .config/chromium .config/BraveSoftware .config/microsoft-edge .config/vivaldi
   .bash_history .zsh_history .local/share/fish/fish_history .local/share/atuin

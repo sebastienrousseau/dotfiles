@@ -17,6 +17,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- `dot ai` keeps its threads, undo copies and socket in `~/.local/state/dot/ai`. The next `dot ai` moves what is in `~/.local/state/dot-ai` and leaves a link there. End the agents that run in the sandbox before you update: those started earlier do not have the new folder hidden from them.
+- `DOT_AI_STATUS_TTL` and `DOT_AI_PROBE_JOBS` take the place of `DOTFILES_AI_STATUS_TTL` and `DOTFILES_AI_PROBE_JOBS`, which work until 0.2.584. `dot ai ask` no longer needs a program of its own in `~/.local/bin`.
 - doc.dotfiles.io has the Opensource theme of ssg in the colours of a Beonux, light and dark. The menu opens at the part you read, and each page links to its source.
 - Each page of doc.dotfiles.io names its author and the day it last changed, and links to how the pages are written and checked. Its title and description say what is on it.
 - `dot-ui` and `dot ai` have the same colours now, also where no theme of yours is applied: Apple's system colours, or on a Beonux those of its own design system. Text is at 7:1 or more in light and in dark, and no two colours with different meanings look alike. The manual's grey text, buttons and code are at 7:1 as well.

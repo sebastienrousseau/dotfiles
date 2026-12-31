@@ -42,7 +42,7 @@ source "$SCRIPT_DIR/ai/pattern-file.sh"
 
 PATTERN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai/patterns"
 AI_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/ai"
-AI_STATUS_TTL="${DOTFILES_AI_STATUS_TTL:-300}"
+AI_STATUS_TTL="${DOT_AI_STATUS_TTL:-${DOTFILES_AI_STATUS_TTL:-300}}"
 AI_STATUS_CACHE_FILE="${AI_CACHE_DIR}/status.tsv"
 
 # Fallback to source tree if patterns don't exist in config (common in CI).
@@ -106,7 +106,7 @@ _ai_refresh_status_cache() {
   local total=${#ai_entries[@]}
   ui_spinner_start "Probing $total AI tools (cached for ${AI_STATUS_TTL}s)"
 
-  local jobs="${DOTFILES_AI_PROBE_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
+  local jobs="${DOT_AI_PROBE_JOBS:-${DOTFILES_AI_PROBE_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}}"
   local probe_dir
   probe_dir="$(mktemp -d)"
 

@@ -328,9 +328,6 @@ assert_file_exists "$REPO_ROOT/bin/dot" "dot executable must exist"
 test_start "critical_bin_tour_exists"
 assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_tour" "tour executable must exist"
 
-test_start "critical_bin_dot_ai_exists"
-assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_dot-ai" "dot-ai executable must exist"
-
 test_start "critical_bin_extract_exists"
 assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_extract" "extract executable must exist"
 

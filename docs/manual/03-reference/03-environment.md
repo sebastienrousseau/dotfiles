@@ -210,8 +210,8 @@ A default of `0` means off, and `1` means on.
 | Variable | Default | What it does | Read by |
 |:---|:---|:---|:---|
 | `DOTFILES_AI` | `1` | `0` turns the AI helpers of the shells off, and does not install `dot-ai-tui`. | `dot` and others |
-| `DOTFILES_AI_STATUS_TTL` | `300` | Seconds `dot ai list` remembers which tools are installed. | `dot ai` |
-| `DOTFILES_AI_PROBE_JOBS` | one per processor | How many tools `dot ai list` looks at together. | `dot ai` |
+| `DOT_AI_STATUS_TTL` | `300` | Seconds `dot ai list` remembers which tools are installed. | `dot ai` |
+| `DOT_AI_PROBE_JOBS` | one per processor | How many tools `dot ai list` looks at together. | `dot ai` |
 | `DOT_AI_PROBE_SECONDS` | `8` | Seconds that `dot ai list` waits for a tool to say its version. | `dot ai` |
 | `DOTFILES_OLLAMA_MODEL` | `qwen3.5:4b` | Model that `dot ai run ollama` starts. | `dot ai` |
 | `DOT_AI_TMUX` | `1` | `0` opens the screen of `dot ai` without tmux: its agents then end with the window. | `dot-ai-tui` |
@@ -321,6 +321,7 @@ The code also uses these names. Setting them yourself does nothing useful.
 
 | Why | Names |
 |:---|:---|
+| The name up to 0.2.582 of a variable that is DOT_AI_... now; read until 0.2.584 | `DOTFILES_AI_PROBE_JOBS`, `DOTFILES_AI_STATUS_TTL` |
 | The screen of `dot ai` gets it from the tmux that `dot ai` starts | `DOT_AI_STAYS` |
 | Set by dot itself for the programs it starts | `DOTFILES_LOGO_PRINTED`, `DOTFILES_NVIM_UPGRADE`, `DOTFILES_PROVISION_BESIDE`, `DOTFILES_SOURCE_DIR`, `DOT_COMMAND`, `DOT_DOMAIN`, `DOT_GENERATION`, `DOT_HOOK_INTERACTIVE`, `DOT_LOCKED`, `DOT_LOG_DOMAIN`, `DOT_MCP_DOT_BIN`, `DOT_MCP_REPO_ROOT`, `DOT_REPO_ROOT`, `DOT_SDK`, `DOT_STAGE_ROOT`, `DOT_THEME_OPERATION_ID`, `DOT_TRACE_ID`, `DOT_UPGRADE_GLOBALS`, `DOT_UPGRADE_HOOKS`, `DOT_UPGRADE_SYSTEM`, `DOT_VERBOSE` |
 | Set by the shells at their start, for you to read | `DOTFILES_OS`, `DOTFILES_THEME`, `DOTFILES_VERSION` |

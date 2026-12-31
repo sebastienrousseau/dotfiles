@@ -8,7 +8,8 @@ of their source, the variables of docs/settings.toml, the folders for state
 and cache that the code names, and the spelling in the texts. A name that
 does not follow must be in schemas/cli/old-names.toml with the release that
 ends it. An entry whose release is here is a fault, and so is one that
-nothing uses any more.
+nothing uses any more. A name that did change stays on the list with `until`,
+the release that no longer reads the old one.
 
 Usage: check-part-names.py [FOLDER]   (FOLDER: the checkout, for tests)
 """
@@ -121,8 +122,13 @@ def overdue(root: Path, old: dict[str, dict[str, str]]) -> list[str]:
     """Old names whose release is here."""
     data = (root / "defaults/.chezmoidata.toml").read_text(encoding="utf-8")
     now = re.search(r'^dotfiles_version\s*=\s*"([\d.]+)"', data, re.MULTILINE)[1]
-    due = [(name, entry) for name, entry in old.items() if release_of(entry.get("release", "9999")) <= release_of(now)]
-    return [f"{name}: it becomes {entry['new']} in {entry['release']}, and this is {now}" for name, entry in due]
+
+    def is_here(entry: dict[str, str], key: str) -> bool:
+        return release_of(entry.get(key, "9999")) <= release_of(now)
+
+    faults = [f"{name}: it becomes {entry['new']} in {entry['release']}, and this is {now}" for name, entry in old.items() if is_here(entry, "release")]
+    ended = [name for name, entry in old.items() if is_here(entry, "until")]
+    return faults + [f"{name}: read until {old[name]['until']}, and this is {now}; take out what reads it, and this entry" for name in ended]
 
 
 def check(root: Path) -> list[str]:
@@ -132,7 +138,7 @@ def check(root: Path) -> list[str]:
     found = dict([*programs(root, parts), *variables(root, parts), *folders_of_state(root), *spellings(root, parts)])
     faults = [f"{name}: {why}" for name, why in found.items() if name not in old]
     faults += overdue(root, old)
-    return faults + [f"{name}: nothing has this name any more; take it out of old-names.toml" for name in old if name not in found]
+    return faults + [f"{name}: nothing has this name any more; take it out of old-names.toml" for name, entry in old.items() if name not in found and "until" not in entry]
 
 
 def main(argv: list[str]) -> int:

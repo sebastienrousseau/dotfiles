@@ -8,7 +8,7 @@
 #   executable_extract        universal archive extractor
 #   executable_mkscript       scaffold a new shell script
 #   executable_gbd            bulk-delete local git branches
-#   executable_dot-ai         retrieval-augmented query over the dotfiles
+#   dot ai ask                retrieval-augmented query over the dotfiles
 #
 # and for scripts/tools/figlet-banner.sh.
 #
@@ -27,7 +27,7 @@ BINDIR="$REPO_ROOT/defaults/dot_local/bin"
 EXTRACT="$BINDIR/executable_extract"
 MKSCRIPT="$BINDIR/executable_mkscript"
 GBD="$BINDIR/executable_gbd"
-DOT_AI="$BINDIR/executable_dot-ai"
+DOT_AI="$REPO_ROOT/plugins/ai/libexec/ask.sh"
 FIGLET_BANNER="$REPO_ROOT/scripts/tools/figlet-banner.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
@@ -303,7 +303,7 @@ DOTFILES_FIGLET_FONT=big run "$FIGLET_BANNER" x >/dev/null
 assert_file_contains "$CALLS" "figlet -f big x" "DOTFILES_FIGLET_FONT selects the font"
 
 # ===========================================================================
-# executable_dot-ai
+# dot ai ask
 # ===========================================================================
 test_start "dot_ai_requires_a_question"
 rc="$(run "$DOT_AI")"

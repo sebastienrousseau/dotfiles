@@ -978,7 +978,7 @@ old name: ai proxy	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/un
 old name: ai local	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai list: (status table, cached probes)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai tools: install (old spelling of `dot ai install`)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai list: DOTFILES_AI_STATUS_TTL / DOTFILES_AI_PROBE_JOBS control the probe cache	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ai list: DOT_AI_STATUS_TTL / DOT_AI_PROBE_JOBS control the probe cache	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai delegate: retired: runs `dot ai start --bg` (usage without prompt)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai start: [tool]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

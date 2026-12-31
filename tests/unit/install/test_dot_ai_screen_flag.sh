@@ -31,13 +31,13 @@ if command -v chezmoi >/dev/null 2>&1; then
 
   test_start "switched_off_the_program_and_its_source_go_and_the_threads_stay"
   home="$WORK/home"
-  mkdir -p "$home/.local/bin" "$home/.local/share/dot-ai-tui/src" "$home/.local/state/dot-ai/threads"
-  touch "$home/.local/bin/dot-ai-tui" "$home/.local/bin/dot" "$home/.local/state/dot-ai/threads/a.jsonl"
+  mkdir -p "$home/.local/bin" "$home/.local/share/dot-ai-tui/src" "$home/.local/state/dot/ai/threads"
+  touch "$home/.local/bin/dot-ai-tui" "$home/.local/bin/dot" "$home/.local/state/dot/ai/threads/a.jsonl"
   rendered false run_onchange_25-build-dot-ai-tui.sh.tmpl >"$WORK/off.sh"
   HOME="$home" DOTFILES_AI=1 bash "$WORK/off.sh" >/dev/null
   assert_equals "0" "$?" "it ends well"
   left="$(cd "$home" && find . \( -type f -o -name 'dot-ai-tui' \) | sort | tr '\n' ' ')"
-  assert_equals "./.local/bin/dot ./.local/state/dot-ai/threads/a.jsonl " "$left" "only the screen is gone"
+  assert_equals "./.local/bin/dot ./.local/state/dot/ai/threads/a.jsonl " "$left" "only the screen is gone"
   HOME="$home" bash "$WORK/off.sh" >/dev/null
   assert_equals "0" "$?" "and again, with nothing there"
 else

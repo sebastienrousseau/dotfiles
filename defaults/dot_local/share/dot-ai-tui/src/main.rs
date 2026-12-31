@@ -11,6 +11,7 @@ use dot_ai::cli::{self, Next};
 use dot_ai::environment::Environment;
 use dot_ai::roster;
 use dot_ai::screen::{FOLLOW_NO_MORE, Screen};
+use dot_ai::state;
 use dot_ai::stay::{self, Ask};
 use dot_ai::store;
 use dot_ai::world::world;
@@ -46,6 +47,7 @@ fn open_screen(environment: &Environment, ask: Ask) -> Result<(), String> {
         return Err("the screen needs a terminal; `dot ai list` prints the agents".to_owned());
     }
     let folder = std::env::current_dir().map_err(|e| format!("this folder is gone: {e}"))?;
+    state::bring_over(environment);
     if has_nothing_to_show(environment, &folder) {
         println!(
             "No AI is ready. {}, or install an agent, as with: dot ai install claude",
@@ -89,8 +91,7 @@ fn has_nothing_to_show(environment: &Environment, folder: &Path) -> bool {
 
 /// The screen itself.
 fn show(environment: &Environment, ask: Ask, folder: PathBuf) -> Result<(), String> {
-    let state = environment.folder("XDG_STATE_HOME", ".local/state");
-    store::keep_in(state.join("dot-ai/snapshots"));
+    store::keep_in(state::folder(environment).join("snapshots"));
     let mut screen = Screen::new(world(environment, folder.clone(), roster::TOOLS), "");
     screen.show_what_is_asked(ask, folder);
     if stay::stays_in(environment).is_some() {

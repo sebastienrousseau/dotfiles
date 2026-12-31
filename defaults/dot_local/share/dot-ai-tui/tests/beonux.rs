@@ -58,7 +58,7 @@ impl Home {
 
     /// All that the threads hold.
     fn threads(&self) -> String {
-        let folder = self.0.join(".local/state/dot-ai/threads");
+        let folder = self.0.join(".local/state/dot/ai/threads");
         let files = fs::read_dir(folder).into_iter().flatten().flatten();
         files
             .filter_map(|f| fs::read_to_string(f.path()).ok())

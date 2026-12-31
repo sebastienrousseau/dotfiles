@@ -152,7 +152,7 @@ It needs a git repository, and does not touch your index or your commits. Files 
 
 So are a file of more than 100 MB, files of more than 1 MB beyond 1 GB in all, a repository inside the project, and a file whose name is no text.
 
-Copies are kept for 30 days in `~/.local/state/dot-ai/snapshots`, which only you can read and no agent in the sandbox can; you can delete that folder, and with it the way back. The first turn of a day reads every file of the project once, so in a very large one it starts later.
+Copies are kept for 30 days in `~/.local/state/dot/ai/snapshots`, which only you can read and no agent in the sandbox can; you can delete that folder, and with it the way back. The first turn of a day reads every file of the project once, so in a very large one it starts later.
 
 Not covered is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
 
@@ -331,7 +331,7 @@ These tools are not installed for you. Install what you want with `dot ai instal
 
 On the maintainer's computers (`features.maintainer`) four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
 
-`dot ai list` shows install status grouped by role and offers an interactive install picker. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOTFILES_AI_STATUS_TTL`).
+`dot ai list` shows install status grouped by role and offers an interactive install picker. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOT_AI_STATUS_TTL`).
 
 ## Run cost and telemetry
 

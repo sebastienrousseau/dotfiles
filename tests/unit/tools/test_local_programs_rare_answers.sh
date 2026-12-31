@@ -51,8 +51,8 @@ assert_equals "0|[] --new a b" "$RC|$OUT" "and gets every word"
 test_start "a_question_without_the_dotfiles_says_what_to_set"
 stand_in chezmoi 'exit 1'
 RC=0
-OUT="$(cd "$WORK/home" && HOME="$WORK/home" DOTFILES_DIR='' PATH="$WORK/bin:$PATH" "$BASH" "$BIN/executable_dot-ai" why 2>&1)" || RC=$?
-assert_equals "1|dot-ai: the dotfiles were not found. Set DOTFILES_DIR to their folder." "$RC|$OUT" "and stops"
+OUT="$(cd "$WORK/home" && HOME="$WORK/home" DOTFILES_DIR='' PATH="$WORK/bin:$PATH" "$BASH" "$REPO_ROOT/plugins/ai/libexec/ask.sh" why 2>&1)" || RC=$?
+assert_equals "1|dot ai ask: the dotfiles were not found. Set DOTFILES_DIR to their folder." "$RC|$OUT" "and stops"
 
 test_start "the_load_of_zsh_is_averaged_over_its_runs"
 stand_in zsh 'n=$(cat n 2>/dev/null || echo 0); echo $((n + 2)) >n; echo $((n + 2))'

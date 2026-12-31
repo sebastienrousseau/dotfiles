@@ -59,6 +59,14 @@ rm "$C/defaults/dot_local/bin/executable_dot-ai-tui"
 printf '"dot-ai-tui" = { kept = "x" }\n' >"$C/schemas/cli/old-names.toml"
 assert_equals "part names: dot-ai-tui: nothing has this name any more; take it out of old-names.toml" "$(judge)" "and one that is gone leaves the list"
 
+test_start "part_names_an_old_name_is_read_for_one_release_more"
+fresh
+printf '"DOTFILES_AI_X" = { new = "DOT_AI_X", until = "0.2.12" }\n' >"$C/schemas/cli/old-names.toml"
+judge >/dev/null && rc=0 || rc=$?
+assert_equals "0" "$rc" "it stays on the list after the change"
+printf 'dotfiles_version = "0.2.12"\n' >"$C/defaults/.chezmoidata.toml"
+assert_equals "part names: DOTFILES_AI_X: read until 0.2.12, and this is 0.2.12; take out what reads it, and this entry" "$(judge)" "and then goes"
+
 test_start "part_prints_its_name_and_version"
 export HOME="$WORK/home" XDG_CACHE_HOME="$WORK/home/.cache"
 mkdir -p "$HOME"

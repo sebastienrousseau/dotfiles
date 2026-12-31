@@ -3,7 +3,7 @@
 
 //! The threads and where they are kept.
 //!
-//! A thread is two files in `$XDG_STATE_HOME/dot-ai/threads`: `ID.json`, the
+//! A thread is two files in `$XDG_STATE_HOME/dot/ai/threads`: `ID.json`, the
 //! line of the list (replaced whole), and `ID.jsonl`, what was said (only
 //! ever added to). The list reads the first alone, so it opens as fast with
 //! long threads; and a crash can cost the last line, never the thread.

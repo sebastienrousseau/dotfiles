@@ -2,23 +2,25 @@
 # shellcheck disable=SC2034,SC1091
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Dotfiles AI RAG (Retrieval-Augmented Generation)
-# Usage: dot ai ask "how do I list files?"
+# `dot ai ask QUESTION`: ask an agent about these dotfiles, with the lines of
+# their docs and shell configuration that have the words of the question.
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../lib/dot/ui.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
+
 # The dotfiles: the shells export DOTFILES_DIR; anything else asks chezmoi.
-if [[ ! -f "${DOTFILES_DIR:-}/lib/dot/ui.sh" ]]; then
+if [[ ! -d "${DOTFILES_DIR:-}/docs" ]]; then
   DOTFILES_DIR="$(chezmoi source-path 2>/dev/null)" || DOTFILES_DIR=""
   DOTFILES_DIR="${DOTFILES_DIR%/defaults}"
-  [[ -f "$DOTFILES_DIR/lib/dot/ui.sh" ]] || DOTFILES_DIR="$HOME/.dotfiles"
+  [[ -d "$DOTFILES_DIR/docs" ]] || DOTFILES_DIR="$HOME/.dotfiles"
 fi
-if [[ ! -f "$DOTFILES_DIR/lib/dot/ui.sh" ]]; then
-  echo "dot-ai: the dotfiles were not found. Set DOTFILES_DIR to their folder." >&2
+if [[ ! -d "$DOTFILES_DIR/docs" ]]; then
+  echo "dot ai ask: the dotfiles were not found. Set DOTFILES_DIR to their folder." >&2
   exit 1
 fi
-# shellcheck source=../../../lib/dot/ui.sh
-source "$DOTFILES_DIR/lib/dot/ui.sh"
 
 QUERY="$*" # quoted or not: every word is part of the question
 if [[ -z "$QUERY" ]]; then

@@ -114,8 +114,8 @@ run dot mcp check
 lacks "command not found" "$OUT" "and dot mcp check runs to its end"
 
 test_start "the_tools_beside_dot_find_the_release_too"
-run bash "$TREES/9.9.1/defaults/dot_local/bin/executable_dot-ai"
-assert_contains "Usage: dot ai ask" "$OUT" "dot-ai starts"
+run bash "$TREES/9.9.1/plugins/ai/libexec/ask.sh"
+assert_contains "Usage: dot ai ask" "$OUT" "dot ai ask starts"
 if command -v python3 >/dev/null 2>&1; then
   run python3 "$TREES/9.9.1/scripts/tools/detect-collisions.py"
   assert_contains "$TREES/9.9.1/defaults/.chezmoitemplates" "$OUT" "detect-collisions.py scans the release"
