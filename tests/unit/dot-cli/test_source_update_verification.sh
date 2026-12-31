@@ -249,6 +249,18 @@ git -C "$CHECKOUT" config "url.$WORK/sebastienrousseau/dotfiles.git.insteadOf" m
 update system
 refused "ours by way of a mirror" "signed neither by"
 
+setup "$OURS"
+publish none two
+# grep stops at the first of them while the rest is still to come: that is a
+# match, not the end of one.
+for ((i = 0; i < 2000; i++)); do printf '\turl = https://example.invalid/a/long/address/%s.git\n' "$i"; done >"$WORK/many"
+{
+  printf '[remote "origin"]\n'
+  cat "$WORK/many"
+} >>"$CHECKOUT/.git/config"
+update system
+refused "ours before many others" "signed neither by"
+
 test_start "a_setting_git_cannot_read_is_no_permission"
 setup someone/dotfiles.git
 publish none two
