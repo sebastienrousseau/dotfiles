@@ -218,7 +218,7 @@ new_case
 cat >"$D/stubs/bash" <<EOF
 #!$REAL_BASH
 case "\$1" in
-  */diagnostics/alias-governance.sh) echo "governance policy=\$DOTFILES_ALIAS_POLICY" >>"$D/calls"; exit "\${GOVERNANCE_RC:-0}" ;;
+  */shell/libexec/alias-governance.sh) echo "governance policy=\$DOTFILES_ALIAS_POLICY" >>"$D/calls"; exit "\${GOVERNANCE_RC:-0}" ;;
 esac
 exec "$REAL_BASH" "\$@"
 EOF

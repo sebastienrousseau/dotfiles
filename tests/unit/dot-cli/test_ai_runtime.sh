@@ -68,21 +68,23 @@ ai() {
 calls() { paste -sd '|' "$WORK/calls" 2>/dev/null; }
 
 test_start "hc_start_names_and_starts_the_agent"
+mkdir -p "$WORK/harbor"
+cd "$WORK/harbor" || exit 1 # the folder names the session
 : >"$WORK/calls"
 ai hc start --bg claude
 assert_equals "0" "$RC" "starts"
-assert_equals "hc ls --json|hc run --bg --name claude-1 --label dot=agent -- $WORK/bin/claude" "$(calls)" \
+assert_equals "hc ls --json|hc run --bg --name cla-harbor --label dot=agent -- $WORK/bin/claude" "$(calls)" \
   "the first free name, labelled, the roster's binary"
-assert_contains "Started claude-1 (claude, on hc)" "$OUT" "says what it started"
-echo '{"terminals":[{"address":"t1","name":"claude-1"},{"address":"t2","name":"claude-2"}],"hidden_finished":0,"machines":[]}' >"$WORK/hc-ls"
+assert_contains "Started cla-harbor (claude, on hc)" "$OUT" "says what it started"
+echo '{"terminals":[{"address":"t1","name":"cla-harbor"},{"address":"t2","name":"cla-harbor-2"}],"hidden_finished":0,"machines":[]}' >"$WORK/hc-ls"
 : >"$WORK/calls"
-ai hc start --bg --cwd /src claude
-assert_contains "hc run --bg --name claude-3 --cwd /src" "$(calls)" "the next free name, in --cwd"
+ai hc start --bg --cwd "$WORK/harbor" claude
+assert_contains "hc run --bg --name cla-harbor-3 --cwd $WORK/harbor" "$(calls)" "the next free name, in --cwd"
 rm -f "$WORK/hc-ls"
 : >"$WORK/calls"
 FAIL_HC_LS=1 ai hc start --bg claude
 assert_equals "0" "$RC" "an hc ls that fails leaves every name free"
-assert_contains "--name claude-1" "$(calls)" "and the first is taken"
+assert_contains "--name cla-harbor" "$(calls)" "and the first is taken"
 
 test_start "hc_start_with_a_task_waits_for_the_agent_then_sends_it"
 echo '{"terminal":"t1","ended":true,"reason":"status","status":"idle","turn":0,"children":[]}' >"$WORK/hc-wait"
@@ -129,7 +131,7 @@ FAIL_HC=1 ai hc start --bg --name busy claude
 assert_equals "1" "$RC" "a start hc refuses fails"
 assert_contains "could not start" "$OUT" "and says so"
 ai hc start --bg --name 'Bad Name' claude
-assert_contains "1 to 32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
+assert_contains "1 to 48 of A-Z a-z 0-9 - _" "$OUT" "a name hc would refuse"
 ai hc send rev
 assert_equals "64" "$RC" "send needs text"
 ai hc wait --timeout soon
@@ -164,12 +166,12 @@ echo '{"terminal":"t1","ended":true,"reason":"status","status":"idle","turn":1,"
 ai hc delegate "add a CHANGELOG entry" 10 claude 60
 assert_equals "0" "$RC" "still works"
 assert_contains "retired: dot ai start --bg" "$OUT" "and says what replaces it"
-assert_contains "hc send claude-1 add a CHANGELOG entry|hc wait claude-1 --timeout 60 --json" "$(calls)" \
+assert_contains "hc send cla-harbor add a CHANGELOG entry|hc wait cla-harbor --timeout 60 --json" "$(calls)" \
   "the task goes to a background claude, then it waits with the timeout given"
 : >"$WORK/calls"
 ai hc delegate "fix the typo"
 assert_equals "0" "$RC" "the prompt alone will do"
-assert_contains "hc send claude-1 fix the typo|hc wait claude-1 --timeout 180 --json" "$(calls)" \
+assert_contains "hc send cla-harbor fix the typo|hc wait cla-harbor --timeout 180 --json" "$(calls)" \
   "claude, and wait's own timeout"
 
 test_start "a_report_counts_from_the_start_second_or_after_a_send"

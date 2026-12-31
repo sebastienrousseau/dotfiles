@@ -44,6 +44,12 @@ show_row() {
   done
 }
 
+# show_known NAME: NAME is a setting, or all of them; anything else is a usage error.
+show_known() {
+  [[ " all $(security_settings) " == *" $1 "* ]] ||
+    dot_usage_error "unknown setting '$1'" "dot security status|firewall show|telemetry show|dns show|lock show|usb show [--json]"
+}
+
 show_main() {
   local asked="${1:-all}" json=0 values=1 name sep="" rc=0
   case "${2:-}" in
@@ -51,8 +57,7 @@ show_main() {
     "") ;;
     *) dot_usage_error "unexpected argument '$2'" "dot security status|firewall show|telemetry show|dns show|lock show|usb show [--json]" ;;
   esac
-  [[ "$asked" == all || " $(security_settings | tr '\n' ' ') " == *" $asked "* ]] ||
-    dot_usage_error "unknown setting '$asked'" "dot security status|firewall show|telemetry show|dns show|lock show|usb show [--json]"
+  show_known "$asked"
   [[ "$asked" != all ]] || asked="$(security_settings)" values=0
   if ((json)); then
     printf '{"schema":"security/status.v1","platform":"%s","controls":[' "$(dot_platform_id)"

@@ -85,6 +85,13 @@ _ai_rt_task_ok() {
   done
 }
 
+# _ai_rt_new_name BACKEND PATH: CLA-dotfiles, or CLA-dotfiles-2 when that is live.
+_ai_rt_new_name() {
+  local code
+  code="$(ai_roster_code "${2##*/}")" || code="${2##*/}"
+  dot_rt_free_name "$1" "$(dot_rt_agent_name "$1" "$code" "${AI_RT_OPT_CWD:-.}")"
+}
+
 # cmd_ai_start_bg [--bg] [--name N] [--cwd D] [--sandbox] AGENT [TASK...]: start AGENT in
 # a terminal of its own and return; sets AI_RT_NAME to its name.
 cmd_ai_start_bg() {
@@ -97,7 +104,7 @@ cmd_ai_start_bg() {
   shift
   path="$(_ai_rt_agent_path "$agent")" || return 1
   backend="$(_ai_rt_backend)" || return 1
-  name="${AI_RT_OPT_NAME:-$(dot_rt_free_name "$backend" "$agent")}"
+  name="${AI_RT_OPT_NAME:-$(_ai_rt_new_name "$backend" "$path")}"
   dot_rt_name_ok "$name" || _ai_rt_usage "$(dot_rt_name_rule)" || return
   _ai_rt_launch "$backend" "$name" "$agent" "$path" "$@"
 }

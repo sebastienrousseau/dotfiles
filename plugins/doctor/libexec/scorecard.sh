@@ -17,15 +17,17 @@ export DOT_COMMAND="scorecard"
 
 ui_init
 
-if ! command -v python3 >/dev/null 2>&1; then
-  ui_err "python3" "required for scorecard"
-  exit 1
-fi
+# needs_python3: python3 reads the documents.
+needs_python3() {
+  command -v python3 >/dev/null 2>&1 || {
+    ui_err "python3" "required for scorecard"
+    exit 1
+  }
+}
+needs_python3
 
 JSON_OUTPUT=false
-if [[ "${1:-}" == "--json" || "${1:-}" == "-j" ]]; then
-  JSON_OUTPUT=true
-fi
+case "${1:-}" in --json | -j) JSON_OUTPUT=true ;; esac
 
 extract_json() {
   # strip any leading noise before the JSON payload
@@ -37,6 +39,11 @@ extract_json() {
 # JSON is usable, so it is ignored here; an empty document is caught below.
 collect_json() {
   env -u SHELLOPTS bash "$SCRIPT_DIR/$1" --json 2>/dev/null | extract_json || true
+}
+
+# security_json: the same of the security part, which may be installed elsewhere.
+security_json() {
+  dot_ask security score show --json 2>/dev/null </dev/null | extract_json || true
 }
 
 # fields <health> <security> <perf>: the seven values the card shows, on one
@@ -129,13 +136,17 @@ record_scores() {
   dot_metric "scorecard_perf" "$perf_score" "percent"
 }
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/dot-scorecard.XXXXXX")"
-trap 'rm -rf "${work:?}"' EXIT
-collect_json health.sh >"$work/health" &
-dot_ask security score show --json 2>/dev/null </dev/null | extract_json >"$work/security" &
-wait
-health_json=$(cat "$work/health")
-security_json=$(cat "$work/security")
+# collect_both: health_json and security_json, gathered at the same time.
+collect_both() {
+  work="$(mktemp -d "${TMPDIR:-/tmp}/dot-scorecard.XXXXXX")"
+  trap 'rm -rf "${work:?}"' EXIT
+  collect_json health.sh >"$work/health" &
+  security_json >"$work/security" &
+  wait
+  health_json=$(cat "$work/health")
+  security_json=$(cat "$work/security")
+}
+collect_both
 # Alone: it times the shells, and company would slow them.
 perf_json=$(collect_json perf.sh)
 

@@ -63,13 +63,14 @@ dot_rt_backend() {
 }
 
 # dot_rt_name_rule: what dot_rt_name_ok asks, for whoever refuses a name.
-dot_rt_name_rule() { printf 'a name is 1 to 32 of a-z 0-9 - _, and does not start with -'; }
+dot_rt_name_rule() { printf 'a name is 1 to 48 of A-Z a-z 0-9 - _, and does not start with -'; }
 
-# dot_rt_name_ok NAME: hc's rule, 1-32 of a-z 0-9 - _, which tmux takes too;
+# dot_rt_name_ok NAME: 1-48 of A-Z a-z 0-9 - _, which tmux takes as it is
+# (herdr-core takes no capitals: dot_rt_agent_name gives it small letters);
 # but one that starts with - is an option to whoever is given it.
 dot_rt_name_ok() {
   local LC_ALL=C # elsewhere [a-z] has é in it
-  [[ "$1" =~ ^[a-z0-9_][a-z0-9_-]{0,31}$ ]]
+  [[ "$1" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,47}$ ]]
 }
 
 # _dot_rt_one NAME: whether tmux can take "=NAME:" for one session: without a
@@ -95,14 +96,27 @@ dot_rt_live() {
 # dot_rt_names BACKEND: the same, and none when the runtime did not say.
 dot_rt_names() { dot_rt_live "$1" || true; }
 
-# dot_rt_free_name BACKEND BASE: BASE-1, BASE-2, ... the first not in use.
+# dot_rt_agent_name BACKEND CODE DIR: CODE-repository, the name of an agent's
+# session (docs/SESSIONS.md); outside a repository the folder gives it.
+dot_rt_agent_name() {
+  local dir name
+  dir="$(git -C "${3:-.}" rev-parse --show-toplevel 2>/dev/null)" || dir="$(cd "${3:-.}" && pwd)" || dir=""
+  name="${dir##*/}" name="${name#.}"
+  name="$(printf '%s' "$name" | tr '.:' '__' | LC_ALL=C tr -cd '[:alnum:]_-' | head -c 32)"
+  name="$2-${name:-workspace}"
+  [[ "$1" != hc ]] || name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | head -c 29)"
+  printf '%s' "$name"
+}
+
+# dot_rt_free_name BACKEND BASE: BASE, BASE-2, BASE-3, ... the first not in use.
 dot_rt_free_name() {
-  local names n=1
+  local names n=1 name="$2"
   names=$'\n'"$(dot_rt_names "$1")"$'\n'
-  while [[ "$names" == *$'\n'"$2-$n"$'\n'* ]]; do
+  while [[ "$names" == *$'\n'"$name"$'\n'* ]]; do
     n=$((n + 1))
+    name="$2-$n"
   done
-  printf '%s-%d' "$2" "$n"
+  printf '%s' "$name"
 }
 
 # dot_rt_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when

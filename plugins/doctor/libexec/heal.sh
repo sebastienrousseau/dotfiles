@@ -33,7 +33,7 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/utils.sh"
 # shellcheck source=../../../lib/dot/lock.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/lock.sh"
 DOT_COMMAND="heal"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+REPO_ROOT="${SCRIPT_DIR%/plugins/*}"
 DOTFILES_SOURCE="$REPO_ROOT"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/doctor"
 HEAL_LOG="$STATE_DIR/heal.log"

@@ -27,6 +27,7 @@ fixture_root() {
   root="$(mktemp -d "$_rt_tmp/root.XXXXXX")"
   for path in plugins/ai/roster.toml plugins/ai/roster.json plugins/ai/dot-plugin.toml \
     plugins/agent/dot-plugin.toml defaults/.chezmoidata.toml lib/dot/data/ai-roster.sh defaults/dot_local/bin/executable_tmux-ai \
+    defaults/dot_local/bin/executable_dot-agent-session \
     defaults/dot_local/share/dot-ai-tui/src/roster.rs; do
     mkdir -p "$root/$(dirname "$path")"
     cp "$REPO_ROOT/$path" "$root/$path"
@@ -39,7 +40,7 @@ assert_equals "0" "$(python3 "$GEN" --check >/dev/null 2>&1 && echo 0 || echo $?
 
 test_start "roster_check_fails_when_a_tool_is_added"
 root="$(fixture_root)"
-printf '\n[[tool]]\nname = "newbot"\nbin = "newbot"\ntitle = "New Bot"\nsummary = "A new agent"\ngroup = "agents"\nrole = "agent"\n' \
+printf '\n[[tool]]\nname = "newbot"\nbin = "newbot"\ntitle = "New Bot"\nsummary = "A new agent"\ngroup = "agents"\nrole = "agent"\ncode = "NEW"\n' \
   >>"$root/plugins/ai/roster.toml"
 rc=0
 err="$(python3 "$GEN" --check --root "$root" 2>&1)" || rc=$?
@@ -59,6 +60,18 @@ rc=0
 err="$(python3 "$GEN" --check --root "$root" 2>&1)" || rc=$?
 assert_equals "2" "$rc" "a package with no [ai_tools] pin is refused"
 assert_contains "has no pin" "$err" "the error names the missing pin"
+
+test_start "roster_wants_a_code_of_its_own_for_every_agent"
+for code in '' 'code = "New"\n' 'code = "CLA"\n' 'code = "GEM"\n'; do
+  root="$(fixture_root)"
+  # shellcheck disable=SC2059 # the code's line holds its own newline
+  printf '\n[[tool]]\nname = "newbot"\nbin = "newbot"\ntitle = "New Bot"\nsummary = "x"\ngroup = "agents"\nrole = "agent"\n'"$code" \
+    >>"$root/plugins/ai/roster.toml"
+  rc=0
+  err="$(python3 "$GEN" --check --root "$root" 2>&1)" || rc=$?
+  assert_equals "2" "$rc" "refused with '$code'"
+  assert_contains "code" "$err" "and why"
+done
 
 test_start "roster_rejects_a_name_used_twice"
 root="$(fixture_root)"

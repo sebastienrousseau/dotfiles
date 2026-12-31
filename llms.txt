@@ -90,7 +90,7 @@ Every command is `dot <domain> [object] <verb>`. `dot help all` lists them, `dot
 ## Operations
 
 - [Performance](docs/operations/PERFORMANCE.md): `dot doctor perf show`, `EVALCACHE_TIMING`
-- [Health and drift](scripts/diagnostics/): `dot doctor check`, `dot doctor status`, `dot doctor drift show`
+- [Health and drift](plugins/doctor/libexec/): `dot doctor check`, `dot doctor status`, `dot doctor drift show`
 - [Repair and undo](scripts/ops/): `dot doctor fix`, `dot doctor rollback`
 - [Troubleshooting](docs/guides/TROUBLESHOOTING.md)
 

@@ -32,6 +32,9 @@ _ai_roster_find() {
 # ai_roster_bin <name|alias>: the tool's binary; 1 for a name not in the roster.
 ai_roster_bin() { _ai_roster_get "$AI_ROSTER_BIN_OF" "$1"; }
 
+# ai_roster_code <binary>: the three capitals its sessions begin with.
+ai_roster_code() { _ai_roster_get "$AI_ROSTER_CODE_OF" "$1"; }
+
 # ai_roster_package <binary>: its mise package; 1 when it has none.
 ai_roster_package() { _ai_roster_get "$AI_ROSTER_PACKAGE_OF" "$1"; }
 

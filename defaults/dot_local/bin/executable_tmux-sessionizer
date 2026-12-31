@@ -98,7 +98,7 @@ list_sessions() {
 list_dir() {
   local name
   name=$(session_name_of "$2")
-  if ! tmux has-session -t="$name" 2>/dev/null; then
+  if ! tmux has-session -t "=$name:" 2>/dev/null; then
     list_line "$1" "$name" "${DIM}$2"
   fi
 }
@@ -172,7 +172,7 @@ switch_to() {
       ;;
     dir)
       session_name=$(format_name "$value")
-      if ! tmux has-session -t="$session_name" 2>/dev/null; then
+      if ! tmux has-session -t "=$session_name:" 2>/dev/null; then
         # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
         tmux new-session -ds "$session_name" -c "${value//[#]/##}"
         # Record in zoxide
@@ -181,16 +181,16 @@ switch_to() {
       ;;
     name)
       session_name="$value"
-      if ! tmux has-session -t="$session_name" 2>/dev/null; then
+      if ! tmux has-session -t "=$session_name:" 2>/dev/null; then
         tmux new-session -ds "$session_name"
       fi
       ;;
   esac
 
   if [[ -z "${TMUX:-}" ]]; then
-    tmux attach-session -t "$session_name"
+    tmux attach-session -t "=$session_name:"
   else
-    tmux switch-client -t "$session_name"
+    tmux switch-client -t "=$session_name:"
   fi
 }
 
@@ -213,7 +213,7 @@ kill_session() {
     --no-sort) || return 0
 
   if [[ -n "$selected" ]]; then
-    tmux kill-session -t "$selected"
+    tmux kill-session -t "=$selected:"
     echo "${RED}Killed:${NC} $selected"
   fi
 }
@@ -270,7 +270,7 @@ main() {
       --reverse \
       --no-sort \
       --no-preview \
-      --bind "ctrl-x:execute-silent(tmux kill-session -t {2} 2>/dev/null)+reload($relist)"
+      --bind "ctrl-x:execute-silent(tmux kill-session -t \"=\"{2}\":\" 2>/dev/null)+reload($relist)"
   ) || exit 0
 
   if [[ -n "$selected" ]]; then

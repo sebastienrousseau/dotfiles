@@ -252,15 +252,17 @@ _doctor_os_specific_detection() {
 # is a warning; one holding files, or still syncing down, is not.
 # Without a chezmoi source (status exits 3) there is no row.
 # DOT_DOCTOR_OS and DOT_DOCTOR_ICLOUD stand in for uname and the script.
+_doctor_icloud_status() {
+  if [[ -n "${DOT_DOCTOR_ICLOUD:-}" ]]; then
+    bash "$DOT_DOCTOR_ICLOUD" status
+  else
+    dot_ask system icloud status
+  fi
+}
 _doctor_icloud_links() {
   local out last rc=0
   [[ "${DOT_DOCTOR_OS:-$(uname -s)}" == Darwin ]] || return 0
-  if [[ -n "${DOT_DOCTOR_ICLOUD:-}" ]]; then
-    [[ -f "$DOT_DOCTOR_ICLOUD" ]] || return 0
-    out="$(bash "$DOT_DOCTOR_ICLOUD" status 2>&1)" || rc=$?
-  else
-    out="$(dot_ask system icloud status 2>&1)" || rc=$?
-  fi
+  out="$(_doctor_icloud_status 2>&1)" || rc=$?
   # 3: no chezmoi source yet, so no links to report; chezmoi's own rows say so.
   [[ "$rc" != 3 ]] || return 0
   if [[ "$rc" != 0 ]]; then
