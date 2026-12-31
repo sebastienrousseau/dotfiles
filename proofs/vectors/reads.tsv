@@ -360,6 +360,14 @@ tool list	--no-such-option	all	yes	no
 tool export		all	yes	yes
 tool export		only	yes	yes
 tool export	--no-such-option	all	yes	no
+top record show		all	yes	yes
+top record show		only dot-top	yes	yes
+top record show		no dot-top	yes	no
+top record show	--no-such-option	all	yes	no
+top report show		all	yes	yes
+top report show		only dot-top	yes	yes
+top report show		no dot-top	yes	no
+top report show	--no-such-option	all	yes	no
 ui show		all	yes	yes
 ui show		only	yes	yes
 ui show	--no-such-option	all	yes	no

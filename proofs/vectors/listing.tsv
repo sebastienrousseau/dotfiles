@@ -177,6 +177,9 @@ help	tool remove
 help	tool set
 help	tool export
 help	tool new
+help	top record start
+help	top record show
+help	top report show
 help	ui show
 help	ui select
 help	ui run
@@ -200,6 +203,7 @@ offer	shell	history alias status update clean
 offer	system	schedule settings icloud status update clean show
 offer	theme	wallpaper font show list set
 offer	tool	list install update remove set export new
+offer	top	record report
 offer	ui	table show select run
 offer	agent mode	list show set run
 offer	agent context	show check apply
@@ -250,4 +254,6 @@ offer	system settings	show apply
 offer	system icloud	status apply
 offer	theme wallpaper	set
 offer	theme font	list install
+offer	top record	start show
+offer	top report	show
 offer	ui table	show

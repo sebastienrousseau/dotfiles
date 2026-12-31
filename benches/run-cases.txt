@@ -34,6 +34,7 @@ help:smoke-test||127
 
 -|ai gateway serve|runs until it is stopped
 -|mcp serve|runs until it is stopped
+-|top record start|runs until it is stopped
 -|session open|takes over the terminal
 -|session select|needs a terminal to choose in
 -|ui select|needs a terminal to choose in
@@ -149,6 +150,8 @@ ui-show|ui show|0|50|170
 ui-table-show|ui table show|0|50|150
 session-list|session list|0/1|50|60
 intelligence|top|0|60|230
+top-record-show|top record show|0/1/64|50|140
+top-report-show|top report show|0/1|50|140
 ai-tools|ai list|0|100|410
 ai-doctor|ai check|0/1|590|700
 ai-cost|ai cost show|0/1|220|270

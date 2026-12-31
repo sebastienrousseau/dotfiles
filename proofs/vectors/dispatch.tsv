@@ -328,6 +328,16 @@ theme|font|zz|a b	refused|127	-
 theme|fontq	entry|theme|fontq	-
 theme|font|--help	shown	-
 theme|font|--|--help	entry|theme|font|list|--|--help	-
+top|record	entry|top|record|show	-
+top|record|zz|a b	refused|127	-
+top|recordq	entry|top|recordq	-
+top|record|--help	shown	-
+top|record|--|--help	entry|top|record|show|--|--help	-
+top|report	entry|top|report|show	-
+top|report|zz|a b	refused|127	-
+top|reportq	entry|top|reportq	-
+top|report|--help	shown	-
+top|report|--|--help	entry|top|report|show|--|--help	-
 ui|table	entry|ui|table|show	-
 ui|table|zz|a b	refused|127	-
 ui|tableq	refused|127	-
@@ -1233,6 +1243,21 @@ tool|new|zz|a b	entry|tool|new|zz|a b	tool
 tool|newq	entry|tool|newq	-
 tool|new|--help	shown	-
 tool|new|--|--help	entry|tool|new|--|--help	tool
+top|record|start	entry|top|record|start	top
+top|record|start|zz|a b	entry|top|record|start|zz|a b	top
+top|record|startq	refused|127	-
+top|record|start|--help	shown	-
+top|record|start|--|--help	entry|top|record|start|--|--help	top
+top|record|show	entry|top|record|show	-
+top|record|show|zz|a b	entry|top|record|show|zz|a b	-
+top|record|showq	refused|127	-
+top|record|show|--help	shown	-
+top|record|show|--|--help	entry|top|record|show|--|--help	-
+top|report|show	entry|top|report|show	-
+top|report|show|zz|a b	entry|top|report|show|zz|a b	-
+top|report|showq	refused|127	-
+top|report|show|--help	shown	-
+top|report|show|--|--help	entry|top|report|show|--|--help	-
 ui|show	entry|ui|show	-
 ui|show|zz|a b	entry|ui|show|zz|a b	-
 ui|showq	refused|127	-
@@ -2762,6 +2787,15 @@ tool|export|--|-Z	entry|tool|export|--|-Z	-
 tool|new|--no-such-option	refused|64	-
 tool|new|a|-Z	refused|64	-
 tool|new|--|-Z	entry|tool|new|--|-Z	tool
+top|record|start|--no-such-option	refused|64	-
+top|record|start|a|-Z	refused|64	-
+top|record|start|--|-Z	entry|top|record|start|--|-Z	top
+top|record|show|--no-such-option	refused|64	-
+top|record|show|a|-Z	refused|64	-
+top|record|show|--|-Z	entry|top|record|show|--|-Z	-
+top|report|show|--no-such-option	refused|64	-
+top|report|show|a|-Z	refused|64	-
+top|report|show|--|-Z	entry|top|report|show|--|-Z	-
 ui|show|--no-such-option	refused|64	-
 ui|show|a|-Z	refused|64	-
 ui|show|--|-Z	entry|ui|show|--|-Z	-
@@ -3907,6 +3941,26 @@ tool|export|--compact	entry|tool|export|--compact	-
 tool|export|--compact|-Z	refused|64	-
 tool|export|--compact=-Z|x	entry|tool|export|--compact=-Z|x	-
 tool|export|--compactx	refused|64	-
+top|record|show|--days	entry|top|record|show|--days	-
+top|record|show|--days|-Z	entry|top|record|show|--days|-Z	-
+top|record|show|--days=-Z|x	entry|top|record|show|--days=-Z|x	-
+top|record|show|--daysx	refused|64	-
+top|record|show|--json	entry|top|record|show|--json	-
+top|record|show|--json|-Z	refused|64	-
+top|record|show|--json=-Z|x	entry|top|record|show|--json=-Z|x	-
+top|record|show|--jsonx	refused|64	-
+top|report|show|--by	entry|top|report|show|--by	-
+top|report|show|--by|-Z	entry|top|report|show|--by|-Z	-
+top|report|show|--by=-Z|x	entry|top|report|show|--by=-Z|x	-
+top|report|show|--byx	refused|64	-
+top|report|show|--days	entry|top|report|show|--days	-
+top|report|show|--days|-Z	entry|top|report|show|--days|-Z	-
+top|report|show|--days=-Z|x	entry|top|report|show|--days=-Z|x	-
+top|report|show|--daysx	refused|64	-
+top|report|show|--json	entry|top|report|show|--json	-
+top|report|show|--json|-Z	refused|64	-
+top|report|show|--json=-Z|x	entry|top|report|show|--json=-Z|x	-
+top|report|show|--jsonx	refused|64	-
 ui|select|--header	entry|ui|select|--header	-
 ui|select|--header|-Z	entry|ui|select|--header|-Z	-
 ui|select|--header=-Z|x	entry|ui|select|--header=-Z|x	-
@@ -4279,6 +4333,12 @@ tool|export|--plain	entry|tool|export	-
 tool|export|-q|x|--no-color|--|--quiet	entry|tool|export|x|--|--quiet	-
 tool|new|--plain	entry|tool|new	tool
 tool|new|-q|x|--no-color|--|--quiet	entry|tool|new|x|--|--quiet	tool
+top|record|start|--plain	entry|top|record|start	top
+top|record|start|-q|x|--no-color|--|--quiet	entry|top|record|start|x|--|--quiet	top
+top|record|show|--plain	entry|top|record|show	-
+top|record|show|-q|x|--no-color|--|--quiet	entry|top|record|show|x|--|--quiet	-
+top|report|show|--plain	entry|top|report|show	-
+top|report|show|-q|x|--no-color|--|--quiet	entry|top|report|show|x|--|--quiet	-
 ui|show|--plain	entry|ui|show	-
 ui|show|-q|x|--no-color|--|--quiet	entry|ui|show|x|--|--quiet	-
 ui|select|--plain	entry|ui|select	-
