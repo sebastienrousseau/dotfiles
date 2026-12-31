@@ -23,6 +23,8 @@ func TestEachSubcommandHasItsExitCode(t *testing.T) {
 		wantErr  string
 	}{
 		{name: "no arguments", wantCode: 2, wantErr: "missing subcommand"},
+		{name: "help", args: []string{"--help"}, wantOut: usage},
+		{name: "help, short", args: []string{"-h"}, wantOut: usage},
 		{name: "version", args: []string{"--version"}, wantOut: "dot-mcp " + version},
 		{name: "version short flag", args: []string{"-v"}, wantOut: "dot-mcp " + version},
 		{name: "version subcommand", args: []string{"version"}, wantOut: "dot-mcp " + version},

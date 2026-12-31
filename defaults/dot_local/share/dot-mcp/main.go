@@ -35,6 +35,20 @@ import (
 // TestServerCardMatchesFrameworkVersion checks. Unset, it is "dev".
 var version = "dev"
 
+// usage is what --help prints.
+const usage = `Usage: dot-mcp COMMAND
+
+The MCP server of dot: AI tools ask it about this computer and its dotfiles.
+
+Commands:
+  serve            Answer on standard input and output, until the input ends
+  tools            Print the tools and resources that it has, as JSON
+
+Options:
+  -h, --help       Show this help and exit
+  -v, --version    Print the version and exit
+`
+
 // Process-boundary seams. Each wraps exactly one call that cannot be exercised
 // in-process by `go test`: os.Exit terminates the test binary. Tests substitute
 // these; production never does.
@@ -50,12 +64,15 @@ func main() { exit(dispatch(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 // the JSON-RPC frames, stderr the log lines.
 func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "dot-mcp: missing subcommand (serve|tools|--version)")
+		fmt.Fprintln(stderr, "dot-mcp: missing subcommand (serve|tools|--help|--version)")
 		return 2
 	}
 	switch args[0] {
 	case "--version", "-v", "version":
 		fmt.Fprintln(stdout, "dot-mcp", version)
+		return 0
+	case "--help", "-h", "help":
+		fmt.Fprint(stdout, usage)
 		return 0
 	case "serve":
 		srv := NewServer(stdin, stdout, stderr)
