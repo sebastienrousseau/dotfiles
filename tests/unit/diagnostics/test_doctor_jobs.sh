@@ -87,6 +87,14 @@ assert_contains "fail dot-theme-auto: does nothing: its program is gone" \
   "$(jobs_say Darwin "$runs-\t0$theme")" "but once it has ended"
 rm -r "${setup:?}"
 
+test_start "macos_an_ollama_that_was_never_installed_is_no_fault"
+agent dot-theme-auto "$WORK/home/program"
+agent ollama "$WORK/home/.local/share/mise/shims/ollama"
+assert_equals "== Background Jobs
+warn ollama: has no program to run: Ollama is not installed. Install it: dot ai install ollama" \
+  "$(jobs_say Darwin "-\t78\tcom.sebastienrousseau.ollama\n-\t0$theme")" "a Mac with a minimal setup"
+agent ollama "$WORK/home/program"
+
 for name in corralctl dot-maintenance pueued; do unit "$name.service" "%h/program"; done
 unit ssh-agent.service "$WORK/home/gone"
 : >"$UNITS/corralctl.timer"

@@ -53,6 +53,10 @@ _job_program() {
     _job_warn "$1" "waits for its program, which is being installed in the background ($(pretty_path "$2"))"
     return 1
   fi
+  if [[ "$2" == */mise/shims/ollama ]]; then # a minimal setup never installs it
+    _job_warn "$1" "has no program to run: Ollama is not installed. Install it: dot ai install ollama"
+    return 1
+  fi
   _job_fail "$1" "does nothing: its program is gone ($(pretty_path "$2")). Repair: $(_job_repair "$1" "dot config apply")"
   return 1
 }
