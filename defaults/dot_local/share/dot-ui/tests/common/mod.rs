@@ -25,7 +25,11 @@ pub struct OnTerminal {
 impl OnTerminal {
     /// Starts `script` with these variables and no others that change colours.
     pub fn start(script: &str, variables: &[(&str, &str)]) -> Self {
-        let mut command = Command::new("script");
+        // A test that runs in the background of a shell ignores ctrl+c, and so
+        // would all that it starts.
+        let heeds_ctrl_c = "$SIG{INT} = 'DEFAULT'; exec @ARGV or die";
+        let mut command = Command::new("perl");
+        command.args(["-e", heeds_ctrl_c, "script"]);
         if cfg!(target_os = "macos") {
             command.args(["-q", "/dev/null", "sh", "-c", script]);
         } else {
