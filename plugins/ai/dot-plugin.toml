@@ -108,7 +108,12 @@ summary = "In its own terminal (herdr-core or tmux)"
 [[commands.flags]]
 long = "name"
 value = "name"
-summary = "With --bg: its name (default <agent>-<n>)"
+summary = "With --bg: its name (default: docs/SESSIONS.md)"
+
+[[commands.flags]]
+long = "role"
+value = "role"
+summary = "What it does here, as in CLA-dotfiles-review"
 
 [[commands.flags]]
 long = "cwd"

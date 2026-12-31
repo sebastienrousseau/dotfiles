@@ -64,7 +64,7 @@ tmux list-sessions -f '#{==:#{@dot_role},review}' -F '#{session_name} #{@dot_rep
 
 Type the tool's name in bash, zsh, fish, Nushell or PowerShell: `claude`, `codex`, `opencode`. It starts or joins the session of the repository you are in. A tool that is only asked for something, such as `opencode models`, runs where you are. `DOT_AGENT_NO_TMUX=1` before the name starts it without a session.
 
-`dot-agent-session --role review claude` starts a second one, `dot ai start --bg claude` one in the background, and `tmux-sessionizer` your own. A session from before these names is joined while it is in use, so nothing has to be stopped.
+`dot ai start --role review claude` starts a second one, `dot ai start --bg --role test codex` one in the background, and `tmux-sessionizer` your own. A session from before these names is joined while it is in use, so nothing has to be stopped.
 
 ## See What They Do
 
