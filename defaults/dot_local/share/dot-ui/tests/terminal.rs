@@ -104,7 +104,7 @@ fn a_light_terminal_gets_colours_that_read_on_it() {
     let mut terminal = OnTerminal::start(&script, &theme);
     terminal.answer(QUESTION, LIGHT);
     terminal.wait_for("status=0");
-    let fixed = "38;2;17;91;36mDone";
+    let fixed = "38;2;0;90;2mDone";
     assert!(terminal.screen.contains(fixed), "{:?}", terminal.screen);
 }
 

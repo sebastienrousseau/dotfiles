@@ -321,6 +321,8 @@ _ui_export_theme_colors() {
   [[ "${_UI_COLORS_EXPORTED:-0}" == "1" ]] && return 0
   _UI_COLORS_EXPORTED=1
   local file key value
+  # Without a theme of the person's own, a Beonux has its colours.
+  ! command -v beonux-assist >/dev/null 2>&1 || export DOT_UI_BEONUX=1
   file="$(_ui_palette_file)"
   [[ -f "$file" ]] || return 0
   while IFS='=' read -r key value; do

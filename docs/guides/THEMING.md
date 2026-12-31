@@ -66,6 +66,19 @@ BG=#0f1f21
 colour is `#rrggbb` and absent when the theme has none. Readers parse the
 lines rather than sourcing the file, and ignore keys they do not know.
 
+## The Colours of dot Itself
+
+`dot-ui`, `dot ai` and `dot top` follow the same rules everywhere, in light and in dark:
+
+- **Your theme comes first.** Its colours come from `palette.env`, when the terminal is of the same kind, light or dark.
+- **A Beonux without a theme of yours** shows the colours of its own design system, Dusk and Porcelain.
+- **Any other terminal** gets Apple's system colours, as its [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color) list them. Where one does not reach 7:1, its hue stays and only its lightness moves. `dot top` has just two colours, for warnings and alarms, and takes the terminal's own there and over SSH.
+- **Text is at 7:1 or more** (WCAG 2.2 AAA), and the borders of the built-in colours are at 3:1.
+- **One colour has one meaning.** Accent, success, warning and error look clearly different from each other and from the colours of projects.
+- **Colour is never alone.** A state is also a word or a sign, so it is there with `NO_COLOR`, too.
+
+The two built-in palettes are in `src/colours` of both programs. `plugins/theme/libexec/family.py` makes and checks them.
+
 ## Switching Themes
 
 ### Interactive Picker

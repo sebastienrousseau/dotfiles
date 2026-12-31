@@ -38,6 +38,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_TABLE_HEADER_FG` | `212` | Colour number (0 to 255) of the headings of a table. | `dot` |
 | `DOT_UI_ACCENT` | built in | Accent colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_UI_BG` | the terminal's | Background colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
+| `DOT_UI_BEONUX` | found | With `1`, the `dot-ui` screens have the colours of a Beonux where no theme is applied. `dot` sets it on a Beonux. | `dot-ui` |
 | `DOT_UI_BORDER` | built in | Border colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_UI_ERROR` | built in | Error colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_UI_INFO` | built in | Information colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |

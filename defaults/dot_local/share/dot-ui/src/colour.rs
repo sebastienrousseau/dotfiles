@@ -110,7 +110,7 @@ impl Colour {
             Profile::Ansi => Some(style::Color::Ansi(self.nearest_of_16())),
             Profile::Ansi256 => Some(style::Color::Palette(self.nearest_of_256().0)),
             Profile::TrueColour => {
-                let [r, g, b] = self.0.map(|c| whole(c * 255.0));
+                let [r, g, b] = self.0.map(|c| whole(c * 255.0 + 0.5));
                 Some(style::Color::Rgb(r, g, b))
             }
         }

@@ -100,9 +100,9 @@ _matrix_native() {
 # Default is green for any unknown colour.
 _matrix_escape() {
   case "$1" in
-    purple) echo '\033[38;5;55m' ;;
-    red) echo '\033[38;5;196m' ;;
-    blue) echo '\033[38;5;33m' ;;
+    purple) echo '\033[38;5;177m' ;;
+    red) echo '\033[38;5;210m' ;;
+    blue) echo '\033[38;5;75m' ;;
     white) echo '\033[38;5;15m' ;;
     yellow) echo '\033[38;5;226m' ;;
     *) echo '\033[38;5;46m' ;; # green (default)

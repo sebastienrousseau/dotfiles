@@ -8,9 +8,10 @@
 //! `DOT_UI_*` variables, which `lib/dot/ui.sh` exports from
 //! `~/.config/dotfiles/palette.env`. Where one is not set or no colour, and
 //! where the terminal is light while the theme is dark or the reverse (an ssh
-//! session, a terminal that has no theme of ours), a fixed pair is used: one
-//! colour for light backgrounds, one for dark ones, held to 7:1 like
-//! every other ink ([`Colour::readable_on`]).
+//! session, a terminal that has no theme of ours), those of `src/colours` are
+//! used, which every program of `dot` has: Apple's system colours, or on a
+//! Beonux its own. Each has a value for light and one for dark, held to 7:1
+//! like every other ink ([`Colour::readable_on`]).
 
 use crate::colour::Colour;
 use crate::terminal::Profile;
@@ -42,15 +43,32 @@ impl Background {
     }
 }
 
-/// A fixed colour for a light background and one for a dark one.
-type Pair = [[u8; 3]; 2];
+/// The colours where no theme is applied: Apple's system colours, at 7:1.
+const OURS: &str = include_str!("colours/dot.env");
+/// The colours of a Beonux.
+const BEONUX: &str = include_str!("colours/beonux.env");
+/// The variable that says that this is a Beonux (`lib/dot/ui.sh`).
+const ON_BEONUX: &str = "DOT_UI_BEONUX";
 
-const ACCENT: Pair = [[0x6A, 0x3F, 0xE8], [0xA5, 0x8B, 0xFA]];
-const SUCCESS: Pair = [[0x15, 0x70, 0x2C], [0x56, 0xD3, 0x64]];
-const WARNING: Pair = [[0x8A, 0x5A, 0x00], [0xF2, 0xC1, 0x4E]];
-const ERROR: Pair = [[0xB4, 0x23, 0x18], [0xFF, 0x7B, 0x7B]];
-const INFO: Pair = [[0x5A, 0x5A, 0x75], [0xA0, 0xA0, 0xBC]];
-/// One colour, which reads on both.
+/// The colour of `key` for `background` in a palette that has both kinds.
+fn fixed(environment: &Environment, key: &str, background: Background) -> Option<Colour> {
+    let text = if environment.var(ON_BEONUX) == "1" {
+        BEONUX
+    } else {
+        OURS
+    };
+    let kind = match background {
+        Background::Dark => "MODE=dark",
+        Background::Light => "MODE=light",
+    };
+    text.lines()
+        .skip_while(|line| *line != kind)
+        .filter_map(|line| line.split_once('='))
+        .find(|(name, _)| *name == key)
+        .and_then(|(_, value)| Colour::parse(value))
+}
+
+/// The border of a table, which stands on light and dark alike at 3:1.
 const BORDER: [u8; 3] = [0x7D, 0x7D, 0x92];
 
 /// The colours in use.
@@ -76,25 +94,24 @@ impl Palette {
     #[must_use]
     pub fn load(environment: &Environment, background: Background) -> Self {
         let has_theme = suits(environment, background);
-        let colour = |name: &str, [light, dark]: Pair| {
-            let themed = has_theme.then(|| Colour::parse(environment.var(name)));
-            themed.flatten().unwrap_or_else(|| {
-                Colour::new(match background {
-                    Background::Dark => dark,
-                    Background::Light => light,
-                })
-            })
-        };
         let own = Colour::parse(environment.var("DOT_UI_BG")).filter(|_| has_theme);
+        let own = own.or_else(|| fixed(environment, "BG", background));
         let grounds = own.map_or_else(|| usual(background).to_vec(), |ground| vec![ground]);
-        let ink = |name, fixed| colour(name, fixed).readable_on(&grounds);
+        let colour = |variable: &str, key: &str| {
+            let themed = has_theme.then(|| Colour::parse(environment.var(variable)));
+            let found = themed
+                .flatten()
+                .or_else(|| fixed(environment, key, background));
+            found.unwrap_or_else(|| Colour::new(BORDER))
+        };
+        let ink = |variable, key| colour(variable, key).readable_on(&grounds);
         Self {
-            accent: ink("DOT_UI_ACCENT", ACCENT),
-            success: ink("DOT_UI_SUCCESS", SUCCESS),
-            warning: ink("DOT_UI_WARNING", WARNING),
-            error: ink("DOT_UI_ERROR", ERROR),
-            info: ink("DOT_UI_INFO", INFO),
-            border: colour("DOT_UI_BORDER", [BORDER; 2]),
+            accent: ink("DOT_UI_ACCENT", "ACCENT"),
+            success: ink("DOT_UI_SUCCESS", "SUCCESS"),
+            warning: ink("DOT_UI_WARNING", "WARNING"),
+            error: ink("DOT_UI_ERROR", "ERROR"),
+            info: ink("DOT_UI_INFO", "INFO"),
+            border: colour("DOT_UI_BORDER", "EDGE"),
         }
     }
 
@@ -228,6 +245,39 @@ mod tests {
         }
     }
 
+    /// What Beonux chose is shown as it chose it: none is moved to be read.
+    #[test]
+    fn a_beonux_has_its_own_colours_until_a_theme_is_applied() {
+        let ours = Palette::load(&Environment::default(), Dark);
+        for (kind, wanted) in [
+            (
+                Dark,
+                [
+                    "#ACB2FF", "#5AD08F", "#F2B451", "#FF8D80", "#B4B4CE", "#7E80A8",
+                ],
+            ),
+            (
+                Light,
+                [
+                    "#3E429A", "#175933", "#724300", "#961F17", "#4A403A", "#85776B",
+                ],
+            ),
+        ] {
+            let found = Palette::load(&environment(&[("DOT_UI_BEONUX", "1")]), kind);
+            for (got, want) in fields(&found).into_iter().zip(wanted) {
+                assert_eq!(Some(got), Colour::parse(want), "{kind:?}");
+            }
+            assert_ne!(found.accent, ours.accent);
+        }
+        let themed = [
+            ("DOT_UI_BEONUX", "1"),
+            ("DOT_UI_BG", "#000000"),
+            ("DOT_UI_ERROR", "#ffb0b0"),
+        ];
+        let used = Palette::load(&environment(&themed), Dark);
+        assert_eq!(Some(used.error), Colour::parse("#ffb0b0"));
+    }
+
     #[test]
     fn each_variable_sets_its_own_colour() {
         let values = ["#bbb", "#ccc", "#ddd", "#eee", "#fff", "#666"];
@@ -317,7 +367,7 @@ mod tests {
     fn the_title_is_the_background_on_the_accent() {
         let palette = Palette::load(&Environment::default(), Dark);
         let styles = Styles::new(&palette, Profile::TrueColour);
-        assert_eq!(styles.logo.paint("x"), "\x1b[1;7;38;2;190;171;251mx\x1b[0m");
+        assert_eq!(styles.logo.paint("x"), "\x1b[1;7;38;2;174;177;255mx\x1b[0m");
         assert_eq!(styles.strong.paint("x"), "\x1b[1mx\x1b[0m");
     }
 }
