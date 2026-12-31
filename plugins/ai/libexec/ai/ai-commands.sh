@@ -258,12 +258,20 @@ cmd_ai_chat() {
   _ai_chat_exec "$bin" "$@"
 }
 
+# _ai_chat_words BIN: set AI_CHAT_WORDS to what the tool needs before the
+# words of the person to open a chat. Ollama alone opens a menu.
+_ai_chat_words() {
+  AI_CHAT_WORDS=()
+  [[ "${1##*/}" != ollama ]] || AI_CHAT_WORDS=(run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}")
+}
+
 # _ai_chat_exec <bin> [args…]: become the tool's session, in the sandbox
 # dot_sandbox_prepare set, if any.
 _ai_chat_exec() {
   local bin="$1"
   shift
-  [[ "$bin" != ollama ]] || set -- run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
+  _ai_chat_words "$bin"
+  set -- ${AI_CHAT_WORDS[@]+"${AI_CHAT_WORDS[@]}"} "$@"
   # The one that came with this dot: what dot config apply put on PATH may
   # be older, and not know --via.
   local session_helper

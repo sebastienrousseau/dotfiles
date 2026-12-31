@@ -128,6 +128,16 @@ assert_equals "$(bash -c 'source "$1" && echo "$_DOT_RT_ROLES"' _ "$REPO_ROOT/li
   "$(bash "$REPO_ROOT/defaults/dot_local/bin/executable_dot-agent-session" --role none claude 2>&1 | sed 's/.*one of: //')" \
   "the launcher has the same ones"
 
+test_start "ollama_opens_a_chat_and_not_its_menu"
+printf '#!/bin/sh\n' >"$WORK/bin/ollama"
+chmod +x "${WORK:?}/bin/ollama"
+: >"$WORK/calls"
+ai hc start --bg ollama
+assert_contains "$WORK/bin/ollama run qwen3.5:4b" "$(calls)" "with the model of dot ai start, as in front"
+: >"$WORK/calls"
+DOTFILES_OLLAMA_MODEL=small:1b ai hc start --bg --name OLM-other ollama
+assert_contains "$WORK/bin/ollama run small:1b" "$(calls)" "or yours"
+
 test_start "usage_and_refusals"
 ai hc start --bg
 assert_equals "64" "$RC" "no agent"
