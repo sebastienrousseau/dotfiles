@@ -82,6 +82,19 @@ chezmoi() {
                 "unpushed local commits skip the phase with the reason"),
                (not (work / "updated").exists(), "unpushed local commits never invoke update"),
                ("Logs" not in result.stdout, "an unpushed-commit skip is not a failed step")]
+    # dot from a package: nothing of the dotfiles is in this account.
+    (work / "empty").mkdir()
+    named, env["HOME"], env["UPGRADE_FIXTURE"] = env.copy(), str(work / "empty"), str(work / "none")
+    result = run()
+    checks += [(result.returncode == 0 and "not installed in this account" in result.stdout,
+                "without the dotfiles the phase is skipped, and says so"),
+               (not (work / "updated").exists(), "and chezmoi is not asked to update nothing")]
+    # They are there and chezmoi names another place: that is a fault to see.
+    (work / "empty/.dotfiles").mkdir()
+    result = run()
+    checks += [((work / "updated").exists(), "with ~/.dotfiles it is not skipped")]
+    env.clear()
+    env.update(named)
     # Only behind its upstream: nothing local to rewrite, so it updates.
     (work / "updated").unlink(missing_ok=True)
     git("checkout", "-q", "-B", "upstream", "main")
