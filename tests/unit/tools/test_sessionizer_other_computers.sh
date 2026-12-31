@@ -37,6 +37,7 @@ echo "ssh \$*" >>"$WORK/calls"
 while [[ "\$1" != -- ]]; do shift; done
 case "\$2" in
   a9) PATH="$WORK/there:/usr/bin:/bin" HOME="$WORK/home" exec \${THEIR_SHELL:-sh} -c "\$3" ;;
+  empty) exit 1 ;;
   evil) printf 'ok|\$(touch $WORK/made)\n\$(touch $WORK/made)|idle\n\033[2Jx|idle\n-flag;x|idle\ngood|idle\n' ;;
   gone) exit 255 ;;
 esac
@@ -65,7 +66,7 @@ assert_equals 0 "$(grep -c '^ssh' <<<"$CALLS")" "nor is one asked when none is n
 
 test_start "their_sessions_are_listed"
 picker "TMUX_SESSIONIZER_HOSTS=gone a9 -oProxyCommand=x" -- --list --remote
-assert_equals $'◉\tCLA-harbor\tblocked  a9\n◉\tMASTER-harbor\t         a9' "$OUT" "with state and computer; one that is off is left out"
+assert_equals $'✗\tgone\tdoes not answer\n◉\tCLA-harbor\tblocked  a9\n◉\tMASTER-harbor\t         a9' "$OUT" "with state and computer; one that is off is named"
 assert_equals 2 "$(grep -c '^ssh' <<<"$CALLS")" "and an option is no computer"
 assert_contains "BatchMode=yes" "$CALLS" "it never asks for a password"
 for shell in fish zsh; do
@@ -73,6 +74,9 @@ for shell in fish zsh; do
   picker "THEIR_SHELL=$(command -v "$shell")" TMUX_SESSIONIZER_HOSTS=a9 -- --list --remote
   assert_contains "CLA-harbor" "$OUT" "also where the login shell is $shell"
 done
+
+picker TMUX_SESSIONIZER_HOSTS=empty -- --list --remote
+assert_equals "" "$OUT" "one without a session adds nothing"
 
 test_start "what_they_answer_is_not_trusted"
 picker TMUX_SESSIONIZER_HOSTS=evil -- --list --remote
@@ -92,6 +96,17 @@ assert_contains "not a terminal" "$OUT" "and tmux there is asked to attach"
 test_start "the_preview_asks_no_computer"
 picker -- --preview $'◉\tCLA-harbor\tblocked  a9'
 assert_equals "On a9:CLA-harbor|" "$OUT|$CALLS" "it only says where it is"
+
+test_start "a_computer_that_is_off_opens_nothing"
+printf '#!/bin/sh\nprintf "✗\\tgone\\tdoes not answer\\n"\n' >"$WORK/here/fzf"
+picker --
+assert_equals 0 "$(grep -cE 'new-session|new-window|attach|^ssh' <<<"$CALLS")" "enter on it does nothing"
+
+test_start "a_broken_zoxide_leaves_the_list"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/here/zoxide"
+chmod +x "$WORK/here/zoxide"
+picker -- --list
+assert_contains "$WORK/none/some" "$OUT" "the folders are still there"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
