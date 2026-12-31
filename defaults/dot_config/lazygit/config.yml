@@ -8,28 +8,33 @@ gui:
   border: rounded
   theme:
     activeBorderColor:
-      - "#89b4fa"
+      - blue
       - bold
     inactiveBorderColor:
-      - "#313244"
+      - default
     optionsTextColor:
       - blue
     selectedLineBgColor:
-      - "#313244"
+      - reverse
+    inactiveViewSelectedLineBgColor:
+      - bold
+    # Its own are blue on cyan and blue on yellow.
     cherryPickedCommitFgColor:
-      - "#89b4fa"
-
+      - cyan
+    cherryPickedCommitBgColor:
+      - reverse
+    markedBaseCommitFgColor:
+      - yellow
+    markedBaseCommitBgColor:
+      - reverse
 git:
-  paging:
-    colorArg: always
-    pager: delta --dark --paging=never
+  diffRenderers:
+    - colorArg: always
+      command: delta --paging=never
   log:
     showGraph: always
-
 os:
   editPreset: nvim
-
-keybinding:
-  universal:
-    quit: q
-    return: <escape>
+# mise brings the new versions.
+update:
+  method: never

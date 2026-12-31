@@ -1,0 +1,46 @@
+{{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
+{{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
+{{- $t := index $themes $themeName -}}
+daemonize
+show-failed-attempts
+ignore-empty-password
+
+# Colors (Catppuccin Mocha)
+color={{ trimPrefix "#" $t.term.bg }}
+
+# Inside ring (typing)
+inside-color={{ trimPrefix "#" $t.term.bg }}
+inside-clear-color={{ trimPrefix "#" $t.term.bg }}
+inside-ver-color={{ trimPrefix "#" $t.term.bg }}
+inside-wrong-color={{ trimPrefix "#" $t.term.bg }}
+
+# Ring
+ring-color={{ trimPrefix "#" $t.term.c8 }}
+ring-clear-color={{ trimPrefix "#" $t.term.c11 }}
+ring-ver-color={{ trimPrefix "#" $t.term.c4 }}
+ring-wrong-color={{ trimPrefix "#" $t.term.c1 }}
+
+# Key highlight
+key-hl-color={{ trimPrefix "#" $t.term.c2 }}
+bs-hl-color={{ trimPrefix "#" $t.term.c1 }}
+
+# Separator
+separator-color=00000000
+
+# Text
+text-color={{ trimPrefix "#" $t.term.fg }}
+text-clear-color={{ trimPrefix "#" $t.term.fg }}
+text-ver-color={{ trimPrefix "#" $t.term.fg }}
+text-wrong-color={{ trimPrefix "#" $t.term.c1 }}
+
+# Layout
+indicator-radius=120
+indicator-thickness=10
+line-color=00000000
+line-clear-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+
+# Font
+font=Inter
+font-size=24

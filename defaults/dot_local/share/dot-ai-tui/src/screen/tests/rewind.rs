@@ -70,6 +70,31 @@ fn choose(test: &mut TestProgram<Screen>, label: &str) {
     press(test, "enter");
 }
 
+/// The thread that goes on from an earlier point has a file and a session of
+/// its own, and is no archived one, whatever the old thread was.
+#[test]
+fn what_goes_on_from_an_earlier_point_is_a_thread_of_its_own() {
+    let stage = Stage::new("");
+    let mut head = Stage::head("a", "Kept", 60);
+    head.session = "its-session".into();
+    head.settled = true;
+    let store = stage.world().store;
+    store.save(&head).unwrap();
+    let said = [Item::User("one".into()), Item::User("two".into())];
+    store.append("a", &said).unwrap();
+    let mut test = stage.open(120, 50);
+    command(&mut test, "archive");
+    click(&mut test, "Kept");
+    assert_eq!(test.model().talk().head, head);
+    press(&mut test, "esc");
+    press(&mut test, "esc");
+    choose(&mut test, "two");
+    let head = &test.model().talk().head;
+    assert_eq!(test.model().composer.value(), "two");
+    assert_eq!((&*head.id, &*head.session), ("", ""));
+    assert!(!head.settled);
+}
+
 #[test]
 fn the_files_and_the_conversation_go_back_and_forth() {
     let stage = Stage::new(WRITER);

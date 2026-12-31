@@ -1,102 +1,86 @@
-# Yazi Theme — Catppuccin Mocha
-# ~/.config/yazi/theme.toml
-# Aligned with the global dotfiles theme (catppuccin-mocha)
+# Yazi in the 16 colours of the terminal, which every theme here keeps at a
+# contrast of 7:1, dark and light. A block is its colour reversed. What is not
+# named here is as yazi has it.
 
-[manager]
-cwd = { fg = "#cba6f7" }
+[mgr]
+cwd = { fg = "magenta" }
 
-# Hovered item
-hovered = { fg = "#1e1e2e", bg = "#89b4fa" }
-preview_hovered = { underline = true }
+find_keyword = { fg = "yellow", bold = true, italic = true, underline = true }
+find_position = { fg = "magenta", bg = "reset", italic = true }
 
-# Find matches
-find_keyword = { fg = "#f9e2af", bold = true, italic = true, underline = true }
-find_position = { fg = "#f5c2e7", bg = "reset", italic = true }
+# Selected files: a bar without text
+marker_copied = { fg = "green", bg = "green" }
+marker_cut = { fg = "red", bg = "red" }
+marker_marked = { fg = "yellow", bg = "yellow" }
+marker_selected = { fg = "blue", bg = "blue" }
 
-# Marker (selected items)
-marker_copied = { fg = "#a6e3a1", bg = "#a6e3a1" }
-marker_cut = { fg = "#f38ba8", bg = "#f38ba8" }
-marker_selected = { fg = "#89b4fa", bg = "#89b4fa" }
-marker_marked = { fg = "#f9e2af", bg = "#f9e2af" }
+count_copied = { fg = "green", reversed = true }
+count_cut = { fg = "red", reversed = true }
+count_selected = { fg = "blue", reversed = true }
 
-# Tabs
-tab_active = { fg = "#1e1e2e", bg = "#cba6f7" }
-tab_inactive = { fg = "#cdd6f4", bg = "#45475a" }
-tab_width = 1
-
-# Count (selection indicator)
-count_copied = { fg = "#1e1e2e", bg = "#a6e3a1" }
-count_cut = { fg = "#1e1e2e", bg = "#f38ba8" }
-count_selected = { fg = "#1e1e2e", bg = "#89b4fa" }
-
-# Border
 border_symbol = "│"
-border_style = { fg = "#585b70" }
+border_style = { fg = "darkgray" }
+
+[tabs]
+active = { fg = "magenta", bold = true, reversed = true }
+inactive = { fg = "darkgray" }
+sep_inner = { open = "", close = "" }
+
+[mode]
+normal_main = { fg = "blue", bold = true, reversed = true }
+normal_alt = { fg = "blue" }
+select_main = { fg = "green", bold = true, reversed = true }
+select_alt = { fg = "green" }
+unset_main = { fg = "cyan", bold = true, reversed = true }
+unset_alt = { fg = "cyan" }
 
 [status]
-separator_open = ""
-separator_close = ""
-separator_style = { fg = "#45475a", bg = "#45475a" }
+sep_left = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+perm_sep = { fg = "darkgray" }
+perm_type = { fg = "blue" }
+perm_read = { fg = "yellow" }
+perm_write = { fg = "red" }
+perm_exec = { fg = "green" }
+progress_label = { bold = true }
+progress_normal = { fg = "blue" }
+progress_error = { fg = "red" }
 
-# Status bar modes
-mode_normal = { fg = "#1e1e2e", bg = "#89b4fa", bold = true }
-mode_select = { fg = "#1e1e2e", bg = "#a6e3a1", bold = true }
-mode_unset = { fg = "#1e1e2e", bg = "#f2cdcd", bold = true }
-
-# Permissions
-permissions_t = { fg = "#89b4fa" }
-permissions_r = { fg = "#f9e2af" }
-permissions_w = { fg = "#f38ba8" }
-permissions_x = { fg = "#a6e3a1" }
-permissions_s = { fg = "#585b70" }
+[confirm]
+border = { fg = "blue" }
+title = { fg = "blue" }
 
 [input]
-border = { fg = "#89b4fa" }
-title = {}
-value = {}
+border = { fg = "blue" }
 selected = { reversed = true }
 
-[select]
-border = { fg = "#89b4fa" }
-active = { fg = "#f5c2e7" }
-inactive = {}
+[pick]
+border = { fg = "blue" }
+active = { fg = "magenta", bold = true }
 
 [tasks]
-border = { fg = "#89b4fa" }
-title = {}
+border = { fg = "blue" }
 hovered = { underline = true }
 
 [which]
-mask = { bg = "#313244" }
-cand = { fg = "#94e2d5" }
-rest = { fg = "#9399b2" }
-desc = { fg = "#f5c2e7" }
-separator = "  "
-separator_style = { fg = "#585b70" }
+cand = { fg = "cyan" }
+rest = { fg = "darkgray" }
+desc = { fg = "magenta" }
+separator_style = { fg = "darkgray" }
 
 [help]
-on = { fg = "#f5c2e7" }
-run = { fg = "#94e2d5" }
-desc = { fg = "#9399b2" }
-hovered = { bg = "#313244", bold = true }
-footer = { fg = "#313244", bg = "#cdd6f4" }
+chord = { fg = "magenta" }
+action = { fg = "cyan" }
+hovered = { reversed = true, bold = true }
 
 [filetype]
 rules = [
-    # Media
-    { mime = "image/*", fg = "#94e2d5" },
-    { mime = "video/*", fg = "#f9e2af" },
-    { mime = "audio/*", fg = "#f9e2af" },
-
-    # Archives
-    { mime = "application/zip", fg = "#f5c2e7" },
-    { mime = "application/gzip", fg = "#f5c2e7" },
-    { mime = "application/x-tar", fg = "#f5c2e7" },
-
-    # Documents
-    { mime = "application/pdf", fg = "#f38ba8" },
-    { mime = "application/json", fg = "#f9e2af" },
-
-    # Fallback
-    { name = "*/", fg = "#89b4fa", bold = true },
+    { mime = "**/image/*", fg = "cyan" },
+    { mime = "**/{audio,video}/*", fg = "yellow" },
+    { mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*}", fg = "magenta" },
+    { mime = "**/application/pdf", fg = "red" },
+    { mime = "**/application/json", fg = "yellow" },
+    { url = "*", is = "orphan", fg = "red", reversed = true },
+    { url = "*", is = "exec", fg = "green" },
+    { url = "*/", fg = "blue", bold = true },
 ]

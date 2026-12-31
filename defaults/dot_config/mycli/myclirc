@@ -18,7 +18,7 @@ auto_refresh_completions = True
 table_format = fancy_grid
 
 # Syntax highlighting style
-syntax_style = monokai
+syntax_style = bw
 
 # Show query execution time
 timing = True
@@ -52,10 +52,10 @@ show_bottom_toolbar = True
 
 [colors]
 # Override default colors
-completion-menu.completion.current = 'bg:#00aaaa #000000'
-completion-menu.completion = 'bg:#008888 #ffffff'
-completion-menu.meta.completion.current = 'bg:#00aaaa #000000'
-completion-menu.meta.completion = 'bg:#00aaaa #ffffff'
+completion-menu.completion.current = 'bg:ansidefault ansidefault reverse'
+completion-menu.completion = 'bg:ansidefault ansidefault'
+completion-menu.meta.completion.current = 'bg:ansidefault ansidefault reverse'
+completion-menu.meta.completion = 'bg:ansidefault ansidefault'
 
 [favorite_queries]
 # Shortcut queries (use \f <name> to run)

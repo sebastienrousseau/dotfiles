@@ -18,7 +18,7 @@ or when a row names none.
 | :--- | :--- |
 | the environment says how many colours there are | `the_environment_says_how_many_colours_there_are` `colour_can_be_forced_without_a_terminal` `colour_forced_by_the_environment_reaches_the_output` |
 | each `DOT_UI_*` variable sets its own colour; a malformed one is left out | `each_variable_sets_its_own_colour` `a_variable_that_is_no_colour_is_left_out` `only_three_or_six_hex_digits_are_a_colour` `any_colour_variable_gives_a_usable_palette` |
-| the fixed colours read at 4.5:1 or better on light and dark | `the_fixed_colours_read_on_light_and_dark_backgrounds` `white_is_21_times_as_bright_as_black` |
+| the fixed colours read at 7:1 or better on light and dark, and a theme's are put right | `a_theme_whose_colours_cannot_be_read_is_put_right` `the_fixed_colours_read_on_light_and_dark_backgrounds` `white_is_21_times_as_bright_as_black` |
 | a theme for the other kind of terminal is not used | `a_theme_of_the_other_kind_is_not_used` `a_background_is_dark_below_half_its_lightness` |
 | the terminal is asked for its background, briefly, and only when it matters | `a_terminal_says_its_background` `a_silent_terminal_is_not_waited_for_long` `an_interrupt_ends_the_question` `ctrl_c_stops_the_question_for_the_background` `a_terminal_without_colours_is_not_asked_for_them` |
 | a light terminal gets the light colours | `a_light_terminal_gets_colours_that_read_on_it` `a_light_terminal_gets_the_light_colours` |

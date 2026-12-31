@@ -97,6 +97,27 @@ fn an_empty_name_of_a_session_or_model_is_none() {
     assert_eq!((&*read.session, &*read.model), ("th", "gpt-5.5"));
 }
 
+/// What Codex wrote to the cache has a price of its own.
+#[test]
+fn input_that_codex_wrote_to_the_cache_is_counted_as_that() {
+    let cached = r#""cached_input_tokens":30"#;
+    let line = count(TIME, [100, 30, 5]);
+    let line = line.replace(
+        cached,
+        &format!(r#"{cached},"cache_write_input_tokens":20"#),
+    );
+    let read = ledger(Source::Codex, &[line]);
+    let rows: Vec<Tokens> = read.rows.values().map(|row| row.tokens).collect();
+    let wanted = Tokens {
+        input: 50,
+        cache_write_5m: 20,
+        cache_read: 30,
+        output: 5,
+        ..Tokens::default()
+    };
+    assert_eq!(rows, [wanted]);
+}
+
 #[test]
 fn totals_of_which_any_shrank_began_again() {
     for less in [[50, 0, 100], [100, 0, 50], [100, 5, 100]] {

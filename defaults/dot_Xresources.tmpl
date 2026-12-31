@@ -1,3 +1,6 @@
+{{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
+{{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
+{{- $t := index $themes $themeName -}}
 ! ~/.Xresources - X11 resource configuration
 !
 ! This file configures X11 applications, including xterm, urxvt,
@@ -22,60 +25,30 @@ Xft.dpi:        96
 Xcursor.theme:  Adwaita
 Xcursor.size:   24
 
-! --- Colour Scheme (Catppuccin Mocha) ---
-! Base colours
-#define base      #1e1e2e
-#define mantle    #181825
-#define crust     #11111b
-#define text      #cdd6f4
-#define subtext1  #bac2de
-#define subtext0  #a6adc8
-#define overlay2  #9399b2
-#define overlay1  #7f849c
-#define overlay0  #6c7086
-#define surface2  #585b70
-#define surface1  #45475a
-#define surface0  #313244
-
-! Accent colours
-#define rosewater #f5e0dc
-#define flamingo  #f2cdcd
-#define pink      #f5c2e7
-#define mauve     #cba6f7
-#define red       #f38ba8
-#define maroon    #eba0ac
-#define peach     #fab387
-#define yellow    #f9e2af
-#define green     #a6e3a1
-#define teal      #94e2d5
-#define sky       #89dceb
-#define sapphire  #74c7ec
-#define blue      #89b4fa
-#define lavender  #b4befe
-
+! --- Colours of the active theme ---
 ! Apply to all applications
-*background:    base
-*foreground:    text
-*cursorColor:   rosewater
-*highlightColor: surface0
+*background:    {{ $t.term.bg }}
+*foreground:    {{ $t.term.fg }}
+*cursorColor:   {{ $t.term.cursor }}
+*highlightColor: {{ $t.term.sel_bg }}
 
 ! Standard terminal colours (0-15)
-*color0:        surface1
-*color1:        red
-*color2:        green
-*color3:        yellow
-*color4:        blue
-*color5:        pink
-*color6:        teal
-*color7:        subtext1
-*color8:        surface2
-*color9:        red
-*color10:       green
-*color11:       yellow
-*color12:       blue
-*color13:       pink
-*color14:       teal
-*color15:       text
+*color0:        {{ $t.term.c0 }}
+*color1:        {{ $t.term.c1 }}
+*color2:        {{ $t.term.c2 }}
+*color3:        {{ $t.term.c3 }}
+*color4:        {{ $t.term.c4 }}
+*color5:        {{ $t.term.c5 }}
+*color6:        {{ $t.term.c6 }}
+*color7:        {{ $t.term.c7 }}
+*color8:        {{ $t.term.c8 }}
+*color9:        {{ $t.term.c9 }}
+*color10:       {{ $t.term.c10 }}
+*color11:       {{ $t.term.c11 }}
+*color12:       {{ $t.term.c12 }}
+*color13:       {{ $t.term.c13 }}
+*color14:       {{ $t.term.c14 }}
+*color15:       {{ $t.term.c15 }}
 
 ! --- XTerm Configuration ---
 XTerm*termName:           xterm-256color
@@ -92,9 +65,9 @@ XTerm*boldMode:           false
 XTerm*allowBoldFonts:     true
 
 ! Appearance
-XTerm*background:         base
-XTerm*foreground:         text
-XTerm*cursorColor:        rosewater
+XTerm*background:         {{ $t.term.bg }}
+XTerm*foreground:         {{ $t.term.fg }}
+XTerm*cursorColor:        {{ $t.term.cursor }}
 XTerm*cursorBlink:        false
 XTerm*scrollBar:          false
 XTerm*rightScrollBar:     false
@@ -144,11 +117,11 @@ URxvt*lineSpace:          4
 
 ! Colours
 URxvt*depth:              32
-URxvt*background:         [95]base
-URxvt*foreground:         text
-URxvt*cursorColor:        rosewater
-URxvt*fading:             20
-URxvt*fadeColor:          base
+URxvt*background:         {{ $t.term.bg }}
+URxvt*foreground:         {{ $t.term.fg }}
+URxvt*cursorColor:        {{ $t.term.cursor }}
+URxvt*fading:             0
+URxvt*fadeColor:          {{ $t.term.bg }}
 
 ! Perl extensions
 URxvt*perl-ext-common:    default,url-select,clipboard,resize-font
