@@ -188,7 +188,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == macOS ]]; then
-            brew install tmux fzf direnv fish minisign
+            brew install tmux fzf direnv fish minisign go
           else
             sudo apt-get update -qq
             sudo apt-get install -y zsh fish tmux fzf direnv minisign openssh-server bubblewrap ufw

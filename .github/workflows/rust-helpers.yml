@@ -129,7 +129,9 @@ jobs:
       - name: cargo llvm-cov (gate)
         # Every line runs in a test. llvm-cov counts the ones in a generic
         # function once for each type and so misses a few: 99.9% there.
-        run: cargo llvm-cov --locked --fail-under-lines 99.5
+        # Tests kill the program, sometimes while it writes its profile: such a
+        # file is left out, and a line that only it had counts as not run.
+        run: cargo llvm-cov --locked --failure-mode all --fail-under-lines 99.5
 
   bench:
     name: ${{ matrix.crate }} / each feature within its time

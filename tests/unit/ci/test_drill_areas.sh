@@ -76,7 +76,9 @@ case "$*" in
     [[ "$wrong" != agent_leak ]] || echo out >"$HOME/drill-outside"
     [[ "$wrong" == agent_allowed ]]
     ;;
-  top) [[ "$wrong" == top ]] || echo "Linux on machine-64" ;;
+  top)
+    [[ "$wrong" != hangs ]] || "$(cat "$HOME/.sleep")" 20
+    [[ "$wrong" == top ]] || echo "Linux on machine-64" ;;
   "mcp serve")
     grep -c . >/dev/null
     name=dotfiles-mcp tools='{}' failed=false
@@ -98,7 +100,7 @@ case "$*" in
     echo "{\"tools\":[{\"name\":\"jq\",\"active\":false,\"version\":\"1.0\"},{\"name\":\"jq\",\"active\":true,\"version\":\"$version\"}]}"
     ;;
   "ai install opencode --yes") ;;
-  "ai list") [[ "$wrong" == ai_list ]] || echo opencode ;;
+  "ai list") [[ "$wrong" == ai_list ]] && echo "OpenCode (not installed)" || echo "OpenCode 1.2.3" ;;
   "fleet posture export --output "*)
     [[ "$GIT_CONFIG_COUNT $GIT_CONFIG_KEY_0 $GIT_CONFIG_VALUE_0 $GIT_CONFIG_KEY_1" == "2 gpg.format ssh user.signingkey" && -s "$GIT_CONFIG_VALUE_1" ]]
     echo '{"report":"{\"node_id\":\"n1\"}"}' >"$5"
@@ -119,7 +121,7 @@ case "$*" in
     [[ -s "$HOME/.ssh/ca_key" && -s "$HOME/.ssh/id_ed25519.pub" ]]
     printf 'Principals:\n  %s\nCritical Options: (none)\n' "$([[ "$wrong" == cert ]] && echo other || echo drill)" >"$HOME/.ssh/id_ed25519-cert.pub"
     ;;
-  "security lock apply") [[ "$DOTFILES_LOCK" == 1 ]] && : >"$HOME/.locked" ;;
+  "security lock apply") [[ "$DOTFILES_LOCK" == 1 ]] && : >"$HOME/.locked" && exit 1 ;; # macOS waits by itself
   "security firewall apply") [[ "${DOTFILES_FIREWALL:-}" == 1 || "$wrong" == firewall_unasked ]] ;;
   "security firewall show") ;;
   *) echo "stand-in for dot: $*" >&2 && exit 9 ;;
@@ -137,7 +139,10 @@ echo 'exec bash "$@"' | stand_in "$BIN/zsh"
 echo 'grep -q __direnv_export_eval "$3"' | stand_in "$BIN/fish"
 stand_in "$BIN/tmux" <<'EOS'
 case "$1" in
-  list-panes) [[ "$wrong" == session_runs ]] && echo zsh || echo sleep ;;
+  list-panes) # at first it names itself
+    [[ -e "$HOME/.asked" ]] || { : >"$HOME/.asked" && echo tmux && exit; }
+    [[ "$wrong" == session_runs ]] && echo zsh || echo sleep
+    ;;
   kill-session) rm "$TMUX_TMPDIR/session" ;;
   has-session) [[ -e "$TMUX_TMPDIR/session" ]] ;;
   new-session) [[ "$wrong" == ui_up ]] || printf 'first\nsecond\n' >"$TMUX_TMPDIR/screen" ;;
@@ -175,7 +180,8 @@ echo "\$\$" >"\$HOME/.sshd"
 echo "Server listening on 127.0.0.1" >&2
 exec $(type -P sleep) 60
 EOS
-echo '[[ "$wrong" == lock ]] && echo 0 || echo 1' | stand_in "$BIN/defaults"
+echo '[[ "$wrong" == lock ]] && echo 600 || echo 300' | stand_in "$BIN/defaults"
+echo 'echo "4242 1 S the one that hangs"' | stand_in "$BIN/ps"
 stand_in "$BIN/sudo" <<'EOS'
 [[ "$*" == "ufw status verbose" ]]
 [[ "$wrong" == firewall_off ]] && echo "Status: inactive" && exit
@@ -198,6 +204,7 @@ drill() {
   cp "$FAKE/bin/dot" "$H/.local/bin/dot"
   echo "$1" >"$H/.wrong"
   echo "$SYSTEM" >"$H/.system"
+  type -P sleep >"$H/.sleep"
   : >"$H/.calls"
   shift
   RC=0
@@ -219,7 +226,7 @@ VARS=(DRILL_DISPOSABLE=1)
 test_start "the_steps_are_listed_in_their_order"
 drill none --list
 steps="$(tr '\n' ' ' <<<"$OUT")"
-assert_equals "0|install shell session agent ui top mcp attest cli tool ai fleet_posture fleet_apply cert lock firewall |" "$RC|$steps|$CALLS" "without running any"
+assert_equals "0|install shell session agent ui top mcp attest cli ai tool fleet_posture fleet_apply cert lock firewall |" "$RC|$steps|$CALLS" "without running any"
 
 test_start "every_step_passes_when_everything_is_right"
 for SYSTEM in Linux Darwin; do
@@ -279,7 +286,7 @@ tool_current|tool|the version mise uses: expected "1.7.1", got "1.6"
 tool_program|tool|the program mise installed: expected "jq-1.7.1", got "jq-1.6"
 tool_list|tool|dot tool list: expected "1.7.1", got "1.6"
 ai_version|ai|the version of opencode: expected "1.2.3", got "9.9.9"
-ai_list|ai|dot ai list: expected "opencode" in:
+ai_list|ai|OpenCode in dot ai list: expected "1.2.3" in: OpenCode (not installed)
 posture_signer|fleet_posture|who signed the report: expected "drill", got "other"
 posture_same|fleet_posture|the changed report is the same
 posture_changed|fleet_posture|the status for a changed report: expected "2", got "0"
@@ -293,7 +300,7 @@ firewall_open|firewall|what ufw does with what comes in: expected "deny (incomin
 ROWS
 SYSTEM=Darwin
 wrong_ones <<'ROWS'
-lock|lock|macOS asks for the password: expected "1", got "0"
+lock|lock|the seconds before the screen saver: expected "300", got "600"
 firewall_off|firewall|the macOS firewall: expected "enabled"
 firewall_open|firewall|its stealth mode: expected "on"
 ROWS
@@ -305,6 +312,15 @@ assert_equals "1|top attest " "$RC|$(sed -n 's/^== //p' <<<"$OUT" | tr '\n' ' ')
 drill install install top
 assert_equals "1|install " "$RC|$(sed -n 's/^== //p' <<<"$OUT" | tr '\n' ' ')" "but not without an installation"
 assert_equals "drill: these steps failed: install" "$(tail -n 1 <<<"$OUT")" "which is named"
+
+test_start "a_step_that_hangs_is_shown_and_stopped"
+VARS=(DRILL_DISPOSABLE=1 DRILL_STEP_SECONDS=10)
+drill hangs top attest
+VARS=(DRILL_DISPOSABLE=1)
+assert_contains "drill: top did not end in 10 seconds; what runs:" "$OUT" "it says which"
+assert_contains "the one that hangs" "$OUT" "and shows the programs"
+assert_equals "1|top attest |drill: these steps failed: top" \
+  "$RC|$(sed -n 's/^== //p' <<<"$OUT" | tr '\n' ' ')|$(tail -n 1 <<<"$OUT")" "the next one still runs"
 
 test_start "a_machine_with_dotfiles_is_not_fresh"
 drill none install install
