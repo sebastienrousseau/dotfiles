@@ -159,6 +159,7 @@ DOTFILES_POLICY_STRICT = ["0", "`1` makes `dot security policy show` fail when a
 DOTFILES_FLEET_HOSTS = ["~/.config/dotfiles/fleet.toml", "The list of machines for `dot fleet`."]
 DOTFILES_FLEET_ID = ["default", "Name of the fleet in an attestation."]
 DOTFILES_FLEET_STORE = ["unset", "Folder in which `dot attest` also puts this machine's attestation."]
+DOT_FLEET_CHECK_TIMEOUT = ["300", "Seconds that `dot fleet posture` gives each of its checks. One that takes longer is unknown."]
 DOT_FLEET_CONNECT_TIMEOUT = ["10", "Seconds to wait for a machine to answer. The AI view of the fleet uses 5."]
 DOT_SYS_WASM = ["(the built module)", "WebAssembly module that checks an attestation."]
 
