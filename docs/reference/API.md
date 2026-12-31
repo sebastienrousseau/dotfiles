@@ -259,6 +259,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_source_tree` | Print the dotfiles tree a script reads. |
 | `dot_source_tree_or_say` | dot\_source\_tree, or say on stderr that there is none. |
 | `dot_chezmoi_tree` | Print the dotfiles tree that chezmoi itself names as its source. |
+| `dot_home_without_source` | Whether chezmoi names a source that is not there: nobody set up dotfiles in this account. |
 | `dot_applied_tree` | Print the dotfiles tree to read what is applied from. |
 | `dot_source_without_git` | dot\_source\_without\_git `<tree>` — Say in one line why `<tree>`, chezmoi's source or empty, has no commit to go back to, and what to use instead. |
 | `dot_launcher_keep_running` | After files were put back: when ~/.local/bin/dot starts a release that is not there any more, which an update of a mise install removes, have it start the tree that chezmoi names, and print the folder that is gone. |
