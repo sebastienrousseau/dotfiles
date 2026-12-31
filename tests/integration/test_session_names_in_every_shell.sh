@@ -49,6 +49,12 @@ clean() {
   end_sessions screen
   end_sessions inner
   stop_sshd
+  # fish makes its completions in the background, and may still be writing.
+  local try
+  for try in 1 2 3 4 5; do
+    rm -rf "${WORK:?}" 2>/dev/null && return 0
+    sleep "0.$((try * 2))"
+  done
   rm -rf "${WORK:?}"
 }
 trap clean EXIT
