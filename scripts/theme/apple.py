@@ -209,13 +209,7 @@ FRAME = (BLACK, WHITE)
 
 def bar_block(name: str) -> str:
     """Apple's Increased contrast (light) `name`, deepened only if white needs it."""
-    return _deepen(SYSTEM[name][2])
-
-
-def _deepen(value: str) -> str:
-    if aaa.contrast(aaa.hex_rgb(value), aaa.hex_rgb(BAR_LABEL)) >= TEXT_RATIO:
-        return value
-    return aaa.legible(value, [BAR_LABEL])
+    return aaa.legible(SYSTEM[name][2], [BAR_LABEL])
 
 
 def _near_bar(name: str) -> bool:
