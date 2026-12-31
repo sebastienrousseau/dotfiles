@@ -37,7 +37,7 @@ bindkey -M viins "^[[B" down-line-or-beginning-search
 bindkey -M viins "^P" up-line-or-beginning-search
 bindkey -M viins "^N" down-line-or-beginning-search
 
-# Home, End and Delete: zsh binds none of them, and in vi mode their code ends
+# Home, End, Delete and Shift+Tab: zsh binds none of them, and in vi mode their code ends
 # the insert mode, so that the next letters are commands. A key that is bound
 # already, by the system or by you, keeps what it does.
 () {
@@ -46,7 +46,7 @@ bindkey -M viins "^N" down-line-or-beginning-search
   local -A act=(
     '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[1~' beginning-of-line
     '^[[F' end-of-line '^[OF' end-of-line '^[[4~' end-of-line
-    '^[[3~' delete-char
+    '^[[3~' delete-char '^[[Z' reverse-menu-complete
   )
   for map in emacs viins vicmd; do
     for key in "${(@k)act}"; do
