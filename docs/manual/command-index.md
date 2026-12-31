@@ -192,7 +192,9 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot tool set` | Pin a toolchain version |
 | `dot tool export` | Print the tool environment |
 | `dot tool new` | Create a project from a template |
-| `dot top` | What the machine and its agents are doing |
+| `dot top record start` | Record until ctrl+c; keeps 30 days |
+| `dot top record show` | Go through the recordings on the same screen |
+| `dot top report show` | What each agent did and took, from the recordings |
 | `dot ui show` | The primitives on offer |
 | `dot ui select` | Pick one of the lines on standard input |
 | `dot ui run` | Run a command behind one line; show its output if it fails |

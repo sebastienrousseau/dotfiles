@@ -308,6 +308,18 @@ Toolchains, packages, project templates.
 | `dot tool export` | Print the tool environment | `dot env emit` |
 | `dot tool new` | Create a project from a template | `dot new` |
 
+### dot top
+
+`dot top` alone is the live view of the program
+[dot-top](https://github.com/sebastienrousseau/dot-top), or a status card
+without it. Its first line tells what needs you.
+
+| Command | Description | Was |
+|---------|-------------|-----|
+| `dot top record start` | Record until ctrl+c; keeps 30 days |  |
+| `dot top record show` | Go through the recordings on the same screen |  |
+| `dot top report show` | What each agent did and took, from the recordings |  |
+
 ### dot ui
 
 What `dot` draws its own screens with, for your scripts. In a pipe it is plain text.

@@ -59,7 +59,7 @@ is listed as one, not as working.
 | `system` | — | `show` | `settings show` (macOS and Linux only), `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
 | `theme` | — | `font list` | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
 | `tool` | `dot tool list` | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
-| `top` | — | — | — | — | — |
+| `top` | — | `record show`, `report show` | — | — | `record start` |
 | `ui` | — | — | — | `show`, `select`, `table show` | `run` |
 
 <!-- END GENERATED -->

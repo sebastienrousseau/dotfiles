@@ -1057,6 +1057,30 @@ function Get-DotTool {
     dot tool list @Arguments
 }
 
+function Get-DotTopRecord {
+    <#
+    .SYNOPSIS
+    Go through the recordings on the same screen
+    .DESCRIPTION
+    Runs `dot top record show`: Go through the recordings on the same screen. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot top record show @Arguments
+}
+
+function Get-DotTopReport {
+    <#
+    .SYNOPSIS
+    What each agent did and took, from the recordings
+    .DESCRIPTION
+    Runs `dot top report show`: What each agent did and took, from the recordings. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot top report show @Arguments
+}
+
 function Get-DotUi {
     <#
     .SYNOPSIS
@@ -1837,6 +1861,18 @@ function Start-DotMcp {
     dot mcp serve @Arguments
 }
 
+function Start-DotTopRecord {
+    <#
+    .SYNOPSIS
+    Record until ctrl+c; keeps 30 days
+    .DESCRIPTION
+    Runs `dot top record start`: Record until ctrl+c; keeps 30 days. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot top record start @Arguments
+}
+
 function Stop-DotSession {
     <#
     .SYNOPSIS
@@ -2214,6 +2250,8 @@ Export-ModuleMember -Function @(
     'Get-DotTheme'
     'Get-DotThemeFont'
     'Get-DotTool'
+    'Get-DotTopRecord'
+    'Get-DotTopReport'
     'Get-DotUi'
     'Get-DotUiTable'
     'Import-DotConfig'
@@ -2279,6 +2317,7 @@ Export-ModuleMember -Function @(
     'Start-DotAi'
     'Start-DotAiGateway'
     'Start-DotMcp'
+    'Start-DotTopRecord'
     'Stop-DotSession'
     'Suspend-DotAgent'
     'Sync-DotConfig'

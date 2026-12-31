@@ -107,7 +107,7 @@ These numbers are from `feat/v0.2.581`, not from a release, so no score has move
 | P2.17 Sandbox for agents | Partial | On by default since v0.2.580. On a Mac, Claude Code runs no command in it and Codex does not connect: `--no-sandbox` until v0.2.581 |
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
 | P1.42 Scorecard above 8.6 | Partial | A second maintainer, for Code-Review, Contributors and Branch-Protection |
-| P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | The whole plan is to be in 0.2.585, in Go (the owner, 2026-12-31). On Linux and macOS the live view, process control, the use by agent, the health of prompt caches, a recorder and reports, budgets and alerts are built, and on Linux the sensors. Left are the other graphics cards, the sensors of macOS and replay |
+| P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | The whole plan is to be in 0.2.585, in Go (the owner, 2026-12-31). On Linux and macOS the live view, process control, the use by agent, the health of prompt caches, recordings that can be shown again, reports, budgets and alerts are built, and on Linux the sensors. Left are the other graphics cards and the sensors of macOS |
 | P2.11, P2.12 Extraction into repositories | Open | Decision D42: `dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy` in v0.2.583. Decision D43: the other parts in v0.2.584 and v0.2.585 |
 | P2.13 The final split | Open | Decision D43: v0.2.585 |
 

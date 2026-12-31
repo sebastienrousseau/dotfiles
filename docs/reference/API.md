@@ -404,6 +404,8 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `schemas/cli/system-settings.v1.schema.json` | dot system settings show v1 | `platform`, `profile`, `schema`, `settings` |
 | `schemas/cli/theme-fonts.v1.schema.json` | dot theme font list v1 | `configured`, `configured_installed`, `fonts`, `schema` |
 | `schemas/cli/tool-list.v1.schema.json` | dot tool list v1 | `schema`, `tools` |
+| `schemas/cli/top-record.v1.schema.json` | dot top record v1 (the days that are recorded) | `days`, `folder`, `schema`, `version` |
+| `schemas/cli/top-report.v1.schema.json` | dot top report v1 (what each agent did and took) | `by`, `days`, `recorded_seconds`, `rows`, `schema`, `unreadable_bytes`, `version` |
 | `schemas/cli/version.v1.schema.json` | dot version v1 | `name`, `schema`, `source`, `version` |
 
 ## Go Core Exports (`core/`)

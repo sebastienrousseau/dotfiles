@@ -87,6 +87,8 @@ def objects : List Row :=
    ⟨"system icloud", "status", "", "iCloud Drive links for the macOS home folders"⟩,
    ⟨"theme wallpaper", "show", "", "the current wallpaper"⟩,
    ⟨"theme font", "list", "", "installed fonts"⟩,
+   ⟨"top record", "show", "", "recordings of the machine and its agents"⟩,
+   ⟨"top report", "show", "", "what each agent did and took"⟩,
    ⟨"ui table", "show", "", "render a table"⟩]
 
 /-- The `cmd` records -/
@@ -271,6 +273,9 @@ def commands : List Row :=
    ⟨"tool set", "@tool set", "write", "Pin a toolchain version"⟩,
    ⟨"tool export", "@tool export", "read", "Print the tool environment"⟩,
    ⟨"tool new", "@tool new", "write", "Create a project from a template"⟩,
+   ⟨"top record start", "@top record start", "write", "Record until ctrl+c; keeps 30 days"⟩,
+   ⟨"top record show", "@top record show", "read", "Go through the recordings on the same screen"⟩,
+   ⟨"top report show", "@top report show", "read", "What each agent did and took, from the recordings"⟩,
    ⟨"ui show", "@ui show", "read", "The primitives on offer"⟩,
    ⟨"ui select", "@ui select", "read", "Pick one of the lines on standard input"⟩,
    ⟨"ui run", "@ui run", "write", "Run a command behind one line; show its output if it fails"⟩,
@@ -644,6 +649,11 @@ def options : List Row :=
    ⟨"tool export", "output", "o", "file"⟩,
    ⟨"tool export", "pretty", "", ""⟩,
    ⟨"tool export", "compact", "", ""⟩,
+   ⟨"top record show", "days", "", "number"⟩,
+   ⟨"top record show", "json", "", ""⟩,
+   ⟨"top report show", "by", "", "group"⟩,
+   ⟨"top report show", "days", "", "number"⟩,
+   ⟨"top report show", "json", "", ""⟩,
    ⟨"ui select", "header", "", "text"⟩,
    ⟨"ui select", "prompt", "", "text"⟩,
    ⟨"ui run", "label", "", "text"⟩]

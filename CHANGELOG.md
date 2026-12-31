@@ -6,7 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
-- `dot top` opens the live view of the `dot-top` program on a terminal of Linux or macOS, when it is installed in a version that has one. Everywhere else it prints the status card, as before.
+- `dot top` opens the live view of the `dot-top` program on a terminal of Linux or macOS, when it is installed in a version that has one. Everywhere else it prints the status card, as before. Its first line tells what needs you: an agent that waits, a spent budget, full memory or heat. `dot top record start` records, `dot top record show` goes through the recording on the same screen, and `dot top report show` tells what each agent, project or model did and took.
 - `make install COMMAND=dot-cli` installs the command, its man page and its completions under a name that Graphviz does not have. The recipes for Debian, Fedora, CachyOS, Alpine and Nixpkgs use it, and the last three are new.
 - `dot ai start --role review claude` starts a second session of a tool in the repository, with the role in its name; with `--bg` too. A background agent's session is marked with its role and its sandbox.
 - The bar and `tmux-sessionizer` show what each session's agent does (`running`, `blocked`, `idle` or `error`), and the picker shows its screen. `tmux-sessionizer --clean` ends the sessions of agents that are over, after it named them. In a tmux over SSH the bar shows the computer's name first.

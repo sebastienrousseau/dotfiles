@@ -3568,8 +3568,67 @@
    "group": "sessions",
    "summary": "what the machine and its agents are doing",
    "default": "tui",
-   "objects": [],
-   "commands": [],
+   "objects": [
+    {
+     "name": "record",
+     "summary": "recordings of the machine and its agents",
+     "default": "show"
+    },
+    {
+     "name": "report",
+     "summary": "what each agent did and took",
+     "default": "show"
+    }
+   ],
+   "commands": [
+    {
+     "spelling": "top record start",
+     "effect": "write",
+     "summary": "Record until ctrl+c; keeps 30 days",
+     "built": true
+    },
+    {
+     "spelling": "top record show",
+     "effect": "read",
+     "summary": "Go through the recordings on the same screen",
+     "built": true,
+     "flags": [
+      {
+       "long": "days",
+       "value": "number",
+       "summary": "The last N days, 1 (today) to 30"
+      },
+      {
+       "long": "json",
+       "summary": "List the recorded days as JSON (top/record.v1)"
+      }
+     ],
+     "output": "top/record.v1"
+    },
+    {
+     "spelling": "top report show",
+     "effect": "read",
+     "summary": "What each agent did and took, from the recordings",
+     "built": true,
+     "flags": [
+      {
+       "long": "by",
+       "value": "group",
+       "summary": "By agent (the default), model or project"
+      },
+      {
+       "long": "days",
+       "value": "number",
+       "summary": "The last N days, 1 (today) to 30"
+      },
+      {
+       "long": "json",
+       "summary": "Print it as JSON (top/report.v1)"
+      }
+     ],
+     "output": "top/report.v1"
+    }
+   ],
    "aliases": [
     {
      "name": "intelligence",
