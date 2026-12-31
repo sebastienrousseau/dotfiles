@@ -246,18 +246,14 @@ _ai_chat_exec() {
   local bin="$1"
   shift
   [[ "$bin" != ollama ]] || set -- run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
-  case "$bin" in
-    agy | claude | codex | gemini)
-      # The one that came with this dot: what dot config apply put on PATH may
-      # be older, and not know --via.
-      local session_helper="$_AI_COMMANDS_DIR/../../../../defaults/dot_local/bin/executable_dot-agent-session"
-      [[ -x "$session_helper" ]] || session_helper="$(command -v dot-agent-session 2>/dev/null)" || true
-      if [[ -x "$session_helper" ]]; then
-        [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || exec "$session_helper" --via "${DOT_SANDBOX[@]}" "$bin" "$@"
-        exec "$session_helper" "$bin" "$@"
-      fi
-      ;;
-  esac
+  # The one that came with this dot: what dot config apply put on PATH may
+  # be older, and not know --via.
+  local session_helper="$_AI_COMMANDS_DIR/../../../../defaults/dot_local/bin/executable_dot-agent-session"
+  [[ -x "$session_helper" ]] || session_helper="$(command -v dot-agent-session 2>/dev/null)" || true
+  if [[ -x "$session_helper" ]]; then
+    [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || exec "$session_helper" --via "${DOT_SANDBOX[@]}" "$bin" "$@"
+    exec "$session_helper" "$bin" "$@"
+  fi
   exec ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$bin" "$@"
 }
 

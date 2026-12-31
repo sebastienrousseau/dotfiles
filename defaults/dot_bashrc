@@ -485,6 +485,10 @@ if [[ -f "${_dotfiles_shell_dir}/10-secrets.sh" ]]; then
   . "${_dotfiles_shell_dir}/10-secrets.sh"
 fi
 
+# --- AI tools run in a named tmux session ---
+# shellcheck source=dot_config/bash/46-agent-session.bash
+[[ ! -r "$HOME/.config/bash/46-agent-session.bash" ]] || . "$HOME/.config/bash/46-agent-session.bash"
+
 # --- Source local overrides ---
 if [[ -f "$HOME/.bashrc.local" ]]; then
   # shellcheck source=/dev/null

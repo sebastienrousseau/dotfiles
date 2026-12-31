@@ -10,13 +10,16 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
-- A session of an AI tool is named after the tool and the repository, such as `CLA-dotfiles`, and `dot-agent-session --role review` starts a second one. A session with an old name is joined while its agent runs. See `docs/SESSIONS.md`.
+- A session of an AI tool is named after the tool and the repository, such as `CLA-dotfiles`, in at most 24 characters. `dot-agent-session --role review` starts a second one, and your own begins with `MASTER`. A session with an old name is joined while its agent runs. See `docs/SESSIONS.md`.
+- bash, Nushell and PowerShell start AI tools in a session too, and so does every tool that `dot ai` knows, not only Claude Code, Codex, Antigravity and Gemini CLI.
+- `ssh` tells the other computer that the terminal is `xterm-256color`: tmux did not open where `xterm-ghostty` or `xterm-kitty` is unknown.
 - The scripts behind `dot agent`, `attest`, `doctor`, `fleet`, `mcp`, `secret`, `security`, `shell`, `system`, `theme` and `tool` are now in `plugins/<part>/libexec/`, no longer in `scripts/`. The commands are the same. This lets each part move to a repository of its own.
 - A program that has a repository of its own can be installed from there. The
   dotfiles name the one file they accept, so neither mise nor cosign is needed.
 
 ### Fixed
 
+- A yank in Neovim over SSH reaches the clipboard of the computer you sit at, outside tmux as well.
 - The session picker opens and ends the session you chose. Before, choosing one that had ended meanwhile could end another whose name began the same.
 - `tmks` ends your other tmux sessions and leaves those of AI agents running.
 - In an account without a dotfiles source, as on a ready-made image, `dot apply` says that there is nothing to apply, and `dot doctor` advises neither `install.sh` nor a link that only the dotfiles make.

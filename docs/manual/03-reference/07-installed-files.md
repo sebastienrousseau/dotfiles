@@ -34,6 +34,7 @@ Dotfiles saves a file before it replaces it. If a file you need was replaced, ru
 | `~/.config/alacritty/` | Settings of the Alacritty terminal. |
 | `~/.config/ansible/` | Settings of Ansible. It reads them only when `ANSIBLE_CONFIG` names `~/.config/ansible/ansible.cfg`. |
 | `~/.config/atuin/` | Settings of Atuin, the shell history. |
+| `~/.config/bash/` | What bash loads beside `.bashrc`: AI tools start in a named tmux session. |
 | `~/.config/bat/` | Settings of bat, which shows files in colour. |
 | `~/.config/brave-flags.conf` | Linux: options of the Brave browser. |
 | `~/.config/btop/` | Settings and theme of btop, the system monitor. |

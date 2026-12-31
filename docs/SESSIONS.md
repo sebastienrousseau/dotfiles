@@ -62,7 +62,16 @@ tmux list-sessions -f '#{==:#{@dot_role},review}' -F '#{session_name} #{@dot_rep
 
 ## Start One
 
-`claude`, `codex` and `agy` start or join the session of the repository you are in. `dot-agent-session --role review claude` starts a second one, `dot ai start --bg claude` one in the background, and `tmux-sessionizer` your own. A session from before these names is joined while it is in use, so nothing has to be stopped.
+Type the tool's name in bash, zsh, fish, Nushell or PowerShell: `claude`, `codex`, `opencode`. It starts or joins the session of the repository you are in. A tool that is only asked for something, such as `opencode models`, runs where you are. `DOT_AGENT_NO_TMUX=1` before the name starts it without a session.
+
+`dot-agent-session --role review claude` starts a second one, `dot ai start --bg claude` one in the background, and `tmux-sessionizer` your own. A session from before these names is joined while it is in use, so nothing has to be stopped.
+
+## Over SSH
+
+- **The same names:** log in to the other computer and type the tool's name there. When the line drops, the agent works on; log in again, type the same, and you are back in it.
+- **Copying reaches the computer you sit at:** tmux and Neovim send what you copy through the terminal itself (OSC 52), without X11 or `xclip`. So does an AI tool that copies. Ghostty, Kitty and WezTerm take it.
+- **Pasting is your terminal's:** use its own key. A program on another computer cannot read your clipboard, so an agent there never sees a password you copied.
+- **New terminals work everywhere:** `ssh` tells the other computer `xterm-256color`, because few know `xterm-ghostty` or `xterm-kitty` and tmux does not open for a name it does not know.
 
 ## The Roles
 

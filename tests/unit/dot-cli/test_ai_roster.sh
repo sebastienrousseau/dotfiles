@@ -28,6 +28,9 @@ fixture_root() {
   for path in plugins/ai/roster.toml plugins/ai/roster.json plugins/ai/dot-plugin.toml \
     plugins/agent/dot-plugin.toml defaults/.chezmoidata.toml lib/dot/data/ai-roster.sh defaults/dot_local/bin/executable_tmux-ai \
     defaults/dot_local/bin/executable_dot-agent-session \
+    defaults/dot_config/zsh/rc.d/46-agent-session.zsh defaults/dot_config/fish/conf.d/46-agent-session.fish \
+    defaults/dot_config/bash/46-agent-session.bash defaults/dot_config/nushell/functions.nu.tmpl \
+    defaults/dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl \
     defaults/dot_local/share/dot-ai-tui/src/roster.rs; do
     mkdir -p "$root/$(dirname "$path")"
     cp "$REPO_ROOT/$path" "$root/$path"
