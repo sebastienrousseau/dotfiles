@@ -193,7 +193,10 @@ for role in rev "" "review; id"; do
   DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" --role "$role" claude
   assert_equals "2::" "$RC:$(cat "$AGENT_LOG"):$(cat "$TMUX_LOG")" "no role is called '$role'"
 done
-assert_contains "a role is one of: plan build fix test review" "$OUT" "it says which there are"
+assert_contains "a role is one of: orch plan arch code" "$OUT" "it says which there are"
+assert_equals "$(sed -n 's/^ROLES="\(.*\)"$/\1/p' "$SESSION_BIN")" \
+  "$(sed -n '/^## The Roles/,/^## The Codes/s/^| `\([a-z]*\)` .*/\1/p' "$REPO_ROOT/docs/SESSIONS.md" | paste -sd ' ' -)" \
+  "docs/SESSIONS.md has the same roles"
 
 test_start "a_session_from_before_the_codes_is_joined_while_its_agent_runs"
 MOCK_SESSIONS="staticdatagen" MOCK_PANES="claude" DOT_AGENT_FORCE_TTY=1 TMUX="" \

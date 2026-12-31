@@ -16,7 +16,7 @@ SESSION_DIR=""
 SESSION_NAME=""
 PLAIN_NAME=""
 ROLE=""
-ROLES="plan build fix test review docs research release"
+ROLES="orch plan arch code edit test review debug sec ops docs data eval search shell"
 # roster: codes
 AGENT_CODES=" claude:CLA codex:OAI copilot:COP goose:GOO crush:CRU amp:AMP cn:CNT kimi:KIM perplexity:PPX agy:AGY ollama:OLM opencode:OPC aider:AID autohand:AUT qwen:QWN kiro-cli:AMZ grok:GRK devin:DEV cursor-agent:CUR windsurf:WND cline:CLN kilo:KIL hermes:HER openclaw:OCW gemini:GEM llama-cli:LCP llama-server:LCP vllm:VLM lms:LMS mlx_lm.chat:MLX mlx_lm.server:MLX "
 EXTRA_FLAGS=()
