@@ -22,7 +22,7 @@
 //	show [--agent A] [--mode M] [--policy F]    the rules in force
 //	gateway --model M --input-tokens N [--policy F]
 //	                                            let a gateway request through (0) or not (1)
-//	--version                                   print the version
+//	--help, --version                           print the commands, or the version
 package main
 
 import (
@@ -41,6 +41,29 @@ import (
 // (.chezmoitemplates/go-build-command); unset, it is "dev".
 var version = "dev"
 
+// usage is what --help prints.
+const usage = `Usage: dot-policy COMMAND [OPTIONS]
+
+The rules that an AI agent's tool calls and prompts are held to.
+
+Commands:
+  check            Decide the call on standard input: a refusal is printed
+  validate         Check the policy file and list its modes
+  show             Print the rules in force
+  budget           Print the limits of the budget and what is spent
+  gateway          Say whether a request of the gateway may go: 0 yes, 1 no
+
+Options:
+  --agent NAME     check, show: the agent whose hook this is (default: claude)
+  --mode NAME      check, show: the mode (default: the active one)
+  --policy FILE    Each command: the policy file, in place of
+                   ~/.config/dotfiles/ai-policy.toml
+  --model NAME     gateway: the model that the request goes to
+  --input-tokens N gateway: how large the request is, as the gateway estimates
+  -h, --help       Show this help and exit
+  --version        Print the version and exit
+`
+
 // exit is os.Exit, a seam for tests.
 var exit = os.Exit
 
@@ -53,7 +76,7 @@ func main() {
 
 func run(args []string, in io.Reader, out, errw io.Writer, getenv func(string) string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(errw, "usage: dot-policy check|validate|show|budget|gateway|--version")
+		fmt.Fprintln(errw, "usage: dot-policy check|validate|show|budget|gateway|--help|--version")
 		return 2
 	}
 	switch args[0] {
@@ -67,6 +90,9 @@ func run(args []string, in io.Reader, out, errw io.Writer, getenv func(string) s
 		return runBudget(args[1:], out, errw, getenv)
 	case "gateway":
 		return runGateway(args[1:], out, errw, getenv)
+	case "--help", "-h":
+		fmt.Fprint(out, usage)
+		return 0
 	case "--version":
 		fmt.Fprintln(out, "dot-policy", version)
 		return 0

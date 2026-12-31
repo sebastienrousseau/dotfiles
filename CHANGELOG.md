@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `dot-ui`, `dot-mcp` and `dot-policy` answer `--help` with their commands and options.
 - `dot cli remove ai --yes` switches a part of `dot` off, and `dot cli install ai --yes` switches it on again. Its commands, help and completions go; its settings and data stay. Every part but `cli`, `config` and `ui` can be off. With `ai` off, the next `dot apply` also removes the screen of `dot ai`.
 - `dot ai --version`, `dot top --version` and the same for each part print its name and version in one line.
 - `tmux-sessionizer` lists the sessions of your other computers with `Ctrl-R`, and opens one in a new window. Name the computers in `TMUX_SESSIONIZER_HOSTS`.

@@ -68,6 +68,24 @@ pub struct Session<'a> {
     pub errors_are_terminal: bool,
 }
 
+/// What `--help` prints.
+const USAGE: &str = "\
+Usage: dot-ui COMMAND [OPTIONS]
+
+What dot draws on a terminal, from lines on standard input.
+
+Commands:
+  run              Show steps and their state, live
+  table            Print a table from fields with tabs between them
+  pick             Let a person choose one of the lines, and print it
+
+Options:
+  --header TEXT    pick: the line above the list
+  --prompt TEXT    pick: what stands before the search
+  -h, --help       Show this help and exit
+  -v, --version    Print the version and exit
+";
+
 /// Runs the command `arguments` name and returns the exit status.
 #[must_use]
 pub fn dispatch(arguments: &[String], session: Session<'_>) -> u8 {
@@ -79,6 +97,10 @@ pub fn dispatch(arguments: &[String], session: Session<'_>) -> u8 {
         "--version" | "-v" | "version" => {
             let written = writeln!(session.output, "dot-ui {VERSION}");
             status(written, "version", session.errors)
+        }
+        "--help" | "-h" | "help" => {
+            let written = session.output.write_all(USAGE.as_bytes());
+            status(written, "help", session.errors)
         }
         "run" => run(session),
         "table" => table(session),
@@ -202,6 +224,14 @@ mod tests {
     fn the_version_is_printed_for_each_spelling() {
         for argument in ["--version", "-v", "version"] {
             let want = (0, format!("dot-ui {VERSION}\n"), String::new());
+            assert_eq!(ran(&[argument], "", &[]), want);
+        }
+    }
+
+    #[test]
+    fn help_is_printed_for_each_spelling() {
+        for argument in ["--help", "-h", "help"] {
+            let want = (0, USAGE.to_owned(), String::new());
             assert_eq!(ran(&[argument], "", &[]), want);
         }
     }

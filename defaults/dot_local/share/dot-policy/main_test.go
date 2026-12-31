@@ -198,6 +198,11 @@ func TestAnUnknownPolicyCommandIsAUsageError(t *testing.T) {
 	if code, _, errw := f.run("", "nope"); code != 2 || !strings.Contains(errw, `unknown command "nope"`) {
 		t.Fatalf("unknown: %d %q", code, errw)
 	}
+	for _, spelling := range []string{"--help", "-h"} {
+		if code, out, _ := f.run("", spelling); code != 0 || out != usage {
+			t.Errorf("%s: %d %q", spelling, code, out)
+		}
+	}
 	if code, out, _ := f.run("", "--version"); code != 0 || out != "dot-policy dev\n" {
 		t.Fatalf("version: %d %q", code, out)
 	}
