@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/in_new_home.sh"
 say='_ok() { echo "ok|$1|$2"; }; _warn() { echo "warn|$1|$2"; }; _fail() { echo "fail|$1|$2"; }'
 
 test_start "a_check_that_this_installation_lacks_is_named"
-mkdir -p "$WORK/part/scripts/diagnostics" "$WORK/part/lib"
+mkdir -p "$WORK/part/plugins/doctor/libexec" "$WORK/part/plugins/security/libexec" "$WORK/part/lib"
 ln -s "$REPO_ROOT/lib/dot" "$WORK/part/lib/dot"
 trace_copy "$REPO_ROOT/plugins/doctor/libexec/doctor-unified.sh" "$WORK/part/plugins/doctor/libexec/doctor-unified.sh"
 RC=0
@@ -120,7 +120,7 @@ assert_equals "0|0/10 Disk encryption
 test_start "a_secret_in_the_checkout_costs_points"
 # secret_points LINE: the points for a checkout with LINE in one of its files.
 secret_points() {
-  LINE="$1" with_functions plugins/security/libexec/security-score.sh check_secrets "$points"'SCRIPT_DIR="$HOME/co/scripts/diagnostics"
+  LINE="$1" with_functions plugins/security/libexec/security-score.sh check_secrets "$points"'SCRIPT_DIR="$HOME/co/plugins/doctor/libexec"
     mkdir -p "$SCRIPT_DIR"; printf "%s\n" "$LINE" >co/a.sh; dot_source_tree() { echo "$1"; }; check_secrets | sed -n 1p'
 }
 secret_points 'a=1'

@@ -162,7 +162,7 @@ run_own_script() {
 ## Usage: dot_ask <part> [args...]; its output and exit code are the command's,
 ## and dot itself answers for a part that is not there.
 dot_ask() {
-  bash "$_DOT_SDK_DIR/../../bin/dot" "$@"
+  bash "${_DOT_SDK_DIR%/lib/dot}/bin/dot" "$@"
 }
 
 ## require_source_dir — Print source dir path or exit 1 if not found.

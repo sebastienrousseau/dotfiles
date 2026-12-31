@@ -14,12 +14,12 @@ source "$SCRIPT_DIR/../../framework/terminal.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/doctor-latency.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
-mkdir -p "$WORK/scripts/diagnostics" "$WORK/benches" "$WORK/bin"
+mkdir -p "$WORK/plugins/doctor/libexec" "$WORK/benches" "$WORK/bin"
 printf '#!/bin/sh\n' >"$WORK/bin/hyperfine"
 chmod +x "${WORK:?}/bin/hyperfine"
 # What doctor.sh gives the function, and the function.
 cat >"$WORK/run.sh" <<EOF
-SCRIPT_DIR="$WORK/scripts/diagnostics" PATH="$WORK/bin:\$PATH"
+SCRIPT_DIR="$WORK/plugins/doctor/libexec" PATH="$WORK/bin:\$PATH"
 _toolchain_installing() { return 1; }
 _ok() { echo "ok \$*"; }
 _warn() { echo "warn \$*"; }

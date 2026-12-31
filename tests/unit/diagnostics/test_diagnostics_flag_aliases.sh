@@ -20,7 +20,7 @@ cov_setup_sandbox
 # stub that records its name and arguments, so each flag's routing is
 # observed without running heal, health or the benchmarks for real.
 DU="$DOTFILES_COV_TMPDIR/doctor-unified"
-mkdir -p "$DU/scripts/diagnostics" "$DU/scripts/ops" "$DU/tests"
+mkdir -p "$DU/plugins/doctor/libexec" "$DU/scripts/ops" "$DU/tests"
 cp "$DOCTOR_UNIFIED" "$DU/plugins/doctor/libexec/doctor-unified.sh"
 cp -R "$REPO_ROOT/lib" "$DU/"
 for t in plugins/doctor/libexec/diagnose.sh plugins/doctor/libexec/heal.sh plugins/doctor/libexec/health.sh \

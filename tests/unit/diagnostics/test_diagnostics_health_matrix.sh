@@ -362,7 +362,7 @@ ln -sf "$BASE_BIN/bash" "$FULL_BIN/bash"
 # It is exercised through a tree of symlinks (behaviour only — the copy's
 # own path is not part of the measured file set).
 NOHEAL_TREE="$WORK/noheal"
-mkdir -p "$NOHEAL_TREE/scripts/diagnostics" "$NOHEAL_TREE/scripts/ops" "$NOHEAL_TREE/lib/dot"
+mkdir -p "$NOHEAL_TREE/plugins/doctor/libexec" "$NOHEAL_TREE/plugins/doctor/libexec" "$NOHEAL_TREE/lib/dot"
 ln -sf "$SCRIPT_FILE" "$NOHEAL_TREE/plugins/doctor/libexec/health.sh"
 for lib in ui.sh ui-ask.sh ui-steps.sh ui-table.sh ui-progress.sh log.sh probe.sh source-tree.sh; do
   ln -sf "$REPO_ROOT/lib/dot/$lib" "$NOHEAL_TREE/lib/dot/$lib"

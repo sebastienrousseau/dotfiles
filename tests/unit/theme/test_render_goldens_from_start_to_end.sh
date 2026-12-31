@@ -20,8 +20,8 @@ fi
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/goldens.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
 R="$WORK/repo" CHECK="plugins/theme/libexec/check-render-goldens.py"
-mkdir -p "$R/scripts/theme" "$R/tests/fixtures/theme-render" "$R/defaults"/{.chezmoidata,.theme-manifest,.chezmoitemplates} "$WORK/bin" "$WORK/none"
-cp "$REPO_ROOT/$CHECK" "$R/scripts/theme/"
+mkdir -p "$R/plugins/theme/libexec" "$R/tests/fixtures/theme-render" "$R/defaults"/{.chezmoidata,.theme-manifest,.chezmoitemplates} "$WORK/bin" "$WORK/none"
+cp "$REPO_ROOT/$CHECK" "$R/plugins/theme/libexec/"
 touch "$R/defaults/.chezmoidata/apple.toml" "$R/defaults/.theme-manifest/themes.toml" "$R/defaults/.chezmoitemplates"/theme-{name,subset}
 "$PYTHON" - "$R" <<'PY'
 import importlib.util, pathlib, sys

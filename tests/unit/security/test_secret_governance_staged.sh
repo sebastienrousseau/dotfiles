@@ -21,8 +21,8 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/governance.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 REPO="$WORK/repo"
 git init -q "$REPO"
-mkdir -p "$REPO/scripts/diagnostics" "$REPO/plugins/secret/libexec/secret"
-trace_copy "$REPO_ROOT/plugins/secret/libexec/secret-governance.sh" "$REPO/scripts/diagnostics/"
+mkdir -p "$REPO/plugins/secret/libexec" "$REPO/plugins/secret/libexec/secret"
+trace_copy "$REPO_ROOT/plugins/secret/libexec/secret-governance.sh" "$REPO/plugins/secret/libexec/"
 trace_copy "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$REPO/plugins/secret/libexec/secret/"
 
 # commit FILE CONTENT: commit FILE with CONTENT (hooks off, unsigned).

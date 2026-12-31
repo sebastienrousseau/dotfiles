@@ -39,6 +39,7 @@ mcp_run() {
 # The fonts phase is opt-in and needs the installer to exist in the source
 # tree, so the fixture gets a stub one; the chezmoi phase is made to fail so
 # the run reaches the failure summary at the end.
+rm -f "$FX/plugins/theme/libexec/fonts" # a link to the real folder
 mkdir -p "$FX/plugins/theme/libexec/fonts"
 printf '#!/bin/sh\necho "fonts installed"\n' >"$FX/plugins/theme/libexec/fonts/install-nerd-fonts.sh"
 dot_fixture_stub "$FX/stubs" chezmoi 1
@@ -152,6 +153,7 @@ assert_contains "Docker or Podman is required" "$DOT_FIXTURE_OUT" \
 
 # ── 6. mcp ─────────────────────────────────────────────────────────────────
 test_start "meta_mcp_doctor_reports_a_missing_helper"
+rm -f "$FX/plugins/mcp/libexec/mcp-doctor.sh"
 mcp_run doctor
 assert_equals "1" "$DOT_FIXTURE_RC" "mcp doctor without its script should exit 1"
 assert_contains "MCP doctor script not found" "$DOT_FIXTURE_OUT" \

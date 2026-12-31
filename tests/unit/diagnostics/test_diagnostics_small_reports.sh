@@ -67,7 +67,7 @@ run() {
 # manifest; the report is built from that manifest's TSV output.
 # ===========================================================================
 CONF_HOME="$WORK/conflicts-home"
-mkdir -p "$CONF_HOME/.dotfiles/scripts/diagnostics"
+mkdir -p "$CONF_HOME/.dotfiles/plugins/doctor/libexec" "$CONF_HOME/.dotfiles/plugins/shell/libexec"
 MANIFEST="$CONF_HOME/.dotfiles/plugins/shell/libexec/aliases-manifest.sh"
 
 write_manifest() {
@@ -118,7 +118,7 @@ chmod +x "$MANIFEST"
 
 test_start "conflicts_resolves_the_source_from_the_environment"
 ENVSRC="$WORK/conflicts-envsrc"
-mkdir -p "$ENVSRC/scripts/diagnostics"
+mkdir -p "$ENVSRC/plugins/doctor/libexec" "$ENVSRC/plugins/shell/libexec"
 cp "$MANIFEST" "$ENVSRC/plugins/shell/libexec/aliases-manifest.sh"
 chmod +x "$ENVSRC/plugins/shell/libexec/aliases-manifest.sh"
 rc=0
@@ -130,7 +130,7 @@ assert_file_contains "$OUT" "Alias & Command Conflicts" "the report is produced"
 
 test_start "conflicts_resolves_the_legacy_source_location"
 LEGACY="$WORK/conflicts-legacy"
-mkdir -p "$LEGACY/.local/share/chezmoi/scripts/diagnostics"
+mkdir -p "$LEGACY/.local/share/chezmoi/plugins/doctor/libexec" "$LEGACY/.local/share/chezmoi/plugins/shell/libexec"
 cp "$MANIFEST" "$LEGACY/.local/share/chezmoi/plugins/shell/libexec/aliases-manifest.sh"
 chmod +x "$LEGACY/.local/share/chezmoi/plugins/shell/libexec/aliases-manifest.sh"
 rc=0

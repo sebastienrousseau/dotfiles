@@ -20,15 +20,15 @@ assert_file_exists "$TEST_SCRIPT" "scorecard.sh should exist"
 # A fixture tree whose health/security/perf probes print fixed JSON, so the
 # report renders without measuring the host.
 FX="$DOTFILES_COV_TMPDIR/scorecard-fx"
-mkdir -p "$FX/scripts/diagnostics" "$FX/bin"
+mkdir -p "$FX/plugins/doctor/libexec" "$FX/bin"
 ln -s "$REPO_ROOT/lib" "$FX/lib"
 ln -s "$TEST_SCRIPT" "$FX/plugins/doctor/libexec/scorecard.sh"
 trace_as "$FX/plugins/doctor/libexec/scorecard.sh" "$TEST_SCRIPT"
 probe() {
-  printf '#!/usr/bin/env bash\ncat <<'"'"'JSON'"'"'\n%s\nJSON\n' "$2" >"$FX/scripts/diagnostics/$1"
+  printf '#!/usr/bin/env bash\ncat <<'"'"'JSON'"'"'\n%s\nJSON\n' "$2" >"$FX/plugins/doctor/libexec/$1"
 }
 probe health.sh '{"score": 60, "warnings": 0, "failures": 2}'
-probe security-score.sh '{"score": 100}'
+printf '#!/usr/bin/env bash\n[[ "$*" == "security score show --json" ]] && echo '"'"'{"score": 100}'"'"'\n' >"$FX/bin/dot"
 probe perf.sh '{"score": 100, "mean_ms": 50, "target_ms": 150}'
 printf '#!/usr/bin/env bash\nexit 0\n' >"$FX/bin/chezmoi"
 chmod +x "$FX/bin/chezmoi"

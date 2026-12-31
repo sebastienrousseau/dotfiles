@@ -18,7 +18,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 # py <code>: run Python with aaa importable, printing whatever the code prints.
 py() {
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 -c "import aaa
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 -c "import aaa
 $1"
 }
 
@@ -183,7 +183,7 @@ assert_exit_code 0 "grep -qE '^c8  = \"#[0-9a-f]{6}\"$' '$WORK/cat.toml'"
 
 test_start "aaa_keeps_the_neutral_ramp"
 got="$(
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$WORK/cat.toml" <<'PY'
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$WORK/cat.toml" <<'PY'
 import sys, tomllib, aaa
 for name, t in tomllib.load(open(sys.argv[1], "rb"))["themes"].items():
     L = lambda k: aaa.luminance(aaa.hex_rgb(t["term"][k]))
@@ -202,7 +202,7 @@ cp "$WORK/pristine.toml" "$WORK/cont.toml"
 
 test_start "aaa_derives_the_clock_container_in_both_modes"
 got="$(
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$WORK/cont.toml" <<'PY'
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$WORK/cont.toml" <<'PY'
 import math, sys, tomllib, aaa
 def hue(h):
     _, a, b = aaa._lab(aaa.hex_rgb(h)); return math.degrees(math.atan2(b, a)) % 360

@@ -516,7 +516,7 @@ assert_contains "mirrored config to macOS app support" "$(cat "$OUT")" "mirror i
 test_start "apply_coordinates_ai_cli_provider_themes"
 reset_home
 reset_calls
-mkdir -p "$SRC/scripts/theme"
+mkdir -p "$SRC/plugins/theme/libexec"
 cat >"$SRC/plugins/theme/libexec/sync-ai-cli-themes.py" <<'PY'
 import json, os, sys
 with open(os.path.join(os.environ["CALLS"], "ai-helper"), "a") as f:
