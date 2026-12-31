@@ -284,7 +284,7 @@ _apply_repair() {
 }
 
 _apply_prewarm() {
-  local prewarm_script="$SCRIPT_DIR/prewarm.sh"
+  local prewarm_script="$SCRIPT_DIR/../../plugins/shell/libexec/prewarm.sh"
   [[ "${DOTFILES_PREWARM_ON_APPLY:-1}" = "1" && -f "$prewarm_script" ]] || return 0
   printf "\n"
   run_step "Pre-warming shell caches" bash "$prewarm_script"

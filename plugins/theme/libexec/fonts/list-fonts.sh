@@ -19,7 +19,7 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../../lib/dot}/probe.sh"
 # fonts_configured: terminal_font_family, as the templates have it.
 fonts_configured() {
   sed -n 's/^terminal_font_family[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' \
-    "$SCRIPT_DIR/../../../../defaults/.chezmoidata.toml" 2>/dev/null | head -n 1
+    "$(resolve_chezmoi_source_dir)/.chezmoidata.toml" 2>/dev/null | head -n 1
 }
 
 # fonts_files: family names from the file names in macOS's font folders:

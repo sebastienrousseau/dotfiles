@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # rebuild-themes.sh: make a light and a dark theme from each of the user's
 # wallpapers (extract-theme.py takes the colours). They go to a file of the
-# user's own, which the shipped themes stay beside: lib/dot/theme-catalog.sh.
+# user's own, which the shipped themes stay beside: plugins/theme/libexec/sync/catalog.sh.
 #
 # With --shipped it makes the catalogue that a release ships instead
 # (defaults/.theme-manifest/themes.toml), for the maintainer.
@@ -41,8 +41,8 @@ if [[ -f "$DOTFILES_DIR/.chezmoiroot" ]]; then
   _sub="$(head -1 "$DOTFILES_DIR/.chezmoiroot" | tr -d '[:space:]')"
   [[ -n "$_sub" && -d "$DOTFILES_DIR/$_sub" ]] && CHEZMOI_SRC="$DOTFILES_DIR/$_sub"
 fi
-# shellcheck source=../../../lib/dot/theme-catalog.sh disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/theme-catalog.sh"
+# shellcheck source=sync/catalog.sh disable=SC1091
+source "$SCRIPT_DIR/sync/catalog.sh"
 THEMES_FILE="$(dot_theme_own_file)"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/themes"
 CUSTOM_DIR="${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"

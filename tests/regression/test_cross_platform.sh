@@ -239,7 +239,7 @@ assert_equals ".cache/keep" "$(cd "$XP_BARE" && find .cache .local -mindepth 1 -
   "and removes our folders from the default places, no other"
 
 test_start "platform_prewarm_without_xdg_variables"
-XP_OUT="$(_xp_bare "$REPO_ROOT/scripts/ops/prewarm.sh")"
+XP_OUT="$(_xp_bare "$REPO_ROOT/plugins/shell/libexec/prewarm.sh")"
 XP_RC=$?
 assert_equals "0" "$XP_RC" "prewarm.sh ends well ($(tail -1 <<<"$XP_OUT"))"
 assert_dir_exists "$XP_BARE/.cache/zsh" "and its caches are in ~/.cache"

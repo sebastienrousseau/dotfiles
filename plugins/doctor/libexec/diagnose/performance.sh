@@ -245,7 +245,7 @@ _doctor_perf_startup_latency() {
     # Five runs: the fastest one counts, and this is a check, not the gate.
     # Without the terminal: an interactive shell would take it, and Ctrl-C
     # would then end that shell instead of this report.
-    BENCH_RUNS=5 BENCH_WARMUP=1 dot_probe 120 bash "$SCRIPT_DIR/../../../benches/bench.sh" || rc=$?
+    BENCH_RUNS=5 BENCH_WARMUP=1 dot_probe 120 bash "$(resolve_source_dir)/benches/bench.sh" || rc=$?
     if [[ "$rc" -eq 0 ]]; then
       _ok "startup latency" "within target thresholds"
     elif [[ "$rc" -ne 1 ]]; then

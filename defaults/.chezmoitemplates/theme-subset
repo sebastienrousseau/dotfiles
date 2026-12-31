@@ -19,7 +19,7 @@
        sees every theme it holds.
 
        The user's own themes (`dot theme rebuild`) are in a file of their own
-       and win over a shipped theme of the same name; lib/dot/theme-catalog.sh
+       and win over a shipped theme of the same name; plugins/theme/libexec/sync/catalog.sh
        does the same for the scripts.
     */ -}}
 {{- $wanted := list (default "fallback-dark" .theme) "fallback-dark" | uniq -}}

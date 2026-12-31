@@ -5,15 +5,15 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../lib/dot/ui.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../lib/dot/log.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../lib/dot/probe.sh" # dot_probe
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/probe.sh" # dot_probe
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../lib/dot/lock.sh" # dot_lock_link
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/lock.sh" # dot_lock_link
 # Every host tool below runs under this wall-clock limit (seconds): one that
 # never answers is skipped instead of stalling `chezmoi apply` or a test.
 PREWARM_TIMEOUT="${DOTFILES_PREWARM_TIMEOUT:-30}"

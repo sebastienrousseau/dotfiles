@@ -15,6 +15,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 UTILS="$REPO_ROOT/lib/dot/utils.sh"
+CHECK_CMD="$REPO_ROOT/plugins/doctor/libexec/check-cmd.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/utils-contract.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/bare" "$WORK/mise"
@@ -32,7 +33,7 @@ EOF
 chmod +x "$WORK/mise/mise"
 
 in_library() { # in_library <path-dir> <snippet>
-  HOME="$WORK" PATH="$WORK/$1" NO_COLOR=1 "$BASH_BIN" -c "source '$UTILS'; $2" >"$WORK/out" 2>&1
+  HOME="$WORK" PATH="$WORK/$1" NO_COLOR=1 "$BASH_BIN" -c "source '$UTILS'; source '$CHECK_CMD'; $2" >"$WORK/out" 2>&1
 }
 
 test_start "validate_name_accepts_safe_names"

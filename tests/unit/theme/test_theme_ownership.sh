@@ -59,7 +59,7 @@ for platform in ("Darwin", "Linux", "MINGW64_NT"):
             path = path.replace(token, value)
         check("$" not in path, "all path roots are recognized")
         expected.add(target["adapter"] + "|" + path)
-    script = f'source "{root}/lib/dot/theme-plan.sh"\n' + 'theme_transaction_targets | while IFS= read -r target; do _theme_target_adapter "$target"; printf "%s|%s\\n" "$THEME_TARGET_ADAPTER" "$target"; done\n'
+    script = f'source "{root}/plugins/theme/libexec/sync/plan.sh"\n' + 'theme_transaction_targets | while IFS= read -r target; do _theme_target_adapter "$target"; printf "%s|%s\\n" "$THEME_TARGET_ADAPTER" "$target"; done\n'
     output = subprocess.run([bash, "-c", script], check=True, capture_output=True, text=True, timeout=10,
                             env=dict(os.environ, PLATFORM=platform, XDG_CONFIG_HOME=config, XDG_STATE_HOME=state,
                                      CHEZMOI_CFG=config + "/chezmoi/chezmoi.toml"))

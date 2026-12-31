@@ -92,7 +92,7 @@ with_functions defaults/dot_local/bin/executable_tmux-status agent_cutoff 'agent
 assert_true '[[ "$OUT" == "-864 20 20" || "$OUT" == "-865 20 20" ]]' "as date says it: $OUT"
 
 test_start "another_sed_gets_the_words_it_needs"
-with_functions bin/dot-theme-sync _sed_i 'sed() { [[ "$1" != --version ]] || return 1; printf "[%s]" "$@"; }; _sed_i s/a/b/ file; echo
+with_functions plugins/theme/libexec/dot-theme-sync _sed_i 'sed() { [[ "$1" != --version ]] || return 1; printf "[%s]" "$@"; }; _sed_i s/a/b/ file; echo
   sed() { [[ "$1" != --version ]] || return 0; printf "[%s]" "$@"; }; _sed_i s/a/b/ file; rc=0; _sed_i one || rc=$?; echo "$rc"'
 assert_equals "0|[-i][][s/a/b/][file]
 [-i][s/a/b/][file]1" "$RC|$OUT" "BSD's an empty suffix, GNU's none, and nobody a lone word"

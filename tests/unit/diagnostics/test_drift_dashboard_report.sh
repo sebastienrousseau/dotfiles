@@ -124,7 +124,7 @@ assert_equals "2" "$(jq -r .total <"$OUTF")" "total"
 test_start "diff_flag_appends_the_chezmoi_diff"
 drift --diff
 assert_equals 1 "$RC" "rc"
-out_has "chezmoi diff (excluding" "section"
+out_has "chezmoi diff (without" "section"
 out_has "stub chezmoi diff" "diff output included"
 
 test_start "diff_can_be_requested_by_environment"

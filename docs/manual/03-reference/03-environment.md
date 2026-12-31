@@ -92,7 +92,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_ASYNC_UPDATE` | `0` | `1` updates in the background, as `dot sync --async` does. | `dot config` |
 | `DOTFILES_POST_APPLY_REPAIR` | `1` | `0` skips the checks after an apply. | `dot config` |
 | `DOTFILES_PREWARM_ON_APPLY` | `1` | `0` does not prepare the shell caches after an apply. | `dot config` |
-| `DOTFILES_PREWARM_TIMEOUT` | `30` | Seconds each tool may take while the shell caches are prepared. | `dot config` |
+| `DOTFILES_PREWARM_TIMEOUT` | `30` | Seconds each tool may take while the shell caches are prepared. | `dot shell` |
 | `DOTFILES_SKIP_ZCOMPILE` | `0` | `1` does not compile the zsh completions during an apply. | installer |
 | `DOTFILES_ZSH_BIN` | the first `zsh` on `PATH` | The zsh that the checks after an apply run. | `dot config` |
 | `DOTFILES_ZWC_CACHE_DIRS` | `~/.config/shell ~/.config/zsh` | Folders, separated by spaces, in which an apply removes stale compiled zsh files. | `dot config` |

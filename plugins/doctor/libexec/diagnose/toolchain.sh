@@ -15,10 +15,10 @@
 [[ "${_DOT_LIB_DOCTOR_TOOLCHAIN_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_DOCTOR_TOOLCHAIN_LOADED=1
 
-# shellcheck source=provision-state.sh disable=SC1091
-source "${BASH_SOURCE[0]%/*}/provision-state.sh"
-# shellcheck source=source-tree.sh
-source "${BASH_SOURCE[0]%/*}/source-tree.sh"
+# shellcheck source=../../../../lib/dot/provision-state.sh disable=SC1091
+source "${DOT_SDK:-${BASH_SOURCE[0]%/*}/../../../../lib/dot}/provision-state.sh"
+# shellcheck source=../../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-${BASH_SOURCE[0]%/*}/../../../../lib/dot}/source-tree.sh"
 
 # _toolchain_installing: whether install.sh --provision is still at work in
 # the background: what is missing then is on its way. Asked once per doctor.

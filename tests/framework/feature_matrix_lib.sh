@@ -39,7 +39,7 @@
 # in the sandbox so the write lands there.
 #
 # `dot theme set` is NOT in that list, despite an earlier note here saying so.
-# plugins/theme/libexec/switch.sh and bin/dot-theme-sync resolve the data file from
+# plugins/theme/libexec/switch.sh and plugins/theme/libexec/dot-theme-sync resolve the data file from
 # CHEZMOI_SOURCE_DIR, then $HOME/.dotfiles, then $HOME/.local/share/chezmoi,
 # and refuse when none exists — verified by pointing $HOME/.dotfiles at a
 # synthetic tree while running the checkout's bin/dot: the synthetic tree was

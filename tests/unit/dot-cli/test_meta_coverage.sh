@@ -143,7 +143,7 @@ for d in zsh bash fish nushell; do mkdir -p "$XDG_CACHE_HOME/$d"; done
 : >"$XDG_CACHE_HOME/fish/x-init.fish"
 : >"$XDG_CACHE_HOME/nushell/x.nu"
 mkdir -p "$FX/scripts/ops"
-printf 'echo prewarm-ran\n' >"$FX/scripts/ops/prewarm.sh"
+printf 'echo prewarm-ran\n' >"$FX/plugins/shell/libexec/prewarm.sh"
 shell_run cache-refresh
 assert_equals "0" "$DOT_FIXTURE_RC" "prewarm exits 0"
 assert_contains "prewarm-ran" "$DOT_FIXTURE_OUT" "prewarm script executed"

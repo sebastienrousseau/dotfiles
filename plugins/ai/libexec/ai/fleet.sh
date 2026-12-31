@@ -47,7 +47,7 @@ ai_check_on() {
 # _ai_fleet_local OUT: this machine's answer to status --fleet, as a host's.
 _ai_fleet_local() {
   {
-    bash "${BASH_SOURCE[0]%/*}/../../../cli/libexec/hook.sh" --status --live --json
+    dot_ask cli hook status --live --json
     printf '\036\n'
     if has_command dot-ai-tui; then dot-ai-tui cost --by session --tsv 2>/dev/null || :; fi
   } >"$1" 2>/dev/null

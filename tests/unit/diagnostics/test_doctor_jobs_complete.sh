@@ -4,14 +4,14 @@
 # test-kind: structural
 # shellcheck disable=SC1090,SC1091
 # Every background job that the dotfiles can install is one that `dot doctor`
-# looks at (the two lists in lib/dot/doctor-jobs.sh): a job that is new in
+# looks at (the two lists in plugins/doctor/libexec/diagnose/jobs.sh): a job that is new in
 # defaults/ or in a plugin fails here until it is on them.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
-source "$REPO_ROOT/lib/dot/doctor-jobs.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/jobs.sh"
 
 names() { sort | paste -sd' ' -; }
 

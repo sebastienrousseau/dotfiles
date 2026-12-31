@@ -118,8 +118,8 @@ assert_equals "0" "$RC" "it succeeds"
 assert_contains "git" "$OUT" "with the commands of its history"
 
 test_start "aliases_without_their_script_name_what_is_missing"
-with_functions plugins/shell/libexec/aliases.sh "alias_manifest_path emit_alias_manifest" 'require_source_dir() { echo "$HOME/src"; }; die() { echo "$1"; exit 1; }; emit_alias_manifest'
-assert_equals "1|Alias manifest script not found: $H/src/plugins/shell/libexec/aliases-manifest.sh" "$RC|$OUT" "the script"
+with_functions plugins/shell/libexec/aliases.sh "emit_alias_manifest" 'require_source_dir() { echo "$HOME/src"; }; die() { echo "$1"; exit 1; }; emit_alias_manifest'
+assert_equals "1|Alias manifest script not found: $WORK/aliases-manifest.sh" "$RC|$OUT" "the script"
 with_functions plugins/shell/libexec/aliases-cheatsheet.sh pick_alias 'printf "ll\tls -l\t/x/\n" >m; tmp_manifest=m; pick_alias zz; echo "[$REPLY]"; pick_alias ll; echo "[$REPLY]"'
 assert_equals "0|[]
 [ls -l]" "$RC|$OUT" "and an alias that is not there stands for nothing"

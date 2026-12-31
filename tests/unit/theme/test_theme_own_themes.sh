@@ -39,7 +39,7 @@ release() {
   trace_copy "$REPO_ROOT/plugins/theme/libexec" "$R/plugins/theme/libexec"
   trace_copy "$REPO_ROOT/lib/dot" "$R/lib/dot"
   local copied
-  for copied in lib/dot/theme-catalog.sh plugins/theme/libexec/{switch,rebuild-themes}.sh plugins/theme/libexec/switch/picker.sh plugins/theme/libexec/rebuild/discover.sh; do
+  for copied in plugins/theme/libexec/sync/catalog.sh plugins/theme/libexec/{switch,rebuild-themes}.sh plugins/theme/libexec/switch/picker.sh plugins/theme/libexec/rebuild/discover.sh; do
     trace_as "$R/$copied" "$REPO_ROOT/$copied"
   done
   echo defaults >"$R/.chezmoiroot"
@@ -76,7 +76,7 @@ listed() {
 sum() { cksum <"$shipped_file"; }
 # catalog: the file that the scripts read, for the release in $R.
 catalog() {
-  env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$PATH" bash -c 'source "$1/lib/dot/theme-catalog.sh"; dot_theme_catalog "$2"' _ "$R" "$shipped_file" 2>&1
+  env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$PATH" bash -c 'source "$1/plugins/theme/libexec/sync/catalog.sh"; dot_theme_catalog "$2"' _ "$R" "$shipped_file" 2>&1
 }
 
 release 1.0.0

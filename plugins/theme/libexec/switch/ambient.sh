@@ -111,12 +111,23 @@ _ambient_from_sunwait() {
   fi
 }
 
+# _ambient_saved sunrise|sunset: that time in the state file, which is read
+# and never run. DOT_THEME_SUNRISE= is another way to write it.
+_ambient_saved() {
+  local key value found="" long
+  long="DOT_THEME_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
+  while IFS='=' read -r key value || [[ -n "$key" ]]; do
+    key="${key#export }"
+    [[ "$key" == "$1" || "$key" == "$long" ]] || continue
+    value="${value#[\"\']}" found="${value%[\"\']}"
+  done <"$state_file"
+  printf '%s' "$found"
+}
+
 _ambient_from_state() {
   [[ (-z "$sunrise" || -z "$sunset") && -f "$state_file" ]] || return 0
-  # shellcheck disable=SC1090
-  source "$state_file"
-  sunrise="${sunrise:-${DOT_THEME_SUNRISE:-}}"
-  sunset="${sunset:-${DOT_THEME_SUNSET:-}}"
+  sunrise="${sunrise:-$(_ambient_saved sunrise)}"
+  sunset="${sunset:-$(_ambient_saved sunset)}"
   if [[ -n "$sunrise$sunset" ]]; then
     resolved_source="state-file"
   fi

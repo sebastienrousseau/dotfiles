@@ -4,7 +4,7 @@
 # Portable transaction primitives for dot-theme-sync.
 # Sourced by dot-theme-sync; inherits set -euo pipefail
 
-# This file is sourced by bin/dot-theme-sync. Keep it compatible with the
+# This file is sourced by plugins/theme/libexec/dot-theme-sync. Keep it compatible with the
 # Bash 3.2 shipped by macOS: no associative arrays, mapfile, or declare -g.
 
 THEME_TXN_SCHEMA_VERSION="1.0"

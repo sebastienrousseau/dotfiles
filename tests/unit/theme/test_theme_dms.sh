@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# lib/dot/theme-dms.sh: the DankMaterialShell target of dot-theme-sync.
+# plugins/theme/libexec/sync/dms.sh: the DankMaterialShell target of dot-theme-sync.
 # _dms_sync_session keeps solar "location" or "time" daylight switching,
 # honours DMS_THEME_AUTO_MODE and resolves PNG/HEIC wallpaper frames;
 # _dms_terminals_always_dark and _dms_link_browser_css are run against
@@ -17,7 +17,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 # dot-theme-sync's _sed_i, for the session fallback without python3.
 _sed_i() { sed -i.bak "$@" && rm -f "${!#}.bak"; }
-source "$REPO_ROOT/lib/dot/theme-dms.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/dms.sh"
 
 # A PATH with sed but no python3.
 NOPY="$WORK/nopy"

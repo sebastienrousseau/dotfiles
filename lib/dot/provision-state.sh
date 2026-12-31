@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck shell=bash
-# Sourced by install/lib/provision.sh and lib/dot/doctor-toolchain.sh; inherits
+# Sourced by install/lib/provision.sh and plugins/doctor/libexec/diagnose/toolchain.sh; inherits
 # set -euo pipefail.
 #
 # How far `install.sh --provision` is. It hands over a working shell by a

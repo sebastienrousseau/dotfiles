@@ -21,6 +21,7 @@ chmod +x "${WORK:?}/bin/hyperfine"
 cat >"$WORK/run.sh" <<EOF
 SCRIPT_DIR="$WORK/plugins/doctor/libexec" PATH="$WORK/bin:\$PATH"
 _toolchain_installing() { return 1; }
+resolve_source_dir() { echo "$WORK"; }
 _ok() { echo "ok \$*"; }
 _warn() { echo "warn \$*"; }
 source "$REPO_ROOT/lib/dot/probe.sh"

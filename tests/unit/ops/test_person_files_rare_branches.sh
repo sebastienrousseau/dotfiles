@@ -89,13 +89,13 @@ many words" "$RC|$OUT" "and that is said"
 records='THEME_TXN_OPERATION_DIR=.; : >chezmoi-records.tsv
   _theme_txn_chezmoi_record_changes() { printf "\t\t\nset\t/h/a\t{\"mode\":1}\ndelete\t/h/b\t\n"; }'
 test_start "a_theme_rollback_restores_what_chezmoi_noted"
-with_lib lib/dot/theme-transaction.sh "$records"'
+with_lib plugins/theme/libexec/sync/transaction.sh "$records"'
   chezmoi() { printf "%s\n" "$*"; }; _theme_txn_restore_chezmoi_records'
 assert_equals '0|state set --bucket=entryState --key=/h/a --value={"mode":1}
 state delete --bucket=entryState --key=/h/b' "$RC|$OUT" "one note is put back and one goes"
 
 test_start "a_theme_rollback_says_which_notes_stay_wrong"
-with_lib lib/dot/theme-transaction.sh "$records"'
+with_lib plugins/theme/libexec/sync/transaction.sh "$records"'
   chezmoi() { return 1; }
   _theme_txn_restore_files() { :; }; _theme_txn_release_lock() { :; }; _theme_txn_prune() { :; }
   _theme_txn_write_journal() { printf "%s: %s\n" "$@"; }

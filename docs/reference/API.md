@@ -235,6 +235,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `run_script` | Resolve source dir, find a script, exec it (never returns). |
 | `run_own_script` | Run a script of the calling part, wherever the part lives. |
 | `dot_ask` | Run another part's command, wherever that part is installed. |
+| `dot_part_here` | Whether a part is installed, without asking for anything. |
 | `require_source_dir` | Print source dir path or exit 1 if not found. |
 | `resolve_chezmoi_source_dir` | Print the path chezmoi treats as its source root. |
 | `has_command` | has\_command `<name>` — Return 0 if `<name>` is on PATH, 1 otherwise. |
@@ -275,87 +276,6 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `dot_source_is_checkout` | dot\_source\_is\_checkout `<path>`: succeed when `<path>` lies in a git checkout, one that git cannot read (or no git) included: chezmoi would pull it unchecked with a git of its own. .chezmoiroot puts `<path>` one folder down. |
 | `dot_source_update` | dot\_source\_update `<dir>`: update the checkout `<dir>` lies in. 0 when it is up to date and may be applied; 75 when it is left as it is because of local changes; anything else says why nothing was changed. |
-
-### `lib/dot/theme-browsers.sh`
-
-| Function | Summary |
-| --- | --- |
-| `firefox_profile_roots` | the folder that holds this user's Firefox profiles. |
-| `reload_browsers` | report the browsers that follow the theme. |
-
-### `lib/dot/theme-catalog.sh`
-
-| Function | Summary |
-| --- | --- |
-| `dot_theme_own_file` | Print the path of the user's own themes. |
-| `dot_theme_catalog` | Print the path of the file that holds every theme. |
-
-### `lib/dot/theme-desktop.sh`
-
-| Function | Summary |
-| --- | --- |
-| `reload_desktop` | set the desktop's scheme, themes, accent and wallpaper. |
-
-### `lib/dot/theme-dms.sh`
-
-| Function | Summary |
-| --- | --- |
-| `reload_dms` | note that DMS picks the settings up by itself. |
-
-### `lib/dot/theme-niri.sh`
-
-| Function | Summary |
-| --- | --- |
-| `reload_niri` | reload niri's config, then run its screen transition. |
-
-### `lib/dot/theme-nvim.sh`
-
-| Function | Summary |
-| --- | --- |
-| `reload_nvim` | switch the colourscheme of this user's Neovim servers. |
-
-### `lib/dot/theme-plan.sh`
-
-| Function | Summary |
-| --- | --- |
-| `theme_transaction_targets` | All files directly or indirectly owned by one theme operation. |
-| `emit_theme_plan_json` | the plan as the versioned JSON contract. |
-| `emit_theme_plan_human` | the plan as a short report. |
-
-### `lib/dot/theme-render.sh`
-
-| Function | Summary |
-| --- | --- |
-| `apply_theme_configs` | render the theme's installed configs through chezmoi. |
-| `sync_ai_cli_themes` | give the AI CLIs their provider themes; never fatal. |
-| `sync_ghostty_macos_config` | copy Ghostty's config to where macOS reads it. |
-
-### `lib/dot/theme-state.sh`
-
-| Function | Summary |
-| --- | --- |
-| `theme_data_value` | Read a key from chezmoi.toml's [data] section, then fall back to the repository defaults. |
-| `current_theme` | the active theme's name. |
-| `current_theme_family` | the active theme's family, else its name without -dark or -light. |
-| `current_theme_mode` | auto, dark or light: the stored preference, else the name's. |
-| `set_machine_data_value` | Atomically set a quoted key in chezmoi.toml's [data] table, creating the table when needed. |
-| `write_theme` | write\_theme `<theme>` [auto\|manual]: store it as this machine's choice. |
-| `theme_app_value` | Extract a value from [themes.`<name>`.app] section in themes.toml Usage: theme\_app\_value `<theme>` `<key>` |
-| `theme_value` | Extract a top-level value from [themes.`<name>`] section in themes.toml Usage: theme\_value `<theme>` `<key>` |
-
-### `lib/dot/theme-terminals.sh`
-
-| Function | Summary |
-| --- | --- |
-| `reload_ghostty` | reload Ghostty over DBus, else with SIGUSR2. |
-| `reload_kitty` | Without this a theme change leaves running kitty windows on the old palette until they are restarted. |
-| `reload_tmux` | source tmux's config and redraw every client. |
-
-### `lib/dot/theme-transaction.sh`
-
-| Function | Summary |
-| --- | --- |
-| `emit_theme_plan` | emit\_theme\_plan `<json?>` `<target>` `<preference>` `<operation id>` Prints the pure --plan report through dot-theme-sync's JSON or human emitter. |
 
 ### `lib/dot/ui-ask.sh`
 
@@ -430,7 +350,6 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `check_cmd` | Test whether a command is invocable. |
 | `validate_xdg_path` | validate\_xdg\_path `<var_name>` `<path>` — Warn and return 1 if path is not absolute. |
 | `is_help_flag` | True (rc=0) iff any arg is --help or -h. |
 | `dot_show_help` | Print the canonical help for a subcommand and return 0. |

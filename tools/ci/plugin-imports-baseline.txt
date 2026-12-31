@@ -1,36 +1,3 @@
 # Plugin imports outside the SDK, written by
 #   tools/ci/check-plugin-imports.py --write-baseline
 # Remove a line by moving the library into the plugin that owns it.
-plugins/ai/libexec/ai/ai-commands.sh path:scripts/ops/ai-setup.sh
-plugins/config/libexec/config.sh path:scripts/ops/bundle-restore.sh
-plugins/config/libexec/config.sh path:scripts/ops/bundle.sh
-plugins/config/libexec/config.sh path:scripts/ops/chezmoi-apply.sh
-plugins/config/libexec/config.sh path:scripts/ops/chezmoi-diff.sh
-plugins/config/libexec/config.sh path:scripts/ops/chezmoi-remove.sh
-plugins/config/libexec/config.sh path:scripts/ops/chezmoi-update.sh
-plugins/config/libexec/config.sh path:scripts/ops/setup.sh
-plugins/config/libexec/config.sh path:scripts/uninstall
-plugins/doctor/libexec/conflicts.sh path:plugins/shell/libexec/aliases-manifest.sh
-plugins/doctor/libexec/diagnose.sh path:plugins/ai/libexec/inventory.sh
-plugins/doctor/libexec/diagnose.sh path:plugins/cli/libexec/hook-install.sh
-plugins/doctor/libexec/diagnose.sh sdk:doctor-desktop.sh
-plugins/doctor/libexec/diagnose.sh sdk:doctor-jobs.sh
-plugins/doctor/libexec/diagnose.sh sdk:doctor-toolchain.sh
-plugins/doctor/libexec/diagnose.sh sdk:utils.sh
-plugins/doctor/libexec/diagnose/platform.sh $os_release_file
-plugins/doctor/libexec/drift-dashboard.sh path:scripts/install/tests
-plugins/doctor/libexec/heal.sh path:scripts/ops/prewarm.sh
-plugins/doctor/libexec/heal.sh sdk:utils.sh
-plugins/doctor/libexec/smoke-test.sh sdk:utils.sh
-plugins/doctor/libexec/verify_state.sh path:scripts/security/lock-configs.sh
-plugins/doctor/libexec/verify_state.sh path:scripts/tools/detect-collisions.py
-plugins/shell/libexec/alias-governance.sh path:scripts/dot
-plugins/shell/libexec/aliases-cheatsheet.sh sdk:utils.sh
-plugins/shell/libexec/shell.sh path:scripts/ops/prewarm.sh
-plugins/system/libexec/log-rotate.sh $ROOT/lib/dot/log.sh
-plugins/system/libexec/system/upgrade.sh path:plugins/cli/libexec/hook-install.sh
-plugins/theme/libexec/rebuild-themes.sh sdk:theme-catalog.sh
-plugins/theme/libexec/switch.sh sdk:names.sh
-plugins/theme/libexec/switch.sh sdk:theme-catalog.sh
-plugins/theme/libexec/switch/ambient.sh $state_file
-plugins/theme/libexec/wallpaper-sync.sh sdk:theme-catalog.sh

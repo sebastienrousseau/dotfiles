@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC2034 # the variables are read by the tests that source it
-# theme_sync_fixture.sh: a sandbox in which a test runs bin/dot-theme-sync by
+# theme_sync_fixture.sh: a sandbox in which a test runs plugins/theme/libexec/dot-theme-sync by
 # its command line. The dotfiles source is a synthetic tree, PATH holds only
 # core utilities and stubs that log their arguments, so no desktop, browser,
 # terminal or editor on the host can be reached.
@@ -135,7 +135,7 @@ ts_run() {
     XDG_RUNTIME_DIR="$WORK/run" CHEZMOI_SOURCE_DIR="$SRC" CALLS="$CALLS" \
     DOTFILES_WALLPAPER_DIR="$H/walls" DOT_THEME_LOCK_ROOT="$WORK/lock" \
     ${extra[@]+"${extra[@]}"} \
-    "$TS_BASH" "$TS_ROOT/bin/dot-theme-sync" "$@" 2>&1 </dev/null)" || RC=$?
+    "$TS_BASH" "$TS_ROOT/plugins/theme/libexec/dot-theme-sync" "$@" 2>&1 </dev/null)" || RC=$?
 }
 
 # ts_active: the active theme, its family, mode and preference, as the

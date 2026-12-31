@@ -5,13 +5,13 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../../lib/dot/utils.sh
+# shellcheck source=../../../lib/dot/sdk.sh
 # shellcheck disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/utils.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
 src_dir="$(require_source_dir)"
-manifest="$src_dir/plugins/shell/libexec/aliases-manifest.sh"
-if [[ ! -x "$manifest" ]]; then
+manifest="$SCRIPT_DIR/aliases-manifest.sh"
+if [[ ! -f "$manifest" ]]; then
   echo "Alias manifest not found: $manifest" >&2
   exit 1
 fi

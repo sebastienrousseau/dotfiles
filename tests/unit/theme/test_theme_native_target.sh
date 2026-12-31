@@ -12,8 +12,8 @@ import subprocess
 import sys
 import tempfile
 
-root_lib = Path(sys.argv[1]) / "lib/dot"
-libraries = "\n".join(f'source "{root_lib}/{name}"' for name in ("theme-plan.sh", "theme-render.sh"))
+root_lib = Path(sys.argv[1]) / "plugins/theme/libexec/sync"
+libraries = "\n".join(f'source "{root_lib}/{name}"' for name in ("plan.sh", "render.sh"))
 checks = []
 with tempfile.TemporaryDirectory(prefix="dot-native-target-") as temporary:
     root = Path(temporary)

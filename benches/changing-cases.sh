@@ -181,7 +181,7 @@ before_do_session_restore() { run_dot session new probe; }
 before_do_session_stop() { run_dot session new probe; }
 before_do_theme_set() {
   mkdir -p "$HOME/.local/bin"
-  printf '#!/bin/sh\nexec "%s" "%s/source/bin/dot-theme-sync" "$@"\n' "$BASH" "$WORKSHOP" >"$HOME/.local/bin/dot-theme-sync"
+  printf '#!/bin/sh\nexec "%s" "%s/source/plugins/theme/libexec/dot-theme-sync" "$@"\n' "$BASH" "$WORKSHOP" >"$HOME/.local/bin/dot-theme-sync"
   chmod +x "$HOME/.local/bin/dot-theme-sync"
 }
 before_do_theme_wallpaper_set() {

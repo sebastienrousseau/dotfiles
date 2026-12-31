@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-SYNC="$REPO_ROOT/bin/dot-theme-sync"
+SYNC="$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 BASH_BIN="$(command -v bash)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

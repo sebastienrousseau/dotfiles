@@ -71,8 +71,8 @@ assert_equals 0 "$RC" "rc: nothing to regenerate is not a failure"
 
 test_start "prewarm_runs_the_source_prewarm_script"
 with="$WORK/with-src"
-mkdir -p "$with/scripts/ops"
-printf 'echo prewarm-ran\n' >"$with/scripts/ops/prewarm.sh"
+mkdir -p "$with/plugins/shell/libexec"
+printf 'echo prewarm-ran\n' >"$with/plugins/shell/libexec/prewarm.sh"
 XDG_CACHE_HOME="$WORK/no-cache" in_module "$SHELL_MOD" "$with" cmd_prewarm
 assert_equals 0 "$RC" "rc"
 assert_file_contains "$OUT" "prewarm-ran" "the source's prewarm.sh runs"

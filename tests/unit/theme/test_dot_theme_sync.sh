@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-SCRIPT_FILE="$REPO_ROOT/bin/dot-theme-sync"
+SCRIPT_FILE="$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 DEFAULTS="$REPO_ROOT/defaults"
 TMUX_AI="$DEFAULTS/dot_local/bin/executable_tmux-ai"
 TMUX_STATUS="$DEFAULTS/dot_local/bin/executable_tmux-status"

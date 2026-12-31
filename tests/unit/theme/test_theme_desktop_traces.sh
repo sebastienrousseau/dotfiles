@@ -95,7 +95,7 @@ EOF
       DOT_THEME_CURSOR_LIGHT=ice DOT_THEME_CURSOR_DARK=classic \
       "$REAL_BASH" -c 'source "$1"; reload_desktop "$2"
         echo "reloaded=${RELOADED[*]:-} skipped=${SKIPPED[*]:-}"' _ \
-      "$REPO_ROOT/bin/dot-theme-sync" "$theme" 2>&1
+      "$REPO_ROOT/plugins/theme/libexec/dot-theme-sync" "$theme" 2>&1
     echo "exit=$?"
     cat "$CALLS"
   } | sed -e "s|$SBOX_HOME|~|g" -e 's/ *$//'

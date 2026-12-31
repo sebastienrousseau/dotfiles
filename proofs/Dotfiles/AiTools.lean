@@ -7,7 +7,7 @@
 # Installing, updating and signing in to AI tools
 
 `plugins/ai/libexec/ai/ai-commands.sh`, `ai-update.sh`, `pattern-file.sh` and
-`scripts/ops/ai-setup.sh`: `dot ai install`, `update`, `login` and `pattern
+`plugins/ai/libexec/ai-setup.sh`: `dot ai install`, `update`, `login` and `pattern
 edit`. What an installer, mise or a login does is a hypothesis; what dot asks
 for and what it says of the outcome is here.
 -/

@@ -45,8 +45,8 @@ if [[ -f "$SRC_DIR/.chezmoiroot" ]]; then
 fi
 
 DATA_FILE="$CHEZMOI_SRC/.chezmoidata.toml"
-# shellcheck source=../../../lib/dot/theme-catalog.sh disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/theme-catalog.sh"
+# shellcheck source=sync/catalog.sh disable=SC1091
+source "$SCRIPT_DIR/sync/catalog.sh"
 THEMES_FILE="$(dot_theme_catalog "$CHEZMOI_SRC/.theme-manifest/themes.toml")"
 if [ ! -f "$DATA_FILE" ]; then
   ui_err "Missing" "$DATA_FILE"
@@ -276,9 +276,9 @@ _theme_quick_switch() {
   else
     # Neither a command nor a theme: the CLI's one message for that, on
     # stderr, exit 127 (ADR-020 N10).
-    # shellcheck source=../../../lib/dot/names.sh
-    source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/names.sh"
-    dot_not_a_command theme "theme $1"
+    # shellcheck source=../../../lib/dot/sdk.sh
+    source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+    dot_unknown_command theme "theme $1"
   fi
 }
 

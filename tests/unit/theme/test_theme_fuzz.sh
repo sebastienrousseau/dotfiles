@@ -16,7 +16,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/cmd_test_helpers.sh"
 
-DOT_THEME_SYNC="$REPO_ROOT/bin/dot-theme-sync"
+DOT_THEME_SYNC="$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 
 # --- Sandbox --------------------------------------------------------------
 TMPHOME="$(mktemp -d)"

@@ -180,8 +180,9 @@ check_shell_env() {
   check_section "Shell Environment"
   local current_shell="${SHELL##*/}"
   local default_shell="fish"
-  if [[ -f "$SCRIPT_DIR/../../../defaults/.chezmoidata.toml" ]]; then
-    default_shell="$(awk -F= '/^[[:space:]]*default_shell[[:space:]]*=/{split($2, value, "#"); gsub(/[ "]/, "", value[1]); print value[1]; exit}' "$SCRIPT_DIR/../../../defaults/.chezmoidata.toml")"
+  local data_file="${_DOT_SOURCE_DATA:?}"
+  if [[ -f "$data_file" ]]; then
+    default_shell="$(awk -F= '/^[[:space:]]*default_shell[[:space:]]*=/{split($2, value, "#"); gsub(/[ "]/, "", value[1]); print value[1]; exit}' "$data_file")"
     default_shell="${default_shell:-fish}"
   fi
 

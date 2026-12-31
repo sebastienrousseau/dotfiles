@@ -341,7 +341,7 @@ else
 fi
 
 test_start "edge_prewarm_uses_mkdir_p"
-assert_file_contains "$REPO_ROOT/scripts/ops/prewarm.sh" "mkdir -p" "prewarm must use mkdir -p for cache dirs"
+assert_file_contains "$REPO_ROOT/plugins/shell/libexec/prewarm.sh" "mkdir -p" "prewarm must use mkdir -p for cache dirs"
 
 # ═══════════════════════════════════════════════════════════════
 # 17. DEPENDENCY CHECKS — command -v pattern

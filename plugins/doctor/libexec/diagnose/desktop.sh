@@ -11,8 +11,8 @@
 [[ "${_DOT_LIB_DOCTOR_DESKTOP_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_DOCTOR_DESKTOP_LOADED=1
 
-# shellcheck source=source-tree.sh
-source "${BASH_SOURCE[0]%/*}/source-tree.sh"
+# shellcheck source=../../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-${BASH_SOURCE[0]%/*}/../../../../lib/dot}/source-tree.sh"
 
 # _doctor_desktop_niri <niri_cfg>: niri validates its config.
 _doctor_desktop_niri() {

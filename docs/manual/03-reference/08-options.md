@@ -104,6 +104,10 @@ These work with every command:
 | `dot cli new` | `--lang <language>` | bash (the default), go or rust |
 | `dot cli new` | `--dir <checkout>` | The dotfiles checkout it joins |
 | `dot cli hook status` | `--json` | Print the sessions as cli/agent-event.v1 |
+| `dot cli hook status` | `--live` | Only the sessions of the last 24 hours |
+| `dot cli hook status` | `--costs <file>` | Add what each session cost, from this table |
+| `dot cli hook status` | `--unwired` | Name the agents that do not report to dot yet |
+| `dot cli hook status` | `--broken` | Name the agents whose hook calls a dot that is gone |
 | `dot cli hook install` | `--agent <name>` | Only for this agent |
 | `dot cli hook install` | `--dry-run`, `-n` | Print the change and make none |
 | `dot cli hook remove` | `--agent <name>` | Only for this agent |
@@ -214,6 +218,7 @@ These work with every command:
 | `dot session restore` | `--yes`, `-y` | Start them without asking |
 | `dot session restore` | `--dry-run`, `-n` | Only list them |
 | `dot shell status` | `--json` | Print the result as JSON with a versioned schema |
+| `dot shell alias list` | `--tsv` | Print name, value, file and line of each, separated by tabs |
 | `dot shell alias status` | `--tiers` | Show which ecosystem tiers are enabled |
 | `dot shell alias export` | `--output <file>`, `-o` | Write it to this file |
 | `dot system update` | `--yes`, `-y` | Answer yes to every question |

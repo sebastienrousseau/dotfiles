@@ -102,6 +102,9 @@ EOF
 chmod +x "$ALIAS_SRC/plugins/shell/libexec/aliases-manifest.sh"
 printf 'old\tnew\tv1.0.0\tuse new instead\n' \
   >"$ALIAS_SRC/plugins/shell/data/alias-deprecations.tsv"
+# The module beside the stand-ins: it starts the scripts of its own folder.
+ln -s "$ALIASES" "$ALIAS_SRC/plugins/shell/libexec/aliases.sh"
+ALIASES="$ALIAS_SRC/plugins/shell/libexec/aliases.sh"
 cat >"$ALIAS_SRC/plugins/shell/libexec/aliases-cheatsheet.sh" <<EOF
 #!$REAL_BASH
 printf '# Cheatsheet\n'

@@ -114,7 +114,7 @@ test_start "theme_scripts_honor_chezmoiroot"
 theme_scripts=(
   "$REPO_ROOT/plugins/theme/libexec/switch.sh"
   "$REPO_ROOT/plugins/theme/libexec/wallpaper-sync.sh"
-  "$REPO_ROOT/bin/dot-theme-sync"
+  "$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 )
 missing=()
 for s in "${theme_scripts[@]}"; do

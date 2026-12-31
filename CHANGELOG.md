@@ -10,6 +10,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- No part of `dot` opens a file of another part or of the host any more: a part asks by command, and any of them can be left out. `dot shell alias list --tsv` and `dot cli hook status --unwired` give the answers that they need.
 - A session of an AI tool is named after the tool and the repository, such as `CLA-dotfiles`, in at most 24 characters. `dot-agent-session --role review` starts a second one, and your own begins with `MASTER`. A session with an old name is joined while its agent runs. See `docs/SESSIONS.md`.
 - bash, Nushell and PowerShell start AI tools in a session too, and so does every tool that `dot ai` knows, not only Claude Code, Codex, Antigravity and Gemini CLI.
 - `ssh` tells the other computer that the terminal is `xterm-256color`: tmux did not open where `xterm-ghostty` or `xterm-kitty` is unknown.

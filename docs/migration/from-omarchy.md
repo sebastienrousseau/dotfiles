@@ -18,7 +18,7 @@ WSL2, and Windows.
 
 | Omarchy | Here |
 | --- | --- |
-| `omarchy-theme-set` | `dot theme set` (`lib/dot/theme-dms.sh`) |
+| `omarchy-theme-set` | `dot theme set` (`plugins/theme/libexec/sync/dms.sh`) |
 | `omarchy-update` | `dot system update` |
 | Hyprland + Waybar desktop defaults | Niri + DankMaterialShell (`features.linux_desktop = true`, `features.dms = true`) |
 | Arch-only `pacman` / AUR scripts | `install.sh --provision` + `pkg/{aur,deb,rpm,brew,nix,scoop}` |

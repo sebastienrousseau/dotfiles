@@ -58,7 +58,7 @@ assert_contains "warn|WSL filesystem|/mnt causes IO latency" "$OUT" "under /mnt"
 assert_contains "ok|WSL filesystem|native" "$OUT" "and one with mnt further down is not"
 
 test_start "the_repair_of_the_agent_watch_is_named"
-with_lib lib/dot/doctor-jobs.sh '_job_repair dot-ai-watch x; echo; _job_repair other "dot config apply"'
+with_lib plugins/doctor/libexec/diagnose/jobs.sh '_job_repair dot-ai-watch x; echo; _job_repair other "dot config apply"'
 assert_equals "0|dot ai status --watch service on
 dot config apply" "$RC|$OUT" "not the general one"
 

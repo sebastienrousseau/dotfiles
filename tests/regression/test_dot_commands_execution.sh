@@ -27,7 +27,6 @@
 #   - agent a2a-card wrong-side descent (.well-known/ at repo root)
 #   - version-locks.sh $src_dir vs $cm_src
 #   - detect-collisions.py hardcoded pre-4b path
-#   - verify_state.sh relative-path assumption
 #   - fleet.sh grep|tail|sed pipefail cascade
 #   - tools.sh pipx list --short pipefail cascade
 #   - registry.sh curl stray-newline poisoning $index

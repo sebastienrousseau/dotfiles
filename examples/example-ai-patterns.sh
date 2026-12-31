@@ -38,7 +38,7 @@ for f in \
   "plugins/ai/libexec/ai/ai-commands.sh" \
   "plugins/ai/libexec/ai/ai-install.sh" \
   "plugins/ai/libexec/ai/ai-probe.sh" \
-  "scripts/ops/ai-setup.sh"; do
+  "plugins/ai/libexec/ai-setup.sh"; do
   bash -n "$repo_root/$f" || {
     printf 'FAIL: %s\n' "$f" >&2
     exit 1

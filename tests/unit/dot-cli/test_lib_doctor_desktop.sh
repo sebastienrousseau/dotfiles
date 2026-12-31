@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for lib/dot/doctor-desktop.sh.
+# Unit tests for plugins/doctor/libexec/diagnose/desktop.sh.
 # Exercises all branches: no-op on non-niri/DMS hosts, niri validate ok/fail,
 # DankMaterialShell symlink ok/warn/missing, wpblur.kdl include check, and
 # DMS session wallpaper existence/HEIC warnings.
@@ -36,10 +36,10 @@ niri() {
 
 chezmoi() { printf '%s\n' "$WORK"; } # the account has a source
 
-source "$REPO_ROOT/lib/dot/doctor-desktop.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/desktop.sh"
 
 test_start "doctor_desktop_resource_guard_is_idempotent"
-source "$REPO_ROOT/lib/dot/doctor-desktop.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/desktop.sh"
 assert_equals 0 $? "re-sourcing returns 0"
 
 test_start "doctor_desktop_noop_when_neither_niri_nor_dms_present"

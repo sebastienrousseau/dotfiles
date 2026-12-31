@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # proofs/Dotfiles/Theme.lean says which text can be read on which background,
 # and what a theme switch that fails leaves behind. Here aaa.py measures, and
-# theme-transaction.sh undoes.
+# sync/transaction.sh undoes.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -76,7 +76,7 @@ test_start "legible_does_what_the_theorems_say_on_every_theme"
 assert_equals "True between=[] within=True unread=0 changed=0" "$(catalogue 2>&1)" \
   "every result can be read, a readable colour stays, in 202 tries"
 
-source "$REPO_ROOT/lib/dot/theme-transaction.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/transaction.sh"
 FILES="$WORK/files"
 # put N ENTRY: what the row says is at path N; entry N: what is there.
 put() {

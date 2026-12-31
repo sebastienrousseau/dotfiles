@@ -1639,7 +1639,7 @@ dot cli new <name> --lang bash|go|rust
 
 ##### The other parts, in v0.2.584 and v0.2.585 (D43)
 
-- **What a part loads:** its own folder and the files of the SDK (`$DOT_SDK`), nothing else. `check-plugin-imports.py` refuses a script of the host and a file of another part; 33 such ties are left, and each must be gone before its part moves.
+- **What a part loads:** its own folder and the files of the SDK (`$DOT_SDK`), nothing else. `check-plugin-imports.py` refuses a script of the host, a file of another part and a path out of its own folder. None is left (2026-12-31); `dot config` and `dot cli` stay with `dot`, and may start its scripts.
 - **How parts reach each other:** by command, through `dot_ask`. A part that is not installed is answered by `dot` itself.
 - **v0.2.584:** `dot-fleet`, `dot-attest`, `dot-security`, `dot-secrets`, `dot-agent`, `dot-tool` and `dot-session`.
 - **v0.2.585:** `dot-theme`, `dot-doctor`, `dot-shell`, `dot-system`, and `dot` (the command, its library and `dot config`).

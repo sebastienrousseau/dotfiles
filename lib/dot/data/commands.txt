@@ -505,6 +505,10 @@ usage|cli new|<name> [--lang bash|go|rust] [--dir <checkout>]
 usage|cli completion show|<bash|zsh|fish|nu|pwsh>
 usage|cli registry set|<url>
 flag|cli hook status|json|||Print the sessions as cli/agent-event.v1
+flag|cli hook status|live|||Only the sessions of the last 24 hours
+flag|cli hook status|costs||file|Add what each session cost, from this table
+flag|cli hook status|unwired|||Name the agents that do not report to dot yet
+flag|cli hook status|broken|||Name the agents whose hook calls a dot that is gone
 usage|cli hook run|[--agent <id>] [<payload>]
 pass|cli hook run|options||
 pass|cli hook check|options||
@@ -655,6 +659,7 @@ flag|session restore|yes|y||Start them without asking
 flag|session restore|dry-run|n||Only list them
 usage|session restore|[<name>]
 flag|shell status|json|||Print the result as JSON with a versioned schema
+flag|shell alias list|tsv|||Print name, value, file and line of each, separated by tabs
 usage|shell alias list|[<text>]
 usage|shell alias show|<alias>
 flag|shell alias status|tiers|||Show which ecosystem tiers are enabled

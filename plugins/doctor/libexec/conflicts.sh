@@ -7,23 +7,17 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../../lib/dot/ui.sh
+# shellcheck source=../../../lib/dot/sdk.sh
 # shellcheck disable=SC1091
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
-# shellcheck source=../../../lib/dot/source-tree.sh
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
 ui_init
 
-src_dir="$(dot_source_tree_or_say "$(cd "$SCRIPT_DIR/../../.." && pwd)")"
 # _read_manifest: every alias of the dotfiles in tmp_manifest, or say why not.
 _read_manifest() {
-  local manifest="$src_dir/plugins/shell/libexec/aliases-manifest.sh"
-  if [[ ! -x "$manifest" ]]; then
-    ui_err "Alias manifest" "not found: $manifest"
-    exit 1
-  fi
-  bash "$manifest" "$src_dir" >"$tmp_manifest"
+  dot_ask shell alias list --tsv >"$tmp_manifest" && return 0
+  ui_err "Aliases" "not read: dot shell alias list says why"
+  exit 1
 }
 
 tmp_manifest=$(umask 077 && mktemp)

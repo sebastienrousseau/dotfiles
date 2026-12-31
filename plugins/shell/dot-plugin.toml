@@ -56,6 +56,10 @@ effect = "read"
 summary = "Aliases and where each is defined; a term searches them"
 usage = "[<text>]"
 
+[[commands.flags]]
+long = "tsv"
+summary = "Print name, value, file and line of each, separated by tabs"
+
 [[commands]]
 object = "alias"
 verb = "check"
