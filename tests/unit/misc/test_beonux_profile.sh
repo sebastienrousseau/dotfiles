@@ -128,6 +128,14 @@ if [[ "$(uname -s)" == Linux ]]; then
     assert_contains "graphviz -V" "$said" "zsh passes it on"
   fi
 
+  # Loaded and compiled a moment after the first prompt, whatever is typed then.
+  if command -v zsh >/dev/null 2>&1; then
+    test_start "nothing_is_said_after_the_prompt"
+    rm -f "$W/skel/.config/shell"/*.zwc
+    said="$(env -i HOME="$W/skel" PATH="$PATH" TERM=dumb zsh -ic '_dotfiles_load_heavy_layers; _DOTFILES_ZCOMPDUMP=$HOME/none; (( ! ${+functions[_deferred_compinit]} )) || { compinit() { :; }; _deferred_compinit; }; sleep 0.5; print loaded' </dev/null 2>&1 | grep -aE 'zcompile|open file|^loaded')"
+    assert_equals "loaded" "$said" "zsh compiles no file that the profile leaves out"
+  fi
+
   test_start "the_person_and_the_desktop_choose"
   assert_equals "" "$(grep -rnE '^ *(export|set -gx) (LANG|LC_ALL|LANGUAGE|TERM|COLORFGBG)[= ]' "$W/files.d/.config")" "the language, the terminal, dark or light"
 fi

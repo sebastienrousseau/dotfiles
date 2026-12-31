@@ -188,7 +188,7 @@ if [[ "${DOTFILES_ENABLE_COMPINIT}" == "1" ]] && [[ "${DOTFILES_FAST:-0}" != "1"
       [[ -f "${_DOTFILES_ZCOMPDUMP}" ]] && command touch -- "${_DOTFILES_ZCOMPDUMP}"
     fi
     # Compile to bytecode in background for faster subsequent loads
-    { [[ ! -f "${_DOTFILES_ZCOMPDUMP}.zwc" || "${_DOTFILES_ZCOMPDUMP}" -nt "${_DOTFILES_ZCOMPDUMP}.zwc" ]] && zcompile "${_DOTFILES_ZCOMPDUMP}" } &!
+    { [[ -f "${_DOTFILES_ZCOMPDUMP}" ]] && [[ ! -f "${_DOTFILES_ZCOMPDUMP}.zwc" || "${_DOTFILES_ZCOMPDUMP}" -nt "${_DOTFILES_ZCOMPDUMP}.zwc" ]] && zcompile "${_DOTFILES_ZCOMPDUMP}" 2>/dev/null } &!
   }
   if [[ "${DOTFILES_DEFER_COMPINIT}" == "1" ]]; then
     _dotfiles_add_preexec _deferred_compinit
