@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `make install COMMAND=dot-cli` installs the command, its man page and its completions under a name that Graphviz does not have. The recipes for Debian, Fedora, CachyOS, Alpine and Nixpkgs use it, and the last three are new.
 - `dot ai start --role review claude` starts a second session of a tool in the repository, with the role in its name; with `--bg` too. A background agent's session is marked with its role and its sandbox.
 - The bar and `tmux-sessionizer` show what each session's agent does (`running`, `blocked`, `idle` or `error`), and the picker shows its screen. `tmux-sessionizer --clean` ends the sessions of agents that are over, after it named them. In a tmux over SSH the bar shows the computer's name first.
 - `tools/release/parts.py` lists the parts of a release (repository, commit, version, licence, path, digest) and puts a tree together from folders with that list alone, without a network. It copies nothing until every part is what the list says.

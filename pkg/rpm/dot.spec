@@ -6,6 +6,8 @@
 #   rpmbuild -bb --define "pkg_version 0.2.570" --define "_sourcedir $PWD/dist" pkg/rpm/dot.spec
 
 %{!?pkg_version: %define pkg_version 0.2.569}
+# render-route.sh rpm writes dot-cli here for a distribution: Graphviz has dot.
+%global command dot
 # rpmbuild reads needs from the scripts' first lines. bin/dot.ps1 is there for
 # whoever has PowerShell; dot does not need it.
 %global __requires_exclude ^/usr/bin/pwsh
@@ -40,22 +42,22 @@ configuration management.
 # Shell framework; man pages and completions are pre-generated in the release archive.
 
 %install
-make install PREFIX=%{_prefix} DESTDIR=%{buildroot} DOCDIR=%{_pkgdocdir}
+make install COMMAND=%{command} PREFIX=%{_prefix} DESTDIR=%{buildroot} DOCDIR=%{_pkgdocdir}
 # %%license and %%doc below place these; drop make's copies so each ships once.
 rm -rf %{buildroot}%{_pkgdocdir}
 
 %check
-DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 %{buildroot}%{_bindir}/dot --version | grep -F "%{version}"
+DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 %{buildroot}%{_bindir}/%{command} --version | grep -F "%{version}"
 
 %files
 %license LICENSE-APACHE LICENSE-MIT
 %doc README.md CHANGELOG.md
-%{_bindir}/dot
+%{_bindir}/%{command}
 %{_prefix}/lib/dotfiles
 %{_mandir}/man1/dot*.1*
-%{_datadir}/bash-completion/completions/dot
-%{_datadir}/zsh/site-functions/_dot
-%{_datadir}/fish/vendor_completions.d/dot.fish
+%{_datadir}/bash-completion/completions/%{command}
+%{_datadir}/zsh/site-functions/_%{command}
+%{_datadir}/fish/vendor_completions.d/%{command}.fish
 
 %changelog
 * Sat Dec 12 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com> - 0.2.569-1

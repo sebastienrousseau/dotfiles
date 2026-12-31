@@ -169,11 +169,14 @@ Package: dotfiles-cli
 Architecture: all
 Depends: bash (>= 3.2), git (>= 2.34), \${misc:Depends}
 $(_needs)
+ .
+ The command is dot-cli, since graphviz has dot. Applying a configuration adds
+ dot to your own ~/.local/bin.
 EOF
 }
 
-# _rules: the archive's own `make install`, with the bash completion away from
-# the file of that name in Debian's bash-completion (it is for Graphviz).
+# _rules: the archive's own `make install`, with the command as dot-cli: Debian
+# takes no two packages with one /usr/bin/dot, and Graphviz has it.
 _rules() {
   cat <<'EOF'
 #!/usr/bin/make -f
@@ -184,11 +187,11 @@ _rules() {
 override_dh_auto_build override_dh_auto_clean override_dh_auto_test:
 
 override_dh_auto_install:
-	$(MAKE) install PREFIX=/usr BASHCOMPDIR=/etc/bash_completion.d \
+	$(MAKE) install COMMAND=dot-cli PREFIX=/usr \
 	  DOCDIR=/usr/share/doc/dotfiles-cli DESTDIR=$(CURDIR)/debian/dotfiles-cli
 	rm -f debian/dotfiles-cli/usr/share/doc/dotfiles-cli/LICENSE-*
 	HOME=$(CURDIR)/debian/.debhelper/home DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
-	  debian/dotfiles-cli/usr/bin/dot --version | grep -F "$(shell dpkg-parsechangelog -SVersion | sed s/-.*//)"
+	  debian/dotfiles-cli/usr/bin/dot-cli --version | grep -F "$(shell dpkg-parsechangelog -SVersion | sed s/-.*//)"
 EOF
 }
 

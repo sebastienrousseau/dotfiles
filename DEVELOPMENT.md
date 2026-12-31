@@ -305,6 +305,7 @@ does not exist.
 | `install-routes.yml` | Install routes / Nix | `nix flake check && nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
 | `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |
 | `install-routes.yml` | Install routes / Arch PKGBUILD | `bash tools/ci/build-aur-package.sh dot-<version>.tar.gz` (as root in an Arch container) | unrestricted | — |
+| `install-routes.yml` | Install routes / for ${{ matrix.name }} | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / lint .deb and .rpm | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / ${{ matrix.name }} | `bash tools/ci/package-smoke.sh <package> <version>` (as root in a container of the system) | unrestricted | — |
 | `install-routes.yml` | Install routes / packaging guide | `bash tools/ci/drill-packager.sh archive <version> dot-<version>.tar.gz` | unrestricted | — |

@@ -153,6 +153,23 @@ loudly rather than leaving a dangling link.
 
 `make uninstall` removes exactly what `make install` placed.
 
+## Graphviz has a dot too
+
+Graphviz installs `/usr/bin/dot`, `dot.1` and, on Debian, a completion of that
+name. Two packages that own one file cannot be installed together, and Debian
+takes no two programs with one name. So a package for a distribution sets:
+
+<!-- drill: skip, test_pkg_recipes.sh installs this beside files of graphviz -->
+```sh
+make install COMMAND=dot-cli PREFIX=/usr DESTDIR="$pkgdir"
+```
+
+The command, its man page and its completions are then `dot-cli`. Give
+`installcheck` and `uninstall` the same variable. `dot-cli config apply` adds
+`dot` to the user's own `~/.local/bin`, which is first on their `PATH`. The
+recipes below for a distribution do this. The `.deb`, the `.rpm` and the AUR
+package of our own releases install `dot`, and so not beside Graphviz.
+
 ## Testing offline
 
 There are no vendored build dependencies to unbundle, and the checks a
@@ -267,6 +284,8 @@ made and are not reproducible.
 | AUR | `pkg/aur/PKGBUILD` | `release-distribute-aur.yml` sets `pkgver` + `sha256sums` with `tools/ci/render-route.sh aur`, regenerates `.SRCINFO`, pushes to the AUR |
 | Nix | `flake.nix` | `packages.dot`, with the tools `dot` runs; `checks.dot` uses it |
 | Debian / Ubuntu (`.deb`) | `pkg/deb/build-deb.sh` | `dpkg-deb` over `make install PREFIX=/usr DESTDIR=...` |
+| Alpine | `pkg/alpine/APKBUILD` | `abuild` over `make install COMMAND=dot-cli`; submitted by hand |
+| Nixpkgs | `pkg/nixpkgs/package.nix` | `callPackage`; submitted by hand |
 | Fedora / RHEL (`.rpm`) | `pkg/rpm/dot.spec`, `pkg/rpm/build-rpm.sh` | `rpmbuild -bb` over `make install PREFIX=%{_prefix} DESTDIR=%{buildroot}` |
 
 `install-routes.yml` builds, lints, installs, uses and removes each of them on
@@ -314,8 +333,26 @@ bash pkg/deb/build-deb.sh --debian-dir --source "dot-$version" --version "$versi
 bash tools/ci/render-route.sh rpm pkg/rpm/dot.spec "dot-$version.tar.gz" >dotfiles-cli.spec
 ```
 
-Submitting them is a step the maintainer takes by hand: for Debian an "ITP" bug
-and an upload to mentors.debian.net, for Fedora a package review.
+The same for CachyOS, Alpine and Nixpkgs, whose results
+`tools/ci/build-distribution-package.sh` builds and uses beside Graphviz:
+
+<!-- drill: skip, install-routes.yml runs build-distribution-package.sh for each -->
+```sh
+bash tools/ci/render-route.sh cachyos pkg/aur/PKGBUILD "dot-$version.tar.gz" >PKGBUILD
+bash tools/ci/render-route.sh alpine pkg/alpine/APKBUILD "dot-$version.tar.gz" >APKBUILD
+bash tools/ci/render-route.sh nixpkgs pkg/nixpkgs/package.nix "dot-$version.tar.gz" >package.nix
+```
+
+Submitting them is a step the maintainer takes by hand:
+
+| Distribution | What is sent, and where |
+|---|---|
+| Debian | An "ITP" bug, then an upload to mentors.debian.net |
+| Raspberry Pi OS | Nothing: it takes its packages from Debian |
+| Fedora | A package review, with a sponsor for a first package |
+| CachyOS | A pull request to `CachyOS-PKGBUILDS` |
+| Alpine | A merge request to `aports`, folder `testing/dotfiles-cli` |
+| Nixpkgs | A pull request with `pkgs/by-name/do/dotfiles-cli/package.nix` |
 
 **Arch.** As root in a container, since it updates the system and adds a
 `builder` user:

@@ -129,6 +129,31 @@ for line in 'pkgver=1.0.0' "sha256sums=('SKIP')"; do
   assert_equals "1" "$RC" "only $line"
 done
 
+test_start "cachyos_pkgbuild_has_a_name_and_a_command_of_its_own"
+run bash "$RENDER" cachyos "$REPO_ROOT/pkg/aur/PKGBUILD" "$WORK/dot-9.8.7.tar.gz"
+printf '%s\n' "$OUT" >"$WORK/PKGBUILD"
+assert_equals "0|dotfiles-cli|9.8.7|$SHA|dot-cli-git|" "$RC|$(field "$WORK/PKGBUILD" '$pkgname|$pkgver|${sha256sums[*]}|${conflicts[*]}|${provides[*]:-}')" "from the AUR's"
+assert_contains "make install COMMAND=dot-cli " "$OUT" "Graphviz keeps dot"
+
+test_start "alpine_apkbuild_carries_the_version_and_hash"
+run bash "$RENDER" alpine "$REPO_ROOT/pkg/alpine/APKBUILD" "$WORK/dot-9.8.7.tar.gz"
+printf '%s\n' "$OUT" >"$WORK/APKBUILD"
+SHA512="$(python3 -c 'import hashlib,sys; print(hashlib.sha512(open(sys.argv[1],"rb").read()).hexdigest())' "$WORK/dot-9.8.7.tar.gz")"
+assert_equals "0|9.8.7|$SHA512 dot-9.8.7.tar.gz" "$RC|$(field "$WORK/APKBUILD" '$pkgver|$(echo $sha512sums)')" "from the archive"
+
+test_start "nixpkgs_package_carries_the_version_and_hash"
+run bash "$RENDER" nixpkgs "$REPO_ROOT/pkg/nixpkgs/package.nix" "$WORK/dot-9.8.7.tar.gz"
+SRI="$(python3 -c 'import base64,sys; print(base64.b64encode(bytes.fromhex(sys.argv[1])).decode())' "$SHA")"
+assert_contains 'version = "9.8.7";' "$OUT" "its version"
+assert_contains "hash = \"sha256-$SRI\";" "$OUT" "its hash, as Nix writes it"
+
+test_start "a_recipe_without_its_lines_is_refused"
+: >"$WORK/bad"
+for route in cachyos alpine nixpkgs; do
+  run bash "$RENDER" "$route" "$WORK/bad" "$WORK/dot-9.8.7.tar.gz"
+  assert_equals "1" "$RC" "$route"
+done
+
 test_start "render_usage_error"
 run bash "$RENDER" aur "$REPO_ROOT/pkg/aur/PKGBUILD" "$WORK/dot-9.8.7.tar.gz" "file://x"
 assert_equals "2" "$RC" "a PKGBUILD names its own url"

@@ -157,12 +157,14 @@ ships. `dot doctor` warns when another `dot` comes first on `PATH`, the
 Homebrew formula `dot-cli` notes `conflicts_with "graphviz"`, and `dot-cli`
 is documented as an alternative entry point.
 
-Status note: only the first part is in place. `dot doctor` warns when
-`command -v dot` is not `~/.local/bin/dot`
-(`plugins/doctor/libexec/diagnose.sh`). The Homebrew formula
-(`pkg/brew/dot.rb`) has no `conflicts_with "graphviz"`, and there is no
-`dot-cli` entry point (`dot-cli` is only the AUR package name). Both are
-planned.
+Status note: `dot doctor` warns when `command -v dot` is not
+`~/.local/bin/dot` (`plugins/doctor/libexec/diagnose.sh`). From v0.2.583, <!-- version-sync:keep -->
+`make install COMMAND=dot-cli` installs the command, its man page and its
+completions as `dot-cli`. What a distribution builds does this
+([packaging guide](../packaging.md#graphviz-has-a-dot-too)), so both packages
+can be installed; applying a configuration then adds `dot` to
+`~/.local/bin`. The packages of our own releases still install `dot`. The
+Homebrew formula (`pkg/brew/dot.rb`) has no `conflicts_with "graphviz"` yet.
 
 ## Consequences
 
