@@ -114,9 +114,9 @@ while IFS='|' read -r options code pause; do
   assert_equals "$pause" "$(head -n 1 "$WORK/sleeps")" "at its speed"
 done <<'EOF'
 |46m|0.04
---color purple --slow|55m|0.08
---color red --fast|196m|0.02
---color blue|33m|0.04
+--color purple --slow|177m|0.08
+--color red --fast|210m|0.02
+--color blue|75m|0.04
 --color white|15m|0.04
 --color yellow|226m|0.04
 --rainbow||0.04
