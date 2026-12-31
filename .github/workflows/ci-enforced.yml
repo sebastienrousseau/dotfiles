@@ -262,6 +262,9 @@ jobs:
       # and once in the repository (section 18 of the owner's standard).
       - name: Names say what they mean
         run: python3 tools/ci/check-names.py
+      # One word gives a part all its names (ADR-027).
+      - name: Each part has one word for all its names
+        run: python3 tools/ci/check-part-names.py
       # Every standard a page names has evidence that still exists
       # (docs/security/claims.toml).
       - name: Claims have their evidence

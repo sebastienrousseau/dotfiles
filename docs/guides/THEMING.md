@@ -190,7 +190,7 @@ Each theme switch touches these applications:
 | **DMS** | `sed -i` on settings.json + IPC | Stock theme mapped to accent family, dark/light mode |
 | **Neovim** | `--remote-expr` Lua eval over socket | Colorscheme, style variant, background mode |
 | **VS Code** | `chezmoi apply` on `settings.json` | `workbench.colorTheme` value |
-| **dot UI** | `chezmoi apply` on `~/.config/dotfiles/palette.env` | Accent, status, panel and border colours of `dot` pickers, tables and step views |
+| **`dot ui`** | `chezmoi apply` on `~/.config/dotfiles/palette.env` | Accent, status, panel and border colours of `dot` pickers, tables and step views |
 | **Alacritty** | `chezmoi apply` | Full color block regeneration |
 | **Kitty** | `chezmoi apply` | Full color block regeneration |
 | **WezTerm** | `chezmoi apply` | Color scheme in Lua config |
