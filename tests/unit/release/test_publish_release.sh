@@ -61,8 +61,14 @@ case "$1 $2" in
     ;;
 esac
 GH
-# The notes checker has tests of its own.
-printf '#!/bin/sh\necho "notes $2" >>"$STATE/calls"\n' >"${WORK:?}/bin/python3"
+# The checkers of the notes and of the list of programs have tests of their own.
+cat >"${WORK:?}/bin/python3" <<'PYTHON'
+#!/bin/sh
+case "$1" in
+  */pin-programs.py) [ "$2" = --release ] && [ ! -e "$STATE/unpinned" ] ;;
+  *) echo "notes $2" >>"$STATE/calls" ;;
+esac
+PYTHON
 chmod +x "${WORK:?}/bin/gh" "${WORK:?}/bin/python3"
 echo "notes" >"$WORK/notes.md"
 
@@ -102,6 +108,16 @@ printf '# Commands without a proof.\n' >"$WORK/tree/proofs/OPEN.txt"
 fresh
 run v1.2.3 "$WORK/notes.md"
 assert_equals 0 "$?" "an empty list is no obstacle"
+
+test_start "no_release_before_the_programs_have_theirs"
+fresh
+touch "$STATE/unpinned"
+run v1.2.3 "$WORK/notes.md"
+assert_equals 1 "$?" "refused"
+assert_file_contains "$WORK/out" "release the programs first" "and says what to do"
+assert_equals 0 "$(called 'release create')" "there is no draft"
+fresh
+run v1.2.3 "$WORK/notes.md"
 
 test_start "fill_reuses_a_draft"
 run v1.2.3 "$WORK/notes.md"

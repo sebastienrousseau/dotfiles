@@ -272,6 +272,9 @@ jobs:
       # Here and not in Doc Drift, whose path filter would not see a file go.
       - name: This repository has the files docs/family-files.toml says
         run: python3 tools/release/check-family-files.py --offline
+      # Which files an apply installs of dot-ai, dot-ui, dot-mcp and dot-policy.
+      - name: The list of the programs is whole
+        run: python3 tools/release/pin-programs.py
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no
