@@ -46,6 +46,12 @@ if [[ -d "$FIX/meet" ]]; then
   done
   [[ \${#here[@]} -ge 4 ]] || : >"$FIX/alone"
 fi
+# With \$FIX/hang: this check never answers, and a program of it lives on.
+if [[ "\$(cat "$FIX/hang" 2>/dev/null)" == "\$1 \$2" ]]; then
+  sleep 97 &
+  echo \$! >"$FIX/hung"
+  wait
+fi
 case "\$1 \$2" in
   "ai policy") exit "\$(cat "$FIX/policy.rc")" ;;
   "ai inventory") cat "$FIX/inventory.json" ;;
@@ -77,7 +83,7 @@ gitcfg() {
 posture() {
   RC=0
   OUT="$(cd "$WORK" && env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$H" PATH="$WORK/tools:/usr/bin:/bin" \
-    NO_COLOR=1 TERM=dumb LC_ALL=C bash "$TREE/plugins/fleet/dot-fleet" posture "$@" 2>&1 </dev/null)" || RC=$?
+    DOT_FLEET_CHECK_TIMEOUT="${LIMIT:-60}" NO_COLOR=1 TERM=dumb LC_ALL=C bash "$TREE/plugins/fleet/dot-fleet" posture "$@" 2>&1 </dev/null)" || RC=$?
 }
 
 # control NAME: that control's status in OUT, a report.
@@ -167,6 +173,17 @@ posture show --json
 assert_equals "fail" "$(control commit_signing)" "signing off is a failure, not an unknown"
 good
 gitcfg "$WORK/laptop.pub"
+
+test_start "a_check_that_never_answers_is_unknown"
+for hung in "doctor --json/doctor" "fleet status/drift" "ai inventory/agent_pins" "ai policy/ai_policy"; do
+  printf '%s' "${hung%/*}" >"$FIX/hang"
+  began=$SECONDS
+  LIMIT=1 posture show --json
+  assert_equals "1 unknown" "$RC $(control "${hung#*/}")" "dot ${hung%/*}"
+  assert_true "((SECONDS - began < 20))" "and the report does not wait for it"
+  assert_false "kill -0 $(cat "$FIX/hung")" "nor does its program live on"
+done
+rm "$FIX/hang"
 
 test_start "export_signs_and_another_machine_verifies"
 posture export --output "$WORK/p.json"

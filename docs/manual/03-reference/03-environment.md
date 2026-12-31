@@ -188,6 +188,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_FLEET_HOSTS` | `~/.config/dotfiles/fleet.toml` | The list of machines for `dot fleet`. | `dot`, `dot fleet` |
 | `DOTFILES_FLEET_ID` | `default` | Name of the fleet in an attestation. | `dot attest` |
 | `DOTFILES_FLEET_STORE` | unset | Folder in which `dot attest` also puts this machine's attestation. | `dot attest` |
+| `DOT_FLEET_CHECK_TIMEOUT` | `300` | Seconds that `dot fleet posture` gives each of its checks. One that takes longer is unknown. | `dot fleet` |
 | `DOT_FLEET_CONNECT_TIMEOUT` | `10` | Seconds to wait for a machine to answer. The AI view of the fleet uses 5. | `dot`, `dot ai` |
 | `DOT_SYS_WASM` | the built module | WebAssembly module that checks an attestation. | `dot attest` |
 
