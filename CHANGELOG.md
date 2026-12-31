@@ -25,6 +25,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot ai start --bg ollama` opens a chat with your model, as it does in front. It opened Ollama's own menu, and the task was typed into that.
 - `dot doctor` on a computer whose files came with its system, such as Beonux, lists what that system leaves out as a note and no longer as an error or a warning. What it calls optional is no warning anywhere. Without the benchmark it says that the startup was not measured, and no longer blames hyperfine.
 - The tmux bar shows the folder whole or not at all: a narrow window showed a piece of it, such as `nal`. In an account without `tmux-status` a new session opens without an error in its pane.
 - A yank in Neovim over SSH reaches the clipboard of the computer you sit at, outside tmux as well.

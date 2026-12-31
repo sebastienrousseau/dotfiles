@@ -130,7 +130,8 @@ _ai_rt_launch() {
   local backend="$1" name="$2" agent="$3" _DOT_RT_ROLE="${AI_RT_OPT_ROLE:-}" _DOT_RT_SANDBOX=""
   dot_sandbox_prepare "$4" "$AI_RT_OPT_CWD" || return
   [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || _DOT_RT_SANDBOX=on
-  dot_rt_start "$backend" agent "$name" "$AI_RT_OPT_CWD" ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$4" || {
+  _ai_chat_words "$4"
+  dot_rt_start "$backend" agent "$name" "$AI_RT_OPT_CWD" ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$4" ${AI_CHAT_WORDS[@]+"${AI_CHAT_WORDS[@]}"} || {
     ui_err "$name" "could not start (is the name taken? dot session list)" >&2
     return 1
   }
