@@ -135,7 +135,13 @@ rt
 assert_contains "Results: 0 generated, 2 cached" "$OUT" "an unchanged AAA pass reuses the cache"
 printf '# v1\n' >"$W/plugins/theme/libexec/apple.py"
 rt
-assert_contains "Results: 2 generated, 0 cached" "$OUT" "a new Apple colour table rebuilds"
+assert_contains "Results: 2 generated, 0 cached" "$OUT" "a new way to take Apple's colours rebuilds"
+for file in colours.toml maths.py system.py; do
+  mkdir -p "$W/lib/dot/colour"
+  printf '# v1\n' >"$W/lib/dot/colour/$file"
+  rt
+  assert_contains "Results: 2 generated, 0 cached" "$OUT" "so does another $file of the colour library"
+done
 
 test_start "rebuild_drops_orphaned_cache_entries"
 printf 'x' >"$W/home/.cache/dotfiles/themes/gone-dark.toml"

@@ -84,7 +84,7 @@ Structural slots (`c0`/black, `c7`/white, `c8`, `c15`) are computed from the bac
 
 ### Stage 6 — WCAG AAA Contrast Enforcement
 
-`plugins/theme/libexec/aaa.py` is the single pass that enforces WCAG AAA. A colour that fails keeps its hue and chroma and moves only in CIELAB lightness, away from the surfaces it is drawn on, until every pairing reaches 7:1:
+`plugins/theme/libexec/aaa.py` is the single pass that enforces WCAG AAA on a theme, with the maths of the colour library (`lib/dot/colour`). A colour that fails keeps its hue and chroma and moves only in CIELAB lightness, away from the surfaces it is drawn on, until every pairing reaches 7:1:
 
 | Text slot | Surface | Minimum Ratio |
 |:---|:---|---:|

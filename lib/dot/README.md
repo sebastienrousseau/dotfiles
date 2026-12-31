@@ -37,6 +37,7 @@ and adds the host-only helpers.
 | `log.sh` (SDK) | `dot_log` (log.v1 events in `$XDG_STATE_HOME/dot/<domain>/log.jsonl`), `dot_metric`, `dot_log_tail`, `dot_log_prune`, `dot_agent_session_log`, `dot_jsonl_append` (deprecated), `log_info/warn/error/success` shims |
 | `agent-runtime.sh` (SDK) | `dot_rt_backend` (herdr-core, else tmux), `dot_rt_start`, `dot_rt_send`, `dot_rt_wait`, `dot_rt_ready`, `dot_rt_open`, `dot_rt_stop`, `dot_rt_list`, `dot_rt_free_name`: named terminals that outlive the shell, for `dot ai start --bg/send/wait` and `dot session` |
 | `fleet-hosts.sh` (SDK) | `fleet_hosts_file`, `fleet_hosts`, `fleet_host_check`, `fleet_ssh`: the hosts in `fleet.toml` and the one way to reach them, for `dot fleet apply` and `dot ai`'s fleet commands |
+| `colour/` (SDK, Python) | `colours.toml`: every colour of the dot programs, the one file to edit; `maths.py`: contrast, CIELAB, `legible`; `system.py`: Apple's colours at 7:1; `programs.py`: checks them and writes what the programs take (`make colours`) |
 | `whole-file.sh` | `dot_write_whole`: write a file whole or not at all, and never over one that is there |
 | `preflight.sh` (SDK) | Consent and prerequisites for commands that change the machine |
 | `probe.sh` (SDK) | `dot_probe`: run a query of another tool with a time limit |

@@ -23,110 +23,35 @@ from typing import List, Tuple, Dict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aaa  # sibling module: the final 7:1 pass on every text colour
-import apple  # sibling module: Apple system colours, resolved to 7:1
+import apple  # sibling module: Apple's system colours in a theme
+from sdk_colour import maths, system
 
-# ---------------------------------------------------------------------------
-# Color space conversions (RGB ↔ XYZ ↔ CIELAB)
-# ---------------------------------------------------------------------------
-
-def srgb_to_linear(c: float) -> float:
-    """Linearize an sRGB component (0-1)."""
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-
-def linear_to_srgb(c: float) -> float:
-    """Gamma-compress a linear component to sRGB (0-1)."""
-    c = max(0.0, min(1.0, c))
-    return 12.92 * c if c <= 0.0031308 else 1.055 * (c ** (1.0 / 2.4)) - 0.055
-
-
-def rgb_to_xyz(r: int, g: int, b: int) -> Tuple[float, float, float]:
-    """Convert sRGB (0-255) to CIE XYZ (D65 illuminant)."""
-    rl = srgb_to_linear(r / 255.0)
-    gl = srgb_to_linear(g / 255.0)
-    bl = srgb_to_linear(b / 255.0)
-    x = 0.4124564 * rl + 0.3575761 * gl + 0.1804375 * bl
-    y = 0.2126729 * rl + 0.7151522 * gl + 0.0721750 * bl
-    z = 0.0193339 * rl + 0.1191920 * gl + 0.9503041 * bl
-    return x, y, z
-
-
-def xyz_to_lab(x: float, y: float, z: float) -> Tuple[float, float, float]:
-    """Convert CIE XYZ to CIELAB (D65 reference white)."""
-    xn, yn, zn = 0.95047, 1.00000, 1.08883
-
-    def lab_curve(t):
-        return t ** (1.0 / 3.0) if t > 0.008856 else 7.787 * t + 16.0 / 116.0
-
-    fx, fy, fz = lab_curve(x / xn), lab_curve(y / yn), lab_curve(z / zn)
-    L = 116.0 * fy - 16.0
-    a = 500.0 * (fx - fy)
-    b = 200.0 * (fy - fz)
-    return L, a, b
-
-
-def lab_to_xyz(L: float, a: float, b: float) -> Tuple[float, float, float]:
-    """Convert CIELAB to CIE XYZ (D65 reference white)."""
-    xn, yn, zn = 0.95047, 1.00000, 1.08883
-    fy = (L + 16.0) / 116.0
-    fx = a / 500.0 + fy
-    fz = fy - b / 200.0
-
-    def inv_f(t):
-        return t ** 3 if t ** 3 > 0.008856 else (t - 16.0 / 116.0) / 7.787
-
-    return inv_f(fx) * xn, inv_f(fy) * yn, inv_f(fz) * zn
-
-
-def xyz_to_rgb(x: float, y: float, z: float) -> Tuple[int, int, int]:
-    """Convert CIE XYZ to sRGB (0-255)."""
-    rl = 3.2404542 * x - 1.5371385 * y - 0.4985314 * z
-    gl = -0.9692660 * x + 1.8760108 * y + 0.0415561 * z
-    bl = 0.0556434 * x - 0.2040259 * y + 1.0572252 * z
-    r = int(round(linear_to_srgb(rl) * 255))
-    g = int(round(linear_to_srgb(gl) * 255))
-    b = int(round(linear_to_srgb(bl) * 255))
-    return max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b))
+# The names that this file calls the colour library's maths by.
 
 
 def rgb_to_lab(r: int, g: int, b: int) -> Tuple[float, float, float]:
-    return xyz_to_lab(*rgb_to_xyz(r, g, b))
+    return maths.lab((r, g, b))
 
 
 def lab_to_rgb(L: float, a: float, b: float) -> Tuple[int, int, int]:
-    return xyz_to_rgb(*lab_to_xyz(L, a, b))
+    return maths.rgb_of(L, a, b)
 
 
 def rgb_to_hex(r: int, g: int, b: int) -> str:
-    return f"#{r:02x}{g:02x}{b:02x}"
+    return maths.rgb_hex((r, g, b))
 
 
 def hex_to_rgb(h: str) -> Tuple[int, int, int]:
-    h = h.lstrip("#")
-    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return maths.hex_rgb("#" + h.lstrip("#"))
 
-
-# ---------------------------------------------------------------------------
-# Perceptual utilities
-# ---------------------------------------------------------------------------
 
 def lab_distance(a: Tuple[float, ...], b: Tuple[float, ...]) -> float:
     """Euclidean distance in CIELAB (ΔE*ab)."""
-    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+    return math.dist(a, b)
 
 
-def relative_luminance(r: int, g: int, b: int) -> float:
-    """WCAG relative luminance from sRGB."""
-    def ch(c):
-        s = c / 255.0
-        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
-    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
-
-
-def contrast_ratio(c1: Tuple[int, int, int], c2: Tuple[int, int, int]) -> float:
-    l1 = relative_luminance(*c1)
-    l2 = relative_luminance(*c2)
-    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+contrast_ratio = maths.contrast
+nearest_xterm_colour = maths.nearest_xterm
 
 
 def lab_chroma(L: float, a: float, b: float) -> float:
@@ -298,16 +223,8 @@ ANSI_HUES = {
 # hue is preserved while chroma is brought into the same legibility range as
 # Apple's independently tuned light and dark appearances.
 HIG_INCREASED_CONTRAST = {
-    "light": [
-        (233, 21, 45), (197, 83, 0), (161, 106, 0), (0, 137, 50),
-        (0, 133, 117), (0, 129, 152), (0, 126, 174), (30, 110, 244),
-        (86, 74, 222), (176, 47, 194), (231, 18, 77), (149, 109, 81),
-    ],
-    "dark": [
-        (255, 97, 101), (255, 160, 86), (254, 223, 67), (74, 217, 104),
-        (84, 223, 203), (59, 221, 236), (109, 217, 255), (92, 184, 255),
-        (167, 170, 255), (234, 141, 255), (255, 138, 196), (219, 166, 121),
-    ],
+    mode: [maths.hex_rgb(system.variants(name, mode == "dark")[1]) for name in system.SYSTEM]
+    for mode in ("light", "dark")
 }
 
 # Semantic status colours are intentionally stable instead of being sampled
@@ -328,25 +245,6 @@ SEMANTIC_STATUS = {
         "info": (30, 58, 138),
     },
 }
-
-_XTERM_LEVELS = (0, 95, 135, 175, 215, 255)
-XTERM_256 = (
-    (
-        (0, 0, 0), (128, 0, 0), (0, 128, 0), (128, 128, 0),
-        (0, 0, 128), (128, 0, 128), (0, 128, 128), (192, 192, 192),
-        (128, 128, 128), (255, 0, 0), (0, 255, 0), (255, 255, 0),
-        (0, 0, 255), (255, 0, 255), (0, 255, 255), (255, 255, 255),
-    )
-    + tuple((r, g, b) for r in _XTERM_LEVELS for g in _XTERM_LEVELS for b in _XTERM_LEVELS)
-    + tuple((8 + 10 * i,) * 3 for i in range(24))
-)
-
-
-def nearest_xterm_colour(rgb):
-    """Return the xterm-256 colour a conventional RGB quantizer selects."""
-    return min(XTERM_256, key=lambda candidate: sum(
-        (candidate[channel] - rgb[channel]) ** 2 for channel in range(3)
-    ))
 
 
 def ensure_xterm_contrast(fg_rgb, bg_rgb, min_ratio, is_dark):
@@ -1035,7 +933,7 @@ def theme_to_toml(theme: Dict) -> str:
 
 def determine_mode(pixels: List[Tuple[int, int, int]]) -> bool:
     """Determine if image is dark (True) or light (False) from average luminance."""
-    avg_lum = sum(relative_luminance(*p) for p in pixels) / len(pixels)
+    avg_lum = sum(maths.luminance(p) for p in pixels) / len(pixels)
     return avg_lum < 0.35
 
 

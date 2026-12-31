@@ -235,7 +235,7 @@ Simply design to fit your shell life
     event = { "BufReadPost", "BufNewFile" },
     config = function()
       require("scrollbar").setup({
-        handle = { color = "#504945" },
+        handle = { highlight = "PmenuThumb" }, -- the theme's own
         excluded_filetypes = {
           "noice",
           "prompt",

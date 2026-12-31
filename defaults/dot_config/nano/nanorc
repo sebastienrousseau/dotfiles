@@ -1,8 +1,9 @@
 # Nano Configuration
+# The bars are in reverse, as nano has them: a theme makes its colours to be
+# read on its background, not one on another (white on red was at 1:1 to 2:1).
 set atblanks
 set autoindent
 set backup
-set boldtext
 set bookstyle
 set casesensitive
 set constantshow
@@ -17,11 +18,9 @@ set preserve
 set showcursor
 set smarthome
 set softwrap
-set statuscolor black,yellow
 set tabsize 4
 set tabstospaces
 set trimblanks
-set titlecolor white,red
 set whitespace "»⋅"
 set wordbounds
 set wordchars "_"

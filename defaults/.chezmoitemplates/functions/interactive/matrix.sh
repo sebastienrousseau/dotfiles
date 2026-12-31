@@ -97,15 +97,16 @@ _matrix_native() {
 
 # _matrix_escape <color>: its escape sequence. Plain `case` rather than
 # `declare -A` (associative arrays are bash 4+; macOS ships bash 3.2).
-# Default is green for any unknown colour.
+# Default is green for any unknown colour. They are the colours of the
+# terminal, which every theme keeps at 7:1 on its background.
 _matrix_escape() {
   case "$1" in
-    purple) echo '\033[38;5;177m' ;;
-    red) echo '\033[38;5;210m' ;;
-    blue) echo '\033[38;5;75m' ;;
-    white) echo '\033[38;5;15m' ;;
-    yellow) echo '\033[38;5;226m' ;;
-    *) echo '\033[38;5;46m' ;; # green (default)
+    purple) echo '\033[35m' ;;
+    red) echo '\033[31m' ;;
+    blue) echo '\033[34m' ;;
+    white) echo '\033[37m' ;;
+    yellow) echo '\033[33m' ;;
+    *) echo '\033[32m' ;; # green (default)
   esac
 }
 
@@ -122,7 +123,7 @@ _matrix_draw() {
       a[$3] = 0;
       for (x in a) {
         o = a[x]; a[x]++;
-        rc = rainbow ? "\033[38;5;" int(rand() * 255) "m" : color;
+        rc = rainbow ? "\033[3" 1 + int(rand() * 6) "m" : color;
         if (o > 0 && x > 0) {
           printf "\033[%d;%dH%s%s%s", o, x, rc, letter, reset;
           printf "\033[%d;%dH%s%s%s", a[x], x, reset, letter, reset;

@@ -2,7 +2,7 @@
        Apple system colour as a solid block (tmux-status apply-colours, from
        .chezmoidata/apple.toml), drawn at the bottom and repeated in the top
        bar; the clock sits on a tint of the wallpaper's secondary hue. The
-       palette audit and apple.py hold every label here at 7:1 (WCAG AAA) in
+       palette audit and lib/dot/colour hold every label here at 7:1 (WCAG AAA) in
        both the -light and -dark theme. */ -}}
 {{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
 {{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}

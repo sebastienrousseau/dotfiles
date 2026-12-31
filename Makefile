@@ -18,7 +18,7 @@ FUZZTIME ?=
         lint lint-shell lint-shell-all lint-docs lint-pins lint-copyright \
         lint-workflows lint-links lint-reuse lint-spdx \
         docs docs-serve manual-site manual-site-serve man completions generate check-drift verify-versions \
-        audit-palettes sbom bench fuzz coverage proofs proof-check clean check
+        audit-palettes colours check-colours sbom bench fuzz coverage proofs proof-check clean check
 
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -44,6 +44,13 @@ demo: ## Re-render .github/demo.gif from .github/demo.tape (needs vhs)
 
 audit-palettes: ## Audit truecolor, xterm-256, contrast, and color-vision contracts
 	python3 ./plugins/theme/libexec/audit-palettes.py
+
+colours: ## Write the colours of lib/dot/colour/colours.toml into every program
+	python3 ./lib/dot/colour/programs.py --write
+
+check-colours: ## Fail if a colour cannot be read, or a file has one of its own
+	python3 ./lib/dot/colour/programs.py
+	python3 ./tools/ci/check-colour-literals.py
 
 coverage: ## kcov/xtrace coverage report (MIN_COVERAGE_PCT gate, see coverage.yml)
 	bash ./tools/ci/run-coverage.sh
@@ -189,4 +196,4 @@ proofs: proof-check ## Build the Lean proofs, check their coverage and the commi
 clean: ## Remove build products
 	rm -rf $(BUILDDIR) site _build coverage dist nightly-reports
 
-check: lint check-drift audit-palettes test examples ## Everything CI gates on, locally
+check: lint check-drift audit-palettes check-colours test examples ## Everything CI gates on, locally
