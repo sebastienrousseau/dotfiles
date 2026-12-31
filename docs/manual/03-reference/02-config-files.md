@@ -42,7 +42,7 @@ The pages of this manual write `~/.dotfiles` for the source. After an install wi
 An excerpt of `defaults/.chezmoidata.toml`:
 
 ```toml
-dotfiles_version = "0.2.582"
+dotfiles_version = "0.2.583"
 profile = "laptop"
 
 machine = ""
@@ -89,8 +89,8 @@ To change a key for one machine, put it under `[data]` in the per-host file belo
 
 | Key | Default | What it does |
 |:---|:---|:---|
-| `dotfiles_version` | `0.2.582` | Version of these dotfiles. A release sets it; do not change it. |
-| `previous_dotfiles_version` | `0.2.581` | The version before it. A release sets it; do not change it. |
+| `dotfiles_version` | `0.2.583` | Version of these dotfiles. A release sets it; do not change it. |
+| `previous_dotfiles_version` | `0.2.582` | The version before it. A release sets it; do not change it. |
 | `profile` | `laptop` | Kind of machine: `laptop`, `desktop`, `server` or `minimal`. See [Profiles](../../reference/PROFILES.md). |
 | `machine` | empty | Name of a hardware preset in `defaults/.chezmoidata/hardware.toml`, for the screen settings of Niri and Kanshi. |
 | `theme` | `maui-dark` | The palette in use. `dot theme set` writes it. |

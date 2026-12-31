@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "top"
 domain = "top"
-version = "0.2.582"
+version = "0.2.583"
 summary = "what the machine and its agents are doing"
 default = "tui"
 # `dot top` alone is the live view, or a status card. What was spent, by model,
