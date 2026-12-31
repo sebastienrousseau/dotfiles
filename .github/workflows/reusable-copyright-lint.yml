@@ -4,14 +4,14 @@ on:
   workflow_call:
     inputs:
       extensions:
-        description: Comma-separated file extensions to check.
+        description: Comma-separated file extensions to check; the script's own list when empty.
         required: false
-        default: "sh,lua,nix,py,js,ts,go,rs,java,cpp,c,h,hpp"
+        default: ""
         type: string
       excludes:
-        description: Regex matched against each file path; skipped if it matches.
+        description: Regex matched against each file path; skipped if it matches; the script's own when empty.
         required: false
-        default: '(^|/)(node_modules|\.git|vendor|target|build)/|\.tmpl$|(^|/)\defaults/.chezmoitemplates/'
+        default: ""
         type: string
 
 permissions:
@@ -36,8 +36,12 @@ jobs:
         run: bash tools/ci/install-tools.sh ripgrep:rg
 
       - name: Run copyright header validator
+        env:
+          EXTENSIONS: ${{ inputs.extensions }}
+          EXCLUDES: ${{ inputs.excludes }}
         run: |
           set -euo pipefail
-          bash tools/ci/check-copyright-headers.sh \
-            "--extensions=${{ inputs.extensions }}" \
-            "--excludes=${{ inputs.excludes }}"
+          args=()
+          [[ -z "$EXTENSIONS" ]] || args+=("--extensions=$EXTENSIONS")
+          [[ -z "$EXCLUDES" ]] || args+=("--excludes=$EXCLUDES")
+          bash tools/ci/check-copyright-headers.sh "${args[@]}"

@@ -34,7 +34,7 @@ fn heads(page: &str, section: &str) -> String {
 }
 
 #[test]
-fn the_manual_page_names_what_help_names() {
+fn the_manual_page_of_dot_ui_names_what_help_names() {
     let told = Command::new(env!("CARGO_BIN_EXE_dot-ui"))
         .arg("--help")
         .output()
