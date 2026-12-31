@@ -155,6 +155,7 @@ fn a_turn_that_was_cut_off_says_so_and_the_thread_goes_on() {
     shows(&test, "This turn was cut off, or another window has it.");
     send(&mut test, "go on");
     finish(&mut test);
+    shows(&test, "Cut off here");
     let log = std::fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
     assert!(log.contains("--resume s1"), "{log}");
     // A turn that ended says nothing.

@@ -379,18 +379,10 @@ impl Screen {
             self.live.len() - 1
         });
         self.arrive();
-        if self.was_cut_off() {
+        if self.talk().was_cut_off() {
             "This turn was cut off, or another window has it. A message goes on from here."
                 .clone_into(&mut self.notice);
         }
-    }
-
-    /// Whether the last turn of the thread shown has no end, though no agent
-    /// works: the computer or the program went away during it.
-    fn was_cut_off(&self) -> bool {
-        let talk = self.talk();
-        let ends = |i: &Item| matches!(i, Item::Worked(_) | Item::Changes(..) | Item::Note(_));
-        !talk.is_busy() && talk.items.last().is_some_and(|last| !ends(last))
     }
 
     /// Shows a new thread, in `folder` when one is given.

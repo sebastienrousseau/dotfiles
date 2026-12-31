@@ -199,6 +199,36 @@ fn a_thread_of_another_day_goes_on_with_its_session() {
     assert!(matches!(&steps[2], Step::Write(l) if !l.contains("old")));
 }
 
+/// The same agent may have to hear it too, when its session went with it.
+#[test]
+fn a_turn_that_was_cut_off_is_marked_once_and_told() {
+    let head = Head {
+        agent: "claude".into(),
+        ..Head::default()
+    };
+    let items = vec![Item::User("old".into()), Item::Agent("half an ans".into())];
+    let mut c = Conversation::new(head, items);
+    assert!(c.was_cut_off());
+    let steps = c.send("go on");
+    let told = |s: &Step| {
+        matches!(s, Step::Write(l) if l.contains("half an ans") && l.contains("(Cut off here)")
+            && !l.contains("another assistant"))
+    };
+    assert!(steps.iter().any(told), "{steps:?}");
+    let marks = c.items.iter().filter(|i| **i == Item::Note(CUT_OFF.into()));
+    assert_eq!(marks.count(), 1);
+    assert!(!c.was_cut_off(), "it works");
+    let mut whole = with("claude");
+    let _ = whole.send("hi");
+    let _ = whole.read(&text("a"));
+    let _ = whole.read(DONE);
+    // The screen says how long it took, before anything else is sent.
+    whole.items.push(Item::Worked(1));
+    assert!(!whole.was_cut_off(), "one that ended");
+    let _ = whole.send("more");
+    assert!(!whole.items.contains(&Item::Note(CUT_OFF.into())));
+}
+
 #[test]
 fn only_what_can_no_longer_change_is_kept_on_disk() {
     let mut c = with("claude");
