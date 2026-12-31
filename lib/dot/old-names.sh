@@ -6,6 +6,18 @@
 # word of a domain, `dot ai dashboard`. Few command lines hold one, so the
 # others do not pay for reading this. Uses the command table of names.sh.
 
+# _dot_version_ge A B: true when dotted version A is at least B.
+_dot_version_ge() {
+  local IFS=. i
+  # shellcheck disable=SC2206 # split on dots on purpose
+  local -a a=($1) b=($2)
+  for i in 0 1 2; do
+    ((${a[i]:-0} > ${b[i]:-0})) && return 0
+    ((${a[i]:-0} < ${b[i]:-0})) && return 1
+  done
+  return 0
+}
+
 # _dot_old_used NAME WORD...: the words typed start with NAME, an old name of
 # the table (an alias record). A deprecated one warns and runs until its
 # release; from then on, as for a removed one, nothing runs and dot exits

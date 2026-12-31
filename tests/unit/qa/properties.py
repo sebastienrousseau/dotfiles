@@ -113,7 +113,7 @@ class Order(Case):
         pairs = list(self.pairs())
         rows = [(".".join(map(str, a)), ".".join(map(str, b))) for a, b in pairs]
         self.agree(rows, [a >= b for a, b in pairs],
-                   verdicts("lib/dot/names.sh", '_dot_version_ge "$1" "$2"', rows))
+                   verdicts("lib/dot/old-names.sh", '_dot_version_ge "$1" "$2"', rows))
         self.agree(rows, [b < a for a, b in pairs],
                    verdicts("install.sh", 'chezmoi_older_than "$1" "chezmoi version v$2, commit x"', rows))
 

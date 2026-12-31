@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `dot cli remove ai --yes` switches a part of `dot` off, and `dot cli install ai --yes` switches it on again. Its commands, help and completions go; its settings and data stay. Every part but `cli`, `config` and `ui` can be off. With `ai` off, the next `dot apply` also removes the screen of `dot ai`.
 - `dot ai --version`, `dot top --version` and the same for each part print its name and version in one line.
 - `tmux-sessionizer` lists the sessions of your other computers with `Ctrl-R`, and opens one in a new window. Name the computers in `TMUX_SESSIONIZER_HOSTS`.
 - `dot top` opens the live view of the `dot-top` program on a terminal of Linux or macOS, when it is installed in a version that has one. Everywhere else it prints the status card, as before. Its first line tells what needs you: an agent that waits, a spent budget, full memory or heat. `dot top record start` records, `dot top record show` goes through the recording on the same screen, and `dot top report show` tells what each agent, project or model did and took.

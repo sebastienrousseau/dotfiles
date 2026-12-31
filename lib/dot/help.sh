@@ -201,14 +201,31 @@ _dot_help_spelling() {
   return 1
 }
 
+# _dot_help_part_off TERM: say so when it is a part that is switched off.
+_dot_help_part_off() {
+  [[ "${_DOT_PARTS_OFF:-}" == *" $1 "* ]] || return 1
+  printf "dot %s is switched off; 'dot cli install %s --yes' brings it back\n" "$1" "$1"
+}
+
+# _dot_help_found KIND KEY B C: the line of one record that was found.
+_dot_help_found() {
+  case "$1" in
+    cmd*) printf '  dot %-28s %s\n' "$2" "$4" ;;
+    "alias shortcut") printf '  dot %-28s short for dot %s\n' "$2" "$3" ;;
+    "alias removed") printf '  dot %-28s removed; use dot %s\n' "$2" "$3" ;;
+    *) printf '  dot %-28s now dot %s%s\n' "$2" "$3" "${4:+, until $4}" ;;
+  esac
+}
+
 # _dot_help_search TERM: commands whose spelling or summary contains TERM,
 # and old names that do, with their new spelling (they still run until
 # their release); false when nothing matches.
 _dot_help_search() {
   local rec key a b c found=1 restore
+  _dot_table_load
+  ! _dot_help_part_off "$1" || return 0
   restore="$(shopt -p nocasematch)"
   shopt -s nocasematch
-  _dot_table_load
   while IFS='|' read -r rec key a b c; do
     case "$rec" in
       run | leg) break ;; # no names from here on
@@ -217,12 +234,7 @@ _dot_help_search() {
       *) continue ;;
     esac
     found=0
-    case "$rec $a" in
-      cmd*) printf '  dot %-28s %s\n' "$key" "$c" ;;
-      "alias shortcut") printf '  dot %-28s short for dot %s\n' "$key" "$b" ;;
-      "alias removed") printf '  dot %-28s removed; use dot %s\n' "$key" "$b" ;;
-      *) printf '  dot %-28s now dot %s%s\n' "$key" "$b" "${c:+, until $c}" ;;
-    esac
+    _dot_help_found "$rec $a" "$key" "$b" "$c"
   done <<<"$_DOT_TABLE"
   eval "$restore"
   return "$found"

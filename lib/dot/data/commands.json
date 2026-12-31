@@ -1126,7 +1126,7 @@
     {
      "spelling": "cli list",
      "effect": "read",
-     "summary": "Installed plugins",
+     "summary": "Installed plugins, and the parts that are off",
      "built": true
     },
     {
@@ -1139,7 +1139,7 @@
     {
      "spelling": "cli install",
      "effect": "write",
-     "summary": "Install a plugin",
+     "summary": "Install a plugin, or switch a part of dot on",
      "built": true,
      "usage": "<name> [--yes | --dry-run]",
      "flags": [
@@ -1177,7 +1177,7 @@
     {
      "spelling": "cli remove",
      "effect": "write",
-     "summary": "Remove a plugin dot installed",
+     "summary": "Remove a plugin dot installed, or switch a part off",
      "built": true,
      "usage": "<name> [--yes | --dry-run]",
      "flags": [

@@ -1,0 +1,7 @@
+{{- /* "true" when this host has the screen of dot ai: features.dot_ai is on, and
+`dot cli remove ai` did not switch the part off. */ -}}
+{{- $config := env "XDG_CONFIG_HOME" | default (joinPath .chezmoi.homeDir ".config") -}}
+{{- $file := joinPath $config "dot/parts-off" -}}
+{{- $off := false -}}
+{{- if stat $file -}}{{- $off = has "ai" (splitList "\n" (include $file)) -}}{{- end -}}
+{{- if and .features.dot_ai (not $off) -}}true{{- end -}}

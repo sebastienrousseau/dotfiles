@@ -43,9 +43,24 @@ cli_object() {
   esac
 }
 
+# cli_part install|remove ARGS...: a part that comes with dot is switched on or
+# off; any other name is a module of the registry.
+cli_part() {
+  local arg
+  for arg in "${@:2}"; do
+    [[ "$arg" != -* ]] || continue
+    [[ "$arg" =~ ^[a-z]+$ && -f "$_CLI_DIR/../$arg/dot-plugin.toml" ]] || return 0
+    exec bash "$_CLI_DIR/libexec/parts.sh" "$@"
+  done
+}
+
 cli_object "$@"
+case "${1:-}" in install | remove) cli_part "$@" ;; esac
 case "${1:-}" in
-  list) cli_registry installed "${@:2}" ;;
+  list)
+    bash "$_CLI_DIR/libexec/registry.sh" registry installed "${@:2}"
+    exec bash "$_CLI_DIR/libexec/parts.sh" list
+    ;;
   show) cli_registry info "${@:2}" ;;
   install) cli_registry install "${@:2}" ;;
   update | remove) cli_registry "$@" ;;

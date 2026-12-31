@@ -12,12 +12,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 
 # The dotfiles: the shells export DOTFILES_DIR; anything else asks chezmoi.
-if [[ ! -d "${DOTFILES_DIR:-}/docs" ]]; then
+if [[ ! -f "${DOTFILES_DIR:-}/lib/dot/ui.sh" ]]; then
   DOTFILES_DIR="$(chezmoi source-path 2>/dev/null)" || DOTFILES_DIR=""
   DOTFILES_DIR="${DOTFILES_DIR%/defaults}"
-  [[ -d "$DOTFILES_DIR/docs" ]] || DOTFILES_DIR="$HOME/.dotfiles"
+  [[ -f "$DOTFILES_DIR/lib/dot/ui.sh" ]] || DOTFILES_DIR="$HOME/.dotfiles"
 fi
-if [[ ! -d "$DOTFILES_DIR/docs" ]]; then
+if [[ ! -f "$DOTFILES_DIR/lib/dot/ui.sh" ]]; then
   echo "dot ai ask: the dotfiles were not found. Set DOTFILES_DIR to their folder." >&2
   exit 1
 fi
