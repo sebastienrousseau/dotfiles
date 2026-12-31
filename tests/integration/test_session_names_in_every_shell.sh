@@ -94,10 +94,11 @@ shell_command() {
   esac
 }
 
-# until_true COMMAND...: up to ten seconds.
+# until_true COMMAND...: up to half a minute: a busy computer starts a
+# shell slowly, and one that is not busy waits no longer than it must.
 until_true() {
   local i
-  for ((i = 0; i < 100; i++)); do
+  for ((i = 0; i < 300; i++)); do
     "$@" 2>/dev/null && return 0
     sleep 0.1
   done
