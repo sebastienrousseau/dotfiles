@@ -72,4 +72,24 @@ test_start "table_is_whole_where_nothing_wraps"
 assert_contains "$LONG" "$("${BASH:-bash}" "$WORK/table.sh")" "in a pipe"
 assert_contains "$LONG" "$(DOTFILES_ACCESSIBILITY=1 on_terminal 60)" "for a screen reader"
 
+# The banner over a command: its summary goes on under itself, whole words only.
+cat >"$WORK/table.sh" <<EOF
+source "$REPO_ROOT/lib/dot/sdk.sh"
+DOT_COMMAND=ai DOTFILES_LOGO_PRINTED=1 dot_ui_command_banner "AI and Agents" ai
+EOF
+
+test_start "banner_wraps_its_summary_by_words"
+out="$(on_terminal 32)"
+assert_contains "  Summary        install, route
+                 and run coding
+                 agents" "$out" "each line starts under the first"
+assert_true "(( $(widest <<<"$out") < 32 ))" "no line is as wide as the terminal"
+
+test_start "banner_keeps_a_summary_that_fits"
+assert_contains "install, route and run coding agents" "$(on_terminal 80)" "in one line"
+assert_contains "install, route and run coding agents" "$(DOTFILES_ACCESSIBILITY=1 on_terminal 32)" "and for a screen reader"
+
+test_start "banner_wraps_nothing_where_there_is_no_room"
+assert_contains "install, route" "$(on_terminal 12)" "a very narrow terminal gets the plain line"
+
 print_summary

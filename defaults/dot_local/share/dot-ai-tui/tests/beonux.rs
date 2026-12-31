@@ -158,7 +158,10 @@ fn a_beonux_without_an_ai_says_how_to_get_one() {
     let answer = home.window().stdin(Stdio::null()).output().unwrap();
     let said = String::from_utf8(answer.stdout).unwrap();
     assert!(answer.status.success(), "{said}");
-    assert!(said.contains("beonux-assist setup"), "{said}");
-    assert!(said.contains("dot ai install claude"), "{said}");
-    assert_eq!(said.trim().lines().count(), 1, "{said}");
+    let lines: Vec<&str> = said.lines().map(str::trim).collect();
+    // Each command has a line of its own, to be copied from.
+    assert!(lines.contains(&"beonux-assist setup"), "{said}");
+    assert!(lines.contains(&"dot ai install claude"), "{said}");
+    // A quarter of a small screen shows 32 letters in a line.
+    assert!(lines.iter().all(|l| l.chars().count() <= 30), "{said}");
 }
