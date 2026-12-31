@@ -137,6 +137,26 @@ _ui_table_width() {
   [[ "$REPLY" =~ ^[1-9][0-9]*$ ]]
 }
 
+# _ui_fold TEXT COLUMN: TEXT in REPLY, broken between words for the terminal,
+# each further line starting at COLUMN. For prose, not for what is copied.
+_ui_fold() {
+  local room line="" out="" word margin
+  local -a words=()
+  _ui_table_width || REPLY=0
+  room=$((REPLY - $2))
+  REPLY="$1"
+  ((room >= 10 && ${#1} > room)) || return 0
+  read -ra words <<<"$1"
+  printf -v margin '\n%*s' "$2" ""
+  for word in "${words[@]}"; do
+    if [[ -n "$line" ]] && ((${#line} + 1 + ${#word} > room)); then
+      out+="$line$margin" line=""
+    fi
+    line+="${line:+ }$word"
+  done
+  REPLY="$out$line"
+}
+
 # _ui_table_narrow MAX: take from the widest column until the table fits in
 # MAX with its borders and an indent of two; a column keeps 8 characters. False when it fits.
 _ui_table_narrow() {

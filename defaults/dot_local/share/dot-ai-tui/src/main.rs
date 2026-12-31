@@ -41,6 +41,16 @@ fn main() -> ExitCode {
     )
 }
 
+/// What to do where no AI is ready: short lines, whole on a quarter of a
+/// screen, and each command alone on its line, to be copied from.
+const NO_AI: &str = "No AI is ready.
+
+Turn on Beonux AI:
+  beonux-assist setup
+
+Or install an agent:
+  dot ai install claude";
+
 /// Shows the threads until the person leaves.
 fn open_screen(environment: &Environment, ask: Ask) -> Result<(), String> {
     if !std::io::stdout().is_terminal() {
@@ -49,10 +59,7 @@ fn open_screen(environment: &Environment, ask: Ask) -> Result<(), String> {
     let folder = std::env::current_dir().map_err(|e| format!("this folder is gone: {e}"))?;
     state::bring_over(environment);
     if has_nothing_to_show(environment, &folder) {
-        println!(
-            "No AI is ready. {}, or install an agent, as with: dot ai install claude",
-            beonux::OFF
-        );
+        println!("{NO_AI}");
         return Ok(());
     }
     let program = std::env::current_exe().map_err(|e| format!("this program is gone: {e}"))?;

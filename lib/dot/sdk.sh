@@ -393,7 +393,7 @@ dot_ui_command_banner() {
   local section="${1:-Dot}"
   local cmd="${DOT_COMMAND:-${2:-}}"
   shift 2 || true
-  local version summary
+  local version summary REPLY
 
   for arg in "$@"; do
     case "$arg" in
@@ -416,6 +416,7 @@ dot_ui_command_banner() {
   if [[ -n "$cmd" ]]; then
     ui_key_value "Command" "dot ${cmd}"
   fi
-  ui_key_value "Summary" "$summary"
+  _ui_fold "$summary" 17
+  ui_key_value "Summary" "$REPLY"
   printf "\n"
 }

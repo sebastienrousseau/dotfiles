@@ -36,6 +36,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- On a narrow terminal, `dot ai` without an AI gives each command to copy a line of its own, and the summary over a command goes on under itself by whole words.
 - The manual pages of the domains end in `.1dot`, so a package of a program such as `dot-top` can bring its own, and removing `dot` leaves that one alone.
 - `dot fleet posture` no longer waits for ever for a check that does not answer. After five minutes (`DOT_FLEET_CHECK_TIMEOUT`) the check is unknown.
 - `dot ai start --bg ollama` opens a chat with your model, as it does in front. It opened Ollama's own menu, and the task was typed into that. The task is typed as soon as Ollama shows its prompt, not after 30 seconds.
