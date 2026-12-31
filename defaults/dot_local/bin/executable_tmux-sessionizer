@@ -11,15 +11,18 @@
 ##   tmux-sessionizer /path/to/project    # Create/switch directly
 ##   tmux-sessionizer --kill              # Kill a session interactively
 ##   tmux-sessionizer --list              # Print what the picker offers
+##   tmux-sessionizer --list --remote     # With those of your other computers
 ##   tmux-sessionizer --clean [--yes]     # End agents' sessions that are over
 ##
 ## # Configuration
 ##   TMUX_SESSIONIZER_DIRS    Search paths (colon-separated)
+##   TMUX_SESSIONIZER_HOSTS   Your other computers, as ssh knows them ("a9 mac")
 ##   Default: ~/projects:~/work:~/src:$DOTFILES_DIR (the dotfiles checkout)
 ##
 ## # Keybindings (inside fzf)
 ##   Enter       Switch to session
 ##   Ctrl-X      Kill selected session
+##   Ctrl-R      The sessions of your other computers as well
 
 set -euo pipefail
 
@@ -132,6 +135,7 @@ preview_of() {
   target="$(resolve_selection "$1")" || return 0
   case "$target" in
     session:*) tmux capture-pane -ep -t "=${target#*:}:" 2>/dev/null | without_end_blanks | tail -n "${FZF_PREVIEW_LINES:-40}" ;;
+    remote:*) echo "On ${target#*:}" ;;
     dir:*) ls -A -- "${target#*:}" ;;
   esac
 }
@@ -189,6 +193,45 @@ list_sessions() {
   done <<<"$sessions"
 }
 
+# there HOST WORDS...: ssh to one of your computers. It asks for nothing and
+# gives up after a few seconds. tmux may be where Homebrew puts it, which a
+# login without a terminal does not know; sh, because the shell may be any.
+there() {
+  ssh -o BatchMode=yes -o ConnectTimeout=3 "${@:3}" -- "$1" \
+    "sh -c 'PATH=\"\$PATH:/opt/homebrew/bin:/usr/local/bin:\$HOME/.local/bin\"; $2'"
+}
+
+# list_remote: the sessions of the other computers, asked all at once. What
+# they answer is not trusted: only names and states of the usual form pass.
+list_remote() {
+  local host found name state
+  found="$(mktemp -d)"
+  for host in ${TMUX_SESSIONIZER_HOSTS:-}; do
+    [[ "$host" =~ ^[A-Za-z0-9_][A-Za-z0-9._@-]*$ ]] || continue
+    there "$host" 'exec tmux list-sessions -F "#{session_name}|#{@dot_state}"' -n >"${found:?}/$host" 2>/dev/null &
+  done
+  wait
+  for host in ${TMUX_SESSIONIZER_HOSTS:-}; do
+    [[ -f "$found/$host" ]] || continue
+    while IFS='|' read -r name state; do
+      [[ "$name" =~ ^[A-Za-z0-9_-]{1,64}$ && "$state" =~ ^[a-z]*$ ]] || continue
+      list_line "${BLUE}◉" "${BOLD}${name}" "$(state_of "$state")${DIM}${host}"
+    done <"$found/$host"
+  done
+  rm -rf "${found:?}"
+}
+
+# open_there HOST:NAME: that session, in a window of this tmux, or here.
+open_there() {
+  local host="${1%%:*}" name="${1#*:}" run
+  run="tmux attach-session -t \"=$name:\""
+  if [[ -n "${TMUX:-}" ]]; then
+    tmux new-window -n "$host" ssh -t -- "$host" "sh -c 'PATH=\"\$PATH:/opt/homebrew/bin:/usr/local/bin:\$HOME/.local/bin\"; exec $run'"
+  else
+    there "$host" "exec $run" -t
+  fi
+}
+
 # list_dir <icon> <directory>, unless it is an active session already
 list_dir() {
   local name
@@ -232,6 +275,11 @@ resolve_selection() {
 
   if [[ "$icon" == "●" ]]; then
     echo "session:$name"
+    return
+  fi
+
+  if [[ "$icon" == "◉" ]]; then
+    echo "remote:${path##* }:$name"
     return
   fi
 
@@ -331,20 +379,24 @@ pick() {
       --ansi \
       --delimiter '\t' \
       --tabstop 1 \
-      --header "tmux sessions  (Ctrl-X: kill)" \
+      --header "tmux sessions  (Ctrl-X: kill${TMUX_SESSIONIZER_HOSTS:+, Ctrl-R: other computers})" \
       --prompt "❱ " \
       --height 60% \
       --reverse \
       --no-sort \
       --preview "$self --preview {}" \
       --preview-window 'right,50%,<40(down,40%)' \
-      --bind "ctrl-x:execute-silent(tmux kill-session -t \"=\"{2}\":\" 2>/dev/null)+reload($relist)"
+      --bind "ctrl-x:execute-silent(tmux kill-session -t \"=\"{2}\":\" 2>/dev/null)+reload($relist)" \
+      --bind "ctrl-r:reload($relist --remote)"
   ) || exit 0
 
   if [[ -n "$selected" ]]; then
     local target
     target=$(resolve_selection "$selected")
-    switch_to "$target"
+    case "$target" in
+      remote:*) open_there "${target#*:}" ;;
+      *) switch_to "$target" ;;
+    esac
   fi
 }
 
@@ -358,6 +410,7 @@ main() {
       ;;
     --list)
       build_list
+      [[ "${2:-}" != --remote ]] || list_remote
       return
       ;;
     --clean)
@@ -375,11 +428,12 @@ main() {
     --help | -h)
       echo "${BOLD}tmux-sessionizer${NC} — fuzzy project session manager"
       echo ""
-      echo "Usage: tmux-sessionizer [path | --kill | --list | --clean [--yes] | --name <folder> | --help]"
+      echo "Usage: tmux-sessionizer [path | --kill | --list [--remote] | --clean [--yes] | --name <folder> | --help]"
       echo ""
       echo "Keybindings:"
       echo "  Enter     Switch to session"
       echo "  Ctrl-X    Kill selected session"
+      echo "  Ctrl-R    The sessions of TMUX_SESSIONIZER_HOSTS as well"
       return
       ;;
   esac

@@ -1450,7 +1450,7 @@ What these trials found, all repaired on the branch: "auto-accept edits" let Cla
 #### P1.55. Session Names That Say Which AI Tool (WP-UI5)
 
 - **Problem:** a session is named after its repository alone, so the name does not say which AI tool runs in it, and two tools cannot work in one repository. The picker matched names by their beginning and could end another session. `tmks` ended agents too.
-- **Change:** the names and options of `docs/SESSIONS.md`, in two steps. v0.2.583: the codes, the launcher, the background agents, exact names, `tmks`, the state in the bar and in the picker with a view of the screen, the host's name in front of a remote session's bar, roles for `dot ai start`, and a clean-up that ends only agents that are over. v0.2.585: sessions of other computers in the picker, and the rule in the standards.
+- **Change:** the names and options of `docs/SESSIONS.md`, in two steps. v0.2.583: the codes, the launcher, the background agents, exact names, `tmks`, the state in the bar and in the picker with a view of the screen, the host's name in front of a remote session's bar, roles for `dot ai start`, and a clean-up that ends only agents that are over. It also has the sessions of other computers in the picker. v0.2.585: the rule in the standards.
 - **Files:** `plugins/ai/roster.toml`, `lib/dot/agent-runtime.sh`, `defaults/dot_local/bin/`, `defaults/dot_config/tmux/`, `docs/SESSIONS.md`.
 - **Interface:** `dot-agent-session --role`.
 - **Test first:** ending a session that is not there ends another one today.
