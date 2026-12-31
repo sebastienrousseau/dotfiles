@@ -96,15 +96,28 @@ dot_rt_live() {
 # dot_rt_names BACKEND: the same, and none when the runtime did not say.
 dot_rt_names() { dot_rt_live "$1" || true; }
 
+# dot_rt_repo_slug NAME: the repository in at most 10 letters: as it is when it fits,
+# else the beginning and up to five letters of its last word (docs/SESSIONS.md).
+dot_rt_repo_slug() {
+  local name tail
+  name="$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cs 'a-z0-9' '-')"
+  name="${name#-}" name="${name%-}"
+  if [[ ${#name} -gt 10 && "$name" == *-* ]]; then
+    tail="${name##*-}" tail="${tail:0:5}" name="${name%-*}"
+    name="${name:0:$((9 - ${#tail}))}"
+    name="${name%-}-$tail"
+  fi
+  name="${name:0:10}"
+  printf '%s' "${name:-workspace}"
+}
+
 # dot_rt_agent_name BACKEND CODE DIR: CODE-repository, the name of an agent's
 # session (docs/SESSIONS.md); outside a repository the folder gives it.
 dot_rt_agent_name() {
   local dir name
   dir="$(git -C "${3:-.}" rev-parse --show-toplevel 2>/dev/null)" || dir="$(cd "${3:-.}" && pwd)" || dir=""
-  name="${dir##*/}" name="${name#.}"
-  name="$(printf '%s' "$name" | tr '.:' '__' | LC_ALL=C tr -cd '[:alnum:]_-' | head -c 32)"
-  name="$2-${name:-workspace}"
-  [[ "$1" != hc ]] || name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | head -c 29)"
+  name="$2-$(dot_rt_repo_slug "${dir##*/}")"
+  [[ "$1" != hc ]] || name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
   printf '%s' "$name"
 }
 
@@ -117,6 +130,15 @@ dot_rt_free_name() {
     name="$2-$n"
   done
   printf '%s' "$name"
+}
+
+# _dot_rt_mark_agent NAME DIR: that tmux session NAME holds an agent, and in
+# which repository: a name may stand for two (docs/SESSIONS.md).
+_dot_rt_mark_agent() {
+  local dir
+  _dot_rt_tmux set-option -q -t "=$1:" @dot_agent 1
+  dir="$(git -C "$2" rev-parse --show-toplevel 2>/dev/null)" || dir="$(cd "$2" && pwd)" || return 0
+  _dot_rt_tmux set-option -q -t "=$1:" @dot_repo "$dir"
 }
 
 # dot_rt_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when
@@ -134,7 +156,7 @@ dot_rt_start() {
     # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
     _dot_rt_tmux new-session -d -s "$name" ${cwd:+-c "${cwd//[#]/##}"} "$@" || return
     _dot_rt_mark "$name" ge "$since"
-    [[ "$kind" != agent ]] || _dot_rt_tmux set-option -q -t "=$name:" @dot_agent 1
+    [[ "$kind" != agent ]] || _dot_rt_mark_agent "$name" "${cwd:-.}"
   fi
 }
 

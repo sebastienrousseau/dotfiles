@@ -91,22 +91,24 @@ assert_equals "tmux switch-client -t =notes:" "$CALLS" "inside tmux the client s
 
 test_start "a_folder_becomes_a_session"
 sess PICK='api.v2$' --
-assert_equals "tmux new-session -ds api_v2 -c $WORK/src/api.v2
-tmux attach-session -t =api_v2:" "$CALLS" "named after it, dots replaced, rooted there"
+assert_equals "tmux new-session -ds MASTER-api-v2 -c $WORK/src/api.v2
+tmux attach-session -t =MASTER-api-v2:" "$CALLS" "named after it, dots replaced, rooted there"
 sess -- "$WORK/src/web"
-assert_equals "tmux new-session -ds web -c $WORK/src/web
-tmux attach-session -t =web:" "$CALLS" "a folder on the command line skips the picker"
+assert_equals "tmux new-session -ds MASTER-web -c $WORK/src/web
+tmux attach-session -t =MASTER-web:" "$CALLS" "a folder on the command line skips the picker"
 assert_empty "$LIST" "fzf is not started"
+sess 'SESSIONS=web|1w|' -- "$WORK/src/web"
+assert_equals "tmux attach-session -t =web:" "$CALLS" "a session with an old name is kept while it is open"
 
 # The path was cut at the first blank, and the session opened in whatever
 # folder the picker ran in.
 test_start "names_with_blanks"
 sess PICK=app "TMUX_SESSIONIZER_DIRS=$WORK/my code" --
-assert_equals "tmux new-session -ds app -c $WORK/my code/app
-tmux attach-session -t =app:" "$CALLS" "a blank in the parent folder"
+assert_equals "tmux new-session -ds MASTER-app -c $WORK/my code/app
+tmux attach-session -t =MASTER-app:" "$CALLS" "a blank in the parent folder"
 sess PICK=mycode "FRECENT=$WORK/my code\n" --
-assert_equals "tmux new-session -ds mycode -c $WORK/my code
-tmux attach-session -t =mycode:" "$CALLS" "or in the folder itself"
+assert_equals "tmux new-session -ds MASTER-my-code -c $WORK/my code
+tmux attach-session -t =MASTER-my-code:" "$CALLS" "or in the folder itself"
 sess PICK=notes 'SESSIONS=my_notes|1w|' BLANK=1 --
 assert_equals "tmux attach-session -t =my notes:" "$CALLS" "or in a session's name"
 
@@ -121,10 +123,10 @@ chmod +x "$STUBS/fzf.moved"
 mkdir "$WORK/moved-bin"
 ln -s "$STUBS/fzf.moved" "$WORK/moved-bin/fzf"
 sess "ZOXIDE_HIT=$WORK/home" "PATH=$WORK/moved-bin:$STUBS:$HOST" --
-assert_contains "tmux new-session -ds home -c $WORK/home" "$CALLS" "zoxide's answer is used"
+assert_contains "tmux new-session -ds MASTER-home -c $WORK/home" "$CALLS" "zoxide's answer is used"
 sess "PATH=$WORK/moved-bin:$STUBS:$HOST" --
-assert_equals "tmux new-session -ds moved
-tmux attach-session -t =moved:" "$CALLS" "else a session with that name"
+assert_equals "tmux new-session -ds MASTER-moved
+tmux attach-session -t =MASTER-moved:" "$CALLS" "else a session with that name"
 
 test_start "nothing_to_offer"
 sess TMUX_SESSIONIZER_DIRS="$WORK/none" --
@@ -164,7 +166,7 @@ assert_equals "0:" "$RC:$CALLS" "exits 0 and sends tmux nothing"
 test_start "help_and_missing_tools"
 sess -- --help
 assert_equals "0" "$RC" "--help exits 0"
-assert_contains "Usage: tmux-sessionizer [path | --kill | --list | --help]" "$OUT" "and shows the usage"
+assert_contains "Usage: tmux-sessionizer [path | --kill | --list | --name <folder> | --help]" "$OUT" "and shows the usage"
 sess "PATH=$HOST" --
 assert_equals "1" "$RC" "without fzf it exits 1"
 assert_contains "fzf required" "$OUT" "and names it"

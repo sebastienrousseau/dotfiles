@@ -1,32 +1,43 @@
 # Session Names
 
-A session's name says three things that do not change: which AI tool, which repository and, for a second session, which role. What changes (its state, model or host) is kept in tmux options and shown in the bar, so a name never has to be renamed.
+A session's name says which AI tool, which repository and, for a second session, which role. What changes (its state, model or host) is kept in tmux options and shown in the bar, so a session is never renamed. A name has at most 24 characters, so it fits a window of a quarter of the screen.
 
 ## The Grammar
 
 ```bnf
-<session>    ::= <agent> | <person>
-<agent>      ::= <code> "-" <repository> [ "-" <role> ] [ "-" <number> ]
-<person>     ::= <repository>
-<code>       ::= three capitals of the table below
-<repository> ::= 1 to 32 of A-Z a-z 0-9 _ -        (the folder's name; . and : become _)
+<session>    ::= <owner> "-" <repository> [ "-" <role> ] [ "-" <number> ]     at most 24 characters
+<owner>      ::= "MASTER" | <code>          you, or the AI tool: a code of the table below
+<repository> ::= 1 to 10 of a-z 0-9 -       see "The Repository"
 <role>       ::= one word of the table of roles
-<number>     ::= 2, 3, 4, ...                      (only when the name before it is taken)
+<number>     ::= "2" | "3" | ... | "9"      only when the name before it is taken
 ```
 
-An agent's name matches `^[A-Z]{3}-[A-Za-z0-9_-]{1,44}$`. A name without a code is yours, and no script ends it.
+An AI tool's name matches `^[A-Z]{3}-[a-z0-9][a-z0-9-]{0,19}$`, and yours matches `^MASTER-[a-z0-9][a-z0-9-]{0,16}$`.
 
-| Name | Valid | Why |
-| --- | --- | --- |
-| `CLA-dotfiles` | Yes | Claude Code in `dotfiles` |
-| `OAI-dotfiles-review` | Yes | Codex, a second session that reviews |
-| `AGY-dot-top-2` | Yes | Antigravity in `dot-top`, when `AGY-dot-top` is taken |
-| `dotfiles` | Yes | Your own session |
-| `CLA-dotfiles-rev` | No | `rev` is not a role; `review` is |
-| `cla-dotfiles` | No | Small letters: only herdr-core uses them, which takes no capitals |
-| `CLA:dotfiles`, `CLA-api.v2` | No | tmux reads what follows `:` as a window and what follows `.` as a pane |
+| Name | Characters | Valid | Why |
+| --- | --- | --- | --- |
+| `CLA-dotfiles` | 12 | Yes | Claude Code in `dotfiles` |
+| `OAI-dotfiles-review` | 19 | Yes | Codex, a second session that reviews |
+| `CLA-beonu-core-release-2` | 24 | Yes | The longest name an AI tool can have |
+| `MASTER-dotfiles` | 15 | Yes | Your own session |
+| `MASTER-beonu-core-release` | 25 | No | `MASTER` leaves 6 characters for a role beside a repository of 10 |
+| `CLA-dotfiles-rev` | 16 | No | `rev` is not a role; `review` is |
+| `CLA:dotfiles`, `CLA-api.v2` | 12, 10 | No | tmux reads what follows `:` as a window and what follows `.` as a pane |
 
-A repository's name may hold a dash or end in a role's word, so a script never cuts a name into parts: it asks for the options.
+herdr-core takes no capitals, so there the same names are in small letters.
+
+## The Repository
+
+The name of the repository's folder, in small letters, with a dash for anything but a letter or a digit. One of up to 10 characters stays as it is. A longer one keeps its beginning and up to five letters of its last word:
+
+| Repository | In the name |
+| --- | --- |
+| `dot-top` | `dot-top` |
+| `beonux-core` | `beonu-core` |
+| `beonux-terminal` | `beon-termi` |
+| `petitcarnets` | `petitcarne` |
+
+Two repositories can end up the same: among 358 on 2026-12-31, six do, in two groups. `@dot_repo` holds the full path, so an agent never joins the session of another repository: it gets a number.
 
 ## The Options
 
@@ -37,6 +48,8 @@ A repository's name may hold a dash or end in a role's word, so a script never c
 | `@dot_role` | The role; not set for the first session |
 | `@dot_sandbox` | `on` when the agent was started in the sandbox |
 
+A script asks for these and never cuts a name into parts, because a repository's name may hold a dash or end in a role's word.
+
 ```bash
 tmux list-sessions -f '#{==:#{@dot_role},review}' -F '#{session_name} #{@dot_repo}'
 ```
@@ -44,32 +57,39 @@ tmux list-sessions -f '#{==:#{@dot_role},review}' -F '#{session_name} #{@dot_rep
 ## The Rules for Scripts
 
 - **Exact names:** write `-t "=NAME:"`. With `-t NAME`, tmux takes the first session that begins with the name: ending `CLA-dotfiles` ended `CLA-dotfiles-review`.
-- **Your sessions are yours:** `tmks` ends your other sessions and leaves agents running.
+- **Yours are yours:** nothing ends a `MASTER` session by itself. `tmks`, which you type, ends your other sessions and leaves agents running.
 - **A second agent in one repository works in its own git worktree,** so two never write the same files.
 
 ## Start One
 
-`claude`, `codex` and `agy` start or join the session of the repository you are in. `dot-agent-session --role review claude` starts a second one, and `dot ai start --bg claude` one in the background. A session from before these names is joined while its agent runs, so nothing has to be stopped.
+`claude`, `codex` and `agy` start or join the session of the repository you are in. `dot-agent-session --role review claude` starts a second one, `dot ai start --bg claude` one in the background, and `tmux-sessionizer` your own. A session from before these names is joined while it is in use, so nothing has to be stopped.
 
 ## The Roles
 
 | Role | What it does |
 | --- | --- |
+| `boss` | You as the one who approves plans, merges and exceptions |
+| `human` | A person's terminal inside the work |
 | `orch` | Coordinates: hands out tasks and follows the state of the agents |
 | `plan` | Turns requirements into specifications, tasks and milestones |
 | `arch` | Designs the architecture, interfaces and data models |
+| `ui` | Screens, layout, styling and accessibility |
 | `code` | Writes features and application code |
-| `edit` | Refactors, optimises or cleans up existing code |
+| `edit` | Refactors, simplifies or cleans up existing code |
 | `test` | Writes and runs unit, integration and end-to-end tests |
 | `review` | Reads diffs, holds them to the standards and looks for edge cases |
 | `debug` | Isolates bugs, reads stack traces and applies fixes |
+| `perf` | Profiles time, memory and size |
 | `sec` | Security audits, threat models and dependency checks |
-| `ops` | CI/CD, containers, infrastructure and deployments |
-| `docs` | READMEs, API specifications and inline documentation |
 | `data` | Database schemas, migrations, queries and pipelines |
+| `api` | REST, GraphQL, gRPC and MCP interfaces |
+| `ops` | CI/CD, containers, infrastructure and cloud |
+| `release` | Versions, changelogs, tags and roll-outs |
+| `monitor` | Watches logs, telemetry and alerts |
+| `docs` | READMEs, API specifications and inline documentation |
 | `eval` | Measures model output, prompts and agents |
 | `search` | Gathers outside context, documentation and a code index |
-| `shell` | A terminal for a person: to step in or take over |
+| `shell` | A plain terminal for commands beside an agent |
 
 ## The Codes
 
@@ -97,6 +117,7 @@ The codes come from `plugins/ai/roster.toml`, and `tools/docs/gen_roster.py` ref
 | `KIM` | Kimi CLI | `kimi` |
 | `LCP` | llama.cpp | `llama-cli`, `llama-server` |
 | `LMS` | LM Studio CLI | `lms` |
+| `MASTER` | You: a session without an AI tool | None |
 | `MLX` | Apple MLX | `mlx_lm.chat`, `mlx_lm.server` |
 | `OAI` | Codex CLI | `codex` |
 | `OCW` | OpenClaw | `openclaw` |

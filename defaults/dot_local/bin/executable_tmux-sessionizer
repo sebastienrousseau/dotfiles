@@ -76,6 +76,33 @@ session_name_of() {
   basename "$1" | tr '.' '_' | tr -cd '[:alnum:]._-'
 }
 
+# repo_slug NAME: the repository in at most 10 letters: as it is when it fits,
+# else the beginning and up to five letters of its last word (docs/SESSIONS.md).
+repo_slug() {
+  local name tail
+  name="$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cs 'a-z0-9' '-')"
+  name="${name#-}" name="${name%-}"
+  if [[ ${#name} -gt 10 && "$name" == *-* ]]; then
+    tail="${name##*-}" tail="${tail:0:5}" name="${name%-*}"
+    name="${name:0:$((9 - ${#tail}))}"
+    name="${name%-}-$tail"
+  fi
+  name="${name:0:10}"
+  printf '%s' "${name:-workspace}"
+}
+
+# session_of_dir DIRECTORY: your session there, MASTER-repository; one from
+# before these names is kept while it is open.
+session_of_dir() {
+  local older
+  older="$(session_name_of "$1" | head -c 32)"
+  if tmux has-session -t "=$older:" 2>/dev/null; then
+    printf '%s' "$older"
+  else
+    printf 'MASTER-%s' "$(repo_slug "$(basename "$1")")"
+  fi
+}
+
 # list_line <icon> <name> <detail>: the detail is a folder's path or a
 # session's windows. Tabs separate the three: names and paths can hold blanks.
 list_line() {
@@ -98,7 +125,7 @@ list_sessions() {
 list_dir() {
   local name
   name=$(session_name_of "$2")
-  if ! tmux has-session -t "=$name:" 2>/dev/null; then
+  if ! tmux has-session -t "=$(session_of_dir "$2"):" 2>/dev/null; then
     list_line "$1" "$name" "${DIM}$2"
   fi
 }
@@ -125,7 +152,7 @@ build_list() {
 # Format session name from path
 format_name() {
   [[ -n "${1:-}" ]] || return 1 # R5: validate input
-  session_name_of "$1" | head -c 32
+  session_of_dir "$1"
 }
 
 # Resolve a line of the list to session:NAME, dir:PATH or name:NAME
@@ -180,7 +207,7 @@ switch_to() {
       fi
       ;;
     name)
-      session_name="$value"
+      session_name="MASTER-$(repo_slug "$value")"
       if ! tmux has-session -t "=$session_name:" 2>/dev/null; then
         tmux new-session -ds "$session_name"
       fi
@@ -230,10 +257,14 @@ main() {
       build_list
       return
       ;;
+    --name) # the session of a folder, for scripts
+      session_of_dir "${2:?--name needs a folder}"
+      return
+      ;;
     --help | -h)
       echo "${BOLD}tmux-sessionizer${NC} — fuzzy project session manager"
       echo ""
-      echo "Usage: tmux-sessionizer [path | --kill | --list | --help]"
+      echo "Usage: tmux-sessionizer [path | --kill | --list | --name <folder> | --help]"
       echo ""
       echo "Keybindings:"
       echo "  Enter     Switch to session"
