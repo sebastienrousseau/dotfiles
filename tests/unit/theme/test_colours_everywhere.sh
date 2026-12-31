@@ -32,7 +32,7 @@ def contrast(a, b):
 themes = tomllib.load(open(sys.argv[1], "rb"))["themes"]
 for name, theme in themes.items():
     term, ui = theme["term"], theme["ui"]
-    # What programs draw on the terminal's ground, and as a block under it.
+    # What programs draw on the ground of the terminal, and as a block under it.
     hues = [f"c{n}" for n in (*range(1, 7), 8, *range(9, 15))]
     pairs = [(role, term[role], term["bg"]) for role in ("fg", *hues)]
     pairs.append(("selection", term["sel_fg"], term["sel_bg"]))
