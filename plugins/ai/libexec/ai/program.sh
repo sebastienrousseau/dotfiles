@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# Sourced by plugins/ai/libexec/ai.sh; inherits set -euo pipefail.
 #
 # Where the program dot-ai is. Up to 0.2.582 a script had that name, and it sent
 # every word it got to Claude as a question. A rollback brings that script back,
