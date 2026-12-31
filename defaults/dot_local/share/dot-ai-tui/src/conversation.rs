@@ -126,6 +126,14 @@ impl Conversation {
         self.is_busy() && self.wire.as_ref().is_some_and(|w| w.steers())
     }
 
+    /// Whether the last turn has no end, though no agent works: the computer
+    /// or the program went away during it.
+    #[must_use]
+    pub fn was_cut_off(&self) -> bool {
+        let ends = |i: &Item| matches!(i, Item::Worked(_) | Item::Changes(..) | Item::Note(_));
+        !self.is_busy() && self.items.last().is_some_and(|last| !ends(last))
+    }
+
     /// The person's message. During a turn it steers, or waits in the queue
     /// when the agent cannot be steered.
     pub fn send(&mut self, text: &str) -> Vec<Step> {
@@ -136,6 +144,9 @@ impl Conversation {
             self.head.title = title(text);
         }
         self.forget_options();
+        if self.was_cut_off() {
+            self.items.push(Item::Note(CUT_OFF.to_owned()));
+        }
         let running = self.wire.is_some();
         // A new process that has a session to go on with knows the rest.
         let told = running || !self.head.session.is_empty() || self.items.is_empty();
@@ -447,6 +458,9 @@ fn title(text: &str) -> String {
     out
 }
 
+/// Stands in the thread where a turn has no end, once it goes on.
+const CUT_OFF: &str = "Cut off here";
+
 /// The end of `text`, at most `most` bytes.
 fn tail(text: String, most: usize) -> String {
     if text.len() <= most {
@@ -465,6 +479,7 @@ fn handover(items: &[Item], text: &str, most: usize) -> String {
     let said = items.iter().filter_map(|item| match item {
         Item::User(t) => Some(format!("User: {t}")),
         Item::Agent(t) => Some(format!("Assistant: {t}")),
+        Item::Note(t) if t == CUT_OFF => Some(format!("({t})")),
         _ => None,
     });
     let said = tail(
@@ -475,7 +490,7 @@ fn handover(items: &[Item], text: &str, most: usize) -> String {
         return text.to_owned();
     }
     format!(
-        "This conversation began with another assistant. What was said:\n\n{said}\n\nGo on from there. The user now says:\n\n{text}"
+        "This conversation began before you came to it. What was said:\n\n{said}\n\nGo on from there. The user now says:\n\n{text}"
     )
 }
 
