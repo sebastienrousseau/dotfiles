@@ -1,0 +1,3 @@
+# The archive of each part of dot that has a repository of its own, as "SHA-256  address".
+# `dot cli install <part>` takes that file and no other where the part is not here.
+# No line yet: until a part has a repository, it comes with dot.

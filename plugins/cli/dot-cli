@@ -43,6 +43,14 @@ cli_object() {
   esac
 }
 
+# cli_part_of_dot VERB WORD: WORD is a part that is not here, and can be installed.
+# The groups name every part.
+cli_part_of_dot() {
+  [[ "$1" == install ]] && awk -F'|' -v word="$2" '
+    $1 == "grp" && index(" " $4 " ", " " word " ") { found = 1 }
+    END { exit !found }' "${DOT_SDK:-$_CLI_DIR/../../lib/dot}/data/groups.txt"
+}
+
 # cli_part install|remove ARGS...: a part that comes with dot is switched on or
 # off. Any other name is a module of the registry, and so is one of a part when
 # such a module is installed: it must stay possible to remove it.
@@ -50,7 +58,8 @@ cli_part() {
   local arg
   for arg in "${@:2}"; do
     [[ "$arg" != -* ]] || continue
-    [[ "$arg" =~ ^[a-z]+$ && -f "$_CLI_DIR/../$arg/dot-plugin.toml" ]] || return 0
+    [[ "$arg" =~ ^[a-z]+$ ]] || return 0
+    [[ -f "$_CLI_DIR/../$arg/dot-plugin.toml" ]] || cli_part_of_dot "$1" "$arg" || return 0
     [[ ! -e "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/modules/$arg/installed.json" ]] || return 0
     exec bash "$_CLI_DIR/libexec/parts.sh" "$@"
   done
