@@ -18,6 +18,9 @@ make manual-site   # the manual alone, into _build/site/manual
 `.github/workflows/pages.yml` runs the same `tools/docs/build-site.sh` with a
 pinned, SHA-256-verified ssg release and publishes `_build/site` as-is.
 
+[PUBLISHING.md](PUBLISHING.md) says what a page needs before it is published,
+and which of it the build checks.
+
 ## How it is put together
 
 - `themes/opensource/` is vendored from

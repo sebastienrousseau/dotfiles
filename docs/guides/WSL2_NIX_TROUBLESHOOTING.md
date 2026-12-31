@@ -4,15 +4,10 @@ render_with_liquid: false
 
 # WSL2 & Nix Integration Troubleshooting Guide
 
-### Metadata
+How to fix WSL2 when it misbehaves, Nix when it does not fit in, and an
+installation that stopped halfway.
 
-- **Type:** How-To Guide / Reference
-- **Audience:** Intermediate / Advanced
-- **Prerequisites:** Basic familiarity with command line, WSL2, and Nix package manager
-
-### Content
-
-A comprehensive troubleshooting guide for WSL2 edge cases, Nix integration issues, and recovery procedures for failed installations.
+You should know the command line, WSL2 and the Nix package manager.
 
 ## Table of Contents
 

@@ -16,6 +16,8 @@ and the link check), then:
 * writes /sitemap.xml from the pages' own canonical URLs, leaving out a
   page marked noindex or whose canonical names another URL (ssg's own
   sitemap comes out empty);
+* leaves a page at each address that moved;
+* holds every page to docs/site/PUBLISHING.md (check-pages.py);
 * fails if a script or stylesheet does not match its integrity hash, or if
   a sitemap URL or an hreflang alternate is not a page in the
   build.
@@ -27,8 +29,10 @@ import base64
 import hashlib
 import html
 import importlib.util
+import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urljoin
@@ -42,6 +46,12 @@ HREF = re.compile(r'\bhref="([^"]+)"')
 INTEGRITY_TAG = re.compile(r"<(?:script|link)\b[^>]*\bintegrity=[^>]*>")
 LOCAL_URL = re.compile(r'\b(?:src|href)="?/([^/"\s>][^"\s>]*)')
 SRI = re.compile(r'\bintegrity="?(sha\d+)-([^"\s>]+)')
+# Pages that only pointed somewhere else: their address, and where it leads.
+MOVED = {
+    "architecture/ARCHITECTURE/": "ARCHITECTURE/",
+    "operations/ROADMAP/": "https://github.com/sebastienrousseau/dotfiles/blob/main/ROADMAP.md",
+}
+KNOWN = HERE.parent.parent / "docs/site/known-pages.json"
 PER_PAGE = ("sitemap.xml", "news-sitemap.xml", "robots.txt")
 
 
@@ -61,6 +71,20 @@ def prune(site: Path) -> None:
         for found in site.rglob(name):
             if found.parent != site or name == "news-sitemap.xml":
                 found.unlink()
+
+
+def redirects(site: Path, base: str) -> None:
+    """A page at each address that moved, so that old links still lead there."""
+    for old, new in MOVED.items():
+        target = html.escape(urljoin(base, new))
+        page = site / old / "index.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(
+            f'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>Moved</title>'
+            f'<link rel="canonical" href="{target}"><meta http-equiv="refresh" content="0; url={target}"></head>'
+            f'<body><p>This page is now at <a href="{target}">{target}</a>.</p></body></html>\n',
+            encoding="utf-8",
+        )
 
 
 def canonical_urls(site: Path, base: str) -> list[str]:
@@ -130,6 +154,7 @@ def main(argv: list[str]) -> int:
         return rc
     shutil.copy2(FAVICON, site / "favicon.ico")
     prune(site)
+    redirects(site, base)
     urls = canonical_urls(site, base)
     write_sitemap(site, urls)
     problems = check(site, base, urls) + check_integrity(site)
@@ -137,6 +162,10 @@ def main(argv: list[str]) -> int:
         print(f"site: {p}", file=sys.stderr)
     if problems:
         return 1
+    update = ["--update"] if os.environ.get("DOCS_UPDATE") else []
+    judged = subprocess.run([sys.executable, HERE / "check-pages.py", site, "--known", KNOWN, *update], check=False)
+    if judged.returncode:
+        return judged.returncode
     print(f"site: sitemap.xml lists {len(urls)} canonical pages; favicon.ico at the root")
     return 0
 

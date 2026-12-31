@@ -19,12 +19,17 @@ fi
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/finalize_whole_site.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
 S="$WORK/site"
+# page ADDRESS TITLE HEAD BODY: one page that has all a page needs.
+page() {
+  printf '<html><head><title>%s</title><meta name="description" content="%s: a description long enough to say what somebody finds on this page."><meta name="author" content="A. Writer"><link rel="canonical" href="https://doc.example/%s">%s</head><body><h1>%s</h1><div class="docs-body">%s</div><div class="docs-meta"></div><nav class="pager"></nav></body></html>' \
+    "$2" "$2" "$1" "$3" "$2" "$4" >"$S/$1index.html"
+}
 # site HEAD BODY: a new site of two pages; finish: sets OUT and RC.
 site() {
   rm -rf "${S:?}"
   mkdir -p "$S/guide"
-  printf '<html><head><link rel="canonical" href="https://doc.example/">%s</head><body>%s</body></html>' "$1" "$2" >"$S/index.html"
-  printf '<html><head><link rel="canonical" href="https://doc.example/guide/"></head><body><div class="docs-body"><h2>First step</h2></div><div class="docs-meta"></div><nav class="pager"></nav></body></html>' >"$S/guide/index.html"
+  page "" "The first page" "$1" "$2"
+  page guide/ "The whole guide" "" '<h2>First step</h2>'
   : >"$S/guide/robots.txt"
 }
 finish() {
@@ -41,6 +46,14 @@ assert_equals "2" "$(grep -c '<loc>https://doc.example/' "$S/sitemap.xml")" "eac
 assert_true 'cmp -s "$S/favicon.ico" "$REPO_ROOT/docs/site/layouts/favicon.ico"' "the icon is ours"
 assert_contains 'id="first-step"' "$(cat "$S/guide/index.html")" "a heading can be linked to"
 assert_file_not_exists "$S/guide/robots.txt" "and only the root speaks to robots"
+
+test_start "a_page_that_misses_something_is_not_published"
+site "" ""
+sed 's/<title>[^<]*/<title>/' "$S/guide/index.html" >"$WORK/untitled"
+mv "$WORK/untitled" "$S/guide/index.html"
+finish
+assert_equals "1" "$RC" "it fails"
+assert_contains "/guide/: its title has 0 letters" "$OUT" "and names the page and the fault"
 
 test_start "a_dead_link_fails_before_anything_is_published"
 site "" '<a href="/guide/#no-such-step">start</a>'

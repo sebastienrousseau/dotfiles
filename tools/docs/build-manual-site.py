@@ -31,17 +31,21 @@ from __future__ import annotations
 import html
 import json
 import re
-import subprocess
 import sys
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import page_meta  # noqa: E402  (its folder comes first)
+
 REPO_URL = "https://github.com/sebastienrousseau/dotfiles"
 DOCS_URL = "https://doc.dotfiles.io/"
 AUTHOR_NAME = "Sebastien Rousseau"
 AUTHOR_URL = "https://sebastienrousseau.com/"
+AUTHOR_ABOUT = f"{AUTHOR_URL}about/"
+HOW_WE_WRITE = "/how-these-pages-are-made/"
 COPYRIGHT_LICENCE = "Licensed under Apache-2.0 OR MIT."
 
 # ── slugs ────────────────────────────────────────────────────────────────
@@ -297,25 +301,11 @@ def pager(prev: Page | None, nxt: Page | None, base: str) -> str:
     return "".join(out)
 
 
-def last_changed(path: Path) -> str:
-    try:
-        out = subprocess.run(
-            ["git", "log", "-1", "--format=%cs", "--", str(path)],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=path.parent,
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        out = ""
-    return out or date.today().isoformat()
-
-
 MANUAL = {
     "kind": "manual",
     "name": ".dotfiles Manual",
     "title_suffix": " — .dotfiles Manual",
-    "home_title": ".dotfiles Manual",
+    "home_title": "The .dotfiles Manual: concepts, tutorials, reference",
     "nav_home": "Manual",
     "label_docs_nav": "Manual chapters",
     "eyebrow": "Manual",
@@ -440,6 +430,8 @@ def write_content(dest: Path, fm: dict, body: str) -> None:
     dest.write_text(f"---\n{front}---\n\n{body}", encoding="utf-8")
 
 
+# A page with this many questions as headings is a list of questions.
+FEWEST_QUESTIONS = 3
 INDEX_NAMES = ("README.md", "index.md")
 
 
@@ -474,13 +466,6 @@ def load_page(p: Page) -> bool:
     return bool(p.headline)
 
 
-def describe(p: Page, profile: dict) -> str:
-    description = strip_inline(p.lead) or f"{p.headline} — {profile['describe']}."
-    if len(description) > 160:
-        description = description[:157].rsplit(" ", 1)[0] + "…"
-    return description
-
-
 def crumb_group(order: list[Page], p: Page, base: str) -> str:
     """The group crumb links to the section's first page: a link is also
     what the theme aligns (a bare span sat off the crumb baseline)."""
@@ -490,8 +475,34 @@ def crumb_group(order: list[Page], p: Page, base: str) -> str:
     return f"<li>{link(base + first.url, p.group)}</li>"
 
 
+def way_to(order: list[Page], p: Page, base: str, profile: dict) -> list[tuple[str, str]]:
+    """The names and addresses from the home page to this one, as the crumbs."""
+    home = DOCS_URL.rstrip("/") + base
+    trail = [(profile["nav_home"], home)]
+    first = next((q for q in order if p.group and q.group == p.group), p)
+    if p.group and first is not p:
+        trail.append((p.group, home + first.url))
+    return [*trail, (p.headline, home + p.url)] if p.url else trail
+
+
+def told(order: list[Page], p: Page, base: str, profile: dict, day: tuple[str, str]) -> dict:
+    """What readers and search engines are told about the page."""
+    about = page_meta.description(p.headline, p.lead, p.body, [text for text, _ in p.toc], profile["describe"])
+    asked = page_meta.questions(p.body)
+    site = DOCS_URL.rstrip("/") + base
+    return {
+        "title": page_meta.title(p.headline, profile["title_suffix"]) if p.url else profile["home_title"],
+        "description": about,
+        "date": day[0],
+        "byline": page_meta.byline(AUTHOR_NAME, AUTHOR_ABOUT, HOW_WE_WRITE, day),
+        "structured": page_meta.structured(
+            site + p.url, p.headline, about, day, way_to(order, p, base, profile), asked if len(asked) >= FEWEST_QUESTIONS else [], f"{site}#author"
+        ),
+    }
+
+
 def page_fields(
-    order: list[Page], i: int, base: str, profile: dict, version: str, common: dict, repo_root: Path
+    order: list[Page], i: int, base: str, profile: dict, version: str, common: dict, repo_root: Path, days: dict
 ) -> dict:
     """The front matter of the i-th page."""
     p = order[i]
@@ -499,18 +510,16 @@ def page_fields(
     nxt = order[i + 1] if i + 1 < len(order) else None
     return {
         "layout": "doc",
-        "title": f"{p.headline}{profile['title_suffix']}" if p.url else profile["home_title"],
-        "description": describe(p, profile),
         "headline": p.headline,
         "headline_id": slug(p.headline),
         "lead": strip_inline(p.lead),
         "eyebrow": p.group or (profile["eyebrow"] + (f" · v{version}" if version else "")),
-        "date": last_changed(p.src),
         "changefreq": "weekly",
         **common,
         "side_nav": side_nav(order, p, base),
         "crumb_group": crumb_group(order, p, base),
         "pager": pager(prev, nxt, base),
+        **told(order, p, base, profile, page_meta.dates_of(days, p.src.relative_to(repo_root).as_posix())),
         "toc": contents(p),
         "edit_url": f"{REPO_URL}/edit/main/{p.src.relative_to(repo_root).as_posix()}",
         "issue_url": f"{REPO_URL}/issues/new",
@@ -543,10 +552,12 @@ def build_pages(
     pages = {p.rel: p for p in order}
     content_out.mkdir(parents=True, exist_ok=True)
     common = shared_fields(profile, base, root, str(date.today().year))
+    days = page_meta.dates(repo_root)
     for i, p in enumerate(order):
         body = rewrite_links(p, pages, base, src_root, repo_root, elsewhere)
-        fm = page_fields(order, i, base, profile, version, common, repo_root)
-        write_content(content_out / content_file(p), fm, body)
+        fm = page_fields(order, i, base, profile, version, common, repo_root, days)
+        # ssg cannot read a front matter that holds JSON, so it goes with the text.
+        write_content(content_out / content_file(p), fm, f"{body}\n{fm.pop('structured')}\n")
     print(f"{profile['kind']}: prepared {len(order)} pages in {content_out}")
     return 0
 
@@ -585,7 +596,7 @@ def prepare_site(docs_root: Path, content_out: Path) -> int:
     fm = {
         "layout": "docs-home",
         "title": SITE["home_title"],
-        "date": last_changed(landing),
+        "date": page_meta.dates_of(page_meta.dates(repo_root), "docs/index.md")[0],
         "changefreq": "weekly",
         **shared_fields(SITE, "/", "/", year),
     }

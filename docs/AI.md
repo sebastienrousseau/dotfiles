@@ -121,7 +121,9 @@ The agent, the model and the access stand in the box; click on one, or use its k
 
 ### Approvals
 
-A new thread starts supervised: the agent asks before it runs a command or changes a file. Antigravity, Goose, OpenCode and Qwen do that only when told to, so `dot ai` tells them at each start; their own settings files stay as they are. Commands that your own settings of an agent allow still need no question. Should an agent change a file without asking all the same, the conversation says so. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
+A new thread starts supervised: the agent asks before it runs a command or changes a file. Antigravity, Goose, OpenCode and Qwen do that only when told to, so `dot ai` tells them at each start; their own settings files stay as they are. Commands that your own settings of an agent allow still need no question. Should an agent change a file without asking all the same, the conversation says so.
+
+The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
 
 `Shift+Tab` changes the access. It means the same for each agent:
 
@@ -146,7 +148,13 @@ After each turn the thread lists the files that changed, whichever agent changed
 - A file that you or someone else has changed since is left alone, and named.
 - Nothing is lost. The thread as it was is archived, and "Only the last change of files" in the same menu brings the files forth again.
 
-It needs a git repository, and does not touch your index or your commits. Files that git ignores, such as `.env`, go back too. Left as they are: such a file of more than 1 MB, an ignored folder of more than 100 files, such as `node_modules`, and what is over 500 ignored files or 16 MB in all. So are a file of more than 100 MB, files of more than 1 MB beyond 1 GB in all, a repository inside the project, and a file whose name is no text. Copies are kept for 30 days in `~/.local/state/dot-ai/snapshots`, which only you can read and no agent in the sandbox can; you can delete that folder, and with it the way back. The first turn of a day reads every file of the project once, so in a very large one it starts later. Not covered is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
+It needs a git repository, and does not touch your index or your commits. Files that git ignores, such as `.env`, go back too. Left as they are: such a file of more than 1 MB, an ignored folder of more than 100 files, such as `node_modules`, and what is over 500 ignored files or 16 MB in all.
+
+So are a file of more than 100 MB, files of more than 1 MB beyond 1 GB in all, a repository inside the project, and a file whose name is no text.
+
+Copies are kept for 30 days in `~/.local/state/dot-ai/snapshots`, which only you can read and no agent in the sandbox can; you can delete that folder, and with it the way back. The first turn of a day reads every file of the project once, so in a very large one it starts later.
+
+Not covered is anything outside the project, such as a package the agent installed. Nor are the files of a turn that a crash of the computer cut off.
 
 ### Limits
 
@@ -251,7 +259,9 @@ dot ai gateway serve status   # process + /health (auth=api-key) + routing state
 dot ai gateway serve stop     # stop the gateway and un-route
 ```
 
-**An API key by default.** The gateway's engine runs on an Anthropic API key (create one at [platform.claude.com](https://platform.claude.com)), and the usage is billed to that key. `dot ai gateway serve` takes `ANTHROPIC_API_KEY` from the environment, or else from the secret store (`dot secret show ANTHROPIC_API_KEY`); the key goes only to the gateway's process and is never printed or written to a file. The engine gets that key and nothing that would outrank it or stand in for it (`ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`). With no key the gateway does not start, and says how to set one; it **never falls back** to your Claude subscription. `dot ai gateway serve setup` checks both the engine and the key.
+**An API key by default.** The gateway's engine runs on an Anthropic API key (create one at [platform.claude.com](https://platform.claude.com)), and the usage is billed to that key. `dot ai gateway serve` takes `ANTHROPIC_API_KEY` from the environment, or else from the secret store (`dot secret show ANTHROPIC_API_KEY`); the key goes only to the gateway's process and is never printed or written to a file.
+
+The engine gets that key and nothing that would outrank it or stand in for it (`ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`). With no key the gateway does not start, and says how to set one; it **never falls back** to your Claude subscription. `dot ai gateway serve setup` checks both the engine and the key.
 
 **Your Claude subscription: an explicit opt-in.** `DOT_AI_GATEWAY_SUBSCRIPTION=1 dot ai gateway serve` runs the tools on your `claude` sign-in instead, and prints this warning on every start. Read what Anthropic says first (retrieved 2026-11-18):
 
@@ -268,7 +278,11 @@ Pointing other tools' agent loops at a subscription sign-in is your call, and th
 
 **Security:** the server binds to loopback by default. If you set `DOT_AI_HOST` to a LAN address, both the launcher *and* the server itself refuse to start unless `DOT_AI_API_KEY` is set — an unprotected network proxy spends your Anthropic key (or subscription) for anyone who reaches it. Every request needs the gateway's client key: without `DOT_AI_API_KEY` the server and `dot-ai-proxy local on` share a random 0600 token at `$XDG_STATE_HOME/dot/ai/serve/gateway.token` (`dot-ai-serve --token-path` prints its location). Requests whose `Host` header is not the server's own address are refused (DNS-rebinding guard), and the `claude` engine runs with all tools disabled in an empty temporary directory. It saves no session: a client's prompts are not written to `~/.claude/projects`, and no auto-memory directory is made there.
 
-**Images and tool calls.** Both endpoints take images, base64 or by URL (the API fetches a URL itself), in PNG, JPEG, GIF or WebP. A request's tools reach the model, and its calls come back in each protocol's own form: `tool_use` blocks with `stop_reason: "tool_use"`, or `tool_calls` with `finish_reason: "tool_calls"`, whole or streamed. The client runs them and sends the results in its next request, as it would to the API. Inside the gateway nothing runs them: the engine lists them through a stub MCP server and is allowed none, and the gateway stops it at the end of the model's turn. Only client-defined tools are supported; a server tool such as `web_search` is a `400`. Earlier turns, tool calls and results included, reach the engine as a transcript, and session resumption is out of scope.
+**Images and tool calls.** Both endpoints take images, base64 or by URL (the API fetches a URL itself), in PNG, JPEG, GIF or WebP. A request's tools reach the model, and its calls come back in each protocol's own form: `tool_use` blocks with `stop_reason: "tool_use"`, or `tool_calls` with `finish_reason: "tool_calls"`, whole or streamed.
+
+The client runs them and sends the results in its next request, as it would to the API. Inside the gateway nothing runs them: the engine lists them through a stub MCP server and is allowed none, and the gateway stops it at the end of the model's turn.
+
+Only client-defined tools are supported; a server tool such as `web_search` is a `400`. Earlier turns, tool calls and results included, reach the engine as a transcript, and session resumption is out of scope.
 
 **Statistics.** `dot ai gateway show` summarises the running gateway: requests, errors, tokens, images, tool calls and cost, in all and per model, against the daily budget. A request costs what the `claude` CLI reports for it; a turn that ends in tool calls is stopped before the CLI reports one, and is priced from the current models' list prices (`DOT_AI_PRICING` overrides them). Each request is also a line of `$XDG_STATE_HOME/dot/ai/serve/usage.jsonl` (when it ended, how long it took, the model asked for and the one that answered, its tokens, whether it was streamed or failed, and the CLI's cost: never a prompt, an answer or an error's text), which `dot ai cost show` and `dot ai gateway export` read; at 20 MB the log is set aside under a dated name. `--json` prints the report as `ai/gateway-usage.v1` ([schema](../schemas/cli/ai-gateway-usage.v1.schema.json)).
 
@@ -406,7 +420,11 @@ The active mode is the one `dot agent mode set` chose. `dot cli hook install` wi
 
 **System guard.** Whatever the policy says, a shell command may not delete, move or change the permissions of a system directory (`/usr`, `/etc`, `/bin` and the like, or `/`, `/home` or your home directory as a whole). An unset variable counts as empty, because that is how such accidents happen: with `WORK` unset, `chmod +x "$WORK/bin/"*` changes `/bin`. Write `"${WORK:?}/bin/"*` and the shell stops instead, so the guard lets it through. System work through a package manager (`sudo pacman -Syu`) is unaffected; to change a system directory by hand, run the command yourself.
 
-**Budgets.** With a `[budget]`, each prompt is checked before the agent works on it, against what `dot ai cost show` reports: today's spend across every session (`daily_usd`) and the session's own (`session_usd`), at API list prices; 0 or a missing key is no cap. From 80% of a cap the prompt goes ahead with a warning; at 100% it is blocked, with the reason, such as `dot ai policy: the daily budget of $20.00 is spent ($20.41 today)`, and nothing is sent to the model. Raise the cap, or wait for tomorrow. Budgets need the cockpit binary (`dot-ai-tui`), which reads the spend; a budget whose spend cannot be read blocks every prompt, as a policy that cannot be checked does. Codex and Gemini CLI read the same verdicts in their own forms; Claude Code's was tried with the real CLI (2.1.319), theirs were not. Tokens of a model with no known price cost nothing here, so a budget does not see them: the prompt then goes ahead with a warning that says how many. The gateway keeps its own daily cap (`DOT_AI_DAILY_BUDGET`).
+**Budgets.** With a `[budget]`, each prompt is checked before the agent works on it, against what `dot ai cost show` reports: today's spend across every session (`daily_usd`) and the session's own (`session_usd`), at API list prices; 0 or a missing key is no cap. From 80% of a cap the prompt goes ahead with a warning; at 100% it is blocked, with the reason, such as `dot ai policy: the daily budget of $20.00 is spent ($20.41 today)`, and nothing is sent to the model.
+
+Raise the cap, or wait for tomorrow. Budgets need the cockpit binary (`dot-ai-tui`), which reads the spend; a budget whose spend cannot be read blocks every prompt, as a policy that cannot be checked does. Codex and Gemini CLI read the same verdicts in their own forms; Claude Code's was tried with the real CLI (2.1.319), theirs were not.
+
+Tokens of a model with no known price cost nothing here, so a budget does not see them: the prompt then goes ahead with a warning that says how many. The gateway keeps its own daily cap (`DOT_AI_DAILY_BUDGET`).
 
 `dot agent budget show` prints the caps, today's spend and each of today's sessions, judged as the check judges them; `--json` prints `agent/budget.v1` ([schema](../schemas/cli/agent-budget.v1.schema.json)). It exits 1 when a cap is set and the spend cannot be read, which is when prompts are blocked.
 

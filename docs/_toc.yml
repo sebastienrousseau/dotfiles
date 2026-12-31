@@ -39,7 +39,6 @@ sections:
     files:
       - ARCHITECTURE.md
       - architecture/AI_COST_OPTIMIZATION.md
-      - architecture/ARCHITECTURE.md
       - architecture/INTEROP.md
       - architecture/REPO_LAYOUT.md
       - architecture/THEME_COMPATIBILITY_CONTRACTS.md
@@ -82,7 +81,6 @@ sections:
       - operations/RELEASE_PIPELINE.md
       - operations/RELIABILITY.md
       - operations/RFC_v0_2_503_reorganization.md
-      - operations/ROADMAP.md
       - operations/ROADMAP_2026.md
       - operations/ROADMAP_V0_2_503.md
       - operations/TESTING.md
@@ -178,6 +176,7 @@ sections:
     files:
       - GOVERNANCE.md
       - MAINTAINERS.md
+      - how-these-pages-are-made.md
       - GOLD-STANDARD-AUDIT.md
 
   - group: "Articles"

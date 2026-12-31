@@ -38,7 +38,7 @@ Aggregate score **8.3 / 10** at 2026-10-29T07:04:00Z.
 *Refresh: `scripts/qa/scorecard-snapshot.sh` · Monitoring: `.github/workflows/scorecard.yml`.*
 <!-- END scorecard-snapshot -->
 
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/dotfiles/badge)](https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/dotfiles)
+[The current result of this repository](https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/dotfiles)
 
 The badge above is regenerated every Monday at 06:00 UTC and on every
 push to `main` by `.github/workflows/scorecard.yml`. The SARIF
