@@ -10,9 +10,10 @@
         copy FOLDER/<name> of each part to its path in TREE. Nothing is
         downloaded, and nothing is copied before every part has its digest
 
-The digest is the SHA-256 of one line for each file, sorted by path in byte
-order: the SHA-256 of the file, two spaces, `x` when it is executable or `-`,
-a space, the path in the part, a newline. A link is refused.
+`files` has one line for each file of a part, sorted by path in byte order:
+the SHA-256 of the file, two spaces, `x` when it is executable or `-`, a space,
+the path in the part. The digest of the part is the SHA-256 of these lines,
+each with a newline. A link is refused.
 
 Exit codes: 0; 1 when a part is missing or is not what the list says; 2 bad usage.
 """
@@ -66,17 +67,36 @@ def tracked(root: pathlib.Path) -> set[pathlib.Path] | None:
     return {root / name for name in out.stdout.split("\0") if name}
 
 
-def digest(folder: pathlib.Path, known: set[pathlib.Path] | None = None) -> str:
-    """The digest of a part, as the text above says; of the KNOWN files only,
-    when they are given."""
-    total = hashlib.sha256()
+def lines_of(folder: pathlib.Path, known: set[pathlib.Path] | None = None) -> list[str]:
+    """A line for each file of a part, as the text above says; for the KNOWN
+    files only, when they are given."""
+    lines = []
     for path in files_of(folder):
         if known is not None and path not in known:
             continue
         content = hashlib.sha256(path.read_bytes()).hexdigest()
         mode = "x" if path.stat().st_mode & 0o100 else "-"
-        total.update(f"{content}  {mode} {path.relative_to(folder).as_posix()}\n".encode())
-    return total.hexdigest()
+        lines.append(f"{content}  {mode} {path.relative_to(folder).as_posix()}")
+    return lines
+
+
+def digest(lines: list[str]) -> str:
+    """The digest of a part with these lines."""
+    return hashlib.sha256("".join(f"{line}\n" for line in lines).encode()).hexdigest()
+
+
+def first_difference(listed: list[str], found: list[str]) -> str:
+    """The first file by path that is changed, missing or too many; "" when
+    there is none."""
+    want, have = ({line[68:]: line[:67] for line in lines} for lines in (listed, found))
+    for path in sorted(want.keys() | have.keys(), key=str.encode):
+        if path not in have:
+            return f"{path} is missing"
+        if path not in want:
+            return f"{path} is not in the list"
+        if want[path] != have[path]:
+            return f"{path} is another file"
+    return ""
 
 
 def paths_of(root: pathlib.Path) -> dict[str, str]:
@@ -102,9 +122,11 @@ def make_list(root: pathlib.Path, commit: str) -> dict:
                 "version": version,
                 "licence": LICENCE,
                 "path": path,
-                "sha256": digest(root / path, known),
+                "sha256": digest(lines),
+                "files": lines,
             }
             for name, path in paths_of(root).items()
+            for lines in [lines_of(root / path, known)]
         ],
     }
 
@@ -125,8 +147,10 @@ def check(listed: dict, source: pathlib.Path, tree: pathlib.Path) -> list[tuple[
             raise Refused(f"{part['name']} would go outside of the tree: {part['path']}")
         if (tree / part["path"]).exists():
             raise Refused(f"{part['path']} is there already")
-        if digest(source / part["name"]) != part["sha256"]:
-            raise Refused(f"{part['name']} is not what the list says")
+        found = lines_of(source / part["name"])
+        if digest(found) != part["sha256"]:
+            why = first_difference(part.get("files", found), found)
+            raise Refused(f"{part['name']} is not what the list says" + (f": {why}" if why else ""))
         copies.append((source / part["name"], tree / part["path"]))
     return copies
 

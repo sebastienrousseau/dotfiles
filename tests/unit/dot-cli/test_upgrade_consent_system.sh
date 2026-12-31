@@ -66,6 +66,7 @@ run() {
   HOME="$WORK/home" PATH="$WORK/bin:/usr/bin:/bin" "$BASH_BIN" -c '
     set -uo pipefail
     source "$1/plugins/system/libexec/system/upgrade.sh"
+    set +e
     ui_info() { echo "info: $*"; }
     ui_warn() { echo "warn: $*"; }
     has_command() { command -v "$1" >/dev/null 2>&1; }
@@ -204,12 +205,12 @@ done
 test_start "mise_installed_by_dot_self_updates"
 PATH_FIRST="$WORK/home/.local/bin"
 HOME="$WORK/home" PATH="$PATH_FIRST:$WORK/bin:/usr/bin:/bin" "$BASH_BIN" -c '
-  source "$1/plugins/system/libexec/system/upgrade.sh"; : >"$2/calls"; _dot_upgrade_mise' _ "$REPO_ROOT" "$WORK" 2>&1
-assert_equals "mise self-update --yes|mise install|mise upgrade" "$(paste -sd'|' - <"$WORK/calls")" "self-update, install, upgrade"
+  source "$1/plugins/system/libexec/system/upgrade.sh"; set +e; : >"$2/calls"; _dot_upgrade_mise' _ "$REPO_ROOT" "$WORK" 2>&1
+assert_equals "mise self-update --yes|mise install|mise upgrade|mise ls --missing" "$(paste -sd'|' - <"$WORK/calls")" "self-update, install, upgrade, and what is missing then"
 
 test_start "mise_from_elsewhere_is_left_to_its_manager"
 run '_dot_upgrade_mise' >/dev/null
-assert_equals "mise install|mise upgrade" "$(paste -sd'|' - <"$WORK/calls")" "no self-update"
+assert_equals "mise install|mise upgrade|mise ls --missing" "$(paste -sd'|' - <"$WORK/calls")" "no self-update"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
