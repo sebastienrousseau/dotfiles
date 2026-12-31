@@ -108,7 +108,7 @@ _caffeine_spawn() {
   echo "inactive" >"$CAFFEINE_STATEFILE"
   (
     while [[ -f "$CAFFEINE_STATEFILE" ]]; do
-      if [[ "$(cat "$CAFFEINE_STATEFILE")" == "active" ]]; then
+      if [[ "$(cat "$CAFFEINE_STATEFILE" 2>/dev/null)" == "active" ]]; then
         "$poke"
         sleep "$interval"
       else
