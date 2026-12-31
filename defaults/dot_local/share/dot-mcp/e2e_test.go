@@ -27,6 +27,17 @@ import (
 // injects the framework version.
 const e2eVersion = "0.0.0-e2e"
 
+// builtIn is the folder with what buildBinary built.
+var builtIn string
+
+// removeBuilt takes the built server away when all tests have run: no single
+// one can, because they share it.
+func removeBuilt() {
+	if builtIn != "" {
+		_ = os.RemoveAll(builtIn)
+	}
+}
+
 // buildBinary compiles the server once per test binary and returns its path.
 var buildBinary = sync.OnceValues(func() (string, error) {
 	if runtime.GOOS == "windows" {
@@ -36,6 +47,7 @@ var buildBinary = sync.OnceValues(func() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	builtIn = dir
 	bin := filepath.Join(dir, "dot-mcp")
 	cmd := exec.Command("go", "build", "-ldflags", "-X main.version="+e2eVersion, "-o", bin, ".")
 	if out, err := cmd.CombinedOutput(); err != nil {
