@@ -30,6 +30,17 @@ _toolchain_installing() {
   [[ "$_TOOLCHAIN_INSTALLING" == yes ]]
 }
 
+# _ready_made: whether the files in this account came with the system and no
+# dotfiles are set up here. What such a system leaves out, it left out on
+# purpose: that is worth a note, and no fault. Asked once per doctor.
+_ready_made() {
+  [[ -n "${_READY_MADE:-}" ]] || {
+    _READY_MADE=no
+    ! dot_home_without_source || _READY_MADE=yes
+  }
+  [[ "$_READY_MADE" == yes ]]
+}
+
 # _toolchain_tree: the dotfiles that are applied here, whose install.sh it is.
 _toolchain_tree() {
   dot_applied_tree "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" || printf '%s' "$HOME/.dotfiles"
@@ -71,7 +82,9 @@ _toolchain_provisioned() {
 # Some files name a tool once it is there (sccache in ~/.cargo/config.toml), so
 # a setup that still installs tools makes them differ: no fault of the machine.
 _doctor_chezmoi_state() {
-  if chezmoi verify --exclude=always &>/dev/null; then
+  if _ready_made; then
+    _ok "chezmoi state" "no dotfiles are set up in this account: nothing to compare"
+  elif chezmoi verify --exclude=always &>/dev/null; then
     _ok "chezmoi state" "synchronized"
   elif _toolchain_installing; then
     _warn "chezmoi state" "differs while tools are being installed in the background; once that has ended, run: dot sync"
@@ -80,20 +93,16 @@ _doctor_chezmoi_state() {
   fi
 }
 
-# _unprovisioned: what to do about a tool that --provision would install. An
-# account without a source has no install.sh, so nothing is advised there.
-_unprovisioned() {
-  dot_home_without_source || printf ' (toolchain not provisioned: install.sh --provision)'
-}
-
 # _missing <cmd>: report a toolchain command that is not installed.
 _missing() {
   if _toolchain_installing; then
     _warn "$1" "being installed in the background"
   elif _toolchain_provisioned; then
     _fail "$1" "missing"
+  elif _ready_made; then
+    _ok "$1" "not part of this system"
   else
-    _warn "$1" "not installed$(_unprovisioned)"
+    _warn "$1" "not installed (toolchain not provisioned: install.sh --provision)"
   fi
 }
 
@@ -106,7 +115,7 @@ _doctor_core_shells() {
       cmd_path="$(command_path "$cmd")"
       _ok "$cmd" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
     elif [[ "$cmd" == "fish" ]]; then
-      _warn "$cmd" "optional"
+      _ok "$cmd" "optional (not installed)"
     else
       _missing "$cmd"
     fi
@@ -119,7 +128,7 @@ _doctor_core_shells() {
     cmd_path="$(command_path "nushell")"
     _ok "nu" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
   else
-    _warn "nu" "optional"
+    _ok "nu" "optional (not installed)"
   fi
 }
 
@@ -132,8 +141,10 @@ _doctor_mise_pins() {
   [[ -n "$missing" ]] || return 0
   if _toolchain_provisioned; then
     _fail "mise tools" "not installed: $missing. Install them: cd ~ && mise install"
+  elif _ready_made; then
+    _ok "mise tools" "not part of this system: $missing"
   else
-    _warn "mise tools" "not installed: $missing$(_unprovisioned)"
+    _warn "mise tools" "not installed: $missing (toolchain not provisioned: install.sh --provision)"
   fi
 }
 

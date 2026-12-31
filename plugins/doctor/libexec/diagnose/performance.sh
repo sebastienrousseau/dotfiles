@@ -237,15 +237,18 @@ _doctor_perf_zsh_hooks() {
 
 # Startup latency against benches/bench.sh thresholds (needs hyperfine).
 _doctor_perf_startup_latency() {
-  local rc=0
+  local rc=0 bench=""
+  _toolchain_installing || bench="$(resolve_source_dir)/benches/bench.sh"
   if _toolchain_installing; then
     # A machine that is busy installing says nothing about the shell.
     _ok "startup latency" "not measured while the setup is still installing"
+  elif [[ ! -f "$bench" ]]; then
+    _ok "startup latency" "not measured: the benchmark is in the source of the dotfiles"
   elif command -v hyperfine >/dev/null 2>&1; then
     # Five runs: the fastest one counts, and this is a check, not the gate.
     # Without the terminal: an interactive shell would take it, and Ctrl-C
     # would then end that shell instead of this report.
-    BENCH_RUNS=5 BENCH_WARMUP=1 dot_probe 120 bash "$(resolve_source_dir)/benches/bench.sh" || rc=$?
+    BENCH_RUNS=5 BENCH_WARMUP=1 dot_probe 120 bash "$bench" || rc=$?
     if [[ "$rc" -eq 0 ]]; then
       _ok "startup latency" "within target thresholds"
     elif [[ "$rc" -ne 1 ]]; then
