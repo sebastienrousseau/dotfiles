@@ -141,7 +141,7 @@ hostile="$SF_TMP/my.proj \$(id);x"
 mkdir -p "$hostile"
 env HOME="$SF_TMP/home" PATH="$SF_TMP/bin:$PATH" SF_TMP_SESSION="$SF_TMP/session" TMUX= \
   bash "$REPO_ROOT/defaults/dot_local/bin/executable_tmux-sessionizer" "$hostile" >/dev/null 2>&1 || true
-assert_equals "my_projidx" "$(cat "$SF_TMP/session" 2>/dev/null)" "session name is sanitised"
+assert_equals "MASTER-my-proj-x" "$(cat "$SF_TMP/session" 2>/dev/null)" "session name is sanitised"
 
 # The world-writable chmod shortcuts ship disabled.
 test_start "permission_aliases_omit_666_and_777"

@@ -16,7 +16,7 @@ SESSION_DIR=""
 SESSION_NAME=""
 PLAIN_NAME=""
 ROLE=""
-ROLES="orch plan arch code edit test review debug sec ops docs data eval search shell"
+ROLES="boss human orch plan arch ui code edit test review debug perf sec data api ops release monitor docs eval search shell"
 # roster: codes
 AGENT_CODES=" claude:CLA codex:OAI copilot:COP goose:GOO crush:CRU amp:AMP cn:CNT kimi:KIM perplexity:PPX agy:AGY ollama:OLM opencode:OPC aider:AID autohand:AUT qwen:QWN kiro-cli:AMZ grok:GRK devin:DEV cursor-agent:CUR windsurf:WND cline:CLN kilo:KIL hermes:HER openclaw:OCW gemini:GEM llama-cli:LCP llama-server:LCP vllm:VLM lms:LMS mlx_lm.chat:MLX mlx_lm.server:MLX "
 EXTRA_FLAGS=()
@@ -33,6 +33,21 @@ resolve_agent_bin() {
   }
 }
 
+# repo_slug NAME: the repository in at most 10 letters: as it is when it fits,
+# else the beginning and up to five letters of its last word (docs/SESSIONS.md).
+repo_slug() {
+  local name tail
+  name="$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cs 'a-z0-9' '-')"
+  name="${name#-}" name="${name%-}"
+  if [[ ${#name} -gt 10 && "$name" == *-* ]]; then
+    tail="${name##*-}" tail="${tail:0:5}" name="${name%-*}"
+    name="${name:0:$((9 - ${#tail}))}"
+    name="${name%-}-$tail"
+  fi
+  name="${name:0:10}"
+  printf '%s' "${name:-workspace}"
+}
+
 compute_repo_session() {
   local raw
   SESSION_DIR="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$1")"
@@ -40,7 +55,7 @@ compute_repo_session() {
   raw="${raw#.}"
   SESSION_NAME="$(printf '%s' "$raw" | tr '.:' '__' | tr -cd '[:alnum:]_-' | head -c 32)"
   PLAIN_NAME="${SESSION_NAME:-workspace}"
-  SESSION_NAME="$(agent_code "$2")$PLAIN_NAME${ROLE:+-$ROLE}"
+  SESSION_NAME="$(agent_code "$2")$(repo_slug "$raw")${ROLE:+-$ROLE}"
 }
 
 # agent_code AGENT: "CLA-" for claude; nothing for a tool without a code.
@@ -56,6 +71,17 @@ keep_older_name() {
   [[ -z "$ROLE" ]] && ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null || return 0
   running="$("$tmux_bin" list-panes -s -t "=$PLAIN_NAME:" -F '#{pane_current_command}' 2>/dev/null)" || return 0
   ! grep -qxF -e "$2" <<<"$running" || SESSION_NAME="$PLAIN_NAME"
+}
+
+# skip_other_repository TMUX: two long names can be shortened to the same one.
+# The session of another repository is not joined: CLA-iso200-mcp-2.
+skip_other_repository() {
+  local base="$SESSION_NAME" n=1 repo
+  while repo="$("$1" show-option -t "=$SESSION_NAME:" -qv @dot_repo 2>/dev/null)" &&
+    [[ -n "$repo" && "$repo" != "$SESSION_DIR" && $n -lt 9 ]]; do
+    n=$((n + 1))
+    SESSION_NAME="$base-$n"
+  done
 }
 
 # mark_session TMUX AGENT: what the names must not be read for.
@@ -278,6 +304,7 @@ start_agent() {
   fi
 
   compute_repo_session "$PWD" "$agent"
+  skip_other_repository "$tmux_bin"
   keep_older_name "$tmux_bin" "$agent"
   agent_default_flags "$agent" "$SESSION_NAME" "$@"
 

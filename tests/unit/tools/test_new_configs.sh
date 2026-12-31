@@ -496,11 +496,11 @@ test_start "sessionizer_zoxide"
 run_sessionizer FZF_PICK=webapp --
 assert_contains "$WORK/frecent/webapp" "$(cat "$WORK/fzf-input" 2>/dev/null)" \
   "zoxide's frecent directory is offered in the picker"
-assert_contains "tmux new-session -ds webapp -c $WORK/frecent/webapp" "$(cat "$CALLS")" \
+assert_contains "tmux new-session -ds MASTER-webapp -c $WORK/frecent/webapp" "$(cat "$CALLS")" \
   "picking it creates a session rooted there"
 assert_contains "zoxide add $WORK/frecent/webapp" "$(cat "$CALLS")" \
   "the visit is recorded back into zoxide"
-assert_contains "tmux attach-session -t =webapp:" "$(cat "$CALLS")" "the new session is attached"
+assert_contains "tmux attach-session -t =MASTER-webapp:" "$(cat "$CALLS")" "the new session is attached"
 
 test_start "sessionizer_kill"
 run_sessionizer FZF_PICK=beta "TMUX_SESSIONS=alpha beta" -- --kill

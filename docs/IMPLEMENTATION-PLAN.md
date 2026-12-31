@@ -259,7 +259,7 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | D42 | Four programs move to public repositories of their own in v0.2.583: `dot-ai`, `dot-ui`, `dot-mcp` and `dot-policy`, with their history, tests and signed releases. The dotfiles install a fixed version of each, and the family of three releases as seven (changes D4 for these four, and carries out D37) | 2026-12-31 | P2.11, P2.12 |
 | D43 | v0.2.585 is the release that Beonux 0.0.1 ships. In it every part has a public repository of its own, one for each part, and the rest is `dot` and `dotfiles` (ends D4) | 2026-12-31 | P2.11 to P2.13; the family grows to 19 repositories |
 | D44 | The package is prepared for Nixpkgs, Fedora, Debian, CachyOS and Alpine; Raspberry Pi OS builds on Debian, and no way to submit there directly was found. The owner reads and submits each one | 2026-12-31 | P1.24 |
-| D45 | A session is named `CODE-repository`, or `CODE-repository-role` for a second one: three capitals for the AI tool, and one of 15 roles that the owner chose. What changes is kept in tmux options | 2026-12-31 | P1.55; section 10.1 of the standards |
+| D45 | A session is named `CODE-repository`, or `CODE-repository-role` for a second one: three capitals for the AI tool or `MASTER` for the owner, the repository in at most 10 characters, and one of 22 roles; at most 24 characters in all. What changes is kept in tmux options | 2026-12-31 | P1.55; section 10.1 of the standards |
 
 ## 3. Snapshot
 

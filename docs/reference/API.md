@@ -21,6 +21,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_rt_name_ok` | dot\_rt\_name\_ok NAME: 1-48 of A-Z a-z 0-9 - \_, which tmux takes as it is (herdr-core takes no capitals: dot\_rt\_agent\_name gives it small letters); but one that starts with - is an option to whoever is given it. |
 | `dot_rt_live` | dot\_rt\_live BACKEND: the live terminals' names, one per line; status 1 when the runtime did not say. |
 | `dot_rt_names` | dot\_rt\_names BACKEND: the same, and none when the runtime did not say. |
+| `dot_rt_repo_slug` | dot\_rt\_repo\_slug NAME: the repository in at most 10 letters: as it is when it fits, else the beginning and up to five letters of its last word (docs/SESSIONS.md). |
 | `dot_rt_agent_name` | dot\_rt\_agent\_name BACKEND CODE DIR: CODE-repository, the name of an agent's session (docs/SESSIONS.md); outside a repository the folder gives it. |
 | `dot_rt_free_name` | dot\_rt\_free\_name BACKEND BASE: BASE, BASE-2, BASE-3, ... the first not in use. |
 | `dot_rt_start` | dot\_rt\_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when none) in a new terminal NAME and return at once; CWD may be empty. |
