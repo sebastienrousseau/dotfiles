@@ -43,8 +43,8 @@ configs=(
   defaults/dot_fdignore
   defaults/dot_config/mpv/mpv.conf
   defaults/dot_config/mpv/input.conf
-  defaults/dot_config/zathura/zathurarc
-  defaults/dot_config/mako/config
+  defaults/dot_config/zathura/zathurarc.tmpl
+  defaults/dot_config/mako/config.tmpl
   defaults/dot_config/bat/config.tmpl
   defaults/dot_config/lazygit/config.yml
   defaults/dot_config/user-dirs.dirs
@@ -181,7 +181,7 @@ PY
   assert_contains "left=niri/workspaces,niri/window" "$wb_facts" \
     "the rendered JSONC parses and puts niri workspaces on the left"
   assert_contains "format={icon}" "$wb_facts" "the niri/workspaces module is configured"
-  assert_contains "color='$(theme_value fallback-dark ui.accent)'" "$wb_facts" \
+  assert_contains "color='$(theme_value fallback-dark ui.accent_on_surface)'" "$wb_facts" \
     "the calendar is coloured with the theme accent"
 
   test_start "waybar_themed"
@@ -253,7 +253,7 @@ PY
 
   test_start "zathura_recolor"
   zathura_opts="$(
-    python3 - "$CFG/zathura/zathurarc" <<'PY'
+    python3 - "$CFG/zathura/zathurarc.tmpl" <<'PY'
 import shlex, sys
 for line in open(sys.argv[1]):
     words = shlex.split(line, comments=True)
@@ -266,7 +266,7 @@ PY
 
   test_start "mako_urgency"
   mako_crit="$(
-    python3 - "$CFG/mako/config" <<'PY'
+    python3 - "$CFG/mako/config.tmpl" <<'PY'
 import sys
 sections, cur = {}, ""
 for line in open(sys.argv[1]):
@@ -282,7 +282,7 @@ crit = sections["urgency=critical"]
 print(f"timeout={crit['default-timeout']} border={crit['border-color']}")
 PY
   )"
-  assert_equals "timeout=0 border=#f38ba8" "$mako_crit" \
+  assert_equals 'timeout=0 border={{ $t.term.c1 }}' "$mako_crit" \
     "critical notifications never time out and get their own border"
 
   test_start "lazygit_delta"

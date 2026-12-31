@@ -6,40 +6,6 @@
 
 /* GTK4 Custom Styling for {{ .theme }} */
 
-{{- if eq $t.family "catppuccin" }}
-/* Catppuccin GTK4 color scheme */
-@define-color accent_color {{ $t.ext.blue }};
-@define-color accent_bg_color {{ $t.ext.blue }};
-@define-color accent_fg_color {{ $t.ext.base }};
-
-@define-color destructive_color {{ $t.ext.red }};
-@define-color destructive_bg_color {{ $t.ext.red }};
-@define-color destructive_fg_color {{ $t.ext.base }};
-
-@define-color success_color {{ $t.ext.green }};
-@define-color success_bg_color {{ $t.ext.green }};
-@define-color success_fg_color {{ $t.ext.base }};
-
-@define-color warning_color {{ $t.ext.yellow }};
-@define-color warning_bg_color {{ $t.ext.yellow }};
-@define-color warning_fg_color {{ $t.ext.base }};
-
-@define-color window_bg_color {{ $t.ext.base }};
-@define-color window_fg_color {{ $t.ext.text }};
-@define-color view_bg_color {{ $t.ext.base }};
-@define-color view_fg_color {{ $t.ext.text }};
-
-@define-color headerbar_bg_color {{ $t.ext.mantle }};
-@define-color headerbar_fg_color {{ $t.ext.text }};
-
-@define-color card_bg_color {{ $t.ext.surface0 }};
-@define-color card_fg_color {{ $t.ext.text }};
-
-@define-color popover_bg_color {{ $t.ext.surface0 }};
-@define-color popover_fg_color {{ $t.ext.text }};
-
-{{- end }}
-
 /* Modern GTK4 styling */
 window {
   border-radius: 12px;
@@ -118,16 +84,10 @@ progressbar {
 
 progressbar > trough {
   border-radius: 10px;
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.surface0 }};
-  {{- end }}
 }
 
 progressbar > trough > progress {
   border-radius: 10px;
-  {{- if eq $t.family "catppuccin" }}
-  background: linear-gradient(90deg, {{ $t.ext.blue }}, {{ $t.ext.blue }}dd);
-  {{- end }}
 }
 
 /* Check and radio improvements */
@@ -144,10 +104,6 @@ radiobutton radio {
 
 checkbutton check:checked,
 radiobutton radio:checked {
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.blue }};
-  box-shadow: 0 0 6px {{ $t.ext.blue }}40;
-  {{- end }}
 }
 
 /* Scrollbar improvements */
@@ -157,49 +113,28 @@ scrollbar {
 
 scrollbar slider {
   border-radius: 8px;
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.surface0 }};
-  {{- end }}
-  transition: all 200ms ease;
+    transition: all 200ms ease;
 }
 
 scrollbar slider:hover {
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.subtext1 }};
-  {{- end }}
 }
 
 /* Notebook tab improvements */
 notebook > header {
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.mantle }};
-  {{- end }}
 }
 
 notebook > header > tabs > tab {
   border-radius: 8px 8px 0 0;
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.surface0 }};
-  color: {{ $t.ext.subtext1 }};
-  {{- end }}
-  transition: all 200ms ease;
+    transition: all 200ms ease;
 }
 
 notebook > header > tabs > tab:checked {
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.blue }};
-  color: {{ $t.ext.base }};
-  {{- end }}
-  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1);
 }
 
 /* Sidebar improvements */
 .sidebar {
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.mantle }};
-  color: {{ $t.ext.text }};
-  {{- end }}
-  border-radius: 0 12px 12px 0;
+    border-radius: 0 12px 12px 0;
 }
 
 .sidebar row {
@@ -208,18 +143,12 @@ notebook > header > tabs > tab:checked {
 }
 
 .sidebar row:hover {
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.surface0 }};
-  {{- end }}
 }
 
 /* Popover improvements */
 popover {
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.surface0 }};
-  {{- end }}
 }
 
 popover > contents {
@@ -235,9 +164,6 @@ menubar > menuitem {
 menu {
   border-radius: 8px;
   box-shadow: 0 3px 9px rgba(0, 0, 0, 0.15);
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.surface0 }};
-  {{- end }}
 }
 
 menu > menuitem {
@@ -246,8 +172,4 @@ menu > menuitem {
 }
 
 menu > menuitem:hover {
-  {{- if eq $t.family "catppuccin" }}
-  background-color: {{ $t.ext.blue }};
-  color: {{ $t.ext.base }};
-  {{- end }}
 }

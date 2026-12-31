@@ -32,8 +32,10 @@ chmod +x "${WORK:?}/gnu/dircolors" "${WORK:?}/brew/gdircolors" "${WORK:?}/mac/un
 # layer has set noclobber as in a real start.
 colours() {
   env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$2:$WORK/tools" "$1" -c 'set -o noclobber; . "$1"
-    echo "${LS_COLORS-unset}|${LSCOLORS-unset}|${CLICOLOR-unset}|$(command -v _dircolors_cached_eval)${_dircolors_cache:-}"' _ "$LAYER" 2>&1
+    echo "${LS_COLORS-unset}|${LSCOLORS-unset}|${CLICOLOR-unset}|$(command -v _dircolors_cached_eval)${_dircolors_cache:-}${_ls_blocks:-}"' _ "$LAYER" 2>&1
 }
+# Each colour of a kind of file, with a block only where it is reversed.
+BLOCKS="pi=33:bd=01;33:cd=01;33:or=01;31:su=07;31:sg=07;33:tw=07;32:ow=07;34:st=07;34:"
 shells=("$BASH")
 ! zsh="$(type -P zsh)" || shells+=("$zsh")
 for sh in "${shells[@]}"; do
@@ -41,8 +43,8 @@ for sh in "${shells[@]}"; do
   rm -rf "${H:?}/.cache" "${H:?}/runs" "${H:?}/.config/dircolors"
 
   test_start "${name}_dircolors_is_asked_once"
-  assert_equals "from |unset|unset|" "$(colours "$sh" "$WORK/gnu")" "its colours are used, and no helper is left"
-  assert_equals "from |unset|unset|" "$(colours "$sh" "$WORK/gnu")" "in the next shell as well"
+  assert_equals "from :$BLOCKS|unset|unset|" "$(colours "$sh" "$WORK/gnu")" "its colours are used, and no helper is left"
+  assert_equals "from :$BLOCKS|unset|unset|" "$(colours "$sh" "$WORK/gnu")" "in the next shell as well"
   assert_equals "-b" "$(cat "$H/runs")" "which does not run it again"
 
   test_start "${name}_own_colours_are_used_as_soon_as_they_change"
@@ -60,11 +62,20 @@ for sh in "${shells[@]}"; do
 
   test_start "${name}_macos_has_its_own_names"
   rm -rf "${H:?}/.cache"
-  assert_equals "|ExFxCxDxBxegedabagacad|1|" "$(colours "$sh" "$WORK/mac")" "and an empty LS_COLORS for zsh's completion"
-  assert_equals "from |ExFxCxDxBxegedabagacad|1|" "$(colours "$sh" "$WORK/mac:$WORK/brew")" "with GNU's from Homebrew"
+  assert_equals "|ExFxCxDxBxDxDxGxGxCxCx|1|" "$(colours "$sh" "$WORK/mac")" "and an empty LS_COLORS for zsh's completion"
+  assert_equals "from :$BLOCKS|ExFxCxDxBxDxDxGxGxCxCx|1|" "$(colours "$sh" "$WORK/mac:$WORK/brew")" "with GNU's from Homebrew"
 
   test_start "${name}_nothing_is_set_where_nothing_is_known"
   assert_equals "unset|unset|unset|" "$(colours "$sh" "$WORK/none")" "another system without dircolors"
 done
+
+test_start "no_name_is_drawn_on_a_block_of_another_colour"
+if dircolors -b >"$WORK/real" 2>/dev/null; then
+  mkdir -p "$WORK/open" && chmod 0777 "$WORK/open"
+  shown="$(env -i HOME="$WORK/real-home" PATH="$PATH" TERM=xterm "$BASH" -c '. "$1"; ls -d --color=always "$2"' _ "$LAYER" "$WORK/open")"
+  assert_contains $'\e[07;34m' "$shown" "a folder that everyone may write is its colour reversed"
+else
+  test_skip "no GNU dircolors here"
+fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

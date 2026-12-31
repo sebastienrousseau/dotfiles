@@ -81,6 +81,27 @@ impl Colour {
         0.2126 * r + 0.7152 * g + 0.0722 * b
     }
 
+    /// How far apart two colours are for the eye, by WCAG 2: from 1 to 21.
+    #[must_use]
+    pub fn contrast(self, other: Self) -> f64 {
+        let (a, b) = (self.luminance(), other.luminance());
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    /// This colour, or the nearest to it on the way to white or black that can
+    /// be read on each of `grounds`: at 7:1, the AAA of WCAG 2. Where none can,
+    /// white or black.
+    #[must_use]
+    pub fn readable_on(self, grounds: &[Self]) -> Self {
+        let is_dark = grounds.iter().all(|g| g.luminance() < 0.18);
+        let end = if is_dark { 1.0 } else { 0.0 };
+        let mixed = |step: u8| Self(self.0.map(|c| c + (end - c) * f64::from(step) / 50.0));
+        (0..50)
+            .map(mixed)
+            .find(|ink| grounds.iter().all(|g| ink.contrast(*g) >= 7.0))
+            .unwrap_or(Self([end; 3]))
+    }
+
     /// The nearest colour a terminal of this profile shows, if any.
     #[must_use]
     pub fn nearest(self, profile: Profile) -> Option<style::Color> {

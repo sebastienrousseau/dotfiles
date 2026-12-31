@@ -32,6 +32,7 @@
 .config/bat/config
 .config/brave-flags.conf
 .config/btop/btop.conf
+.config/btop/themes/dotfiles.theme
 .config/btop/themes/tokyonight.theme
 .config/bun/bunfig.toml
 .config/chrome/README.md	settings of a program, which you may use by now
@@ -167,6 +168,7 @@
 .config/just/justfile
 .config/k9s/config.yaml
 .config/k9s/skins/catppuccin-mocha.yaml
+.config/k9s/skins/dotfiles.yaml
 .config/kanshi/config
 .config/karabiner/karabiner.json
 .config/kitty/kitty.conf

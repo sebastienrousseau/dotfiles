@@ -168,11 +168,10 @@ bind Q confirm-before -p "kill all sessions? (y/n)" kill-server
 # indicators on Apple cyan; the bottom bar is the session's own Apple colour
 # (unique per session) with the time on the same cyan. Bar blocks are Apple's
 # Increased contrast (light) values, the deep variants Apple defines for
-# white text (exact at 18pt and up). Cyan is never a session colour. Nothing
+# white text, or deeper: every label reads at 7:1. Cyan is never a session colour. Nothing
 # appears in both bars, and nothing depends on the window width.
 # Following the Apple HIG colour guidance:
-#   - colour on large areas, white labels on every bar block (7:1, or WCAG
-#     large-text 4.5:1 for Apple's exact values at 18pt and up);
+#   - colour on large areas, white labels on every bar block, at 7:1;
 #   - one meaning per colour: session colour = this session, cyan = the
 #     fixed readouts (time, indicators), error = prefix armed or bell,
 #     warning = activity;
@@ -184,9 +183,9 @@ bind Q confirm-before -p "kill all sessions? (y/n)" kill-server
 # --- Session colours: the theme accent until tmux-status assigns each one ---
 set -g @dot_session_colour "#005e8b"
 set -g @dot_session_text "#ffffff"
-run-shell -b "test ! -x ~/.local/bin/tmux-status || ~/.local/bin/tmux-status apply-colours '#e9152d/#ffffff' '#c55300/#ffffff' '#a16a00/#ffffff' '#008932/#ffffff' '#008575/#ffffff' '#1e6ef4/#ffffff' '#564ade/#ffffff' '#b02fc2/#ffffff' '#e7124d/#ffffff' '#956d51/#ffffff'"
-set-hook -g session-created "run-shell -b \"~/.local/bin/tmux-status apply-colours '#e9152d/#ffffff' '#c55300/#ffffff' '#a16a00/#ffffff' '#008932/#ffffff' '#008575/#ffffff' '#1e6ef4/#ffffff' '#564ade/#ffffff' '#b02fc2/#ffffff' '#e7124d/#ffffff' '#956d51/#ffffff'\""
-set-hook -g session-renamed "run-shell -b \"~/.local/bin/tmux-status apply-colours '#e9152d/#ffffff' '#c55300/#ffffff' '#a16a00/#ffffff' '#008932/#ffffff' '#008575/#ffffff' '#1e6ef4/#ffffff' '#564ade/#ffffff' '#b02fc2/#ffffff' '#e7124d/#ffffff' '#956d51/#ffffff'\""
+run-shell -b "test ! -x ~/.local/bin/tmux-status || ~/.local/bin/tmux-status apply-colours '#b6000b/#ffffff' '#a03400/#ffffff' '#7e4d00/#ffffff' '#006812/#ffffff' '#006556/#ffffff' '#004ecd/#ffffff' '#4840d3/#ffffff' '#9808aa/#ffffff' '#b5002b/#ffffff' '#755035/#ffffff'"
+set-hook -g session-created "run-shell -b \"~/.local/bin/tmux-status apply-colours '#b6000b/#ffffff' '#a03400/#ffffff' '#7e4d00/#ffffff' '#006812/#ffffff' '#006556/#ffffff' '#004ecd/#ffffff' '#4840d3/#ffffff' '#9808aa/#ffffff' '#b5002b/#ffffff' '#755035/#ffffff'\""
+set-hook -g session-renamed "run-shell -b \"~/.local/bin/tmux-status apply-colours '#b6000b/#ffffff' '#a03400/#ffffff' '#7e4d00/#ffffff' '#006812/#ffffff' '#006556/#ffffff' '#004ecd/#ffffff' '#4840d3/#ffffff' '#9808aa/#ffffff' '#b5002b/#ffffff' '#755035/#ffffff'\""
 
 # --- Bottom bar ---
 set -g status on
@@ -209,7 +208,7 @@ set -ogq @dot_status_show_agents on
 # on the alert colour while the prefix is armed, COPY in copy mode. Each
 # state is named in text, not colour alone.
 set -g status-left "\
-#[fg=#{?client_prefix,#ffffff,#{@dot_session_text}},bg=#{?client_prefix,#e7124d,#{@dot_session_colour}},bold] #{?client_prefix, PREFIX,#{?pane_in_mode,COPY, #S}} \
+#[fg=#{?client_prefix,#ffffff,#{@dot_session_text}},bg=#{?client_prefix,#b5002b,#{@dot_session_colour}},bold] #{?client_prefix, PREFIX,#{?pane_in_mode,COPY, #S}} \
 #[bg=default,nobold] "
 
 # Context on the transparent middle, then the time on its cyan badge.
@@ -221,7 +220,7 @@ set -g status-right "\
 #[fg=#1c1d1e,bg=default,bold]#{?#{==:#{@dot_status_show_agents},on},#(~/.local/bin/tmux-status agents) ,}\
 #{?pane_synchronized,SYNC · ,}#{?#{==:#{pane_current_command},ssh},SSH · ,}\
 #[nobold]#{?#{==:#{@dot_status_show_path},on},#{b:pane_current_path} ,}\
-#[fg=#ffffff,bg=#007eae,bold] %H:%M "
+#[fg=#ffffff,bg=#005e8b,bold] %H:%M "
 
 # The other windows sit on the transparent middle; the current one is named
 # in the top bar, so the bottom lists only the ones you would switch to.
@@ -229,8 +228,8 @@ set -g window-status-format "#[fg=#1c1d1e,bg=default,nobold] #I:#W#F "
 set -g window-status-current-format ""
 
 set -g window-status-separator ""
-set -g window-status-bell-style "bg=#e7124d,fg=#ffffff,bold"
-set -g window-status-activity-style "bg=#c55300,fg=#ffffff,bold"
+set -g window-status-bell-style "bg=#b5002b,fg=#ffffff,bold"
+set -g window-status-activity-style "bg=#a03400,fg=#ffffff,bold"
 
 # --- Top bar: the pane border line, as in the reference layout ---
 # The active pane shows the window in white on black (21:1) and the system
@@ -242,7 +241,7 @@ set -g pane-border-lines single
 set -g pane-border-format "\
 #{?pane_active,\
 #[fg=#ffffff#,bg=#000000#,bold] #I:#W#F#{?window_zoomed_flag, ,} #[fill=#000000]\
-#{?#{==:#{@dot_status_show_system},on},#[align=right]#[fg=#ffffff#,bg=#007eae#,bold] #(~/.local/bin/tmux-status system) ,},\
+#{?#{==:#{@dot_status_show_system},on},#[align=right]#[fg=#ffffff#,bg=#005e8b#,bold] #(~/.local/bin/tmux-status system) ,},\
 #[fg=#003f6a#,bg=#cad1d5] #P: #{pane_current_command} #[fill=#cad1d5]}"
 
 # --- Pane Borders ---
@@ -253,7 +252,7 @@ set -g pane-border-style "fg=#393e40"
 # window block, so the top bar starts at the left edge like the reference.
 set -g pane-active-border-style "fg=#000000,bg=#000000"
 set -g display-panes-colour "#5e3200"
-set -g display-panes-active-colour "#005e8b"
+set -g display-panes-active-colour "#003f6a"
 
 # --- Messages & Menus: the clock's tint, so text stays 7:1 ---
 set -g message-style "bg=#f8e5f9,fg=#612e67"
@@ -261,7 +260,7 @@ set -g message-command-style "bg=#f8e5f9,fg=#612e67"
 set -g mode-style "bg=#cad1d5,fg=#003f6a,bold"
 
 # --- Clock ---
-setw -g clock-mode-colour "#005e8b"
+setw -g clock-mode-colour "#003f6a"
 setw -g clock-mode-style 24
 
 # --- Copy Mode Highlight ---

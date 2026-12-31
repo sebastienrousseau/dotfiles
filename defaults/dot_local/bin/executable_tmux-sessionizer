@@ -26,7 +26,7 @@ set -euo pipefail
 SESSIONIZER_DIRS="${TMUX_SESSIONIZER_DIRS:-$HOME/projects:$HOME/work:$HOME/src:${DOTFILES_DIR:-$HOME/.dotfiles}}"
 
 # --- Colors ---
-DIM=$'\033[2m'
+DIM=$'\033[90m'
 BOLD=$'\033[1m'
 GREEN=$'\033[32m'
 BLUE=$'\033[34m'

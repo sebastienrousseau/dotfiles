@@ -1,0 +1,57 @@
+{{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
+{{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
+{{- $t := index $themes $themeName -}}
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# Appearance
+set font "Inter 11"
+set selection-clipboard clipboard
+set window-title-basename true
+set statusbar-basename true
+
+# Behavior
+set scroll-step 80
+set scroll-page-aware true
+set smooth-scroll true
+set adjust-open "best-fit"
+set pages-per-row 1
+set recolor true
+set recolor-keephue true
+set recolor-reverse-video true
+
+# Search
+set incremental-search true
+set highlight-active-color "{{ $t.ui.accent }}"
+set highlight-color "{{ $t.term.sel_bg }}"
+set highlight-fg "{{ $t.term.sel_fg }}"
+
+# Keybindings
+map <C-=> zoom in
+map <C--> zoom out
+map <C-0> zoom 100%
+map D toggle_page_mode
+map r reload
+
+# Colours of the active theme
+set default-bg "{{ $t.term.bg }}"
+set default-fg "{{ $t.term.fg }}"
+set statusbar-bg "{{ $t.ui.panel }}"
+set statusbar-fg "{{ $t.term.fg }}"
+set inputbar-bg "{{ $t.ui.panel }}"
+set inputbar-fg "{{ $t.term.fg }}"
+set notification-bg "{{ $t.term.bg }}"
+set notification-fg "{{ $t.term.fg }}"
+set notification-error-bg "{{ $t.term.bg }}"
+set notification-error-fg "{{ $t.term.c1 }}"
+set notification-warning-bg "{{ $t.term.bg }}"
+set notification-warning-fg "{{ $t.term.c3 }}"
+set recolor-darkcolor "{{ $t.term.fg }}"
+set recolor-lightcolor "{{ $t.term.bg }}"
+set index-bg "{{ $t.term.bg }}"
+set index-fg "{{ $t.term.fg }}"
+set index-active-bg "{{ $t.term.sel_bg }}"
+set index-active-fg "{{ $t.term.sel_fg }}"
+set completion-bg "{{ $t.ui.panel }}"
+set completion-fg "{{ $t.term.fg }}"
+set completion-highlight-bg "{{ $t.term.sel_bg }}"
+set completion-highlight-fg "{{ $t.term.sel_fg }}"

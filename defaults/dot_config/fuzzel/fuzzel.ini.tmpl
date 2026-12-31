@@ -11,9 +11,10 @@ inner-pad=10
 layer=overlay
 
 [colors]
-background={{ trimPrefix "#" $t.term.bg }}ee
+background={{ trimPrefix "#" $t.term.bg }}ff
 text={{ trimPrefix "#" $t.term.fg }}ff
 match={{ trimPrefix "#" $t.term.c5 }}ff
-selection={{ trimPrefix "#" $t.term.c0 }}ff
-selection-text={{ trimPrefix "#" $t.term.fg }}ff
+selection={{ trimPrefix "#" $t.term.sel_bg }}ff
+selection-text={{ trimPrefix "#" $t.term.sel_fg }}ff
+selection-match={{ trimPrefix "#" $t.term.sel_fg }}ff
 border={{ trimPrefix "#" $t.term.c4 }}ff

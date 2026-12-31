@@ -8,21 +8,21 @@ gui:
   border: rounded
   theme:
     activeBorderColor:
-      - "#89b4fa"
+      - blue
       - bold
     inactiveBorderColor:
-      - "#313244"
+      - default
     optionsTextColor:
       - blue
     selectedLineBgColor:
-      - "#313244"
+      - reverse
     cherryPickedCommitFgColor:
-      - "#89b4fa"
+      - blue
 
 git:
   paging:
     colorArg: always
-    pager: delta --dark --paging=never
+    pager: delta --paging=never
   log:
     showGraph: always
 

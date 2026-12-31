@@ -55,6 +55,13 @@ theme_transaction_targets() {
     "$HOME/.config/waybar/config.jsonc" \
     "$HOME/.config/waybar/style.css" \
     "$HOME/.config/niri/config.kdl" \
+    "$HOME/.config/btop/themes/dotfiles.theme" \
+    "$HOME/.config/k9s/skins/dotfiles.yaml" \
+    "$HOME/.config/zellij/config.kdl" \
+    "$HOME/.config/zathura/zathurarc" \
+    "$HOME/.config/mako/config" \
+    "$HOME/.config/swaylock/config" \
+    "$HOME/.Xresources" \
     "$HOME/.codex/config.toml" \
     "$HOME/.claude/settings.json" \
     "$HOME/.gemini/settings.json" \

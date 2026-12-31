@@ -131,7 +131,7 @@ or when a row names none.
 | every size is drawn; one with no room says so | `every_size_is_drawn_without_a_line_too_wide` `a_window_with_no_room_says_so_and_comes_back` `the_box_never_takes_the_whole_window` |
 | what matters is in sight in every tile | `a_question_can_be_answered_in_every_tile` `the_chosen_entry_is_in_sight_in_every_tile` `the_chosen_thread_is_in_sight_in_every_tile` `a_narrow_window_says_what_other_threads_want` |
 | the threads and the panel can be hidden | `the_panes_are_hidden_and_shown_again` |
-| the active theme, on a terminal of its kind; light and dark | `a_palette_is_used_only_on_a_terminal_of_its_kind` `a_terminal_that_is_light_gets_the_light_colours` `text_on_the_raised_ground_can_be_read` |
+| the active theme, on a terminal of its kind; light and dark | `a_palette_is_used_only_on_a_terminal_of_its_kind` `a_terminal_that_is_light_gets_the_light_colours` `every_ink_can_be_read_whatever_the_palette_says` |
 | `NO_COLOR` | `without_colour_nothing_is_coloured` |
 | `DOTFILES_NO_MOTION=1`: no moving sign, no count of seconds, no blinking | `nothing_moves_where_the_person_wants_no_motion` |
 

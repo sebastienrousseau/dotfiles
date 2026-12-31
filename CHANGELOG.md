@@ -7,6 +7,7 @@ This file documents all notable changes to this project. The format follows [Kee
 ### Security
 
 - `dot ai` no longer lets an agent run a program outside its sandbox. An agent could make a repository inside the project whose settings named one, and the snapshot of the next turn ran it. Snapshots now use a git folder of their own, `~/.local/state/dot-ai/snapshots`, and never read the project's git settings.
+- `dot update` can no longer take this project's own repository for someone else's, whose signatures it does not check. Two processes raced to say which it is, and very rarely an unsigned commit was let through. Whatever cannot be told is refused now.
 - SSH uses post-quantum key exchange only. The classical `curve25519` was still a fallback, and what is recorded over it can be read once a quantum computer exists. GitHub, GitLab, Codeberg and Bitbucket have it. A server that does not is refused; `~/.ssh/config.d/*.conf` can name it as an exception with `KexAlgorithms +curve25519-sha256`.
 
 ### Added
@@ -30,6 +31,9 @@ This file documents all notable changes to this project. The format follows [Kee
 - Codex asks before it changes a file instead of giving up, and always asks you, never a model of its own.
 - `Esc` stops an agent within two seconds in `dot ai`, also one that is slow to confirm it.
 - The sign-in of `dot ai login agy` is no longer lost when Antigravity runs outside the sandbox.
+- All text of every program has a contrast of at least 7:1 (WCAG 2.2 AAA) in all 296 themes, light and dark. fzf, bat, delta, lazygit, yazi, starship and `ls` take the 16 colours of the terminal; btop, k9s, Zellij, Zathura, Mako, swaylock and old X11 terminals now follow the theme instead of a fixed dark one.
+- The status lines of `dot` and `dot ai` reach 7:1 too. In light themes a green "ready" was at about 2:1. A colour of the theme that cannot be read is moved until it can.
+- Fuzzel's chosen line in light themes can be read: it was black on black. Waybar draws text on solid ground, and tmux's bars reach 7:1 at any font size.
 - On Beonux `cat` shows the text in the terminal's own colours, readable on dark and light, without a frame or numbers.
 - On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.

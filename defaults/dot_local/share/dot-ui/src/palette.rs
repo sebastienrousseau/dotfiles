@@ -9,7 +9,8 @@
 //! `~/.config/dotfiles/palette.env`. Where one is not set or no colour, and
 //! where the terminal is light while the theme is dark or the reverse (an ssh
 //! session, a terminal that has no theme of ours), a fixed pair is used: one
-//! colour for light backgrounds, one for dark ones, each at 4.5:1 or better.
+//! colour for light backgrounds, one for dark ones, held to 7:1 like
+//! every other ink ([`Colour::readable_on`]).
 
 use crate::colour::Colour;
 use crate::terminal::Profile;
@@ -84,12 +85,15 @@ impl Palette {
                 })
             })
         };
+        let own = Colour::parse(environment.var("DOT_UI_BG")).filter(|_| has_theme);
+        let grounds = own.map_or_else(|| usual(background).to_vec(), |ground| vec![ground]);
+        let ink = |name, fixed| colour(name, fixed).readable_on(&grounds);
         Self {
-            accent: colour("DOT_UI_ACCENT", ACCENT),
-            success: colour("DOT_UI_SUCCESS", SUCCESS),
-            warning: colour("DOT_UI_WARNING", WARNING),
-            error: colour("DOT_UI_ERROR", ERROR),
-            info: colour("DOT_UI_INFO", INFO),
+            accent: ink("DOT_UI_ACCENT", ACCENT),
+            success: ink("DOT_UI_SUCCESS", SUCCESS),
+            warning: ink("DOT_UI_WARNING", WARNING),
+            error: ink("DOT_UI_ERROR", ERROR),
+            info: ink("DOT_UI_INFO", INFO),
             border: colour("DOT_UI_BORDER", [BORDER; 2]),
         }
     }
@@ -104,6 +108,15 @@ impl Palette {
             ..Self::load(environment, Background::Dark)
         }
     }
+}
+
+/// The backgrounds that people use, where the theme does not say its own.
+fn usual(background: Background) -> [Colour; 3] {
+    match background {
+        Background::Light => [[0xFF; 3], [0xEF, 0xF1, 0xF5], [0xFD, 0xF6, 0xE3]],
+        Background::Dark => [[0x00; 3], [0x1E, 0x1E, 0x2E], [0x28, 0x2A, 0x36]],
+    }
+    .map(Colour::new)
 }
 
 /// Whether the theme is for such a background. One that does not say, and a
@@ -182,11 +195,6 @@ mod tests {
         variables.iter().copied().collect()
     }
 
-    fn contrast(a: Colour, b: Colour) -> f64 {
-        let (a, b) = (a.luminance(), b.luminance());
-        (a.max(b) + 0.05) / (a.min(b) + 0.05)
-    }
-
     /// The fields in the order of [`Palette`].
     fn fields(p: &Palette) -> [Colour; 6] {
         [p.accent, p.success, p.warning, p.error, p.info, p.border]
@@ -201,7 +209,7 @@ mod tests {
         "DOT_UI_BORDER",
     ];
 
-    /// What is read is at 4.5:1 or better on the backgrounds people use; the
+    /// What is read is at 7:1 or better on the backgrounds people use; the
     /// border, which is no text, at 3:1.
     #[test]
     fn the_fixed_colours_read_on_light_and_dark_backgrounds() {
@@ -211,9 +219,9 @@ mod tests {
         ] {
             let fixed = Palette::load(&Environment::default(), kind);
             for (name, colour) in NAMES.iter().zip(fields(&fixed)) {
-                let least = if *name == "DOT_UI_BORDER" { 3.0 } else { 4.5 };
+                let least = if *name == "DOT_UI_BORDER" { 3.0 } else { 7.0 };
                 for background in backgrounds {
-                    let got = contrast(colour, Colour::parse(background).unwrap());
+                    let got = colour.contrast(Colour::parse(background).unwrap());
                     assert!(got >= least, "{name} on {background}: {got:.2}");
                 }
             }
@@ -222,7 +230,7 @@ mod tests {
 
     #[test]
     fn each_variable_sets_its_own_colour() {
-        let values = ["#111", "#222", "#333", "#444", "#555", "#666"];
+        let values = ["#bbb", "#ccc", "#ddd", "#eee", "#fff", "#666"];
         let pairs: Vec<(&str, &str)> = NAMES.into_iter().zip(values).collect();
         let themed = Palette::load(&environment(&pairs), Dark);
         for (got, want) in fields(&themed).into_iter().zip(values) {
@@ -233,10 +241,10 @@ mod tests {
     #[test]
     fn a_variable_that_is_no_colour_is_left_out() {
         let fixed = Palette::load(&Environment::default(), Dark);
-        let env = environment(&[("DOT_UI_ACCENT", "teal"), ("DOT_UI_ERROR", "#e01010")]);
+        let env = environment(&[("DOT_UI_ACCENT", "teal"), ("DOT_UI_ERROR", "#ffb0b0")]);
         let themed = Palette::load(&env, Dark);
         assert_eq!(themed.accent, fixed.accent);
-        assert_eq!(Some(themed.error), Colour::parse("#e01010"));
+        assert_eq!(Some(themed.error), Colour::parse("#ffb0b0"));
         assert_eq!(themed.success, fixed.success);
     }
 
@@ -249,8 +257,10 @@ mod tests {
                 ("TERM", term),
             ])
         };
+        // On a dark ground the ink is lighter than the theme has it.
         let is_used = |bg, term, background| {
-            Some(Palette::load(&theme(bg, term), background).accent) == Colour::parse("#123456")
+            let used = Palette::load(&theme(bg, term), background).accent;
+            used != Palette::load(&Environment::default(), background).accent
         };
         assert!(is_used("#1e1e2e", "xterm", Dark));
         assert!(!is_used("#1e1e2e", "xterm", Light));
@@ -259,6 +269,23 @@ mod tests {
         assert!(is_used("#1e1e2e", "tmux-256color", Light));
         assert!(is_used("#1e1e2e", "screen", Light));
         assert!(is_used("nope", "xterm", Light));
+    }
+
+    /// A theme's green for a block is at 2:1 as text on its light ground.
+    #[test]
+    fn a_theme_whose_colours_cannot_be_read_is_put_right() {
+        for (ground, ink, kind) in [("#e9f4fa", "#34c759", Light), ("#121e25", "#224051", Dark)] {
+            let env = environment(&[("DOT_UI_BG", ground), ("DOT_UI_SUCCESS", ink)]);
+            let used = Palette::load(&env, kind).success;
+            let got = used.contrast(Colour::parse(ground).unwrap());
+            assert!((7.0..7.6).contains(&got), "{ink} on {ground}: {got:.2}");
+        }
+        let fine = environment(&[("DOT_UI_BG", "#e9f4fa"), ("DOT_UI_SUCCESS", "#005f08")]);
+        let used = Palette::load(&fine, Light).success;
+        assert_eq!(Some(used), Colour::parse("#005f08"), "one that can is left");
+        let grey = Colour::parse("#777").unwrap();
+        let white = grey.readable_on(&[grey]);
+        assert_eq!(Some(white), Colour::parse("#000"), "as far as it goes");
     }
 
     #[test]
@@ -290,7 +317,7 @@ mod tests {
     fn the_title_is_the_background_on_the_accent() {
         let palette = Palette::load(&Environment::default(), Dark);
         let styles = Styles::new(&palette, Profile::TrueColour);
-        assert_eq!(styles.logo.paint("x"), "\x1b[1;7;38;2;165;139;250mx\x1b[0m");
+        assert_eq!(styles.logo.paint("x"), "\x1b[1;7;38;2;190;171;251mx\x1b[0m");
         assert_eq!(styles.strong.paint("x"), "\x1b[1mx\x1b[0m");
     }
 }

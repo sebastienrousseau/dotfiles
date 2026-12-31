@@ -22,25 +22,20 @@
 {{- $warning := $t.ui.warning -}}
 {{- $status_text := (index $t.ui "status_text") | default $t.ui.accent_text -}}
 {{- $muted := (index $t.ui "text_muted") | default $t.term.fg -}}
-{{- /* Bar labels at 18pt or more are WCAG large text (AAA 4.5:1), which lets
-       every session block be Apple's exact Default colour; smaller fonts use
-       the 7:1 table. */ -}}
-{{- $largeText := ge (int (default 20 (index . "terminal_font_size"))) 18 -}}
-{{- $sessionTable := ternary "apple_sessions_large" "apple_sessions" $largeText -}}
-{{- $sessions := dig $sessionTable $t.mode (list) . -}}
+{{- $sessions := dig "apple_sessions" $t.mode (list) . -}}
 {{- /* The bars' fixed right-hand colour (Apple cyan) and the prefix/bell and
        activity blocks, all white-labelled Apple colours from apple.toml.
        Without the Apple table, audited theme pairs stand in. */ -}}
-{{- $barPair := dig $sessionTable "bar" (printf "%s/%s" ((index $t.ui "secondary") | default $t.ui.accent) $accent_text) . -}}
+{{- $barPair := dig "apple_sessions" "bar" (printf "%s/%s" ((index $t.ui "secondary") | default $t.ui.accent) $accent_text) . -}}
 {{- $bar := index (splitList "/" $barPair) 0 -}}
 {{- $bar_text := index (splitList "/" $barPair) 1 -}}
-{{- $alertPair := dig $sessionTable "alert" (printf "%s/%s" $t.ui.error ((index $t.ui "status_text") | default $accent_text)) . -}}
+{{- $alertPair := dig "apple_sessions" "alert" (printf "%s/%s" $t.ui.error ((index $t.ui "status_text") | default $accent_text)) . -}}
 {{- $alert := index (splitList "/" $alertPair) 0 -}}
 {{- $alert_text := index (splitList "/" $alertPair) 1 -}}
-{{- $activityPair := dig $sessionTable "activity" (printf "%s/%s" $t.ui.warning ((index $t.ui "status_text") | default $accent_text)) . -}}
+{{- $activityPair := dig "apple_sessions" "activity" (printf "%s/%s" $t.ui.warning ((index $t.ui "status_text") | default $accent_text)) . -}}
 {{- $activity := index (splitList "/" $activityPair) 0 -}}
 {{- $activity_text := index (splitList "/" $activityPair) 1 -}}
-{{- $framePair := dig $sessionTable "frame" "#000000/#ffffff" . -}}
+{{- $framePair := dig "apple_sessions" "frame" "#000000/#ffffff" . -}}
 {{- $frame := index (splitList "/" $framePair) 0 -}}
 {{- $frame_text := index (splitList "/" $framePair) 1 -}}
 {{- /* Badge styles, written once. Inside a #{?...} branch (the top bar) a
@@ -244,11 +239,10 @@ bind Q confirm-before -p "kill all sessions? (y/n)" kill-server
 # indicators on Apple cyan; the bottom bar is the session's own Apple colour
 # (unique per session) with the time on the same cyan. Bar blocks are Apple's
 # Increased contrast (light) values, the deep variants Apple defines for
-# white text (exact at 18pt and up). Cyan is never a session colour. Nothing
+# white text, or deeper: every label reads at 7:1. Cyan is never a session colour. Nothing
 # appears in both bars, and nothing depends on the window width.
 # Following the Apple HIG colour guidance:
-#   - colour on large areas, white labels on every bar block (7:1, or WCAG
-#     large-text 4.5:1 for Apple's exact values at 18pt and up);
+#   - colour on large areas, white labels on every bar block, at 7:1;
 #   - one meaning per colour: session colour = this session, cyan = the
 #     fixed readouts (time, indicators), error = prefix armed or bell,
 #     warning = activity;
@@ -331,7 +325,7 @@ set -g pane-border-style "fg={{ $muted }}"
 # window block, so the top bar starts at the left edge like the reference.
 set -g pane-active-border-style "fg={{ $frame }},bg={{ $frame }}"
 set -g display-panes-colour "{{ $tertiary }}"
-set -g display-panes-active-colour "{{ $accent }}"
+set -g display-panes-active-colour "{{ $accent_on }}"
 
 # --- Messages & Menus: the clock's tint, so text stays 7:1 ---
 set -g message-style "bg={{ $clock_bg }},fg={{ $clock_fg }}"
@@ -339,7 +333,7 @@ set -g message-command-style "bg={{ $clock_bg }},fg={{ $clock_fg }}"
 set -g mode-style "bg={{ $border }},fg={{ $accent_on }},bold"
 
 # --- Clock ---
-setw -g clock-mode-colour "{{ $accent }}"
+setw -g clock-mode-colour "{{ $accent_on }}"
 setw -g clock-mode-style 24
 
 # --- Copy Mode Highlight ---

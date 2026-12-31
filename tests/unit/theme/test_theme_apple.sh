@@ -61,31 +61,19 @@ print(sorted(n for n in apple.SYSTEM if apple._near_bar(n)))
 ')"
 assert_equals "['cyan', 'teal']" "$got" "10 distinct white-labelled 7:1 blocks; cyan (the bar) and teal (next to it) are reserved"
 
-test_start "apple_large_text_bar_blocks_are_exact_increased_contrast_values"
-# White labels need deep blocks; Apple defines one per colour, its Increased
-# contrast (light) value, which reads at 4.5:1 or more under white.
-got="$(py '
-s = apple.sessions(apple.LARGE_TEXT_RATIO)
-exact = [apple.SYSTEM[n][2] for n in apple.SYSTEM if not apple._near_bar(n)]
-assert [b for b, _ in s] == exact, s
-assert all(aaa.contrast(aaa.hex_rgb(b), aaa.hex_rgb("#ffffff")) >= 4.5 for b, _ in s)
-print(apple.bar_block("cyan", apple.LARGE_TEXT_RATIO), apple.bar_block("pink", apple.LARGE_TEXT_RATIO))
-')"
-assert_equals "#007eae #e7124d" "$got" "exact Apple values under white at WCAG AAA large text; cyan bar and pink alert too"
-
-test_start "apple_session_table_follows_font_size"
-# Bar labels at 18pt or more are large text: exact Apple values; smaller
-# fonts deepen them further to 7:1 under white.
+test_start "apple_bar_labels_read_at_7_to_1_at_any_font_size"
+# A phone or a zoomed-out window draws the bar small whatever the settings
+# say, so it is never counted as large text.
 if command -v chezmoi >/dev/null 2>&1; then
   for size in 20 12; do
     chezmoi execute-template --source "$REPO_ROOT/defaults" \
       --override-data "{\"theme\":\"maui-dark\",\"terminal_font_size\":$size}" \
       <"$REPO_ROOT/defaults/dot_config/tmux/tmux.conf.tmpl" >"$WORK/tmux-$size.conf"
   done
-  assert_file_contains "$WORK/tmux-20.conf" "apply-colours '#e9152d/#ffffff'"
-  assert_file_contains "$WORK/tmux-12.conf" "apply-colours '#b6000b/#ffffff'"
-  assert_file_contains "$WORK/tmux-20.conf" '#[fg=#ffffff,bg=#007eae,bold] %H:%M "'
-  assert_equals "0" "$(grep -c '#007eae/' "$WORK/tmux-20.conf")" "cyan is never handed to a session"
+  assert_equals "" "$(diff "$WORK/tmux-20.conf" "$WORK/tmux-12.conf")" "the same bars"
+  assert_file_contains "$WORK/tmux-20.conf" "apply-colours '#b6000b/#ffffff'"
+  assert_file_contains "$WORK/tmux-20.conf" '#[fg=#ffffff,bg=#005e8b,bold] %H:%M "'
+  assert_equals "0" "$(grep -c '#005e8b/' "$WORK/tmux-20.conf")" "cyan is never handed to a session"
 else
   test_skip "chezmoi is not installed"
 fi

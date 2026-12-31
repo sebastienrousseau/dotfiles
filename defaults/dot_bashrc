@@ -56,6 +56,9 @@ case $- in
   *) return ;;
 esac
 
+# fzf in the colours of the terminal, as in .chezmoitemplates/fzf-terminal-colors.
+export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:---color=16,fg:-1,bg:-1,hl:12,fg+:-1:bold,bg+:-1,hl+:12:bold,info:8,border:8,label:8,separator:8,scrollbar:8,preview-border:8,preview-scrollbar:8,prompt:12,pointer:12,marker:2,spinner:12,header:8,gutter:-1,query:-1,disabled:8}"
+
 # --- Shell Options ---
 # Enable useful Bash options
 shopt -s histappend   # Append to history instead of overwriting
