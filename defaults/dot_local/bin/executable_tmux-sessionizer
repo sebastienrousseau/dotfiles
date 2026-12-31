@@ -11,6 +11,7 @@
 ##   tmux-sessionizer /path/to/project    # Create/switch directly
 ##   tmux-sessionizer --kill              # Kill a session interactively
 ##   tmux-sessionizer --list              # Print what the picker offers
+##   tmux-sessionizer --clean [--yes]     # End agents' sessions that are over
 ##
 ## # Configuration
 ##   TMUX_SESSIONIZER_DIRS    Search paths (colon-separated)
@@ -68,7 +69,7 @@ zoxide_dirs() {
 
 # Get active tmux sessions with metadata
 active_sessions() {
-  tmux list-sessions -F "#{session_name}|#{session_windows}w|#{?session_attached,attached,}" 2>/dev/null || true
+  tmux list-sessions -F "#{session_name}|#{session_windows}w|#{?session_attached,attached,}|#{@dot_state}" 2>/dev/null || true
 }
 
 # Format session name from path, as long as it is
@@ -109,13 +110,80 @@ list_line() {
   printf '%s\t%s\t%s\n' "$1$NC" "$2$NC" "$3$NC"
 }
 
+# state_of STATE: what the agent of a session does, eight letters wide, and
+# blanks for a session that has none. The one that waits for you stands out.
+state_of() {
+  case "$1" in
+    "" | gone) printf '%9s' "" ;;
+    blocked | error) printf '%s%-8s%s ' "$RED$BOLD" "$1" "$NC" ;;
+    *) printf '%s%-8s%s ' "$BLUE" "$1" "$NC" ;;
+  esac
+}
+
+# without_end_blanks: a screen that is not full ends in empty lines.
+without_end_blanks() {
+  awk 'NF { for (; blank > 0; blank--) print ""; print; next } { blank++ }'
+}
+
+# preview_of LINE: what a line of the list stands for, for fzf's preview: the
+# end of the session's screen, or the files of the folder.
+preview_of() {
+  local target
+  target="$(resolve_selection "$1")" || return 0
+  case "$target" in
+    session:*) tmux capture-pane -ep -t "=${target#*:}:" 2>/dev/null | without_end_blanks | tail -n "${FZF_PREVIEW_LINES:-40}" ;;
+    dir:*) ls -A -- "${target#*:}" ;;
+  esac
+}
+
+# only_shells SESSION: whether each of its panes shows a shell and no program.
+only_shells() {
+  local programs
+  programs="$(tmux list-panes -s -t "=$1:" -F '#{pane_current_command}' 2>/dev/null)" || return 1
+  [[ -n "$programs" ]] && ! grep -qvxE '(ba|z|fi|da)?sh|nu|pwsh' <<<"$programs"
+}
+
+# sessions_over: the sessions of agents that ended: nobody looks at them, and
+# only a shell is left. Never one of yours (MASTER-...), and never one of
+# which that is not certain.
+sessions_over() {
+  local name attached agent state
+  while IFS='|' read -r name attached agent state; do
+    [[ "$attached" == 0 && -n "$agent" && "$state" == gone && "$name" != MASTER-* ]] || continue
+    ! only_shells "$name" || printf '%s\n' "$name"
+  done < <(tmux list-sessions -F '#{session_name}|#{session_attached}|#{@dot_agent_bin}#{@dot_agent}|#{@dot_state}' 2>/dev/null)
+}
+
+# clean_sessions [--yes]: name them; end them only when asked to.
+clean_sessions() {
+  local name over
+  over="$(sessions_over)"
+  if [[ -z "$over" ]]; then
+    echo "No agent's session is over."
+    return
+  fi
+  while IFS= read -r name; do
+    if [[ "${1:-}" == --yes ]]; then
+      tmux kill-session -t "=$name:" && echo "${RED}Ended:${NC} $name"
+    else
+      echo "Over: $name"
+    fi
+  done <<<"$over"
+  [[ "${1:-}" == --yes ]] || echo "End them with: tmux-sessionizer --clean --yes"
+}
+
 # Active sessions (green icon)
 list_sessions() {
-  local sessions name windows attached suffix
+  local sessions name windows attached state suffix widest=0
   sessions=$(active_sessions)
   [[ -n "$sessions" ]] || return 0
-  while IFS='|' read -r name windows attached; do
-    suffix="${DIM}${windows}${NC}"
+  while IFS='|' read -r name _; do
+    ((${#name} <= widest)) || widest=${#name}
+  done <<<"$sessions"
+  while IFS='|' read -r name windows attached state; do
+    # As wide as the longest name, so that the states stand below each other.
+    printf -v suffix '%*s' "$((widest - ${#name}))" ""
+    suffix="$suffix$(state_of "$state")${DIM}${windows}${NC}"
     [[ -n "$attached" ]] && suffix="${suffix} ${GREEN}${attached}${NC}"
     list_line "${GREEN}●" "${BOLD}${name}" "$suffix"
   done <<<"$sessions"
@@ -245,6 +313,41 @@ kill_session() {
   fi
 }
 
+# pick: the list in fzf, then the session that was chosen.
+pick() {
+  local list
+  list=$(build_list)
+
+  if [[ -z "$list" ]]; then
+    echo "${RED}No sessions or directories found.${NC}" >&2
+    exit 1
+  fi
+
+  local selected self relist
+  self="bash $(printf '%q' "$0")"
+  relist="$self --list"
+  selected=$(
+    printf '%s\n' "$list" | fzf \
+      --ansi \
+      --delimiter '\t' \
+      --tabstop 1 \
+      --header "tmux sessions  (Ctrl-X: kill)" \
+      --prompt "❱ " \
+      --height 60% \
+      --reverse \
+      --no-sort \
+      --preview "$self --preview {}" \
+      --preview-window 'right,50%,<40(down,40%)' \
+      --bind "ctrl-x:execute-silent(tmux kill-session -t \"=\"{2}\":\" 2>/dev/null)+reload($relist)"
+  ) || exit 0
+
+  if [[ -n "$selected" ]]; then
+    local target
+    target=$(resolve_selection "$selected")
+    switch_to "$target"
+  fi
+}
+
 # --- Main ---
 main() {
   # Handle flags
@@ -257,6 +360,14 @@ main() {
       build_list
       return
       ;;
+    --clean)
+      clean_sessions "${2:-}"
+      return
+      ;;
+    --preview) # what the picker shows beside a line
+      preview_of "${2:-}"
+      return
+      ;;
     --name) # the session of a folder, for scripts
       session_of_dir "${2:?--name needs a folder}"
       return
@@ -264,7 +375,7 @@ main() {
     --help | -h)
       echo "${BOLD}tmux-sessionizer${NC} — fuzzy project session manager"
       echo ""
-      echo "Usage: tmux-sessionizer [path | --kill | --list | --name <folder> | --help]"
+      echo "Usage: tmux-sessionizer [path | --kill | --list | --clean [--yes] | --name <folder> | --help]"
       echo ""
       echo "Keybindings:"
       echo "  Enter     Switch to session"
@@ -279,36 +390,7 @@ main() {
     return
   fi
 
-  # Interactive picker
-  local list
-  list=$(build_list)
-
-  if [[ -z "$list" ]]; then
-    echo "${RED}No sessions or directories found.${NC}" >&2
-    exit 1
-  fi
-
-  local selected relist
-  relist="bash $(printf '%q' "$0") --list"
-  selected=$(
-    printf '%s\n' "$list" | fzf \
-      --ansi \
-      --delimiter '\t' \
-      --tabstop 4 \
-      --header "tmux sessions  (Ctrl-X: kill)" \
-      --prompt "❱ " \
-      --height 60% \
-      --reverse \
-      --no-sort \
-      --no-preview \
-      --bind "ctrl-x:execute-silent(tmux kill-session -t \"=\"{2}\":\" 2>/dev/null)+reload($relist)"
-  ) || exit 0
-
-  if [[ -n "$selected" ]]; then
-    local target
-    target=$(resolve_selection "$selected")
-    switch_to "$target"
-  fi
+  pick
 }
 
 main "$@"

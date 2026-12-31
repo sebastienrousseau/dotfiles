@@ -268,7 +268,9 @@ set -g status-justify left
 # Transparent between the badges, as in the reference: the terminal's own
 # background with the theme's text colour (7:1 on it in light and dark).
 set -g status-style "bg=default,fg={{ $t.term.fg }}"
-set -g status-left-length 40
+set -g status-left-length 54
+# In a tmux that was started over SSH, the computer's name is first.
+if-shell '[ -n "$SSH_CONNECTION" ]' 'set -g @dot_remote 1' 'set -g @dot_remote ""'
 set -g status-right-length 120
 
 # User-overridable modules. `set -o` keeps values from a local tmux.conf or
@@ -279,9 +281,12 @@ set -ogq @dot_status_show_agents on
 
 # Mode badge (like Neovim's NORMAL): the session on its own colour, PREFIX
 # on the alert colour while the prefix is armed, COPY in copy mode. Each
-# state is named in text, not colour alone.
+# state is named in text, not colour alone. From 60 columns on, the computer
+# (over SSH) stands before the name and what the agent does after it
+# (docs/SESSIONS.md); in less, the name alone has the place.
 set -g status-left "\
-#[fg=#{?client_prefix,{{ $alert_text }},#{@dot_session_text}},bg=#{?client_prefix,{{ $alert }},#{@dot_session_colour}},bold] #{?client_prefix, PREFIX,#{?pane_in_mode,COPY, #S}} \
+#[fg=#{?client_prefix,{{ $alert_text }},#{@dot_session_text}},bg=#{?client_prefix,{{ $alert }},#{@dot_session_colour}},bold] #{?client_prefix, PREFIX,#{?pane_in_mode,COPY, #{?#{&&:#{@dot_remote},#{e|>=:#{client_width},60}},#{=12:host_short}: ,}#S}}\
+#{?#{&&:#{&&:#{@dot_state},#{!=:#{@dot_state},gone}},#{e|>=:#{client_width},60}}, · #{@dot_state},} \
 #[bg=default,nobold] "
 
 # Context on the transparent middle, then the time on its cyan badge.

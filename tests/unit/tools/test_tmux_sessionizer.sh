@@ -73,7 +73,7 @@ test_start "the_list_has_sessions_then_folders_once"
 sess PICK=nothing-matches 'SESSIONS=web|2w|attached notes|1w|' \
   "FRECENT=$WORK/src/web\n$WORK/src/api.v2\n$WORK/gone\n" --
 assert_equals "0:" "$RC:$CALLS" "leaving the picker changes nothing"
-assert_equals $'●\tweb\t2w attached\n●\tnotes\t1w\n◆\tapi_v2\t'"$WORK/src/api.v2" "$(sed -n 1,3p <<<"$LIST")" \
+assert_equals $'●\tweb\t2w attached\n●\tnotes\t1w\n◆\tapi_v2\t'"$WORK/src/api.v2" "$(sed -n 1,3p <<<"$LIST" | tr -s ' ' | sed $'s/\t /\t/')" \
   "sessions first, then zoxide's folders, without the open or missing ones"
 assert_equals "1" "$(grep -c '○' <<<"$LIST")" "of the project folders, only the one not listed yet"
 assert_contains $'○\tcmd\t'"$WORK/src/api.v2/cmd" "$LIST" "two levels down"
@@ -166,7 +166,7 @@ assert_equals "0:" "$RC:$CALLS" "exits 0 and sends tmux nothing"
 test_start "help_and_missing_tools"
 sess -- --help
 assert_equals "0" "$RC" "--help exits 0"
-assert_contains "Usage: tmux-sessionizer [path | --kill | --list | --name <folder> | --help]" "$OUT" "and shows the usage"
+assert_contains "Usage: tmux-sessionizer [path | --kill | --list | --clean [--yes] | --name <folder> | --help]" "$OUT" "and shows the usage"
 sess "PATH=$HOST" --
 assert_equals "1" "$RC" "without fzf it exits 1"
 assert_contains "fzf required" "$OUT" "and names it"
