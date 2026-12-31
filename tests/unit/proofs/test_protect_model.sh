@@ -125,7 +125,7 @@ esac
 EOF
   rm -f "$WORK/kept"
   SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOTFILES_DOH=1)
-  sealed "$REPO_ROOT/scripts/security/dns-doh.sh" >/dev/null
+  sealed "$REPO_ROOT/plugins/security/libexec/dns-doh.sh" >/dev/null
   [[ ! -e "$WORK/kept" ]] || stays=yes
   printf '%s\t%s\n' "$1" "$stays"
 }

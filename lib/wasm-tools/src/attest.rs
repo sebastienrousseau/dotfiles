@@ -5,7 +5,7 @@
 //! `dot attest` emits, and checking it is why this crate compiles to
 //! WebAssembly.
 //!
-//! `scripts/diagnostics/workstation-attestation.sh` writes a JSON record
+//! `plugins/attest/libexec/workstation-attestation.sh` writes a JSON record
 //! describing a machine: its version, platform, git signing configuration,
 //! agent profile and MCP posture. Until now nothing read it back. A
 //! reviewer handed one of those records had to write their own checker, or
@@ -71,7 +71,7 @@ pub const REQUIRED_STRINGS: &[&str] = &[
 pub const REQUIRED_ENUMS: &[(&str, &[&str])] = &[
     ("git_signing.format", &["ssh", "openpgp", "x509"]),
     ("agent.current_profile", &["ask", "plan", "apply", "audit"]),
-    // `scripts/diagnostics/mcp-doctor.sh` reports exactly one of
+    // `plugins/mcp/libexec/mcp-doctor.sh` reports exactly one of
     // `healthy`, `warning` or `failed`; only the first is compliant.
     ("mcp.doctor.status", &["healthy"]),
 ];

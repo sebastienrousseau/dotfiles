@@ -12,7 +12,7 @@ SCRIPTS=(
   "$REPO_ROOT/scripts/diagnostics/scorecard.sh"
   "$REPO_ROOT/scripts/diagnostics/perf.sh"
   "$REPO_ROOT/scripts/diagnostics/conflicts.sh"
-  "$REPO_ROOT/scripts/diagnostics/version-locks.sh"
+  "$REPO_ROOT/plugins/tool/libexec/version-locks.sh"
   "$REPO_ROOT/scripts/diagnostics/snapshot.sh"
   "$REPO_ROOT/scripts/ops/setup.sh"
 )

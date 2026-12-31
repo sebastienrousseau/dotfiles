@@ -90,10 +90,10 @@ for lib in ui.sh ui-ask.sh ui-steps.sh ui-table.sh ui-progress.sh utils.sh sdk.s
 done
 ln -sf "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$SRC/plugins/secret/libexec/secret/secrets_provider.sh"
 ln -sf "$SCRIPT_FILE" "$SRC/plugins/secret/libexec/secrets.sh"
-: >"$SRC/scripts/secrets/age-init.sh"
-: >"$SRC/scripts/secrets/create-secrets-file.sh"
-: >"$SRC/scripts/secrets/encrypt-ssh-key.sh"
-: >"$SRC/scripts/security/ssh-cert.sh"
+: >"$SRC/plugins/secret/libexec/age-init.sh"
+: >"$SRC/plugins/secret/libexec/create-secrets-file.sh"
+: >"$SRC/plugins/secret/libexec/encrypt-ssh-key.sh"
+: >"$SRC/plugins/secret/libexec/ssh-cert.sh"
 cat >"$SRC/.chezmoidata.toml" <<'TOML'
 [secrets.policy]
 provider = "pass"

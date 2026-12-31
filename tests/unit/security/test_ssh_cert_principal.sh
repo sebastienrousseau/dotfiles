@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-CERT_SCRIPT="$REPO_ROOT/scripts/security/ssh-cert.sh"
+CERT_SCRIPT="$REPO_ROOT/plugins/secret/libexec/ssh-cert.sh"
 WORK="$(mktemp -d -t dot-ssh-cert.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/bin" "$WORK/home/.ssh"

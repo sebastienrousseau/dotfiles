@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Platform dispatch in scripts/security/telemetry-kill.sh.
+# Platform dispatch in plugins/security/libexec/telemetry-kill.sh.
 #
 # The script does different work on Linux, macOS and everything else, and on
 # any one machine only one of those arms can run — so the Linux block was
@@ -18,7 +18,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
-TK_FILE="$REPO_ROOT/scripts/security/telemetry-kill.sh"
+TK_FILE="$REPO_ROOT/plugins/security/libexec/telemetry-kill.sh"
 
 WORK="$(mktemp -d -t telemetry.XXXXXX)"
 cov_setup_sandbox

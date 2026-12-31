@@ -211,7 +211,7 @@ does not exist.
 | `ci-enforced.yml` | Lint / Complexity ratchet | `python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet (Go) | `python3 tools/ci/complexity_polyglot.py --lang go` | unrestricted | — |
 | `ci-enforced.yml` | Test / Mutation | `python3 tools/ci/mutation-test.py --base origin/main --min-score 90` | unrestricted | — |
-| `ci-enforced.yml` | Security / Policy Script | `bash scripts/security/enforce-policies.sh` | unrestricted | — |
+| `ci-enforced.yml` | Security / Policy Script | `bash plugins/security/libexec/enforce-policies.sh` | unrestricted | — |
 | `ci-enforced.yml` | Toolchain / mise install (Linux) | `mise install` | unrestricted | — |
 | `ci-enforced.yml` | Proofs | `make proofs` | unrestricted | — |
 | `ci-enforced.yml` | Coverage | `make lint` | reusable | — |
@@ -392,7 +392,7 @@ does not exist.
 | `security-enhanced.yml` | Security / Dependencies | `python3 tools/ci/check-dependency-baseline.py && python3 tools/ci/check-rust-supply-chain.py && python3 tools/ci/check-osv-lockfiles.py` | unrestricted | — |
 | `security-enhanced.yml` | Security / Infrastructure | `checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/` | unrestricted | — |
 | `security-enhanced.yml` | Security / Container | `detect-secrets scan --baseline .secrets.baseline` | unrestricted | — |
-| `security-enhanced.yml` | Security / Policy Enforcement | `bash scripts/security/enforce-policies.sh` | reusable | — |
+| `security-enhanced.yml` | Security / Policy Enforcement | `bash plugins/security/libexec/enforce-policies.sh` | reusable | — |
 | `security-enhanced.yml` | Security / Attestation | `detect-secrets scan --baseline .secrets.baseline` | unrestricted | — |
 | `security-enhanced.yml` | Security Summary | none: aggregates the jobs above | unrestricted | — |
 | `security-release.yml` | Release / SBOM | none: SBOM, signatures and provenance for a release | unrestricted | — |

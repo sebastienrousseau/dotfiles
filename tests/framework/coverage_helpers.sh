@@ -285,7 +285,7 @@ DOT_AGENT_MCP_PROFILE=read-only
 DOT_AGENT_MAX_STEPS=10
 AGENTENV
 
-  # MCP server config — used by `dot mcp` / `scripts/diagnostics/mcp-doctor.sh`.
+  # MCP server config — used by `dot mcp` / `plugins/mcp/libexec/mcp-doctor.sh`.
   # Three minimal entries cover the dispatch matrix (npx, node, uvx).
   cat >"$HOME/.config/claude/mcp_servers.json" <<'MCPCFG'
 {

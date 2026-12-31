@@ -9,7 +9,7 @@ set -euo pipefail
 # Script configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
-REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 readonly REPO_ROOT
 readonly POLICIES_DIR="${REPO_ROOT}/.github/security-policies"
 # The audit log is state, not source: it lives under XDG_STATE_HOME so a run
@@ -26,9 +26,9 @@ else
   readonly REPORT_FILE="${LOG_DIR}/security-report.md"
 fi
 
-# shellcheck source=../../lib/dot/ui.sh
+# shellcheck source=../../../lib/dot/ui.sh
 # shellcheck disable=SC1091
-source "${SCRIPT_DIR}/../../lib/dot/ui.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 ui_init
 # shellcheck source=policy-checks.sh
 # shellcheck disable=SC1091
@@ -423,7 +423,7 @@ $(if [[ $total_violations -eq 0 ]]; then echo "🟢 **PASSED** - No security vio
 ## Next Steps
 
 - Fix any identified violations
-- Run \`scripts/security/enforce-policies.sh\` again to verify fixes
+- Run \`plugins/security/libexec/enforce-policies.sh\` again to verify fixes
 - Consider setting up automated policy enforcement in CI/CD
 
 ---

@@ -85,11 +85,11 @@ mkdir -p "$FAKE/scripts/diagnostics" "$FAKE/.well-known"
 ln -s "$REPO_ROOT/lib" "$FAKE/lib"
 ln -s "$REPO_ROOT/scripts/dot" "$FAKE/scripts/dot"
 ln -s "$REPO_ROOT/plugins" "$FAKE/plugins"
-cat >"$FAKE/scripts/diagnostics/a2a-conformance.sh" <<'EOF'
+cat >"$FAKE/plugins/agent/libexec/a2a-conformance.sh" <<'EOF'
 #!/usr/bin/env bash
 echo "stub-conformance $*"
 EOF
-chmod +x "$FAKE/scripts/diagnostics/a2a-conformance.sh"
+chmod +x "$FAKE/plugins/agent/libexec/a2a-conformance.sh"
 FAKE_META="$FAKE/plugins/agent/dot-agent"
 fmeta() {
   shift # `agent`

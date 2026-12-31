@@ -20,14 +20,14 @@ printf 'Aliases cheatsheet: %s\n' "$repo_root/scripts/diagnostics/aliases-cheats
 printf 'Aliases manifest: %s\n' "$repo_root/scripts/diagnostics/aliases-manifest.sh"
 printf 'Conflicts: %s\n' "$repo_root/scripts/diagnostics/conflicts.sh"
 printf 'History analysis: %s\n' "$repo_root/scripts/diagnostics/history-analysis.sh"
-printf 'MCP doctor: %s\n' "$repo_root/scripts/diagnostics/mcp-doctor.sh"
-printf 'Security score: %s\n' "$repo_root/scripts/diagnostics/security-score.sh"
-printf 'Secret governance: %s\n' "$repo_root/scripts/diagnostics/secret-governance.sh"
+printf 'MCP doctor: %s\n' "$repo_root/plugins/mcp/libexec/mcp-doctor.sh"
+printf 'Security score: %s\n' "$repo_root/plugins/security/libexec/security-score.sh"
+printf 'Secret governance: %s\n' "$repo_root/plugins/secret/libexec/secret-governance.sh"
 printf 'Doctor unified: %s\n' "$repo_root/scripts/diagnostics/doctor-unified.sh"
-printf 'Version locks: %s\n' "$repo_root/scripts/diagnostics/version-locks.sh"
+printf 'Version locks: %s\n' "$repo_root/plugins/tool/libexec/version-locks.sh"
 printf 'Verify: %s\n' "$repo_root/scripts/diagnostics/verify.sh"
-printf 'A2A conformance: %s\n' "$repo_root/scripts/diagnostics/a2a-conformance.sh"
-printf 'Workstation attestation: %s\n' "$repo_root/scripts/diagnostics/workstation-attestation.sh"
+printf 'A2A conformance: %s\n' "$repo_root/plugins/agent/libexec/a2a-conformance.sh"
+printf 'Workstation attestation: %s\n' "$repo_root/plugins/attest/libexec/workstation-attestation.sh"
 
 # Validate all diagnostic scripts have valid syntax
 for script in "$repo_root"/scripts/diagnostics/*.sh; do

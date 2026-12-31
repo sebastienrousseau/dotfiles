@@ -18,7 +18,7 @@
 ##
 ## # Platform Notes
 ## - macOS: Checks socketfilterfw, FileVault, Little Snitch
-## - Linux: Checks ufw/firewalld (scripts/security/settings.sh), LUKS encryption
+## - Linux: Checks ufw/firewalld (plugins/security/libexec/settings.sh), LUKS encryption
 ## - WSL: Checks host encryption, virtualization detection
 ##
 ## # Security
@@ -31,13 +31,13 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../lib/dot/ui.sh
+# shellcheck source=../../../lib/dot/ui.sh
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../../lib/dot/ui.sh"
-# shellcheck source=../../lib/dot/source-tree.sh
-source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
-# shellcheck source=../security/settings.sh
-source "$SCRIPT_DIR/../security/settings.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
+# shellcheck source=settings.sh
+source "$SCRIPT_DIR/settings.sh"
 
 # Parse arguments
 VERBOSE=true
@@ -342,7 +342,7 @@ check_secrets() {
 
   # No secrets in dotfiles repo
   local tree
-  if tree="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")"; then
+  if tree="$(dot_source_tree "$(cd "$SCRIPT_DIR/../../.." && pwd)")"; then
     local secrets_found=false
     local match=""
     # Check for common secret patterns, ignore templates/placeholders and variable expansions.

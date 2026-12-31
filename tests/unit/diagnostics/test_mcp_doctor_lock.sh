@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016,SC2034
 # Behavioural coverage for the integrity half of the MCP package lock in
-# scripts/diagnostics/mcp-doctor.sh: a lock entry with an integrity hash
+# plugins/mcp/libexec/mcp-doctor.sh: a lock entry with an integrity hash
 # must match the server's command and appear, for that exact package, in
 # the committed npm package-lock.json or hash-pinned requirements.txt it
 # names. Also covers the shipped config/lock/registry/policy together and
@@ -15,7 +15,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-DOCTOR="$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
+DOCTOR="$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
 SHIPPED="$REPO_ROOT/defaults/dot_config"
 CONFIG="$SHIPPED/claude/mcp_servers.json"
 LOCK="$SHIPPED/dotfiles/mcp-lock.json"

@@ -164,7 +164,7 @@ echo "age1testrecipient"
 STUB
 chmod +x "$SF_TMP/bin/age-keygen"
 for _ in 1 2; do
-  env HOME="$AGE_HOME" PATH="$SF_TMP/bin:$PATH" bash "$REPO_ROOT/scripts/secrets/age-init.sh" >/dev/null 2>&1 || true
+  env HOME="$AGE_HOME" PATH="$SF_TMP/bin:$PATH" bash "$REPO_ROOT/plugins/secret/libexec/age-init.sh" >/dev/null 2>&1 || true
 done
 age_parsed="$(
   PATH="/usr/bin:/bin:$PATH" python3 - "$AGE_HOME/.config/chezmoi/chezmoi.toml" "$AGE_HOME/.config/chezmoi/key.txt" 2>&1 <<'TOMLCHECK'

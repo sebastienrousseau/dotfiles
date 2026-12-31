@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Branch coverage for scripts/security/encryption-check.sh. The
+# Branch coverage for plugins/security/libexec/encryption-check.sh. The
 # platform is pinned through _DOT_PLATFORM_ID (honoured by
 # lib/dot/platform.sh) and the probes (`fdesetup`, `findmnt`, `lsblk`)
 # are PATH shims, so every arm of the case statement runs on any
@@ -21,7 +21,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-SCRIPT_FILE="$REPO_ROOT/scripts/security/encryption-check.sh"
+SCRIPT_FILE="$REPO_ROOT/plugins/security/libexec/encryption-check.sh"
 BASH_BIN="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT

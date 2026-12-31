@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Behavioural coverage for scripts/diagnostics/attest-verify.sh. A stub
+# Behavioural coverage for plugins/attest/libexec/attest-verify.sh. A stub
 # `wasmtime` and stub `cargo` stand in for the real toolchain, and REPO_ROOT
 # points at a scratch tree so the on-demand build never touches the repo.
 set -uo pipefail
@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REAL_REPO="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-TEST_SCRIPT="$REAL_REPO/scripts/diagnostics/attest-verify.sh"
+TEST_SCRIPT="$REAL_REPO/plugins/attest/libexec/attest-verify.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/attest-verify-cov.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

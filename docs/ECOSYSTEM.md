@@ -193,7 +193,7 @@ That is fixed. The crate now:
 - builds for **`wasm32-wasip1`** (`cargo build --release --target
   wasm32-wasip1`), producing `dot-sys.wasm`;
 - has a consumer — `dot attest verify`
-  (`scripts/diagnostics/attest-verify.sh`) runs the module under
+  (`plugins/attest/libexec/attest-verify.sh`) runs the module under
   `wasmtime` and hands it the evidence record on stdin;
 - reports `"engine": "wasm"` **only when it really ran as
   WebAssembly**. The constant is `cfg`-selected: the host build of the

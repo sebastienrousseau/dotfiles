@@ -11,7 +11,7 @@
 ## making the claims.
 ##
 ## Usage: dot attest --verify [--json|-j] [--max-age SECS] [FILE]
-##        dot attest --json | bash scripts/diagnostics/attest-verify.sh
+##        dot attest --json | bash plugins/attest/libexec/attest-verify.sh
 ##
 ## Exit codes: 0 every check passed, 1 a check failed, 2 the evidence or the
 ## toolchain was unusable.
@@ -20,12 +20,12 @@ set -euo pipefail
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 export REPO_ROOT
 
-# shellcheck source=../../lib/dot/ui.sh
+# shellcheck source=../../../lib/dot/ui.sh
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 
 CRATE_DIR="$REPO_ROOT/lib/wasm-tools"
 WASM_TARGET="wasm32-wasip1"

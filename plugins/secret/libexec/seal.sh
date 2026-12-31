@@ -7,8 +7,9 @@
 # Sourced by create-secrets-file.sh; inherits set -euo pipefail
 # So does encrypt-ssh-key.sh.
 
-# shellcheck source=../../lib/dot/whole-file.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../../lib/dot/whole-file.sh"
+_SEAL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../lib/dot/whole-file.sh
+source "${DOT_SDK:-$_SEAL_DIR/../../../lib/dot}/whole-file.sh"
 
 KEYRING_DIR="$HOME/.config/chezmoi"
 AGE_KEY="$KEYRING_DIR/key.txt"

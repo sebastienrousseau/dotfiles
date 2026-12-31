@@ -52,10 +52,10 @@ $H/co/bin/dot" "$RC|$OUT" "neither installed nor in a source"
 # ── the MCP servers ──────────────────────────────────────────────────────────
 levels='log_success() { echo "ok $2"; }; log_fail() { echo "fail $2"; }; '
 test_start "rules_that_cannot_be_read_are_a_fault"
-with_functions scripts/diagnostics/mcp-doctor.sh _mcp_readable_file "$levels"'jq() { :; }; _mcp_json_ok() { [[ "$1" == good ]]; }; _mcp_readable_file rules good; _mcp_readable_file rules bad'
+with_functions plugins/mcp/libexec/mcp-doctor.sh _mcp_readable_file "$levels"'jq() { :; }; _mcp_json_ok() { [[ "$1" == good ]]; }; _mcp_readable_file rules good; _mcp_readable_file rules bad'
 assert_equals "0|ok good
 fail not valid JSON, so its rules were not applied: bad" "$RC|$OUT" "not a pass"
-with_functions scripts/diagnostics/mcp-doctor/sources.sh _mcp_source_ok "$levels"'_mcp_json_ok() { [[ "$1" == good ]]; }; for file in good bad; do rc=0; _mcp_source_ok "$file" || rc=$?; echo "$rc"; done'
+with_functions plugins/mcp/libexec/mcp-doctor/sources.sh _mcp_source_ok "$levels"'_mcp_json_ok() { [[ "$1" == good ]]; }; for file in good bad; do rc=0; _mcp_source_ok "$file" || rc=$?; echo "$rc"; done'
 assert_equals "0|0
 fail not valid JSON, so its servers were not checked: bad
 1" "$RC|$OUT" "nor is a list of servers"

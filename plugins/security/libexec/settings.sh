@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck shell=bash
 # Sourced by settings-show.sh (dot security status and dot security <x> show),
-# encryption-check.sh and scripts/diagnostics/security-score.sh; inherits
+# encryption-check.sh and plugins/security/libexec/security-score.sh; inherits
 # set -euo pipefail.
 #
 # What this machine's security settings are now, read without root and
@@ -27,10 +27,10 @@ _DOT_SECURITY_SETTINGS_LOADED=1
 
 _SEC_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_SEC_DIR" == /* ]] || _SEC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../lib/dot/platform.sh
-source "$_SEC_DIR/../../lib/dot/platform.sh"
-# shellcheck source=../../lib/dot/probe.sh
-source "$_SEC_DIR/../../lib/dot/probe.sh"
+# shellcheck source=../../../lib/dot/platform.sh
+source "${DOT_SDK:-$_SEC_DIR/../../../lib/dot}/platform.sh"
+# shellcheck source=../../../lib/dot/probe.sh
+source "${DOT_SDK:-$_SEC_DIR/../../../lib/dot}/probe.sh"
 
 security_settings() { printf 'firewall telemetry dns lock usb disk'; }
 

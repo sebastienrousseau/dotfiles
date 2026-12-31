@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091
-# scripts/security/enforce-policies.sh on a fixture repository, with stub
+# plugins/security/libexec/enforce-policies.sh on a fixture repository, with stub
 # gitleaks, shellcheck and opa: what each tool's answer does to the exit
 # code and the report, and that a missing tool is SKIPPED, never a tick.
 # tests/regression/test_enforce_policies_fires.sh plants the violations.
@@ -14,15 +14,15 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/fake_root.sh"
 
-POLICIES="$REPO_ROOT/scripts/security/enforce-policies.sh"
+POLICIES="$REPO_ROOT/plugins/security/libexec/enforce-policies.sh"
 WORK="$(mktemp -d -t dot-policies.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 FIX="$WORK/fixture-repo"
 STUBS="$WORK/stubs"
 fake_root_init "$REPO_ROOT" "$FIX" "$STUBS"
 mkdir -p "$FIX/scripts/security" "$FIX/.github/security-policies" "$FIX/docs" "$WORK/tools"
-trace_copy "$REPO_ROOT/scripts/security/policy-checks.sh" "$FIX/scripts/security/"
-trace_copy "$REPO_ROOT/scripts/security/policy-files.sh" "$FIX/scripts/security/"
+trace_copy "$REPO_ROOT/plugins/security/libexec/policy-checks.sh" "$FIX/scripts/security/"
+trace_copy "$REPO_ROOT/plugins/security/libexec/policy-files.sh" "$FIX/scripts/security/"
 printf 'package security\n' >"$FIX/.github/security-policies/security.rego"
 printf 'echo ok\n' >"$FIX/good.sh"
 printf 'notes\n' >"$FIX/docs/notes.md"
@@ -83,12 +83,12 @@ SCANNED="$REPORT"
 rm -rf "${WORK:?}/state" "${FIX:?}/security-report.md"
 RC=0
 OUT="$(env PATH="$ALL:$PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" NO_COLOR=1 \
-  bash "$REPO_ROOT/scripts/security/policy-show.sh" 2>&1)" || RC=$?
+  bash "$REPO_ROOT/plugins/security/libexec/policy-show.sh" 2>&1)" || RC=$?
 assert_equals "0" "$RC" "exits 0"
 assert_empty "$(cat "$WORK/calls")" "no tool runs"
 assert_false '[[ -e "$WORK/state/dot/security" ]]' "nothing is written"
-# shellcheck source=../../../scripts/security/policy-checks.sh
-source "$REPO_ROOT/scripts/security/policy-checks.sh"
+# shellcheck source=../../../plugins/security/libexec/policy-checks.sh
+source "$REPO_ROOT/plugins/security/libexec/policy-checks.sh"
 while IFS='|' read -r _ _ name rule; do
   assert_contains "$name" "$OUT" "shows $name"
   assert_contains "$rule" "$OUT" "and what it asks"

@@ -20,9 +20,9 @@ check_options() {
 # security_show OBJECT VERB ARGS...: what is set now, for one or for all.
 security_show() {
   case "${1:-} ${2:-}" in
-    "status "*) run_script "scripts/security/settings-show.sh" "Security settings script" all "${@:2}" ;;
+    "status "*) run_own_script "settings-show.sh" "Security settings script" all "${@:2}" ;;
     "firewall show" | "telemetry show" | "dns show" | "lock show" | "usb show")
-      run_script "scripts/security/settings-show.sh" "Security settings script" "$1" "${@:3}"
+      run_own_script "settings-show.sh" "Security settings script" "$1" "${@:3}"
       ;;
   esac
 }
@@ -32,14 +32,14 @@ dot_ui_command_banner "Security" "security" "$@"
 check_options "$@"
 security_show "$@"
 case "${1:-} ${2:-}" in
-  "policy show") run_script "scripts/security/policy-show.sh" "Security policy" "${@:3}" ;;
-  "disk show") run_script "scripts/security/encryption-check.sh" "Encryption check script" "${@:3}" ;;
-  "score show") run_script "scripts/diagnostics/security-score.sh" "Security score" "${@:3}" ;;
-  "firewall apply") run_script "scripts/security/firewall.sh" "Firewall script" "${@:3}" ;;
-  "telemetry apply") run_script "scripts/security/telemetry-kill.sh" "Telemetry script" "${@:3}" ;;
-  "dns apply") run_script "scripts/security/dns-doh.sh" "DNS DoH script" "${@:3}" ;;
-  "lock apply") run_script "scripts/security/lock-screen.sh" "Lock screen script" "${@:3}" ;;
-  "usb apply") run_script "scripts/security/usb-safety.sh" "USB safety script" "${@:3}" ;;
+  "policy show") run_own_script "policy-show.sh" "Security policy" "${@:3}" ;;
+  "disk show") run_own_script "encryption-check.sh" "Encryption check script" "${@:3}" ;;
+  "score show") run_own_script "security-score.sh" "Security score" "${@:3}" ;;
+  "firewall apply") run_own_script "firewall.sh" "Firewall script" "${@:3}" ;;
+  "telemetry apply") run_own_script "telemetry-kill.sh" "Telemetry script" "${@:3}" ;;
+  "dns apply") run_own_script "dns-doh.sh" "DNS DoH script" "${@:3}" ;;
+  "lock apply") run_own_script "lock-screen.sh" "Lock screen script" "${@:3}" ;;
+  "usb apply") run_own_script "usb-safety.sh" "USB safety script" "${@:3}" ;;
   *)
     echo "dot: 'dot security $*' is not a command; run 'dot help security'" >&2
     exit 127

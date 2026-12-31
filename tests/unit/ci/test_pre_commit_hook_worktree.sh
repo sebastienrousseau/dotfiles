@@ -23,9 +23,9 @@ LOG="$WORK/ran.log"
 # stub_checks DIR NAME: governance and audit stubs that log NAME.
 stub_checks() {
   mkdir -p "$1/scripts/diagnostics" "$1/scripts/git-hooks"
-  printf '#!/usr/bin/env bash\necho "%s governance" >>"%s"\n' "$2" "$LOG" >"$1/scripts/diagnostics/secret-governance.sh"
+  printf '#!/usr/bin/env bash\necho "%s governance" >>"%s"\n' "$2" "$LOG" >"$1/plugins/secret/libexec/secret-governance.sh"
   printf '#!/usr/bin/env bash\necho "%s audit" >>"%s"\n' "$2" "$LOG" >"$1/scripts/git-hooks/pre-commit-audit.sh"
-  chmod +x "$1/scripts/diagnostics/secret-governance.sh" "$1/scripts/git-hooks/pre-commit-audit.sh"
+  chmod +x "$1/plugins/secret/libexec/secret-governance.sh" "$1/scripts/git-hooks/pre-commit-audit.sh"
 }
 
 fixture_git() { git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }

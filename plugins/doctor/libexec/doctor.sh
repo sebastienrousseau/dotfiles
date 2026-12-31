@@ -67,7 +67,7 @@ cmd_benchmark() {
 }
 
 cmd_restore() {
-  run_script "plugins/doctor/libexec/restore.sh" "Restore script" "$@"
+  run_own_script "restore.sh" "Restore script" "$@"
 }
 
 # Both run from the source tree: before the first apply the helpers are not in

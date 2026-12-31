@@ -17,10 +17,10 @@ export REPO_ROOT DOT_COMMAND="coverage-exercise"
 # 1. mcp-doctor — validates the MCP JSON configs (read-only).
 (
   set +e
-  bash "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
+  bash "$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
 ) >/dev/null 2>&1 || true
 test_start "mcp_doctor_exercised"
-assert_file_exists "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" "mcp-doctor exercised"
+assert_file_exists "$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh" "mcp-doctor exercised"
 
 # 2. dot-ai-proxy — lifecycle helper; help + status are read-only.
 (

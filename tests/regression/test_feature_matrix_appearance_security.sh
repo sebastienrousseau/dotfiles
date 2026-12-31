@@ -272,7 +272,7 @@ test_fm_policy_audit_log_location() {
   log="$XDG_STATE_HOME/dot/security/security-audit.log"
   rm -f "$log"
   test_start "fm_policy_audit_log_location"
-  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/scripts/security/enforce-policies.sh"
+  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/plugins/security/libexec/enforce-policies.sh"
   fm_expect_rc 0
   test_start "fm_policy_audit_log_is_under_xdg_state"
   fm_expect_file "$log"

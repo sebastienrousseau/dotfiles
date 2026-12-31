@@ -52,28 +52,28 @@ assert_contains "zsh is not installed" "$OUT" "and names what is missing"
 # behaviour is what is pinned here.)
 HOOKTREE="$WORK/hooktree"
 git init -q "$HOOKTREE"
-mkdir -p "$HOOKTREE/scripts/git-hooks" "$HOOKTREE/scripts/diagnostics"
+mkdir -p "$HOOKTREE/scripts/git-hooks" "$HOOKTREE/plugins/secret/libexec"
 trace_copy "$REPO_ROOT/scripts/git-hooks/pre-commit" "$HOOKTREE/scripts/git-hooks/pre-commit"
-for s in diagnostics/secret-governance.sh git-hooks/pre-commit-audit.sh; do
-  printf '#!/usr/bin/env bash\necho "ran %s"\nexit "${STUB_RC:-0}"\n' "$s" >"$HOOKTREE/scripts/$s"
-  chmod +x "$HOOKTREE/scripts/$s"
+for s in plugins/secret/libexec/secret-governance.sh scripts/git-hooks/pre-commit-audit.sh; do
+  printf '#!/usr/bin/env bash\necho "ran %s"\nexit "${STUB_RC:-0}"\n' "$s" >"$HOOKTREE/$s"
+  chmod +x "$HOOKTREE/$s"
 done
 
 test_start "precommit_runs_both_checks"
 run bash -c 'cd "$1" && bash scripts/git-hooks/pre-commit' _ "$HOOKTREE"
 assert_equals "0" "$RC" "both checks pass, the hook passes"
-assert_contains "ran diagnostics/secret-governance.sh" "$OUT" "the secret check ran"
-assert_contains "ran git-hooks/pre-commit-audit.sh" "$OUT" "the audit ran"
+assert_contains "ran plugins/secret/libexec/secret-governance.sh" "$OUT" "the secret check ran"
+assert_contains "ran scripts/git-hooks/pre-commit-audit.sh" "$OUT" "the audit ran"
 
 test_start "precommit_fails_when_a_check_fails"
 STUB_RC=1 run bash -c 'cd "$1" && bash scripts/git-hooks/pre-commit' _ "$HOOKTREE"
 assert_not_equals "0" "$RC" "a failing check fails the commit"
 
 test_start "precommit_skips_checks_that_are_absent"
-rm -f "$HOOKTREE/scripts/diagnostics/secret-governance.sh"
+rm -f "$HOOKTREE/plugins/secret/libexec/secret-governance.sh"
 run bash -c 'cd "$1" && bash scripts/git-hooks/pre-commit' _ "$HOOKTREE"
 assert_equals "0" "$RC" "a missing check is skipped"
-assert_contains "ran git-hooks/pre-commit-audit.sh" "$OUT" "the other still runs"
+assert_contains "ran scripts/git-hooks/pre-commit-audit.sh" "$OUT" "the other still runs"
 
 # ── WSL contract runner ───────────────────────────────────────────────────
 WSLTREE="$WORK/wsltree"

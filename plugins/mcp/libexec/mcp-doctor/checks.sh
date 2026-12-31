@@ -4,7 +4,7 @@
 # shellcheck shell=bash
 # Sourced by mcp-doctor.sh; inherits set -euo pipefail
 # Policy checks of dot mcp check, one function per rule. Sourced by
-# scripts/diagnostics/mcp-doctor.sh; uses its log_* helpers and policy globals
+# plugins/mcp/libexec/mcp-doctor.sh; uses its log_* helpers and policy globals
 # (MCP_CONFIG, ALLOWED_LAUNCHERS, REQUIRE_*, ...).
 
 # jq definitions shared by the checks. Claude Code names a server's
@@ -128,7 +128,7 @@ _mcp_check_risky_args() {
 # package a server runs (a renamed github server is still the github server)
 _mcp_check_default_servers() {
   local item via
-  # shellcheck disable=SC2153 # set by scripts/diagnostics/mcp-doctor.sh, which sources this file
+  # shellcheck disable=SC2153 # set by plugins/mcp/libexec/mcp-doctor.sh, which sources this file
   forbidden_default_servers="$(jq -r --argjson forbidden "$FORBIDDEN_DEFAULT_SERVERS" '
       def base: sub("^-[^=]*="; "") | sub("==.*$"; "") | sub("(?<=.)@[^@/]*$"; "") | split("/") | last;
       [ .mcpServers

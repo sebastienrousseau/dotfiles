@@ -377,7 +377,7 @@ cmd_ai_mcp() {
   shift || true
   case "$sub" in
     doctor)
-      run_script "scripts/diagnostics/mcp-doctor.sh" "MCP doctor" "$@"
+      run_script "plugins/mcp/libexec/mcp-doctor.sh" "MCP doctor" "$@"
       ;;
     graph)
       if has_command passmcp-graph; then

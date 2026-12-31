@@ -60,9 +60,9 @@ test_start "security_score_age_key_permissions"
 mkdir -p "$WORK/age-home/.config/chezmoi"
 touch "$WORK/age-home/.config/chezmoi/key.txt"
 chmod 600 "$WORK/age-home/.config/chezmoi/key.txt"
-s600="$(HOME="$WORK/age-home" bash "$REPO_ROOT/scripts/diagnostics/security-score.sh" --json 2>/dev/null | sed -n 's/.*"points": \([0-9]*\).*/\1/p')"
+s600="$(HOME="$WORK/age-home" bash "$REPO_ROOT/plugins/security/libexec/security-score.sh" --json 2>/dev/null | sed -n 's/.*"points": \([0-9]*\).*/\1/p')"
 chmod 644 "$WORK/age-home/.config/chezmoi/key.txt"
-s644="$(HOME="$WORK/age-home" bash "$REPO_ROOT/scripts/diagnostics/security-score.sh" --json 2>/dev/null | sed -n 's/.*"points": \([0-9]*\).*/\1/p')"
+s644="$(HOME="$WORK/age-home" bash "$REPO_ROOT/plugins/security/libexec/security-score.sh" --json 2>/dev/null | sed -n 's/.*"points": \([0-9]*\).*/\1/p')"
 assert_equals 0 "$([[ "${s600:-0}" -gt "${s644:-0}" ]] && echo 0 || echo 1)" "600 key awards more points than 644 key ($s600 > $s644)"
 
 # 4b. genpass.sh::_genpass_clipboard returns 0 for both loop and xclip paths
