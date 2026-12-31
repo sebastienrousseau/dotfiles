@@ -19,7 +19,7 @@ printf 'Rebuild themes:       %s\n' "$repo_root/plugins/theme/libexec/rebuild-th
 printf 'Merge wallpaper:      %s\n' "$repo_root/plugins/theme/libexec/merge-wallpaper.sh"
 printf 'Extract HEIC frames:  %s\n' "$repo_root/plugins/theme/libexec/extract-heic-frames.sh"
 
-# The active theme is declared in .chezmoidata.toml:
-printf 'Theme source of truth: %s (key: theme = "...")\n' "$repo_root/.chezmoidata.toml"
+# The active theme is declared in defaults/.chezmoidata.toml:
+printf 'Theme source of truth: %s (key: theme = "...")\n' "$repo_root/defaults/.chezmoidata.toml"
 
 printf 'Theme example complete.\n'
