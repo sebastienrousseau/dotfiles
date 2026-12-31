@@ -10,7 +10,7 @@ use std::fs;
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::time::{Duration, Instant};
 
 /// A folder of its own for each test, gone at the end.
@@ -25,7 +25,11 @@ impl Home {
 
     /// The program, in a world with this home and nothing else.
     fn program(&self, words: &[&str]) -> Command {
-        let mut program = Command::new(env!("CARGO_BIN_EXE_dot-ai-tui"));
+        self.started_by(Command::new(env!("CARGO_BIN_EXE_dot-ai-tui")), words)
+    }
+
+    /// The same, started by another program.
+    fn started_by(&self, mut program: Command, words: &[&str]) -> Command {
         program
             .args(words)
             .env_clear()
@@ -101,8 +105,12 @@ fn an_event_is_added_to_the_run_log() {
 
 /// Starts a watch and waits for its first line.
 fn watch(home: &Home) -> (Child, PathBuf) {
+    // A test that runs in the background of a shell ignores the interrupt, and
+    // so would all that it starts.
+    let mut heeds_it = Command::new("perl");
+    heeds_it.args(["-e", "$SIG{INT} = 'DEFAULT'; exec @ARGV or die"]);
     let mut watch = home
-        .program(&["watch"])
+        .started_by(heeds_it, &[env!("CARGO_BIN_EXE_dot-ai-tui"), "watch"])
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -117,6 +125,22 @@ fn watch(home: &Home) -> (Child, PathBuf) {
     );
     assert_eq!(line, want);
     (watch, socket)
+}
+
+/// How it ended; one that goes on is stopped, and fails the test.
+fn end_of(watch: &mut Child) -> ExitStatus {
+    let start = Instant::now();
+    loop {
+        if let Some(status) = watch.try_wait().unwrap() {
+            return status;
+        }
+        if start.elapsed() > Duration::from_secs(20) {
+            watch.kill().unwrap();
+            watch.wait().unwrap();
+            panic!("the watch goes on");
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 fn wait_until_gone(path: &Path) {
@@ -140,7 +164,7 @@ fn the_socket_goes_however_the_watch_ends() {
             .args(["-s", signal, &watch.id().to_string()])
             .status();
         assert!(sent.unwrap().success());
-        assert!(watch.wait().unwrap().signal().is_some(), "{signal} ends it");
+        assert!(end_of(&mut watch).signal().is_some(), "{signal} ends it");
         wait_until_gone(&socket);
     }
 }
