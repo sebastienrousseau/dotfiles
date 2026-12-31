@@ -20,6 +20,9 @@ URL="https://github.com/sebastienrousseau/euxis/archive/refs/tags/v0.0.20.tar.gz
 HOW="DOTFILES_EXTERNALS=0 dot config apply"
 UPDATE="$REPO_ROOT/scripts/ops/chezmoi-update.sh"
 
+# The source that the stand-in names: without one there is nothing to apply.
+mkdir -p "$H/installs/github-sebastienrousseau-dotfiles/9.9.9/defaults"
+
 # chezmoi_says MESSAGE: what the stand-in fails with, asked or applying.
 chezmoi_says() {
   printf '%s\n' "$1" >"$WORK/message"

@@ -25,7 +25,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 T="$WORK/tree"
 H="$WORK/home"
-mkdir -p "$T/scripts/diagnostics" "$T/defaults" "$H" "$WORK/stubs"
+mkdir -p "$T/plugins/doctor/libexec" "$T/defaults" "$H" "$WORK/stubs"
 trace_copy "$REPO_ROOT/lib" "$T/lib"
 ln -s "$REPO_ROOT/plugins/doctor/libexec/health.sh" "$T/plugins/doctor/libexec/health.sh"
 printf 'default_shell = "zsh" # fixture\n' >"$T/defaults/.chezmoidata.toml"

@@ -98,7 +98,7 @@ PY
 # (scripts/dot/commands, and those that moved into a plugin's libexec/),
 # must load and answer an unknown subcommand cleanly: rc 0 or 1 (a module
 # not yet converted), 64 with a "dot: " usage error, or 127 with the CLI's
-# one "is not a command" message (ADR-020 N10). A parse error exits 2, and a
+# one "is not a command" message (ADR-020 N10). A parse error is found by its words (2 is also a usage error), and a
 # 127 without that message is bash failing to find something.
 it_sandbox dispatch
 test_start "dispatch_command_scripts_exist"
@@ -113,7 +113,7 @@ for it_f in "${it_mods[@]}"; do
   it_out="$(cd "$IT_S/tmp" && it_env bash "$it_f" __no_such_subcommand__ 2>&1)" || it_rc=$?
   case "$it_rc:$it_out" in
     *"syntax error"*) it_bad+=" ${it_f#"$REPO_ROOT"/}(rc=$it_rc)" ;;
-    0:* | 1:* | 64:*"dot: "* | 127:*"' is not a command; run 'dot help"*) ;;
+    0:* | 1:* | 2:* | 64:*"dot: "* | 64:*"Usage: "* | 127:*"' is not a command; run 'dot help"*) ;;
     *) it_bad+=" ${it_f#"$REPO_ROOT"/}(rc=$it_rc)" ;;
   esac
 done

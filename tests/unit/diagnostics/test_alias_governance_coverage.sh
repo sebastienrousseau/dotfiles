@@ -29,7 +29,7 @@ dot_fixture_basebin "$WORK/basebin"
 # new_tree <name> <manifest-rows> : fixture tree + canned manifest.
 new_tree() {
   local t="$WORK/$1"
-  mkdir -p "$t/scripts/diagnostics" "$t/scripts/dot/data" \
+  mkdir -p "$t/plugins/shell/libexec" "$t/plugins/shell/data" \
     "$t/defaults/.chezmoitemplates/aliases/gnu"
   ln -s "$GOV_REAL" "$t/plugins/shell/libexec/alias-governance.sh"
   printf '%b' "$2" >"$t/manifest.tsv"
@@ -57,7 +57,7 @@ gov() {
 }
 
 test_start "alias_governance_requires_manifest_script"
-mkdir -p "$WORK/nomanifest/scripts/diagnostics"
+mkdir -p "$WORK/nomanifest/plugins/shell/libexec"
 ln -s "$GOV_REAL" "$WORK/nomanifest/plugins/shell/libexec/alias-governance.sh"
 RC=0
 OUT="$(cd "$WORK/nomanifest" && "${BASH:-bash}" plugins/shell/libexec/alias-governance.sh 2>&1)" || RC=$?

@@ -26,6 +26,8 @@ printf 'Chaos: %s\n' "$repo_root/scripts/ops/chaos.sh"
 
 # Validate all ops scripts have valid syntax
 for script in "$repo_root"/scripts/ops/*.sh; do
-  bash -n "$script" || { printf 'FAIL: %s\n' "$script" >&2; exit 1; }
+  bash -n "$script" || {
+    printf 'FAIL: %s\n' "$script" >&2; exit 1
+  }
 done
 printf 'All %d ops scripts pass syntax check.\n' "$(find "$repo_root/scripts/ops" -name "*.sh" | wc -l | tr -d ' ')"

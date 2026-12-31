@@ -69,6 +69,7 @@ rm -f "$HOST_CFG"
 
 # ── 2. secrets-init without the age-init helper ────────────────────────────
 test_start "secrets_init_reports_an_existing_key"
+rm -f "$FX/plugins/secret/libexec/age-init.sh" # a link to the real one
 mkdir -p "$FX/home/.config/chezmoi"
 printf 'AGE-SECRET-KEY-FIXTURE\n' >"$FX/home/.config/chezmoi/key.txt"
 secrets_run secrets-init

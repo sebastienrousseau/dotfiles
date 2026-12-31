@@ -86,7 +86,7 @@ heal() {
       log_info() { printf 'log_info %s\n' \"\$*\"; }
       log_dry() { printf 'log_dry %s\n' \"\$*\"; }
       persist_log() { printf 'persist_log %s\n' \"\$*\"; }
-      source '${HEAL_CHEZMOI%/scripts/*}/lib/dot/ui.sh'
+      source '${HEAL_CHEZMOI%/plugins/*}/lib/dot/ui.sh'
       source '$HEAL_CHEZMOI'
       $snippet
     " </dev/null >"$OUT" 2>"$ERR" || rc=$?
@@ -99,7 +99,7 @@ heal() {
 # ===========================================================================
 test_start "pre_heal_backup_is_taken_by_rollback"
 FAKE_REPO="$WORK/repo"
-mkdir -p "$FAKE_REPO/scripts/ops"
+mkdir -p "$FAKE_REPO/plugins/doctor/libexec"
 cat >"$FAKE_REPO/plugins/doctor/libexec/rollback.sh" <<EOF
 #!$REAL_BASH
 printf 'rollback %s\n' "\$*" >>"$CALLS"

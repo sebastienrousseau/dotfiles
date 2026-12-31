@@ -17,7 +17,7 @@ trap 'rm -rf "$TMPHOME"' EXIT
 
 # Minimal themes.toml with the shape the preview awk expects.
 THEMES_FILE="$TMPHOME/themes.toml"
-cat > "$THEMES_FILE" <<'EOF'
+cat >"$THEMES_FILE" <<'EOF'
 [themes.Solar-dark]
 mode = "dark"
 family = "Solar"
@@ -117,7 +117,7 @@ fi
 test_start "preview_emits_ansi_reset_after_each_swatch"
 resets=$(grep -oE "$esc\[0m" <<<"$out" | wc -l)
 # 3 fixed swatches (accent, bg, fg) + 16 palette colours = 19+
-if (( resets >= 19 )); then
+if ((resets >= 19)); then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s (%d resets)\n' "$CURRENT_TEST" "$resets"
 else
@@ -154,7 +154,7 @@ fi
 test_start "preview_palette_has_two_rows"
 # Count palette rows: lines starting with "  " followed by escape (swatch)
 palette_rows=$(printf '%s\n' "$out" | grep -c "^  $esc\[48;2;")
-if (( palette_rows == 2 )); then
+if ((palette_rows == 2)); then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else

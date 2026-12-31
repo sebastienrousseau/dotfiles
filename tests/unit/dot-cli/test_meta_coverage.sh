@@ -208,7 +208,7 @@ assert_contains "docker run --rm -it dotfiles-sandbox" "$DOT_FIXTURE_OUT" "docke
 
 # ── mcp ───────────────────────────────────────────────────────────────────
 test_start "mcp_flag_first_defaults_to_doctor"
-mkdir -p "$FX/plugins/doctor/libexec"
+rm -f "$FX/plugins/mcp/libexec/mcp-doctor.sh" # a link to the real one
 printf 'echo "doctor args: $*"\n' >"$FX/plugins/mcp/libexec/mcp-doctor.sh"
 mcp_run --json
 assert_contains "doctor args: --json" "$DOT_FIXTURE_OUT" "flag passes to doctor"

@@ -137,7 +137,7 @@ exit 0'
 # ===========================================================================
 test_start "create_pre_heal_backup_runs_rollback"
 reset_home
-mkdir -p "$FIXTURE_ROOT/scripts/ops"
+mkdir -p "$FIXTURE_ROOT/plugins/doctor/libexec"
 printf '#!/usr/bin/env bash\nprintf "rollback %%s\\n" "$*" >>"%s"\n' "$CALLS" >"$FIXTURE_ROOT/plugins/doctor/libexec/rollback.sh"
 heal create_pre_heal_backup
 assert_equals "0" "$?" "the rollback-backed backup succeeds"

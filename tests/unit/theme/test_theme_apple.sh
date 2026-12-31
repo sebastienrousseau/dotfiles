@@ -17,7 +17,7 @@ trap 'rm -rf "$WORK"' EXIT
 CATALOG="$REPO_ROOT/defaults/.theme-manifest/themes.toml"
 
 py() {
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 -c "import aaa, apple
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 -c "import aaa, apple
 $1"
 }
 
@@ -83,7 +83,7 @@ assert_exit_code 0 "python3 '$APPLE' >/dev/null"
 
 test_start "apple_catalog_uses_apple_status_colours"
 got="$(
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$CATALOG" <<'PY'
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$CATALOG" <<'PY'
 import sys, tomllib, apple
 t = tomllib.load(open(sys.argv[1], "rb"))["themes"]
 print(t["maui-dark"]["ui"]["error"], t["maui-dark"]["ui"]["success"], t["maui-dark"]["ui"]["status_text"])
@@ -93,7 +93,7 @@ assert_equals "#ff8ac4 #30d158 #000000" "$got" "dark status blocks are Apple pin
 
 test_start "apple_pass_is_idempotent"
 got="$(
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$CATALOG" <<'PY'
+  PYTHONPATH="$REPO_ROOT/plugins/theme/libexec" python3 - "$CATALOG" <<'PY'
 import sys, tomllib, aaa, apple
 t = tomllib.load(open(sys.argv[1], "rb"))["themes"]
 once = aaa.enforce(apple.apply(t["altai-light"]))
@@ -105,7 +105,7 @@ assert_equals "True" "$got" "a resolved palette maps to itself"
 test_start "apple_generator_emits_a_complete_aaa_theme"
 # The generator's TOML writer once used a fixed key list and silently dropped
 # the derived roles; the emitted block must pass the audit on its own.
-python3 - "$REPO_ROOT/scripts/theme" >"$WORK/gen.toml" <<'PY'
+python3 - "$REPO_ROOT/plugins/theme/libexec" >"$WORK/gen.toml" <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("et", sys.argv[1] + "/extract-theme.py")
 et = importlib.util.module_from_spec(spec)

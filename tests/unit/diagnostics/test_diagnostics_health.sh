@@ -21,7 +21,7 @@ cov_setup_sandbox
 # how --fix called it, so nothing on the host is changed. Each case reads
 # the JSON report (--json) and asserts one check's status and message.
 HL="$DOTFILES_COV_TMPDIR/health-fixture"
-mkdir -p "$HL/repo/scripts/diagnostics" "$HL/repo/scripts/ops" "$HL/repo/defaults" "$HL/bin"
+mkdir -p "$HL/repo/plugins/doctor/libexec" "$HL/repo/plugins/doctor/libexec" "$HL/repo/defaults" "$HL/bin"
 cp "$HEALTH_FILE" "$HL/repo/plugins/doctor/libexec/health.sh"
 trace_copy "$REPO_ROOT/lib" "$HL/repo/"
 trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$HL/repo/defaults/.chezmoidata.toml"

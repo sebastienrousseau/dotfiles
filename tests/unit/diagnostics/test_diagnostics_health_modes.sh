@@ -40,7 +40,7 @@ assert_false "[[ \"\$HJ_OUT\" == *'Dotfiles Health'* ]]" \
 FX="${TMPDIR:-/tmp}"
 FX="${FX%/}/dot-cov-fixtures/health-modes"
 rm -rf "$FX"
-mkdir -p "$FX/scripts/diagnostics"
+mkdir -p "$FX/plugins/doctor/libexec"
 ln -s "$REPO_ROOT/lib" "$FX/lib"
 ln -s "$REPO_ROOT/defaults" "$FX/defaults"
 ln -s "$HEALTH" "$FX/plugins/doctor/libexec/health.sh"

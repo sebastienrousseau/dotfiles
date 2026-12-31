@@ -50,7 +50,7 @@ cat >"$_driver" <<'DRIVER'
 #!/usr/bin/env bash
 # Minimal stand-in for heal.sh's scope: same strict mode, same globals.
 set -euo pipefail
-source "${HEAL_SYSTEM_FILE%/scripts/*}/lib/dot/ui.sh" # as heal.sh does
+source "${HEAL_SYSTEM_FILE%/plugins/*}/lib/dot/ui.sh" # as heal.sh does
 source "${HEAL_SYSTEM_FILE:?}"
 log_dry() { printf 'DRY: %s\n' "$*"; }
 persist_log() { printf '%s\n' "$*" >>"${HEAL_LOG:?}"; }

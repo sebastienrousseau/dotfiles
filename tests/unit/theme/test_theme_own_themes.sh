@@ -35,11 +35,11 @@ chmod +x "${W:?}/tools/magick"
 release() {
   R="$W/installs/github-sebastienrousseau-dotfiles/$1"
   shipped_file="$R/defaults/.theme-manifest/themes.toml"
-  mkdir -p "$R/defaults/.theme-manifest" "$R/scripts" "$R/lib"
-  trace_copy "$REPO_ROOT/scripts/theme" "$R/scripts/theme"
+  mkdir -p "$R/defaults/.theme-manifest" "$R/plugins/theme" "$R/lib"
+  trace_copy "$REPO_ROOT/plugins/theme/libexec" "$R/plugins/theme/libexec"
   trace_copy "$REPO_ROOT/lib/dot" "$R/lib/dot"
   local copied
-  for copied in lib/dot/theme-catalog.sh scripts/theme/{switch,rebuild-themes}.sh plugins/theme/libexec/switch/picker.sh plugins/theme/libexec/rebuild/discover.sh; do
+  for copied in lib/dot/theme-catalog.sh plugins/theme/libexec/{switch,rebuild-themes}.sh plugins/theme/libexec/switch/picker.sh plugins/theme/libexec/rebuild/discover.sh; do
     trace_as "$R/$copied" "$REPO_ROOT/$copied"
   done
   echo defaults >"$R/.chezmoiroot"

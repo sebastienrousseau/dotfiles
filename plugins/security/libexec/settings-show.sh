@@ -51,6 +51,8 @@ show_main() {
     "") ;;
     *) dot_usage_error "unexpected argument '$2'" "dot security status|firewall show|telemetry show|dns show|lock show|usb show [--json]" ;;
   esac
+  [[ "$asked" == all || " $(security_settings | tr '\n' ' ') " == *" $asked "* ]] ||
+    dot_usage_error "unknown setting '$asked'" "dot security status|firewall show|telemetry show|dns show|lock show|usb show [--json]"
   [[ "$asked" != all ]] || asked="$(security_settings)" values=0
   if ((json)); then
     printf '{"schema":"security/status.v1","platform":"%s","controls":[' "$(dot_platform_id)"

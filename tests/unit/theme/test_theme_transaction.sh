@@ -29,7 +29,7 @@ mkdir -p \
   "$HOME/.config/firefox" \
   "$CHEZMOI_SOURCE_DIR/.chezmoidata" \
   "$CHEZMOI_SOURCE_DIR/.theme-manifest" \
-  "$CHEZMOI_SOURCE_DIR/scripts/theme" \
+  "$CHEZMOI_SOURCE_DIR/plugins/theme/libexec" \
   "$WORK/bin" "$DOT_THEME_LOCK_ROOT"
 cp "$REPO_ROOT/plugins/theme/libexec/sync-ai-cli-themes.py" \
   "$CHEZMOI_SOURCE_DIR/plugins/theme/libexec/sync-ai-cli-themes.py"

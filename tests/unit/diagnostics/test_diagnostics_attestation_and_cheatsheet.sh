@@ -72,7 +72,7 @@ assert_equals "0" "$AT_RC" "an environment-supplied fleet store should exit 0"
 FX="${TMPDIR:-/tmp}"
 FX="${FX%/}/dot-cov-fixtures/cheatsheet-no-manifest"
 rm -rf "$FX"
-mkdir -p "$FX/scripts/diagnostics"
+mkdir -p "$FX/plugins/shell/libexec"
 ln -s "$REPO_ROOT/lib" "$FX/lib"
 ln -s "$REPO_ROOT/$CHEATSHEET_REL" "$FX/$CHEATSHEET_REL"
 

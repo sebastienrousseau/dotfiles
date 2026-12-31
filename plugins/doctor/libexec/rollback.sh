@@ -24,7 +24,7 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh"
 # shellcheck source=../../../lib/dot/source-tree.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 export DOT_COMMAND="rollback"
-REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 # Only the checkout chezmoi applies: git-reset moves its branch.
 DOTFILES_SOURCE="$(dot_chezmoi_tree)" || DOTFILES_SOURCE=""
 BACKUP_DIR="$(dot_gen_root)"

@@ -49,11 +49,11 @@ sysbin "$WORK/sysbin" magick
 # setup [wallpaper...]: fresh sandbox; W is its root.
 setup() {
   W="$WORK/c$((++N))"
-  mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/scripts/theme" "$W/stubs"
+  mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/plugins/theme/libexec" "$W/stubs"
   echo defaults >"$W/home/.dotfiles/.chezmoiroot"
   mkdir -p "$W/lib/dot"
   ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$REPO_ROOT/lib/dot/theme-catalog.sh" "$W/lib/dot/"
-  ln -s "$REPO_ROOT/plugins/theme/libexec/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/rebuild" "$REPO_ROOT/plugins/theme/libexec/fallback-themes.toml" "$W/scripts/theme/"
+  ln -s "$REPO_ROOT/plugins/theme/libexec/rebuild-themes.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild" "$REPO_ROOT/plugins/theme/libexec/fallback-themes.toml" "$W/plugins/theme/libexec/"
   trace_as "$W/plugins/theme/libexec/rebuild/discover.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild/discover.sh"
   cat >"$W/plugins/theme/libexec/extract-theme.py" <<'PY'
 import sys
@@ -254,7 +254,7 @@ assert_contains 'skipping sys$(y).png' "$OUT" "and is named as skipped"
 test_start "extractor_writes_valid_toml_for_any_value"
 # Called directly (not through rebuild), a quote in the path must stay data.
 got="$(
-  python3 - "$REPO_ROOT/scripts/theme" <<'PY'
+  python3 - "$REPO_ROOT/plugins/theme/libexec" <<'PY'
 import importlib.util, sys, tomllib
 spec = importlib.util.spec_from_file_location("et", sys.argv[1] + "/extract-theme.py")
 et = importlib.util.module_from_spec(spec)
@@ -282,7 +282,7 @@ assert_equals "True True True dark q True True True" "$got" "values round-trip t
 
 test_start "extractor_cli_refuses_a_bad_theme_name"
 out="$(
-  python3 - "$REPO_ROOT/scripts/theme" <<'PY' 2>&1
+  python3 - "$REPO_ROOT/plugins/theme/libexec" <<'PY' 2>&1
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("et", sys.argv[1] + "/extract-theme.py")
 et = importlib.util.module_from_spec(spec)

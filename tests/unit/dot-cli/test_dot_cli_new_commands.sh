@@ -9,7 +9,7 @@
 #
 # Every command runs through bin/dot. bin/dot, lib/dot/, scripts/dot/ and
 # plugins/doctor/libexec/doctor-unified.sh are copied into a sandbox source
-# tree, and the leaf scripts they hand off to (scripts/diagnostics/*.sh,
+# tree, and the leaf scripts they hand off to (plugins/doctor/libexec/*.sh,
 # scripts/ops/*.sh) are replaced there by stubs that record how they were
 # called — so routing is observed without applying, healing or snapshotting
 # anything. `profile set` writes the sandbox HOME's chezmoi.toml,
@@ -35,7 +35,7 @@ CALLS="$WORK/calls"
 OUT="$WORK/out"
 ERR="$WORK/err"
 mkdir -p "$SANDBOX_HOME/.config" "$SANDBOX_HOME/.cache" "$SANDBOX_HOME/.local/share" \
-  "$SANDBOX_HOME/.local/state" "$SRC/bin" "$SRC/lib" "$SRC/plugins/doctor/libexec" \
+  "$SANDBOX_HOME/.local/state" "$SRC/bin" "$SRC/lib" \
   "$SRC/scripts/ops" "$SRC/defaults" "$STUBS"
 
 echo "Testing restructured CLI commands..."
@@ -45,7 +45,6 @@ trace_copy "$REPO_ROOT/bin/dot" "$SRC/bin/dot"
 trace_copy "$REPO_ROOT/lib/dot" "$SRC/lib/dot"
 trace_copy "$REPO_ROOT/scripts/dot" "$SRC/scripts/dot"
 trace_copy "$REPO_ROOT/plugins" "$SRC/plugins"
-trace_copy "$REPO_ROOT/plugins/doctor/libexec/doctor-unified.sh" "$SRC/plugins/doctor/libexec/doctor-unified.sh"
 trace_copy "$REPO_ROOT/.chezmoiroot" "$SRC/.chezmoiroot"
 trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$SRC/defaults/.chezmoidata.toml"
 
