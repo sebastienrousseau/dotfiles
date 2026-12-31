@@ -22,16 +22,36 @@ done
 
 WORK="$(cd "$(mktemp -d /tmp/dot-clip.XXXXXX)" && pwd -P)"
 unset TMUX TMUX_PANE
-inner() { TMUX_TMPDIR="$WORK/inner" tmux "$@"; }
-screen() { TMUX_TMPDIR="$WORK/outer" tmux "$@"; }
+TOOLS="$WORK/tools"
+# Every tmux here is given its socket by path. With a folder in TMUX_TMPDIR it
+# would fall back to the server of the person who runs the test when that
+# folder is missing. Nothing ends a server: only sessions of these sockets end.
+REAL_TMUX="$(command -v tmux)"
+ROUND=0 OUTER=o0
+inner() { "$REAL_TMUX" -S "$WORK/i$ROUND" "$@"; }
+screen() { "$REAL_TMUX" -S "$WORK/$OUTER" "$@"; }
+# end_sessions inner|screen: those of that socket, one by one.
+end_sessions() {
+  local id
+  for id in $("$1" list-sessions -F '#{session_id}' 2>/dev/null); do "$1" kill-session -t "$id" 2>/dev/null; done
+}
+# next_round: new sockets, so nothing waits for the last ones to be gone. The
+# tmux that the shells find uses the inner one.
+next_round() {
+  end_sessions screen
+  end_sessions inner
+  ROUND=$((ROUND + 1)) OUTER="o$((ROUND + 1))"
+  printf '#!/bin/sh\nexec "%s" -S "%s" "$@"\n' "$REAL_TMUX" "$WORK/i$ROUND" >"${TOOLS:?}/tmux"
+  chmod +x "${TOOLS:?}/tmux"
+}
 clean() {
-  inner kill-server 2>/dev/null
-  screen kill-server 2>/dev/null
+  end_sessions screen
+  end_sessions inner
   stop_sshd
   rm -rf "${WORK:?}"
 }
 trap clean EXIT
-mkdir -p "$WORK/inner" "$WORK/outer" "$WORK/home/work"
+mkdir -p "$TOOLS" "$WORK/home/work"
 git -C "$WORK/home/work" init -q
 chezmoi execute-template --source "$REPO_ROOT" <"$REPO_ROOT/defaults/dot_config/tmux/tmux.conf.tmpl" >"$WORK/tmux.conf"
 start_sshd || {
@@ -55,14 +75,12 @@ is_attached() { [[ -n "$(inner list-clients 2>/dev/null)" ]]; }
 
 # connect TERM COMMAND: a terminal of that name, whose bytes are kept.
 connect() {
-  screen kill-server 2>/dev/null
-  inner kill-server 2>/dev/null
-  sleep 0.2 # a server that is ending refuses the next session
+  next_round
   : >"$WORK/bytes"
   cat >"$WORK/login" <<LOGIN
 cd '$WORK/home/work'
-exec env -i HOME='$WORK/home' SHELL=/bin/sh PATH='$PATH' TERM="\$TERM" SSH_TTY="\$SSH_TTY" SSH_CONNECTION="\$SSH_CONNECTION" \
-  LANG=C.UTF-8 TMUX_TMPDIR='$WORK/inner' DOT_AGENT_CONTINUUM_WAIT=0 $2
+exec env -i HOME='$WORK/home' SHELL=/bin/sh PATH='$TOOLS:$PATH' TERM="\$TERM" SSH_TTY="\$SSH_TTY" SSH_CONNECTION="\$SSH_CONNECTION" \
+  LANG=C.UTF-8 DOT_AGENT_CONTINUUM_WAIT=0 $2
 LOGIN
   screen -f /dev/null new-session -d -s terminal -x 80 -y 20 "sleep 0.3; TERM=$1 $SSH_COMMAND; sleep 60"
   screen pipe-pane -t "=terminal:" "cat >>'$WORK/bytes'"
