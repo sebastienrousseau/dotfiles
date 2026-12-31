@@ -254,6 +254,11 @@ cmd|tool set|@tool set|write|Pin a toolchain version
 cmd|tool export|@tool export|read|Print the tool environment
 cmd|tool new|@tool new|write|Create a project from a template
 dom|top|tui|@top|what the machine and its agents are doing
+obj|top record|show||recordings of the machine and its agents
+obj|top report|show||what each agent did and took
+cmd|top record start|@top record start|write|Record until ctrl+c; keeps 30 days
+cmd|top record show|@top record show|read|Go through the recordings on the same screen
+cmd|top report show|@top report show|read|What each agent did and took, from the recordings
 dom|ui|show||primitives for scripts
 obj|ui table|show||render a table
 cmd|ui show|@ui show|read|The primitives on offer
@@ -698,6 +703,11 @@ flag|tool export|pretty|||Print it over several lines
 flag|tool export|compact|||Print it on one line
 arg|tool new|python go node packer molecule||
 usage|tool new|<language> <name>
+flag|top record show|days||number|The last N days, 1 (today) to 30
+flag|top record show|json|||List the recorded days as JSON (top/record.v1)
+flag|top report show|by||group|By agent (the default), model or project
+flag|top report show|days||number|The last N days, 1 (today) to 30
+flag|top report show|json|||Print it as JSON (top/report.v1)
 flag|ui select|header||text|The line above the list
 flag|ui select|prompt||text|What stands before the search
 flag|ui run|label||text|What the line says

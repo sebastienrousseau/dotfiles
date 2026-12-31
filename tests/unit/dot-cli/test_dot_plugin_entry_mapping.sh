@@ -170,15 +170,14 @@ expect agent "context show" "module agents.sh list"
 expect agent "context check" "module agents.sh check"
 expect agent "context apply --dry-run" "module agents.sh render --dry-run"
 
-test_start "top_prints_the_status_card_and_takes_no_words"
+test_start "top_prints_the_status_card_and_hands_on_its_commands"
 expect top "" "ran bento.sh "
 run "$REPO_ROOT/plugins/top/dot-top" --json
 assert_equals "64|" "$RC|$OUT" "an option it does not have is refused"
 run "$REPO_ROOT/plugins/top/dot-top" no-such-word
 assert_equals "127|" "$RC|$OUT" "and so is a word"
 run "$REPO_ROOT/plugins/top/dot-top" report
-assert_equals "127" "$RC" "dot top has no report"
-assert_equals "" "$OUT" "and runs nothing"
+assert_equals "1|" "$RC|$OUT" "a report needs the program dot-top"
 
 # The agent entry sources libexec/agent.sh and calls cmd_mode in-process, so
 # each spelling is checked against calling cmd_mode with what it maps to.

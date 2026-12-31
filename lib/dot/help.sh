@@ -117,16 +117,20 @@ _dot_domain_section() {
 # _dot_domain_help PREFIX: a domain's (or an object's) commands; a domain
 # that has none is run by its name alone.
 _dot_domain_help() {
-  local rec key a b c
+  local rec key a b c alone=""
   _DOT_HIDDEN=0
   _dot_domain_section "${1%% *}"
   while IFS='|' read -r rec key a b c; do
     case "$rec" in
-      dom | obj) [[ "$key" == "$1" ]] && printf 'dot %s · %s\n\n' "$key" "$c" ;;
+      dom | obj)
+        [[ "$rec|$a" != "dom|tui" ]] || alone="opens its screen."
+        [[ "$key" == "$1" ]] && printf 'dot %s · %s\n\n' "$key" "$c"
+        ;;
       cmd) [[ "$key" != "$1 "* ]] || _dot_help_planned_line "$key" "$a" "$c" ;;
     esac
   done <<<"$_SECTION"
-  [[ "$_SECTION" == *$'\n'"cmd|$1 "* ]] || printf "  'dot %s' alone runs it; it has no other command.\n" "$1"
+  [[ "$_SECTION" == *$'\n'"cmd|$1 "* ]] || alone="runs it; it has no other command."
+  [[ -z "$alone" || "$1" == *" "* ]] || printf "\n  'dot %s' alone %s\n" "$1" "$alone"
   _dot_help_entry_words "$1"
   _dot_help_hidden_note
   return 0

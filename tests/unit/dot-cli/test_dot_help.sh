@@ -147,9 +147,14 @@ rc=0
 dot help system schedule || rc=$?
 assert_equals "0" "$rc" "dot help <object> exits 0"
 
-test_start "a_domain_that_is_one_command"
+test_start "a_domain_with_a_screen_of_its_own"
 dot help top
-assert_file_contains "$WORK/out" "'dot top' alone runs it" "says that it has no other command"
+assert_file_contains "$WORK/out" "'dot top' alone opens its screen" "says what the word alone does"
+dot help top record
+assert_file_contains "$WORK/out" "dot top record show" "an object lists its commands"
+assert_equals 0 "$(grep -c alone "$WORK/out")" "and says nothing of the kind"
+dot help tool
+assert_equals 0 "$(grep -c alone "$WORK/out")" "nor does a domain that has none"
 
 test_start "help_flag_is_the_same_help"
 dot help secret set

@@ -242,6 +242,11 @@ These work with every command:
 | `dot tool export` | `--output <file>`, `-o` | Write it to this file |
 | `dot tool export` | `--pretty` | Print it over several lines |
 | `dot tool export` | `--compact` | Print it on one line |
+| `dot top record show` | `--days <number>` | The last N days, 1 (today) to 30 |
+| `dot top record show` | `--json` | List the recorded days as JSON (top/record.v1) |
+| `dot top report show` | `--by <group>` | By agent (the default), model or project |
+| `dot top report show` | `--days <number>` | The last N days, 1 (today) to 30 |
+| `dot top report show` | `--json` | Print it as JSON (top/report.v1) |
 | `dot ui select` | `--header <text>` | The line above the list |
 | `dot ui select` | `--prompt <text>` | What stands before the search |
 | `dot ui run` | `--label <text>` | What the line says |

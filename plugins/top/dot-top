@@ -3,10 +3,10 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 #
 # dot-top: the entry of the top plugin (ADR-020 N2). bin/dot runs it with the
-# words after `dot top`; it takes none. On a terminal of Linux or macOS it becomes the
-# program of the dot-top repository, which shows the machine and its agents
-# live. Elsewhere, and without that program, it prints a status card
-# (lib/dot/bento.sh).
+# words after `dot top`. It becomes the program of the dot-top repository, which
+# shows the machine and its agents live, records and reports. Without
+# that program, and for `dot top` alone without a terminal, it prints a status
+# card (lib/dot/bento.sh).
 
 set -euo pipefail
 
@@ -14,9 +14,6 @@ _TOP_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_TOP_DIR" == /* ]] || _TOP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_TOP_DIR/../../lib/dot}/sdk.sh"
-
-dot_check_options "dot top" "" "$@"
-[[ $# -eq 0 ]] || dot_unknown_command top "top $1"
 
 # _top_live: whether there is a dot-top here that has the live view. Those up
 # to 0.2.582 have none, and say so with exit status 0.
@@ -27,7 +24,23 @@ _top_live() {
   [[ "$(dot-top --help 2>/dev/null)" == *"live view"* ]]
 }
 
-! _top_live || exec dot-top
+# _top_has COMMAND: whether the dot-top here has that command.
+_top_has() {
+  command -v dot-top >/dev/null && [[ "$(dot-top --help 2>/dev/null)" == *"  $1 "* ]]
+}
+
+case "${1:-}" in
+  "" | -*)
+    dot_check_options "dot top" "" "$@"
+    ! _top_live || exec dot-top
+    ;;
+  record | report)
+    if _top_has "$1"; then exec dot-top "$@"; fi
+    ui_err "dot top $1" "needs the program dot-top 0.2.583 or later: https://github.com/sebastienrousseau/dot-top#install"
+    exit 1
+    ;;
+  *) dot_unknown_command top "top $1" ;;
+esac
 
 dot_ui_command_banner "Diagnostics" "intelligence" intelligence
 run_script "lib/dot/bento.sh" "Status card"

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/top-record.v1.schema.json",
+  "title": "dot top record v1 (the days that are recorded)",
+  "description": "Printed by `dot top record show --json`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "folder",
+    "days"
+  ],
+  "properties": {
+    "schema": {
+      "const": "top/record.v1"
+    },
+    "version": {
+      "type": "string",
+      "description": "Of dot-top"
+    },
+    "folder": {
+      "type": "string",
+      "description": "Where the recordings are"
+    },
+    "days": {
+      "type": "array",
+      "description": "The oldest first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "day",
+          "bytes"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Size of its recording"
+          }
+        }
+      }
+    }
+  }
+}
