@@ -150,7 +150,7 @@ FAKE_PRESENT="zsh starship nu"
 _doctor_core_shells
 out="$(cat "$EVENTS")"
 assert_contains "OK:zsh:" "$out" "reports present zsh"
-assert_contains "WARN:fish:optional" "$out" "fish is optional"
+assert_contains "OK:fish:optional (not installed)" "$out" "fish is optional"
 assert_contains "OK:starship:" "$out" "reports present starship"
 assert_contains "OK:nu:" "$out" "reports present nu"
 
@@ -164,7 +164,7 @@ assert_contains "OK:nu:" "$out" "nushell fallback reports nu"
 : >"$EVENTS"
 FAKE_PRESENT=""
 _doctor_core_shells
-assert_contains "WARN:nu:optional" "$(cat "$EVENTS")" "missing nu warns optional"
+assert_contains "OK:nu:optional (not installed)" "$(cat "$EVENTS")" "a missing nu is no fault"
 
 test_start "doctor_modern_cli_tools_all_branches"
 : >"$EVENTS"
