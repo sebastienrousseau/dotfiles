@@ -12,6 +12,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 - `dot ai` no longer tells an agent that another assistant began a conversation when it was the same one.
 - `dot-theme-sync`, `dot fleet apply`, the installer check and the Rust setup ask their questions without a pipe that could turn a yes into a no. A test refuses new ones.
+- `dot ai` measures the Beonux colours on the page that Beonux Terminal really has.
 - Zathura's search hits keep the text under them readable, at 7:1 or more.
 
 ## [0.2.582] - 2026-12-31
