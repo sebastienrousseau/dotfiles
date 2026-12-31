@@ -261,6 +261,7 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | D44 | The package is prepared for Nixpkgs, Fedora, Debian, CachyOS and Alpine; Raspberry Pi OS builds on Debian, and no way to submit there directly was found. The owner reads and submits each one | 2026-12-31 | P1.24 |
 | D45 | A session is named `CODE-repository`, or `CODE-repository-role` for a second one: three capitals for the AI tool or `MASTER` for the owner, the repository in at most 10 characters, and one of 22 roles; at most 24 characters in all. What changes is kept in tmux options | 2026-12-31 | P1.55; section 10.1 of the standards |
 | D46 | `dot top` gets the whole plan (P2.8 to P2.10, and P2.22 by user story) in v0.2.585, in Go, in the `dot-top` repository | 2026-12-31 | P2.8 to P2.10, P2.22 |
+| D47 | All programs of `dot` have one set of colours: the theme of the person, else on a Beonux its design system, else Apple's system colours by its Human Interface Guidelines. Text at 7:1 and borders at 3:1 in light and in dark, one meaning for each colour, and never colour alone (`docs/guides/THEMING.md`, checked by `family.py`) | 2026-12-31 | The owner |
 
 ## 3. Snapshot
 
