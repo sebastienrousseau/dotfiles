@@ -367,7 +367,9 @@ _doctor_atuin_history_filter() {
   _section "Atuin History Filter"
 
   atuin_cfg="$HOME/.config/atuin/config.toml"
-  if [[ ! -f "$atuin_cfg" ]]; then
+  if [[ ! -f "$atuin_cfg" ]] && _ready_made && ! check_cmd atuin; then
+    _ok "atuin config" "atuin is not part of this system"
+  elif [[ ! -f "$atuin_cfg" ]]; then
     _warn "atuin config" "not found at $(pretty_path "$atuin_cfg")"
   else
     if grep -Eq "^history_filter[[:space:]]*=" "$atuin_cfg"; then
@@ -434,7 +436,7 @@ _doctor_update_tooling() {
       _warn "antigravity wrapper" "$(pretty_path "$ag_path") (expected ~/.local/bin/antigravity)"
     fi
   else
-    _warn "antigravity" "optional"
+    _ok "antigravity" "optional (not installed)"
   fi
 
   if [[ -f "$HOME/.config/fish/fish_plugins" ]]; then
@@ -443,6 +445,8 @@ _doctor_update_tooling() {
     else
       _warn "fish_plugins" "present but missing jorgebucaran/fisher"
     fi
+  elif _ready_made; then
+    _ok "fish_plugins" "not part of this system"
   else
     _fail "fish_plugins" "missing (~/.config/fish/fish_plugins)"
   fi

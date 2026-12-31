@@ -61,15 +61,15 @@ chezmoi() { [[ "$1" != source-path ]] || printf '%s\n' "$SOURCE"; }
 test_start "an_account_without_a_source_gets_no_advice_to_run_install_sh"
 : >"$EVENTS"
 rm -rf "${XDG_STATE_HOME:?}"
-SOURCE="$WORK/not-there"
+SOURCE="$WORK/not-there" _READY_MADE=""
 _missing "starship"
 (
   _toolchain_installing() { return 1; }
   dot_mise_missing() { printf 'bat'; }
   FAKE_PRESENT=mise _doctor_mise_pins
 )
-SOURCE="$WORK"
-assert_equals $'WARN:starship:not installed\nWARN:mise tools:not installed: bat' "$(cat "$EVENTS")" "only what is missing is named"
+SOURCE="$WORK" _READY_MADE=""
+assert_equals $'OK:starship:not part of this system\nOK:mise tools:not part of this system: bat' "$(cat "$EVENTS")" "what is missing is named, as no fault"
 
 test_start "doctor_toolchain_missing_warns_before_provision_and_fails_after"
 : >"$EVENTS"
