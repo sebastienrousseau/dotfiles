@@ -109,6 +109,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_helper_source_digest` | dot\_helper\_source\_digest `<dir>`: one SHA-256 for all a helper is built from. |
 | `dot_prebuilt_go_helper` | dot\_prebuilt\_go\_helper `<name>` `<version>` `<source_dir>`: print the path of a verified release binary built from exactly the source in `<source_dir>`, or fail having said why there is none. |
 | `dot_install_prebuilt_go_helper` | dot\_install\_prebuilt\_go\_helper `<name>` `<version>` `<dest>` `<source_dir>`: put that binary at `<dest>`, in one step. |
+| `dot_install_pinned_program` | dot\_install\_pinned\_program `<name>` `<destination>`: install the program from the release of its own repository. |
 
 ### `lib/dot/installer-digest.sh`
 

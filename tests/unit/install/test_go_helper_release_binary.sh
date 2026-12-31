@@ -134,6 +134,21 @@ apply ui.sh "mise cargo" DOT_BUILD_FROM_SOURCE=1
 assert_equals "compiled" "$(installed dot-ui)" "unless a compile is asked for"
 assert_contains "DOT_BUILD_FROM_SOURCE=1 is set" "$OUT" "which it says"
 
+test_start "a_program_of_its_own_repository_comes_from_there"
+fresh
+cp -R "$REPO_ROOT/lib" "$WORK/lib" # with a pin of its own
+sed "s#^DOT_HELPER_LIB=.*#DOT_HELPER_LIB=$WORK/lib/dot/install-go-helper.sh#" "$WORK/ui.sh" >"$WORK/own.sh"
+own="https://github.com/o/dot-ui/releases/download/v1.2.3/dot-ui-1.2.3-$(_dot_helper_platform).tar.gz"
+tar -czf "$WORK/own.tar.gz" -C "$WORK/archive" dot-ui
+printf '%s  %s\n' "$(_dot_sha256_file "$WORK/own.tar.gz")" "$own" >"$WORK/lib/dot/programs.sha256"
+apply own.sh "" ARCHIVE="$WORK/own.tar.gz"
+assert_equals "0|signed dot-ui" "$RC|$(installed dot-ui)" "with neither mise, cosign nor a compiler: $OUT"
+assert_equals "curl $own" "$(cat "$WORK/calls")" "and nothing else is downloaded"
+apply own.sh mise
+assert_contains "checksum mismatch" "$OUT" "a file that is not the named one is refused"
+apply own.sh cargo DOT_BUILD_FROM_SOURCE=1
+assert_equals "compiled" "$(installed dot-ui)" "and it is compiled when that is asked for"
+
 test_start "an_unreleased_version_is_compiled_and_says_so"
 fresh
 apply ui.sh "mise cargo" CURL_RC=22

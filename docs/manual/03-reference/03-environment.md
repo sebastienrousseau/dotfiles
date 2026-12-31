@@ -76,7 +76,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_SET_FISH` | `0` | `1` makes fish your login shell during provisioning. It may ask for your password. | installer |
 | `DOT_MISE_FIRST_TRY_SECONDS` | `150` | Seconds the first `mise install` of the provisioning may take before it is started again. | installer |
 | `DOTFILES_NO_DOT_UI` | `0` | `1` does not install the `dot-ui` program. `dot` then prints plain text. | installer |
-| `DOT_BUILD_FROM_SOURCE` | `0` | `1` compiles `dot`'s helper programs during an apply, instead of installing the signed ones of the release. | installer |
+| `DOT_BUILD_FROM_SOURCE` | `0` | `1` compiles `dot`'s helper programs during an apply, instead of installing the signed ones of the release. | installer, shells |
 | `DOTFILES_INSECURE` | `0` | `1` takes an update, and the helper programs of a release, without [checking who signed them](../../security/UPDATE_VERIFICATION.md). It prints a warning. There is no option for it. | `dot`, installer |
 | `DOTFILES_INTERACTIVE_APPLY` | `0` | `1` lets chezmoi ask before it overwrites a file you changed. Without it, `dot config apply` writes the version from the source. | `dot config` |
 | `DOTFILES_BACKUP_ON_APPLY` | `1` | `0` applies without saving your files first, so there is no way back with `dot doctor rollback`. | `dot`, `dot config` |
