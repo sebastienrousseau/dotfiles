@@ -66,6 +66,14 @@ again=0 status=2 query=2" \
     "without a daemon there is nothing to stop but the shell itself"
 done
 
+test_start "daemon_is_silent_when_its_state_goes_while_it_reads"
+# cat takes the file away first, as a shutdown at that moment does.
+assert_equals "ended" "$(caffeinated bash linux 'caffeine_ensure_config_dir; sleep() { :; }
+  cat() { [[ "$1" != "$CAFFEINE_STATEFILE" ]] || command rm -f "$1"; command cat "$@"; }
+  caffeine daemon >/dev/null; wait
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -e "$CAFFEINE_LOCKFILE" ]] && command sleep 0.1; done
+  [[ -e "$CAFFEINE_LOCKFILE" ]] || echo ended')" "it ends and prints no error"
+
 test_start "daemon_pokes_while_active"
 assert_equals "xdg-screensaver reset
 xset s reset" "$(caffeinated bash linux 'caffeine_ensure_config_dir
