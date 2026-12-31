@@ -72,6 +72,10 @@ test_start "no_text_is_made_faint"
 faint="$(cd "$REPO_ROOT" && grep -rnE '\\(033|e|x1b)\[2m|\bbold dimmed\b|"dimmed' bin lib scripts plugins install.sh defaults/dot_config defaults/dot_local/bin defaults/.chezmoitemplates | cut -c1-140)"
 assert_equals "" "$faint" "a terminal draws faint text at about half its contrast"
 
+test_start "no_window_lets_the_wallpaper_through"
+clear="$(settings '(opacity|inactive_pane_hsb|dim_opacity)[^#]*[ =]0\.[0-9]|^[^:]*waybar[^:]*:[0-9]+: +(color|background): alpha' | grep -v '^dot_config/dms/' | cut -c1-140)"
+assert_equals "" "$clear" "text on something see-through has no contrast that anyone can promise"
+
 test_start "fzf_has_the_same_colours_in_every_shell"
 words="$(sed -n 's/^16,fg/16,fg/p' "$REPO_ROOT/defaults/.chezmoitemplates/fzf-terminal-colors")"
 assert_contains "16,fg:-1,bg:-1," "$words" "those of the terminal"

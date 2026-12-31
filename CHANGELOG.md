@@ -33,7 +33,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - The sign-in of `dot ai login agy` is no longer lost when Antigravity runs outside the sandbox.
 - All text of every program has a contrast of at least 7:1 (WCAG 2.2 AAA) in all 296 themes, light and dark. fzf, bat, delta, lazygit, yazi, starship and `ls` take the 16 colours of the terminal; btop, k9s, Zellij, Zathura, Mako, swaylock and old X11 terminals now follow the theme instead of a fixed dark one.
 - The status lines of `dot` and `dot ai` reach 7:1 too. In light themes a green "ready" was at about 2:1. A colour of the theme that cannot be read is moved until it can.
-- Fuzzel's chosen line in light themes can be read: it was black on black. Waybar draws text on solid ground, and tmux's bars reach 7:1 at any font size.
+- Fuzzel's chosen line in light themes can be read: it was black on black. Waybar draws text on solid ground, and tmux's bars reach 7:1 at any font size. `ls` has no blue on green any more.
+- No window is see-through: niri drew those without the focus at 90%, Ghostty its other splits at 95%. The ring shows the focus. Without DankMaterialShell niri reads its settings now, too.
 - On Beonux `cat` shows the text in the terminal's own colours, readable on dark and light, without a frame or numbers.
 - On Beonux `dot ai` talks to the AI of the computer itself, by its private socket and without a network. It says how to turn that AI on, and never starts or loads it.
 - `/review` in `dot ai`, with every AI. A command of Claude Code that `dot ai` does not have says what to do instead, and is never sent to an AI as a message. A thread whose turn a crash cut off says so.
@@ -54,6 +55,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- lazygit starts again: its settings named a key that it no longer knows, and it stopped there. Yazi uses its settings, keys and theme again, which had the names of an older version.
 - An agent starts about a second sooner: to find the sockets that the sandbox hides, `dot` cut up the system's whole list in bash, twice for each start.
 - Continue (`cn`) starts in the sandbox. It found an empty settings file, or wanted to write your `ANTHROPIC_API_KEY` into it in plain text; it no longer gets that key, so name a model in `~/.continue/config.yaml`.
 - `dot ai` shows only the answer of Ollama and of Aider, not what the model thinks or which version it is, and says how to set Goose up.

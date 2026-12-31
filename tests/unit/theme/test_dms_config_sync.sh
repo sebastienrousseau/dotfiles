@@ -51,7 +51,7 @@ assert_file_contains "$NIRI_TMPL" "tab-indicator" "config.kdl.tmpl defines tab-i
 assert_file_contains "$NIRI_TMPL" "insert-hint" "config.kdl.tmpl defines insert-hint"
 assert_file_contains "$NIRI_TMPL" "recent-windows" "config.kdl.tmpl defines recent-windows"
 assert_file_contains "$NIRI_TMPL" 'if .features.dms' "DMS includes are gated by features.dms"
-assert_file_contains "$NIRI_TMPL" 'include "dms/wpblur.kdl"' "overview wallpaper blur rule included"
+assert_file_contains "$NIRI_TMPL" 'include optional=true "dms/wpblur.kdl"' "overview wallpaper blur rule included"
 assert_file_contains "$NIRI_TMPL" "background-effect" "niri 26.04 background-effect blur enabled"
 assert_file_contains "$NIRI_TMPL" 'spawn-at-startup "niri-dynamic-rules"' "dynamic popup watcher autostarted"
 assert_file_contains "$NIRI_TMPL" 'dms" "ipc" "call" "theme" "toggle' "DMS theme toggle keybind present"
