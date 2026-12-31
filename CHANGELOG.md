@@ -25,6 +25,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The tmux bar shows the folder whole or not at all: a narrow window showed a piece of it, such as `nal`. In an account without `tmux-status` a new session opens without an error in its pane.
 - A yank in Neovim over SSH reaches the clipboard of the computer you sit at, outside tmux as well.
 - The session picker opens and ends the session you chose. Before, choosing one that had ended meanwhile could end another whose name began the same.
 - `tmks` ends your other tmux sessions and leaves those of AI agents running.
