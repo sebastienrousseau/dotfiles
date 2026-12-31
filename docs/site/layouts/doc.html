@@ -1,0 +1,27 @@
+{{#extends "base"}}
+{{#block "main"}}
+<!-- A page of the documentation, in the parts of the Opensource theme. Its own
+     page.html has a menu of five links; this one has the contents of docs/_toc.yml,
+     which tools/docs/build-manual-site.py writes for each page. -->
+<div class="section">
+  <div class="container docs-layout">
+    <article class="docs-article prose stack">
+      <nav class="crumbs" aria-label="{{label_crumbs}}"><ol><li><a href="{{base_path}}">{{nav_home}}</a></li>{{!crumb_group}}<li><span aria-current="page">{{headline}}</span></li></ol></nav>
+      <p class="eyebrow">{{eyebrow}}</p>
+      <h1 id="{{headline_id}}">{{headline}}</h1>
+      <p class="lead">{{lead}}</p>
+      {{!toc}}
+      <div class="docs-body">
+      {{!content}}
+      </div>
+      <div class="docs-meta">
+        <span>Last updated <time datetime="{{date}}">{{date}}</time></span>
+        <a href="{{edit_url}}">Edit this page</a>
+        <a href="{{issue_url}}">Report a problem with this page</a>
+      </div>
+      <nav class="pager" aria-label="{{label_pager}}">{{!pager}}</nav>
+    </article>
+    <nav class="docs-nav" aria-label="{{label_docs_nav}}">{{!side_nav}}</nav>
+  </div>
+</div>
+{{/block}}

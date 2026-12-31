@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!-- `no-js` is removed by theme-init.js. Until then, and forever if
+     scripting is unavailable, the stylesheet uses it to keep every
+     JavaScript-dependent affordance in a usable state. -->
+<html lang="{{language}}" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+    <title>{{title}}</title>
+
+    <!-- Strict same-origin policy. img-src also allows cloudcdn.pro,
+         which serves every image the site shows; form-action also
+         allows form_origin, where the contact form posts. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';
+               base-uri 'none';
+               object-src 'none';
+               script-src 'self';
+               style-src 'self';
+               img-src 'self' https://cloudcdn.pro data:;
+               font-src 'self';
+               connect-src 'self';
+               manifest-src 'self';
+               form-action 'self' {{form_origin}}"
+    />
+
+    {{!primary}}
+    {{!opengraph}}
+    {{!twitter}}
+    {{!apple}}
+    {{!microsoft}}
+
+    <!-- Absolute URLs: Open Graph consumers do not resolve relative paths.
+         og_image is the default card; a site may replace it with a card
+         rendered for each page. -->
+    <meta property="og:image" content="{{og_image}}" />
+    <meta property="og:image:width" content="{{og_image_width}}" />
+    <meta property="og:image:height" content="{{og_image_height}}" />
+    <meta property="og:image:alt" content="{{title}}" />
+    <meta name="twitter:image" content="{{og_image}}" />
+
+    <link rel="canonical" href="{{permalink}}" />
+
+    <link rel="alternate" type="application/rss+xml" title="{{brand_name}} - RSS" href="{{site_path}}rss.xml" />
+    <link rel="alternate" type="application/atom+xml" title="{{brand_name}} - Atom" href="{{site_path}}atom.xml" />
+    <link rel="alternate" type="application/feed+json" title="{{brand_name}} - JSON Feed" href="{{site_path}}feed.json" />
+    <link rel="manifest" href="{{site_path}}manifest.json" />
+    {{#if favicon_url}}<link rel="icon" href="{{favicon_url}}" type="image/svg+xml" />{{else}}<link rel="icon" type="image/svg+xml" href="{{site_path}}assets/marks/opensource-favicon.svg" />{{/if}}
+    {{#if touch_icon_url}}<link rel="apple-touch-icon" href="{{touch_icon_url}}" />{{/if}}
+
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)" />
+
+    <!-- Native cross-document View Transitions. Browsers without support
+         ignore the hint and perform an ordinary navigation. -->
+    <meta name="view-transition" content="same-origin" />
+
+    <!-- Authored structured data; see README. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "{{site_url}}#website",
+            "url": "{{site_url}}",
+            "name": "{{brand_name}}",
+            "inLanguage": "{{language}}",
+            "publisher": { "@id": "{{site_url}}#author" }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "@id": "{{site_url}}#{{app_id}}",
+            "name": "{{app_name}}",
+            {{#if app_alternate_name}}"alternateName": "{{app_alternate_name}}",{{/if}}
+            "description": "{{app_description}}",
+            "runtimePlatform": "{{app_os}}",
+            "programmingLanguage": "{{app_language}}",
+            "license": {{!app_license}},
+            "codeRepository": "{{repo_url}}",
+            "isAccessibleForFree": true,
+            {{#if app_price_currency}}"offers": { "@type": "Offer", "price": "0", "priceCurrency": "{{app_price_currency}}" },{{/if}}
+            "author": { "@id": "{{site_url}}#author" },
+            "url": "{{site_url}}"
+          },
+          {
+            "@type": "Person",
+            "@id": "{{site_url}}#author",
+            "name": "{{author_name}}",
+            "url": "{{author_url}}",
+            "sameAs": ["{{author_same_as}}"]
+          },
+          {
+            "@type": "WebPage",
+            "@id": "{{permalink}}#webpage",
+            "url": "{{permalink}}",
+            "name": "{{title}}",
+            "description": "{{description}}",
+            "inLanguage": "{{language}}",
+            "isPartOf": { "@id": "{{site_url}}#website" },
+            "about": { "@id": "{{site_url}}#{{app_id}}" },
+            "author": { "@id": "{{site_url}}#author" },
+            "datePublished": "{{date}}"
+          }{{#if crumb_label}},
+          {
+            "@type": "BreadcrumbList",
+            "@id": "{{permalink}}#breadcrumb",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "{{#if label_home}}{{label_home}}{{else}}Home{{/if}}", "item": "{{site_url}}" },
+              {{#if crumb_section_label}}{ "@type": "ListItem", "position": 2, "name": "{{crumb_section_label}}", "item": "{{site_url}}{{crumb_section_href}}" },{{/if}}
+              { "@type": "ListItem", "position": {{#if crumb_section_label}}3{{else}}2{{/if}}, "name": "{{crumb_label}}", "item": "{{permalink}}" }
+            ]
+          }{{/if}}
+        ]
+      }
+    </script>
+
+    <!-- Skeletonic Stylus core, loaded before the theme stylesheet
+         so its @layer skeletonic.* blocks are declared first and the
+         theme wins every overlap. No apostrophes in head comments:
+         the ssg 0.0.69 quality gate reads one as an opening quote and
+         then pairs the wrong integrity value with theme-init.js. -->
+    <link rel="stylesheet" href="{{site_path}}skeletonic.min.css" />
+    <link rel="stylesheet" href="{{site_path}}styles.css" />
+    <script src="{{site_path}}theme-init.js"></script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">{{#if label_skip}}{{label_skip}}{{else}}Skip to main content{{/if}}</a>
+
+    {{> header}}
+
+    <main id="main">
+      {{#block "main"}}{{/block}}
+    </main>
+
+    {{> footer}}
+
+    <script src="{{site_path}}main.js" defer></script>
+  </body>
+</html>

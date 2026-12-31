@@ -69,7 +69,7 @@ colours() { python3 -B "$LIBRARY/programs.py" "$@" 2>&1; }
 same() {
   local file
   for file in defaults/{.chezmoidata/apple.toml,dot_local/share/dot-{ui,ai-tui}/src/colours/{dot,beonux}.env} \
-    docs/site/themes/lucid/_layouts/dot-colours.css tools/docs/manual/colours.css; do
+    docs/site/layouts/dot-colours.css tools/docs/manual/colours.css; do
     cmp -s "$COPY/wanted/$file" "$COPY/tree/$file" || echo "$file"
   done
 }

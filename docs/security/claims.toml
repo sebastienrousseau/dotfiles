@@ -72,7 +72,7 @@ evidence = [
   { file = "tools/docs/ssg-build.py", has = "a11y" },
   { file = "plugins/theme/libexec/audit-palettes.py", has = "contrast" },
 ]
-job = { workflow = "pages.yml", name = "Build site (ssg + Lucid)" }
+job = { workflow = "pages.yml", name = "Build site (ssg + Opensource)" }
 
 [[claim]]
 names = "ISO/IEC 29147|ISO/IEC 30111"

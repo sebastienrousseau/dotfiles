@@ -21,6 +21,6 @@ A zero-downtime runbook for a repository at the heart of an open-source supply c
 
 ## [Custom Documentation Sites in 2026](2026-07-05-custom-mkdocs-material-dark-theme.md)
 
-Building a distinctive dark-themed developer reference on MkDocs Material. This describes the previous version of this site, which now uses ssg and the Lucid theme.
+Building a distinctive dark-themed developer reference on MkDocs Material. This describes the previous version of this site, which now uses ssg and the Opensource theme.
 
 *5 Jul 2026 · 11 min read*

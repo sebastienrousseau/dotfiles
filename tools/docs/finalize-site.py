@@ -8,7 +8,7 @@
 Runs build-manual-site.py's ``finalize`` over the whole site (heading ids
 and the link check), then:
 
-* copies the Lucid theme's favicon.ico to the root: browsers and crawlers
+* copies our favicon.ico to the root: browsers and crawlers
   request /favicon.ico whatever the pages link;
 * removes the sitemap.xml, news-sitemap.xml and robots.txt that ssg writes
   beside every page, and the root news-sitemap.xml (robots.txt names only
@@ -34,7 +34,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 HERE = Path(__file__).resolve().parent
-FAVICON = HERE.parent.parent / "docs/site/themes/lucid/_layouts/favicon.ico"
+FAVICON = HERE.parent.parent / "docs/site/layouts/favicon.ico"
 CANONICAL = re.compile(r'<link rel="canonical" href="([^"]+)"')
 NOINDEX = re.compile(r'<meta name="robots" content="[^"]*\bnoindex', re.IGNORECASE)
 HREFLANG = re.compile(r'<link\b[^>]*\bhreflang="[^"]*"[^>]*>')

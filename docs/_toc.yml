@@ -1,5 +1,5 @@
 # Site navigation for doc.dotfiles.io, in reading order.
-# Built by tools/docs/build-site.sh with ssg and the Lucid theme; the
+# Built by tools/docs/build-site.sh with ssg and the Opensource theme; the
 # manual has its own contents in docs/manual/_toc.yml and lives at /manual/.
 
 sections:

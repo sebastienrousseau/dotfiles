@@ -1,5 +1,5 @@
 ---
-# Landing page for doc.dotfiles.io, rendered with Lucid's `index` layout.
+# Landing page for doc.dotfiles.io, rendered with the `docs-home` layout.
 # Every visible string is a field here; tools/docs/build-site.sh adds the
 # shared labels. Keep values on one line in double quotes.
 description: "Cross-platform, signed, local-first dotfiles for macOS, Linux, WSL and PowerShell: multi-shell parity, a fast dot CLI, wallpaper-driven themes and AI-aware tooling."

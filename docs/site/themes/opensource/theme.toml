@@ -1,0 +1,31 @@
+# Theme manifest. `theme.toml` is the format theme registries read;
+# `theme.json` mirrors it for tooling that expects JSON.
+
+name = "Opensource"
+license = "MIT"
+licenselink = "https://github.com/sebastienrousseau/ssg-themes.github.io/blob/main/LICENSE"
+description = "Open-source project theme: a charcoal download hero with the app on screen and a one-line install, project facts, three steps told in alternating bands, editions compared, downloads per platform, the latest release, docs, community, sponsors and FAQ; documentation pages with a section menu, breadcrumbs and previous/next links."
+homepage = "https://github.com/sebastienrousseau/ssg-themes.github.io"
+demosite = "https://themes.static-site-generator.com/opensource/"
+
+# The site builds with the latest ssg; the layouts need nothing newer
+# than the gallery's floor.
+min_version = "0.0.50"
+
+# A site-tier theme: the layouts a live site builds from. The site keeps
+# its own brand in its own content and front matter, never in the theme.
+tier = "site"
+origin = "https://example.com"
+budget_kb = 96
+transfer_budget_kb = 1024
+allowed_origins = [
+  "example.com",  # canonical host in JSON-LD and samples, form endpoint
+  "cloudcdn.pro", # stock social card image
+]
+
+tags = ["open-source","developer-tools","cli","documentation","dark-mode","json-ld"]
+features = ["dark-mode","search","json-ld","wcag-aaa","contact-form","copy-button","breadcrumbs"]
+
+[[authors]]
+name = "SSG Theme Suite"
+homepage = "https://github.com/sebastienrousseau/ssg-themes.github.io"

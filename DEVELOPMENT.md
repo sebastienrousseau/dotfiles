@@ -327,7 +327,7 @@ does not exist.
 | `nightly.yml` | Nightly Summary Report | none: aggregates the jobs above | unrestricted | — |
 | `npm-publish.yml` | publish-npm | none: publishes on release | unrestricted | — |
 | `npm-publish.yml` | publish-gpr | none: publishes on release | unrestricted | — |
-| `pages.yml` | Build site (ssg + Lucid) | `make docs` | unrestricted | — |
+| `pages.yml` | Build site (ssg + Opensource) | `make docs` | unrestricted | — |
 | `pages.yml` | Deploy to Pages | none: deploys to GitHub Pages | unrestricted | — |
 | `perf-baseline.yml` | Perf / Baseline | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
 | `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |

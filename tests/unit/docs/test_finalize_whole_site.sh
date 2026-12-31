@@ -24,7 +24,7 @@ site() {
   rm -rf "${S:?}"
   mkdir -p "$S/guide"
   printf '<html><head><link rel="canonical" href="https://doc.example/">%s</head><body>%s</body></html>' "$1" "$2" >"$S/index.html"
-  printf '<html><head><link rel="canonical" href="https://doc.example/guide/"></head><body><div class="prose"><h2>First step</h2></div><nav class="pager"></nav></body></html>' >"$S/guide/index.html"
+  printf '<html><head><link rel="canonical" href="https://doc.example/guide/"></head><body><div class="docs-body"><h2>First step</h2></div><div class="docs-meta"></div><nav class="pager"></nav></body></html>' >"$S/guide/index.html"
   : >"$S/guide/robots.txt"
 }
 finish() {
@@ -38,7 +38,7 @@ finish
 assert_equals "0" "$RC" "it passes: $OUT"
 assert_contains "site: sitemap.xml lists 2 canonical pages; favicon.ico at the root" "$OUT" "and says what it did"
 assert_equals "2" "$(grep -c '<loc>https://doc.example/' "$S/sitemap.xml")" "each page is on the map"
-assert_true 'cmp -s "$S/favicon.ico" "$REPO_ROOT/docs/site/themes/lucid/_layouts/favicon.ico"' "the icon is ours"
+assert_true 'cmp -s "$S/favicon.ico" "$REPO_ROOT/docs/site/layouts/favicon.ico"' "the icon is ours"
 assert_contains 'id="first-step"' "$(cat "$S/guide/index.html")" "a heading can be linked to"
 assert_file_not_exists "$S/guide/robots.txt" "and only the root speaks to robots"
 
