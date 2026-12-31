@@ -138,7 +138,7 @@ _ai_rt_launch() {
   AI_RT_NAME="$name"
   shift 4
   if [[ $# -gt 0 ]]; then
-    dot_rt_ready "$backend" "$name" "${DOT_RT_READY:-30}" || true
+    dot_rt_ready "$backend" "$name" "${DOT_RT_READY:-30}" "$AI_CHAT_PROMPT" || true
     dot_rt_send "$backend" "$name" "$*" || return 1
   fi
   printf 'Started %s (%s, on %s). Next: dot ai send %s "..." · dot ai wait %s · dot session open %s\n' \

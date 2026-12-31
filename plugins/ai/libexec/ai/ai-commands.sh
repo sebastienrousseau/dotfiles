@@ -259,10 +259,15 @@ cmd_ai_chat() {
 }
 
 # _ai_chat_words BIN: set AI_CHAT_WORDS to what the tool needs before the
-# words of the person to open a chat. Ollama alone opens a menu.
+# words of the person to open a chat, and AI_CHAT_PROMPT to what its screen
+# shows when it is ready, for one that has no hook to say so. Ollama alone
+# opens a menu.
 _ai_chat_words() {
-  AI_CHAT_WORDS=()
-  [[ "${1##*/}" != ollama ]] || AI_CHAT_WORDS=(run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}")
+  AI_CHAT_WORDS=() AI_CHAT_PROMPT=""
+  [[ "${1##*/}" == ollama ]] || return 0
+  AI_CHAT_WORDS=(run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}")
+  # shellcheck disable=SC2034 # runtime.sh reads it
+  AI_CHAT_PROMPT=">>> "
 }
 
 # _ai_chat_exec <bin> [args…]: become the tool's session, in the sandbox

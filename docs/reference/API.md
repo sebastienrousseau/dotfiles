@@ -30,7 +30,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_rt_open` | dot\_rt\_open BACKEND NAME: put this terminal on NAME. |
 | `dot_rt_stop` | dot\_rt\_stop BACKEND NAME: end NAME's program. |
 | `dot_rt_list` | dot\_rt\_list BACKEND: the live terminals, as the backend lists them. |
-| `dot_rt_ready` | dot\_rt\_ready BACKEND NAME TIMEOUT: wait up to TIMEOUT seconds for the agent in NAME to report its first state, so text sent next is not typed into a program still starting; 1 when it never did (send anyway: an agent without hooks never reports). |
+| `dot_rt_ready` | dot\_rt\_ready BACKEND NAME TIMEOUT [PROMPT]: wait up to TIMEOUT seconds for the agent in NAME to report its first state, so text sent next is not typed into a program still starting; 1 when it never did (send anyway: an agent without hooks never reports). |
 | `dot_rt_wait` | dot\_rt\_wait BACKEND TIMEOUT [NAME]: block until NAME (else every agent dot started: hc's children of this terminal) stops working, at most TIMEOUT seconds; prints "NAME: STATE". 124 when still working, 1 on an error. |
 
 ### `lib/dot/agent-sandbox.sh`
