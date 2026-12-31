@@ -446,6 +446,7 @@
 .local/share/dot-ai-tui/kill_test.go
 .local/share/dot-ai-tui/main.go
 .local/share/dot-ai-tui/main_test.go
+.local/share/dot-ai-tui/man/dot-ai-tui.1
 .local/share/dot-ai-tui/prices.go
 .local/share/dot-ai-tui/prices_test.go
 .local/share/dot-ai-tui/render.go
@@ -604,6 +605,7 @@
 .local/share/dot-ai-tui/tests/data/cost/home/state/dot/ai/serve/usage-20261101T000000-1.jsonl
 .local/share/dot-ai-tui/tests/data/cost/home/state/dot/ai/serve/usage.jsonl
 .local/share/dot-ai-tui/tests/features.rs
+.local/share/dot-ai-tui/tests/manual.rs
 .local/share/dot-ai-tui/tests/program.rs
 .local/share/dot-ai-tui/tests/real_dot.rs
 .local/share/dot-ai-tui/tests/terminal.rs
@@ -628,6 +630,8 @@
 .local/share/dot-mcp/jsonrpc_test.go
 .local/share/dot-mcp/main.go
 .local/share/dot-mcp/main_test.go
+.local/share/dot-mcp/man/dot-mcp.1
+.local/share/dot-mcp/man_test.go
 .local/share/dot-mcp/methods_test.go
 .local/share/dot-mcp/node/package-lock.json
 .local/share/dot-mcp/node/package.json
@@ -669,6 +673,8 @@
 .local/share/dot-policy/home_test.go
 .local/share/dot-policy/main.go
 .local/share/dot-policy/main_test.go
+.local/share/dot-policy/man/dot-policy.1
+.local/share/dot-policy/man_test.go
 .local/share/dot-policy/paths.go
 .local/share/dot-policy/paths_test.go
 .local/share/dot-policy/policy.go
@@ -700,6 +706,7 @@
 .local/share/dot-ui/home_test.go
 .local/share/dot-ui/main.go
 .local/share/dot-ui/main_test.go
+.local/share/dot-ui/man/dot-ui.1
 .local/share/dot-ui/pick.go
 .local/share/dot-ui/pick_test.go
 .local/share/dot-ui/run.go
@@ -728,6 +735,7 @@
 .local/share/dot-ui/tests/any_input.rs
 .local/share/dot-ui/tests/common/mod.rs
 .local/share/dot-ui/tests/features.rs
+.local/share/dot-ui/tests/manual.rs
 .local/share/dot-ui/tests/terminal.rs
 .local/share/dot-ui/theme.go
 .local/share/dot-ui/theme_test.go

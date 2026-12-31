@@ -48,7 +48,7 @@ Rust 1.85 or later, which Debian Stable has. Everything runs from this folder.
 
 ```bash
 cargo build --release --locked            # what an apply compiles
-cargo test                                # all tests; tests/terminal.rs needs `script` (util-linux)
+cargo test                                # all tests; tests/terminal.rs needs `script` (util-linux) and perl
 cargo bench                               # the time of each feature; status 1 when one is over its limit
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check

@@ -54,14 +54,14 @@ Commands:
   gateway          Say whether a request of the gateway may go: 0 yes, 1 no
 
 Options:
-  --agent NAME     check, show: the agent whose hook this is (default: claude)
-  --mode NAME      check, show: the mode (default: the active one)
-  --policy FILE    Each command: the policy file, in place of
-                   ~/.config/dotfiles/ai-policy.toml
-  --model NAME     gateway: the model that the request goes to
-  --input-tokens N gateway: how large the request is, as the gateway estimates
-  -h, --help       Show this help and exit
-  --version        Print the version and exit
+  --agent NAME      check, show: the agent whose hook this is (default: claude)
+  --mode NAME       check, show: the mode (default: the active one)
+  --policy FILE     Each command: the policy file, in place of
+                    ~/.config/dotfiles/ai-policy.toml
+  --model NAME      gateway: the model that the request goes to
+  --input-tokens N  gateway: how large the request is, as the gateway estimates
+  -h, --help        Show this help and exit
+      --version     Print the version and exit
 `
 
 // exit is os.Exit, a seam for tests.

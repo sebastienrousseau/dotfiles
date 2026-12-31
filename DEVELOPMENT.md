@@ -462,8 +462,8 @@ make generate     # regenerate everything
 make check-drift  # fail if anything is stale (what CI does)
 ```
 
-The man pages, `dot.1` and one `dot-<domain>.1` per domain, are build
-products and are not committed (`share/man/man1/*.1` is ignored).
+The man pages, `dot.1` and one `dot-<domain>.1dot` per domain, are build
+products and are not committed (git ignores them).
 `tools/docs/generate-manpage.sh` writes them from the command table
 (prose in `tools/docs/man/dot.1.in`): `make man` into `share/man/man1`,
 `make -f GNUmakefile` into `build/`, the release tarball

@@ -43,7 +43,7 @@ install:
 	cp .chezmoiroot install.sh "$(DESTDIR)$(LIBEXECDIR)/"
 	ln -sfn "$(DOT_LINK)" "$(DESTDIR)$(BINDIR)/$(COMMAND)"
 	@test -x "$(DESTDIR)$(BINDIR)/$(COMMAND)" || { echo "error: $(DESTDIR)$(BINDIR)/$(COMMAND) -> $(DOT_LINK) does not resolve; set DOT_LINK" >&2; exit 1; }
-	$(INSTALL_DATA) share/man/man1/dot-*.1 "$(DESTDIR)$(MANDIR)/man1/"
+	$(INSTALL_DATA) share/man/man1/dot-*.1dot "$(DESTDIR)$(MANDIR)/man1/"
 	$(INSTALL_DATA) share/man/man1/dot.1 "$(DESTDIR)$(MANDIR)/man1/$(COMMAND).1"
 	sed 's/^complete -F _dot dot$$/complete -F _dot $(COMMAND)/' share/bash-completion/completions/dot >"$(DESTDIR)$(BASHCOMPDIR)/$(COMMAND)"
 	sed -e '1s/^#compdef dot$$/#compdef $(COMMAND)/' -e 's/== _dot \]\]/== _$(COMMAND) ]]/' -e 's/^  compdef _dot dot$$/  compdef _dot $(COMMAND)/' \
@@ -60,7 +60,7 @@ installcheck:
 	trap 'rm -rf "$$sandbox"' EXIT; \
 	test -L "$(DESTDIR)$(BINDIR)/$(COMMAND)"; \
 	test -f "$(DESTDIR)$(MANDIR)/man1/$(COMMAND).1"; \
-	test -f "$(DESTDIR)$(MANDIR)/man1/dot-system.1"; \
+	test -f "$(DESTDIR)$(MANDIR)/man1/dot-system.1dot"; \
 	test -f "$(DESTDIR)$(BASHCOMPDIR)/$(COMMAND)"; \
 	test -f "$(DESTDIR)$(ZSHCOMPDIR)/_$(COMMAND)"; \
 	test -f "$(DESTDIR)$(FISHCOMPDIR)/$(COMMAND).fish"; \
@@ -73,7 +73,7 @@ installcheck:
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/$(COMMAND)"
-	rm -f "$(DESTDIR)$(MANDIR)/man1/$(COMMAND).1" "$(DESTDIR)$(MANDIR)"/man1/dot-*.1
+	rm -f "$(DESTDIR)$(MANDIR)/man1/$(COMMAND).1" "$(DESTDIR)$(MANDIR)"/man1/dot-*.1dot
 	rm -f "$(DESTDIR)$(BASHCOMPDIR)/$(COMMAND)" "$(DESTDIR)$(ZSHCOMPDIR)/_$(COMMAND)" "$(DESTDIR)$(FISHCOMPDIR)/$(COMMAND).fish"
 	rm -rf "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(LIBEXECDIR)"
 

@@ -40,7 +40,7 @@ remove_generated() {
   rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/fish/completions/dot.fish"
   rm -rf "$data/dot/completions"
   rm -f "$man1/dot.1"
-  for page in "$man1"/dot-*.1; do
+  for page in "$man1"/dot-*.1 "$man1"/dot-*.1dot; do
     if [[ -f "$page" ]] && grep -q '"dotfiles v' "$page"; then
       rm -f "$page"
     fi
@@ -109,7 +109,7 @@ local_commits() {
 }
 
 # What dot, its tools and the system leave in a checkout by themselves.
-IGNORED_LEFTOVERS=('**/.DS_Store' '**/._*' '**/__pycache__/**' '**/*.pyc' 'share/man/man1/*.1' 'share/completions/**'
+IGNORED_LEFTOVERS=('**/.DS_Store' '**/._*' '**/__pycache__/**' '**/*.pyc' 'share/man/man1/*.1' 'share/man/man1/*.1dot' 'share/completions/**'
   'defaults/dot_local/share/dot-ai-tui/dot-ai-tui' 'defaults/dot_local/share/dot-ui/dot-ui'
   'defaults/dot_local/share/dot-ai-tui/target/**' 'defaults/dot_local/share/dot-ui/target/**'
   'defaults/dot_local/share/dot-mcp/dot-mcp')

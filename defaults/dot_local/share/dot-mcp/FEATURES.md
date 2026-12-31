@@ -13,6 +13,7 @@ list of backticked function names.
 | :--- | :--- | :--- | :--- |
 | cli | Print version | `dot-mcp --version`, `-v`, `version` | `TestEachSubcommandHasItsExitCode` `TestVersionIsSemver` |
 | cli | Print the commands and options | `dot-mcp --help`, `-h`, `help` | `TestEachSubcommandHasItsExitCode` |
+| cli | The manual page names what `--help` names | `man dot-mcp` | `TestTheManualPageNamesWhatHelpNames` |
 | cli | Usage error on missing subcommand (exit 2) | `dot-mcp` | `TestEachSubcommandHasItsExitCode` `TestMainExitsWithTheDispatchCode` |
 | cli | Unknown subcommand rejected (exit 2) | `dot-mcp listen` | `TestEachSubcommandHasItsExitCode` |
 | cli | `serve` runs the stdio MCP server | `dot mcp serve` | `TestEachSubcommandHasItsExitCode` `TestEndToEndProtocolExchange` |

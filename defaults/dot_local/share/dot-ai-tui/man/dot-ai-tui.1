@@ -1,0 +1,72 @@
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" Copyright (c) 2015-2026 Sebastien Rousseau
+.TH DOT\-AI\-TUI 1 "" "dot\-ai\-tui @VERSION@" "User Commands"
+.SH NAME
+dot\-ai\-tui \- the screen of dot ai
+.SH SYNOPSIS
+.B dot\-ai\-tui
+.RI [ options ]
+.RI [ command ]
+.SH DESCRIPTION
+.B dot\-ai\-tui
+shows threads with any coding agent, in the terminal. A thread is a
+conversation with one agent in one folder. People start it as
+.BR "dot ai" .
+.PP
+Without a command it opens the screen, or goes back to the one that is open.
+Where there is tmux, the screen and its agents go on when the window closes.
+In the screen,
+.B ?
+lists the commands and keys.
+.SH COMMANDS
+.TP
+.B cost
+Print what agent sessions cost, as dot ai cost show does, with its options.
+.TP
+.B watch
+Follow the states of the agents, as dot ai status \-\-watch does.
+.SH OPTIONS
+.TP
+.BR \-c ", " \-\-continue
+Open the screen at the latest thread of this folder.
+.TP
+.BR \-r ", " \-\-resume
+Open the screen at the list of all threads.
+.TP
+.BR \-h ", " \-\-help
+Show the help and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+It worked.
+.TP
+.B 1
+It failed; standard error says why.
+.SH ENVIRONMENT
+.TP
+.B XDG_STATE_HOME
+Where the threads are kept, in place of ~/.local/state.
+.TP
+.B VISUAL
+The editor for a long message; EDITOR when it is not set.
+.TP
+.B NO_COLOR
+When it is set, no colours are used.
+.TP
+.B DOTFILES_NO_MOTION
+With 1, nothing on the screen moves.
+.SH EXAMPLES
+.TP
+.B dot\-ai\-tui \-\-continue
+Go on with the latest thread of this folder.
+.TP
+.B dot\-ai\-tui cost \-\-by model \-\-days 7
+Print what each model cost in the last week.
+.SH REPORTING BUGS
+https://github.com/sebastienrousseau/dotfiles/issues
+.SH SEE ALSO
+.BR dot (1),
+.BR tmux (1)

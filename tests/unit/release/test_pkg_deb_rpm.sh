@@ -57,7 +57,7 @@ install:
 	printf '#!/usr/bin/env bash\necho 0.2.570\n' >"$(DESTDIR)$(PREFIX)/bin/$(COMMAND)"
 	chmod 0755 "$(DESTDIR)$(PREFIX)/bin/$(COMMAND)"
 	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/$(COMMAND).1"
-	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/dot-ai.1"
+	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/dot-ai.1dot"
 	echo complete >"$(DESTDIR)$(BASHCOMPDIR)/$(COMMAND)"
 	cp LICENSE-MIT "$(DESTDIR)$(DOCDIR)/"
 	echo changes >"$(DESTDIR)$(DOCDIR)/CHANGELOG.md"
@@ -79,7 +79,7 @@ assert_equals " -- Sebastien Rousseau <sebastienrousseau@users.noreply.github.co
   "$(gzip -dc "$doc/changelog.gz" | tail -n 1)" "dated by the commit, not the build"
 assert_equals "$(sed -n '/^Permission is hereby/,$p' "$REPO_ROOT/LICENSE-MIT")" \
   "$(sed -n '/^License: Expat$/,$p' "$doc/copyright" | sed '1d; s/^ \.$//; s/^ //')" "and the whole of the MIT licence"
-assert_equals "dot-ai.1.gz dot.1.gz" "$(LC_ALL=C ls "$staged/usr/share/man/man1" | paste -sd' ' -)" "man pages are compressed"
+assert_equals "dot-ai.1dot.gz dot.1.gz" "$(LC_ALL=C ls "$staged/usr/share/man/man1" | paste -sd' ' -)" "man pages are compressed"
 assert_equals "/etc/bash_completion.d/dot" "$(cat "$staged/DEBIAN/conffiles")" "an edit to the file in /etc outlives an upgrade"
 assert_true '[[ -f "$staged/etc/bash_completion.d/dot" ]]' "which the package has"
 size="$(sed -n 's/^Installed-Size: //p' "$staged/DEBIAN/control")"

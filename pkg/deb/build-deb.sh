@@ -124,7 +124,7 @@ _debian_files() {
   _copyright "$SOURCE_DIR/LICENSE-MIT" >"$doc/copyright"
   _changelog | gzip -9n >"$doc/changelog.gz"
   rm -f "$doc/LICENSE-APACHE" "$doc/LICENSE-MIT"
-  gzip -9n "$doc/CHANGELOG.md" "$1"/usr/share/man/man1/*.1
+  gzip -9n "$doc/CHANGELOG.md" "$1"/usr/share/man/man1/*.1*
   echo /etc/bash_completion.d/dot >"$1/DEBIAN/conffiles"
 }
 
