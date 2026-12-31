@@ -66,6 +66,9 @@ set revert-all-at-newline on
 "\e[6~": end-of-history
 
 # --- Key Bindings ---
+# Shift+Tab goes back through the completions
+"\e[Z": menu-complete-backward
+
 # Ctrl-Left/Right to move by word
 "\e[1;5D": backward-word
 "\e[1;5C": forward-word
