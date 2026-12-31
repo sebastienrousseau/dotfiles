@@ -155,3 +155,11 @@ def beyond(value: str, anchor: str, lighter: bool, step: float) -> str:
 def distance(left: str, right: str) -> float:
     """How far apart two colours look (CIELAB)."""
     return math.dist(lab(hex_rgb(left)), lab(hex_rgb(right)))
+
+
+def tint(value: str, lightness: float, chroma_cap: float) -> str:
+    """`value`'s hue at a fixed lightness, chroma capped (then gamut-clipped)."""
+    _l, a, b = lab(hex_rgb(value))
+    chroma = (a * a + b * b) ** 0.5
+    scale = min(1.0, chroma_cap / chroma) if chroma else 0.0
+    return rgb_hex(rgb_of(lightness, a * scale, b * scale))

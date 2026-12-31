@@ -87,22 +87,14 @@ def _keep_ramp(term: dict[str, str], dark: bool) -> None:
         term["c0"] = maths.beyond(term["c0"], term["c8"], False, 1.0)
 
 
-def _tint(value: str, lightness: float, chroma_cap: float) -> str:
-    """`value`'s hue at a fixed lightness, chroma capped (then gamut-clipped)."""
-    _l, a, b = maths.lab(maths.hex_rgb(value))
-    chroma = (a * a + b * b) ** 0.5
-    scale = min(1.0, chroma_cap / chroma) if chroma else 0.0
-    return maths.rgb_hex(maths.rgb_of(lightness, a * scale, b * scale))
-
-
 def _secondary_container(ui: dict[str, str], dark: bool) -> None:
     """Fill the tinted block behind the tmux clock and its text colour."""
     if "secondary" not in ui:
         return
-    ui["secondary_container"] = _tint(
+    ui["secondary_container"] = maths.tint(
         ui["secondary"], 24.0 if dark else 93.0, 26.0 if dark else 12.0
     )
-    ui["on_secondary_container"] = _tint(ui["secondary"], 82.0 if dark else 28.0, 40.0)
+    ui["on_secondary_container"] = maths.tint(ui["secondary"], 82.0 if dark else 28.0, 40.0)
     ui["on_secondary_container"] = maths.legible(
         ui["on_secondary_container"], [ui["secondary_container"]]
     )

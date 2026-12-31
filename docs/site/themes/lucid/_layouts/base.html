@@ -34,7 +34,8 @@
     <link rel="canonical" href="{{permalink}}" />
     <link rel="icon" href="{{base_path}}assets/logo.svg" type="image/svg+xml" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)" />
 
     <script type="application/ld+json">
     {
@@ -66,6 +67,7 @@
          first and the theme wins every overlap. -->
     <link rel="stylesheet" href="{{base_path}}skeletonic.min.css" />
     <link rel="stylesheet" href="{{base_path}}styles.css" />
+    <link rel="stylesheet" href="{{base_path}}dot-colours.css" />
     <script src="{{base_path}}theme-init.js"></script>
   </head>
   <body>

@@ -59,17 +59,18 @@ print(sorted(n for n in system.SYSTEM if programs.near_bar(n)))
 assert_equals "['cyan', 'teal']" "$got" "10 distinct white-labelled 7:1 blocks; cyan (the bar) and teal (next to it) are reserved"
 
 # A checkout of its own, with the library and nothing of the theme part.
-LIBRARY="${COPY:?}/lib/dot/colour"
+LIBRARY="${COPY:?}/tree/lib/dot/colour"
 fresh() {
-  rm -rf "${COPY:?}/lib" "${COPY:?}/defaults"
+  rm -rf "${COPY:?}/tree"
   mkdir -p "$LIBRARY"
   cp "$REPO_ROOT"/lib/dot/colour/*.py "$REPO_ROOT/lib/dot/colour/colours.toml" "$LIBRARY/"
 }
 colours() { python3 -B "$LIBRARY/programs.py" "$@" 2>&1; }
 same() {
   local file
-  for file in .chezmoidata/apple.toml dot_local/share/dot-{ui,ai-tui}/src/colours/{dot,beonux}.env; do
-    cmp -s "$COPY/wanted/$file" "$COPY/defaults/$file" || echo "$file"
+  for file in defaults/{.chezmoidata/apple.toml,dot_local/share/dot-{ui,ai-tui}/src/colours/{dot,beonux}.env} \
+    docs/site/themes/lucid/_layouts/dot-colours.css tools/docs/manual/colours.css; do
+    cmp -s "$COPY/wanted/$file" "$COPY/tree/$file" || echo "$file"
   done
 }
 
@@ -78,19 +79,19 @@ assert_equals "0|colours: all can be read, and every program has them" \
   "$(out="$(python3 -B "$REPO_ROOT/lib/dot/colour/programs.py")" && echo "0|$out" || echo "1|$out")" "as committed"
 
 python3 -B "$REPO_ROOT/lib/dot/colour/programs.py" --write "$COPY/whole" >/dev/null
-mv "$COPY/whole/defaults" "$COPY/wanted"
+mv "$COPY/whole" "$COPY/wanted"
 
 test_start "colour_needs_no_theme_part"
 fresh
-assert_equals "5" "$(colours | grep -c 'is stale: run make colours')" "a check names each file that is missing"
-assert_equals "" "$(ls "$COPY/defaults" 2>/dev/null)" "and writes none"
+assert_equals "7" "$(colours | grep -c 'is stale: run make colours')" "a check names each file that is missing"
+assert_equals "lib" "$(ls "$COPY/tree")" "and writes none"
 colours --write >/dev/null
-assert_equals "" "$(same)" "the library alone writes all five"
+assert_equals "" "$(same)" "the library alone writes all seven"
 
 test_start "colour_one_edit_reaches_every_program"
 sed -i.old 's/^SUCCESS = "green"/SUCCESS = "mint"/' "$LIBRARY/colours.toml"
 colours --write >/dev/null
-assert_equals $'dot_local/share/dot-ui/src/colours/dot.env\ndot_local/share/dot-ai-tui/src/colours/dot.env' "$(same)" "both have the new one, and the rest is as it was"
+assert_equals $'defaults/dot_local/share/dot-ui/src/colours/dot.env\ndefaults/dot_local/share/dot-ai-tui/src/colours/dot.env' "$(same)" "both have the new one, and the rest is as it was"
 
 test_start "colour_what_cannot_be_read_is_never_written"
 fresh
