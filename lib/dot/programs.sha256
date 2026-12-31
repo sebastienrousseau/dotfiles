@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# The programs that have a repository of their own, and which file of each this
+# release installs: the SHA-256, two spaces, the address. One line for each
+# system. install-go-helper.sh installs a file only when it has this digest.
+# A program that is not here comes from the release of the dotfiles.

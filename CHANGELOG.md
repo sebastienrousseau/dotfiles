@@ -8,6 +8,11 @@ This file documents all notable changes to this project. The format follows [Kee
 
 - `dot ai` marks where a crash or a power cut ended an answer: "Cut off here" stands in the thread, and the agent that goes on with it is told.
 
+### Changed
+
+- A program that has a repository of its own can be installed from there. The
+  dotfiles name the one file they accept, so neither mise nor cosign is needed.
+
 ### Fixed
 
 - `dot doctor` on a Mac with a minimal setup no longer reports a failure for
