@@ -19,14 +19,24 @@ fi
 # Under /tmp: tmux's socket path must fit sun_path.
 WORK="$(mktemp -d /tmp/dot-names.XXXXXX)"
 unset TMUX TMUX_PANE
-export TMUX_TMPDIR="$WORK" HOME="$WORK"
-trap 'tmux kill-server 2>/dev/null; rm -rf "${WORK:?}"' EXIT
+STUBS="$WORK/stubs"
+mkdir -p "$STUBS"
+# The tmux that the scripts find has its socket by path: one that is given a
+# folder falls back to the server of the person who runs the test when that
+# folder is missing. No server is ended, only the sessions of this socket.
+printf '#!/bin/sh\nexec "%s" -S "%s" "$@"\n' "$(command -v tmux)" "$WORK/socket" >"$STUBS/tmux"
+chmod +x "${STUBS:?}/tmux"
+export HOME="$WORK" PATH="$STUBS:$PATH"
+clean() {
+  local id
+  for id in $("$STUBS/tmux" list-sessions -F '#{session_id}' 2>/dev/null); do "$STUBS/tmux" kill-session -t "$id"; done
+  rm -rf "${WORK:?}"
+}
+trap clean EXIT
 start() { tmux -f /dev/null new-session -d -s "$1" "sleep 60"; }
 names() { tmux list-sessions -F '#{session_name}' | sort | paste -sd ' ' -; }
 
 # The picker's fzf: it answers with a session that ends before it is acted on.
-STUBS="$WORK/stubs"
-mkdir -p "$STUBS"
 cat >"$STUBS/fzf" <<'FZF'
 #!/usr/bin/env bash
 cat >/dev/null
@@ -38,7 +48,7 @@ chmod +x "${STUBS:?}/fzf"
 test_start "ending_a_session_that_is_gone_ends_no_other"
 start CLA-harbor
 start CLA-harbor-review
-PICK=CLA-harbor PATH="$STUBS:$PATH" \
+PICK=CLA-harbor \
   bash "$REPO_ROOT/defaults/dot_local/bin/executable_tmux-sessionizer" --kill >/dev/null 2>&1
 assert_equals "CLA-harbor-review" "$(names)" "the one whose name begins the same is still there"
 

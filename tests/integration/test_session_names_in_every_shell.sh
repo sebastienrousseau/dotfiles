@@ -24,17 +24,36 @@ WORK="$(cd "$(mktemp -d /tmp/dot-shells.XXXXXX)" && pwd -P)"
 CONFIG="$REPO_ROOT/defaults/dot_config"
 TOOLS="$WORK/tools" HOUSE="$WORK/home" REPO="$WORK/src/beonux-terminal"
 unset TMUX TMUX_PANE
-inner() { TMUX_TMPDIR="$WORK/inner" tmux "$@"; }
-screen() { TMUX_TMPDIR="$WORK/outer" tmux "$@"; }
+# Every tmux here is given its socket by path. With a folder in TMUX_TMPDIR it
+# would fall back to the server of the person who runs the test when that
+# folder is missing. Nothing ends a server: only sessions of these sockets end.
+REAL_TMUX="$(command -v tmux)"
+ROUND=0 OUTER=o0
+inner() { "$REAL_TMUX" -S "$WORK/i$ROUND" "$@"; }
+screen() { "$REAL_TMUX" -S "$WORK/$OUTER" "$@"; }
+# end_sessions inner|screen: those of that socket, one by one.
+end_sessions() {
+  local id
+  for id in $("$1" list-sessions -F '#{session_id}' 2>/dev/null); do "$1" kill-session -t "$id" 2>/dev/null; done
+}
+# next_round: new sockets, so nothing waits for the last ones to be gone. The
+# tmux that the shells find uses the inner one.
+next_round() {
+  end_sessions screen
+  end_sessions inner
+  ROUND=$((ROUND + 1)) OUTER="o$((ROUND + 1))"
+  printf '#!/bin/sh\nexec "%s" -S "%s" "$@"\n' "$REAL_TMUX" "$WORK/i$ROUND" >"${TOOLS:?}/tmux"
+  chmod +x "${TOOLS:?}/tmux"
+}
 clean() {
-  inner kill-server 2>/dev/null
-  screen kill-server 2>/dev/null
+  end_sessions screen
+  end_sessions inner
   stop_sshd
   rm -rf "${WORK:?}"
 }
 trap clean EXIT
 
-mkdir -p "$TOOLS" "$HOUSE/.config/bash" "$REPO" "$WORK/inner" "$WORK/outer"
+mkdir -p "$TOOLS" "$HOUSE/.config/bash" "$REPO"
 git -C "$REPO" init -q
 cp "$REPO_ROOT/defaults/dot_local/bin/executable_dot-agent-session" "${TOOLS:?}/dot-agent-session"
 for tool in claude codex opencode; do
@@ -82,17 +101,17 @@ names() { inner list-sessions -F '#{session_name}' 2>/dev/null | sort | paste -s
 shows() { screen capture-pane -p -t "=terminal:" | grep -qF -e "$1"; }
 # is_left SHELL: the pane is back at its shell.
 is_left() { [[ "$(inner list-panes -t "=CLA-beon-termi:" -F '#{pane_current_command}')" == "$1" ]] && sleep 1; }
+is_shown() { [[ "$(inner list-clients -F '#{client_session}')" == "$1" ]]; }
+has_no_client() { [[ -z "$(inner list-clients)" ]]; }
 names_are() { [[ "$(names)" == "$1" ]]; }
 has_started() { grep -qF -e "$1" "$WORK/started"; }
 
 # terminal COMMAND: a new terminal that runs it, in the repository.
 terminal() {
-  screen kill-server 2>/dev/null
-  inner kill-server 2>/dev/null
-  sleep 0.2 # a server that is ending refuses the next session
+  next_round
   : >"$WORK/started"
   screen -f /dev/null new-session -d -s terminal -x 60 -y 15 -c "$REPO" \
-    "env -u TMUX -u TMUX_PANE HOME='$HOUSE' SHELL='$LOGIN_SHELL' PATH='$SAFE_PATH' TMUX_TMPDIR='$WORK/inner' DOT_AGENT_CONTINUUM_WAIT=0 $1; sleep 60"
+    "env -u TMUX -u TMUX_PANE HOME='$HOUSE' SHELL='$LOGIN_SHELL' PATH='$SAFE_PATH' DOT_AGENT_CONTINUUM_WAIT=0 $1; sleep 60"
 }
 # type_line TEXT: once the shell answers. The answer differs from what is typed.
 type_line() { screen send-keys -t "=terminal:" "$1" Enter; }
@@ -171,6 +190,7 @@ for sh in "${SHELLS[@]}"; do
   until_true names_are "MASTER-beon-termi OAI-beon-termi"
   assert_equals "MASTER-beon-termi OAI-beon-termi" "$(names)" "$sh: the agent gets its own beside yours"
   until_true has_started codex
+  until_true is_shown OAI-beon-termi
   assert_equals "OAI-beon-termi" "$(inner list-clients -F '#{client_session}')" "$sh: and the terminal is switched to it"
 done
 
@@ -181,13 +201,14 @@ if command -v ssh >/dev/null 2>&1 && start_sshd; then
     cat >"$WORK/login" <<LOGIN
 cd '$REPO'
 exec env -i HOME='$HOUSE' SHELL='$LOGIN_SHELL' PATH='$SAFE_PATH' TERM="\$TERM" SSH_TTY="\$SSH_TTY" SSH_CONNECTION="\$SSH_CONNECTION" \
-  LANG=C.UTF-8 TMUX_TMPDIR='$WORK/inner' DOT_AGENT_CONTINUUM_WAIT=0 $(shell_command "$sh")
+  LANG=C.UTF-8 DOT_AGENT_CONTINUUM_WAIT=0 $(shell_command "$sh")
 LOGIN
     try_shell "$sh over SSH" "$SSH_COMMAND"
     # The line drops. The agent works on, and the next login finds it.
-    screen kill-server
-    sleep 0.3
+    end_sessions screen
+    until_true has_no_client
     assert_equals "CLA-beon-termi" "$(names)" "$sh over SSH: the agent outlives the connection"
+    OUTER=again
     screen -f /dev/null new-session -d -s terminal -x 60 -y 15 "$SSH_COMMAND"
     until_true is_ready
     type_line "claude"
