@@ -22,8 +22,9 @@ tools/release/publish-release.sh vX.Y.Z NOTES.md
 # 3. Read the draft on GitHub, then make it public
 tools/release/publish-release.sh --publish vX.Y.Z
 
-# 4. Release dot-top and dotfiles.github.io at the same version (ADR-021),
-#    then check that they and the install command on dotfiles.io are there.
+# 4. Release the other members at the same version (ADR-021): dot-ai, dot-ui,
+#    dot-mcp, dot-policy, dot-top and dotfiles.github.io. Then check that they
+#    and the install command on dotfiles.io are there.
 python3 tools/release/check-family.py --version X.Y.Z
 ```
 

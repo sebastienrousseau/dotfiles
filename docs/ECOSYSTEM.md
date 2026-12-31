@@ -7,7 +7,7 @@ render_with_liquid: false
 
 # Ecosystem
 
-**`dotfiles` is the lead repository of a lockstep product family** (`dotfiles`, `dot-top`, `dotfiles.github.io`; see [ADR-019](adr/ADR-019-family-repository-split.md) and [ADR-021](adr/ADR-021-family-lockstep-version.md)). Bundled plugins remain in-tree behind strict manifest boundaries until the family release driver and plugin template pass their dry runs (Decision D4). This page is the CI-checked inventory of what lives where.
+**`dotfiles` is the lead repository of a lockstep product family** (`dotfiles`, `dot-ai`, `dot-ui`, `dot-mcp`, `dot-policy`, `dot-top`, `dotfiles.github.io`; see [ADR-019](adr/ADR-019-family-repository-split.md) and [ADR-021](adr/ADR-021-family-lockstep-version.md)). Bundled plugins remain in-tree behind strict manifest boundaries until the family release driver and plugin template pass their dry runs (Decision D4). This page is the CI-checked inventory of what lives where.
 
 ## What lives where
 
@@ -78,25 +78,25 @@ file that is there.
 <!-- BEGIN GENERATED: docs/family-files.toml -->
 <!-- Do not edit: run `make generate` after changing docs/family-files.toml. -->
 
-| File | `dotfiles` | `dot-top` | `dotfiles.github.io` |
-|---|---|---|---|
-| Licence texts | yes | yes | yes |
-| SECURITY.md | yes | yes | yes |
-| CONTRIBUTING.md | yes | yes | yes |
-| CODE_OF_CONDUCT.md | yes | yes | yes |
-| GOVERNANCE.md | yes | yes | governed by dotfiles |
-| SUPPORT.md | yes | yes | yes |
-| AGENTS.md | yes | yes | the rules of dotfiles apply |
-| CHANGELOG.md | yes | yes | its releases follow those of dotfiles |
-| DEVELOPMENT.md | yes | yes | one build command, in the README |
-| CITATION.cff | yes | cite dotfiles, which ships it | cite dotfiles, which it presents |
-| Issue forms | yes | yes | yes |
-| Pull request template | yes | yes | yes |
-| Dependabot | yes | yes | yes |
-| .editorconfig | yes | yes | yes |
-| Pre-commit hooks | yes | its CI runs the checks | its CI runs the checks |
-| Release keys | yes | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc |
-| PRIVACY.md | yes | stores nothing | a page of the site: dotfiles.io/privacy |
+| File | `dotfiles` | `dot-top` | `dot-ai` | `dot-ui` | `dot-mcp` | `dot-policy` | `dotfiles.github.io` |
+|---|---|---|---|---|---|---|---|
+| Licence texts | yes | yes | yes | yes | yes | yes | yes |
+| SECURITY.md | yes | yes | yes | yes | yes | yes | yes |
+| CONTRIBUTING.md | yes | yes | yes | yes | yes | yes | yes |
+| CODE_OF_CONDUCT.md | yes | yes | yes | yes | yes | yes | yes |
+| GOVERNANCE.md | yes | yes | yes | yes | yes | yes | governed by dotfiles |
+| SUPPORT.md | yes | yes | yes | yes | yes | yes | yes |
+| AGENTS.md | yes | yes | yes | yes | yes | yes | the rules of dotfiles apply |
+| CHANGELOG.md | yes | yes | yes | yes | yes | yes | its releases follow those of dotfiles |
+| DEVELOPMENT.md | yes | yes | yes | yes | yes | yes | one build command, in the README |
+| CITATION.cff | yes | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which it presents |
+| Issue forms | yes | yes | yes | yes | yes | yes | yes |
+| Pull request template | yes | yes | yes | yes | yes | yes | yes |
+| Dependabot | yes | yes | yes | yes | yes | yes | yes |
+| .editorconfig | yes | yes | yes | yes | yes | yes | yes |
+| Pre-commit hooks | yes | its CI runs the checks | its CI runs the checks | its CI runs the checks | its CI runs the checks | its CI runs the checks | its CI runs the checks |
+| Release keys | yes | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc |
+| PRIVACY.md | yes | stores nothing | in that of dotfiles | in that of dotfiles | in that of dotfiles | in that of dotfiles | a page of the site: dotfiles.io/privacy |
 
 <!-- END GENERATED -->
 

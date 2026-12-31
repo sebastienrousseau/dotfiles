@@ -22,7 +22,9 @@ PID=""
 trap '[[ -z "$PID" ]] || kill "$PID" 2>/dev/null; rm -rf "${WORK:?}"' EXIT
 WEB="$WORK/web"
 REPOS="$WEB/repos/sebastienrousseau"
-mkdir -p "$REPOS/dotfiles" "$REPOS/dot-top" "$REPOS/dotfiles.github.io"
+FOLLOWERS="$(python3 -c 'import sys, tomllib
+print(*(m["repo"] for m in tomllib.load(open(sys.argv[1], "rb"))["member"] if m["repo"] != "dotfiles"), sep="\n")' "$REPO_ROOT/docs/family-files.toml")"
+for repo in dotfiles $FOLLOWERS; do mkdir -p "$REPOS/$repo"; done
 
 # Serves $WEB, and writes each request's method, path and token to $WORK/seen.
 python3 - "$WEB" "$WORK" >/dev/null 2>&1 <<'PY' &
@@ -70,10 +72,11 @@ test_start "one_version_passes"
 releases dotfiles 0.2.575:200 0.2.574:300
 releases dot-top 0.2.575:199 0.2.574:300
 releases dotfiles.github.io 0.2.575:198
+for repo in dot-ai dot-ui dot-mcp dot-policy; do releases "$repo" 0.2.575:198; done
 site 0.2.575
 family
 assert_equals "0" "$RC" "everything is at the release: $OUT"
-assert_contains "dot-top" "$OUT" "names each member"
+assert_equals "$FOLLOWERS" "$(sed -n 's/^  ok  *\(dot[^:]*\): .*/\1/p' <<<"$OUT")" "names each member of docs/family-files.toml"
 
 test_start "a_member_left_behind_fails"
 releases dot-top 0.2.567:400 0.2.566:500
@@ -83,6 +86,10 @@ assert_contains "dot-top" "$OUT" "names it"
 assert_contains "0.2.567" "$OUT" "where it is"
 assert_contains "0.2.575" "$OUT" "where it should be"
 releases dot-top 0.2.575:199
+releases dot-policy 0.2.574:300
+family
+assert_equals "1" "$RC" "nor may a program of dot stay behind"
+releases dot-policy 0.2.575:198
 
 test_start "a_site_that_installs_an_old_release_fails"
 site 0.2.567
@@ -150,8 +157,8 @@ test_start "it_only_reads_and_keeps_the_token_to_the_api"
 TOKEN=(GH_TOKEN=throwaway)
 family
 assert_equals "0" "$RC" "with a token"
-assert_equals "3" "$(grep -c '^GET /repos/.* Bearer throwaway$' "$WORK/seen")" "the API gets it"
+assert_equals "$((1 + $(wc -w <<<"$FOLLOWERS")))" "$(grep -c '^GET /repos/.* Bearer throwaway$' "$WORK/seen")" "the API gets it"
 assert_equals "1" "$(grep -c '^GET /index.html None$' "$WORK/seen")" "the site does not"
-assert_equals "4" "$(wc -l <"$WORK/seen" | tr -d ' ')" "four reads, nothing else"
+assert_equals "$((2 + $(wc -w <<<"$FOLLOWERS")))" "$(wc -l <"$WORK/seen" | tr -d ' ')" "one read of each, nothing else"
 
 print_summary

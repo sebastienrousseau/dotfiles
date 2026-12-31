@@ -99,6 +99,38 @@ repo = "dot-top"
 "PRIVACY.md" = "stores nothing"
 
 [[member]]
+repo = "dot-ai"
+[member.without]
+"CITATION.cff" = "cite dotfiles, which ships it"
+"Pre-commit hooks" = "its CI runs the checks"
+"Release keys" = "signed with the keys in dotfiles' KEYS.asc"
+"PRIVACY.md" = "in that of dotfiles"
+
+[[member]]
+repo = "dot-ui"
+[member.without]
+"CITATION.cff" = "cite dotfiles, which ships it"
+"Pre-commit hooks" = "its CI runs the checks"
+"Release keys" = "signed with the keys in dotfiles' KEYS.asc"
+"PRIVACY.md" = "in that of dotfiles"
+
+[[member]]
+repo = "dot-mcp"
+[member.without]
+"CITATION.cff" = "cite dotfiles, which ships it"
+"Pre-commit hooks" = "its CI runs the checks"
+"Release keys" = "signed with the keys in dotfiles' KEYS.asc"
+"PRIVACY.md" = "in that of dotfiles"
+
+[[member]]
+repo = "dot-policy"
+[member.without]
+"CITATION.cff" = "cite dotfiles, which ships it"
+"Pre-commit hooks" = "its CI runs the checks"
+"Release keys" = "signed with the keys in dotfiles' KEYS.asc"
+"PRIVACY.md" = "in that of dotfiles"
+
+[[member]]
 repo = "dotfiles.github.io"
 [member.without]
 "GOVERNANCE.md" = "governed by dotfiles"

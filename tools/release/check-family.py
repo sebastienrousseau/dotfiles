@@ -3,9 +3,9 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 """Is the dot family released at one version (ADR-021, plan P2.3)?
 
-Compares the latest published release of dot-top and dotfiles.github.io, and
-the version https://dotfiles.io tells people to install, with the releases of
-dotfiles. Between v0.2.568 and v0.2.575 the first two were never released, and
+Compares the latest published release of each member that docs/family-files.toml
+names, and the version https://dotfiles.io tells people to install, with the releases of
+dotfiles. Between v0.2.568 and v0.2.575 dot-top and the site were never released, and
 the site went on installing v0.2.567, with nothing to say so.
 
   check-family.py                  the weekly check: a member may be at the
@@ -26,11 +26,13 @@ import json
 import os
 import re
 import sys
+import tomllib
 import urllib.request
+from pathlib import Path
 
 OWNER = "sebastienrousseau"
 LEAD = "dotfiles"
-MEMBERS = ("dot-top", "dotfiles.github.io")
+TABLE = Path(__file__).resolve().parents[2] / "docs/family-files.toml"
 VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
 INSTALLS = re.compile(r"\bInstall v(\d+\.\d+\.\d+)\b")
 
@@ -40,6 +42,12 @@ def version(text):
     if not match:
         raise argparse.ArgumentTypeError(f"{text!r} is not a version (X.Y.Z)")
     return tuple(int(part) for part in match.groups())
+
+
+def followers():
+    """Every member but dotfiles, by the name of its repository."""
+    table = tomllib.loads(TABLE.read_text(encoding="utf-8"))
+    return tuple(member["repo"] for member in table["member"] if member["repo"] != LEAD)
 
 
 def show(parts):
@@ -107,9 +115,9 @@ def main():
     args = parser.parse_args()
 
     low = high = args.version
-    members = (LEAD, *MEMBERS)
+    members = (LEAD, *followers())
     if low is None:
-        members = MEMBERS
+        members = members[1:]
         try:
             low, high = accepted(releases(args.api, LEAD), datetime.timedelta(hours=args.grace_hours))
         except (OSError, ValueError, KeyError, TypeError) as err:
