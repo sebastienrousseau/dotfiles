@@ -917,8 +917,9 @@ if [[ -n "$CHEZMOI_BIN" ]]; then
     "the bottom bar lists only the other windows; the current one is in the top bar"
   assert_equals "1" "$(grep -c '%H:%M' "$RENDER/tmux-dark.conf")" "exactly one clock in the whole config"
   assert_equals "0" "$(grep -cE '%A|%Y|%d' "$RENDER/tmux-dark.conf")" "no date anywhere"
-  assert_equals "0" "$(sed -n '/^set -g status-right "/,/%H:%M/p' "$RENDER/tmux-dark.conf" | grep -c 'client_width')" \
-    "the right side does not depend on the window width, so half and full screen match"
+  # tests/unit/tools/test_tmux_bar_widths.sh looks at the bar itself.
+  assert_equals "1" "$(sed -n '/^set -g status-right "/,/%H:%M/p' "$RENDER/tmux-dark.conf" | grep -o '#{client_width}' | wc -l | tr -d ' ')" \
+    "on the right side only the folder depends on the window width"
   assert_file_contains "$RENDER/tmux-dark.conf" $'#[fg=#{?client_prefix,#000000,#{@dot_session_text}},bg=#{?client_prefix,#ff2255,#{@dot_session_colour}},bold] #{?client_prefix,\xef\x84\x9c PREFIX,#{?pane_in_mode,COPY,\xef\x92\x89 #{?#{&&:#{@dot_remote},#{e|>=:#{client_width},60}},#{=12:host_short}: ,}#S}}' \
     "the mode badge: session with the terminal icon, PREFIX (keyboard, alert colour) or COPY, named in text"
   assert_file_contains "$RENDER/tmux-dark.conf" 'set -g pane-active-border-style "fg=#000000,bg=#000000"' \
