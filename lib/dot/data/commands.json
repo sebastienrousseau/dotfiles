@@ -522,7 +522,12 @@
       {
        "long": "name",
        "value": "name",
-       "summary": "With --bg: its name (default <agent>-<n>)"
+       "summary": "With --bg: its name (default: docs/SESSIONS.md)"
+      },
+      {
+       "long": "role",
+       "value": "role",
+       "summary": "What it does here, as in CLA-dotfiles-review"
       },
       {
        "long": "cwd",

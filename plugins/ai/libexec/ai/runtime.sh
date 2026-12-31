@@ -5,7 +5,7 @@
 # Agents that outlive the shell (plan P0.4, ADR-024), on the runtime in
 # lib/dot/agent-runtime.sh (herdr-core, else tmux):
 #
-#   dot ai start --bg [--name N] [--cwd D] [--sandbox] <agent> [task...]
+#   dot ai start --bg [--name N] [--role R] [--cwd D] [--sandbox] <agent> [task...]
 #   dot ai send <name> <text...>
 #   dot ai wait [<name>] [--timeout S]
 #
@@ -35,10 +35,27 @@ _ai_rt_usage() {
   return 64
 }
 
-# _ai_rt_start_opts ARG...: sets AI_RT_OPT_NAME, AI_RT_OPT_CWD and
-# AI_RT_SHIFT (how many words were options); 1 on a bad option.
+# _ai_rt_opt OPTION VALUE: keep it; 1 when the value is another option, or no
+# role there is. --cwd --sandbox: the folder was left out, not the sandbox.
+_ai_rt_opt() {
+  [[ $# -eq 2 && "$2" != -* ]] || return 1
+  case "$1" in
+    --name) AI_RT_OPT_NAME="$2" ;;
+    --cwd) AI_RT_OPT_CWD="$2" ;;
+    --role)
+      dot_rt_role_ok "$2" || {
+        ui_err "--role" "one of: $_DOT_RT_ROLES" >&2
+        return 1
+      }
+      AI_RT_OPT_ROLE="$2"
+      ;;
+  esac
+}
+
+# _ai_rt_start_opts ARG...: sets AI_RT_OPT_NAME, AI_RT_OPT_ROLE, AI_RT_OPT_CWD
+# and AI_RT_SHIFT (how many words were options); 1 on a bad option.
 _ai_rt_start_opts() {
-  AI_RT_OPT_NAME="" AI_RT_OPT_CWD="" AI_RT_SHIFT=0
+  AI_RT_OPT_NAME="" AI_RT_OPT_ROLE="" AI_RT_OPT_CWD="" AI_RT_SHIFT=0
   while :; do
     case "${1:-}" in
       --bg) set -- "${@:2}" && AI_RT_SHIFT=$((AI_RT_SHIFT + 1)) ;;
@@ -47,10 +64,8 @@ _ai_rt_start_opts() {
         set -- "${@:2}"
         AI_RT_SHIFT=$((AI_RT_SHIFT + 1))
         ;;
-      --name | --cwd)
-        # --cwd --sandbox: the folder was left out, not the sandbox.
-        [[ $# -ge 2 && "$2" != -* ]] || return 1
-        if [[ "$1" == --name ]]; then AI_RT_OPT_NAME="$2"; else AI_RT_OPT_CWD="$2"; fi
+      --name | --role | --cwd)
+        _ai_rt_opt "${@:1:2}" || return 1
         set -- "${@:3}"
         AI_RT_SHIFT=$((AI_RT_SHIFT + 2))
         ;;
@@ -89,13 +104,13 @@ _ai_rt_task_ok() {
 _ai_rt_new_name() {
   local code
   code="$(ai_roster_code "${2##*/}")" || code="${2##*/}"
-  dot_rt_free_name "$1" "$(dot_rt_agent_name "$1" "$code" "${AI_RT_OPT_CWD:-.}")"
+  dot_rt_free_name "$1" "$(dot_rt_agent_name "$1" "$code" "${AI_RT_OPT_CWD:-.}" "$AI_RT_OPT_ROLE")"
 }
 
-# cmd_ai_start_bg [--bg] [--name N] [--cwd D] [--sandbox] AGENT [TASK...]: start AGENT in
+# cmd_ai_start_bg [--bg] [--name N] [--role R] [--cwd D] [--sandbox] AGENT [TASK...]: start AGENT in
 # a terminal of its own and return; sets AI_RT_NAME to its name.
 cmd_ai_start_bg() {
-  local usage="dot ai start --bg [--name N] [--cwd DIR] [--sandbox [--no-network]] <agent> [task...]"
+  local usage="dot ai start --bg [--name N] [--role ROLE] [--cwd DIR] [--sandbox [--no-network]] <agent> [task...]"
   local agent path backend name
   { _ai_rt_start_opts "$@" && _ai_rt_task_ok "${@:AI_RT_SHIFT+1}"; } || _ai_rt_usage "$usage" || return
   shift "$AI_RT_SHIFT"
@@ -112,8 +127,9 @@ cmd_ai_start_bg() {
 # _ai_rt_launch BACKEND NAME AGENT PATH [TASK...]: start it, then (once the
 # agent has reported, or after DOT_RT_READY seconds) type the task in.
 _ai_rt_launch() {
-  local backend="$1" name="$2" agent="$3"
+  local backend="$1" name="$2" agent="$3" _DOT_RT_ROLE="${AI_RT_OPT_ROLE:-}" _DOT_RT_SANDBOX=""
   dot_sandbox_prepare "$4" "$AI_RT_OPT_CWD" || return
+  [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || _DOT_RT_SANDBOX=on
   dot_rt_start "$backend" agent "$name" "$AI_RT_OPT_CWD" ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$4" || {
     ui_err "$name" "could not start (is the name taken? dot session list)" >&2
     return 1

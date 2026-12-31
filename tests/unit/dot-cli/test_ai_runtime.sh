@@ -116,6 +116,18 @@ ai hc wait rev --timeout 1
 assert_equals "124" "$RC" "still working after the timeout: 124"
 assert_contains "rev: working" "$OUT" "and its state"
 
+test_start "a_role_ends_the_name"
+: >"$WORK/calls"
+ai hc start --bg --role review claude
+assert_contains "--name cla-harbor-review " "$(calls)" "as in docs/SESSIONS.md"
+: >"$WORK/calls"
+ai hc start --bg --role reviewer claude
+assert_equals "64|" "$RC|$(calls)" "a role that is none starts nothing"
+assert_contains "one of: boss human orch" "$OUT" "and says which there are"
+assert_equals "$(bash -c 'source "$1" && echo "$_DOT_RT_ROLES"' _ "$REPO_ROOT/lib/dot/agent-runtime.sh")" \
+  "$(bash "$REPO_ROOT/defaults/dot_local/bin/executable_dot-agent-session" --role none claude 2>&1 | sed 's/.*one of: //')" \
+  "the launcher has the same ones"
+
 test_start "usage_and_refusals"
 ai hc start --bg
 assert_equals "64" "$RC" "no agent"
@@ -244,6 +256,20 @@ if command -v tmux >/dev/null 2>&1; then
   assert_equals "0|t1: idle" "$RC|$OUT" "no name: every agent started with --bg"
   ai tmux wait nope
   assert_equals "1" "$RC" "no such session"
+
+  test_start "a_background_agent_says_what_it_is"
+  marks() {
+    "$WORK/tmux" show-options -qv -t "=$1:" @dot_role | tr '\n' ' '
+    "$WORK/tmux" show-options -qv -t "=$1:" @dot_sandbox
+  }
+  ai tmux start --bg --role test --no-sandbox claude
+  assert_equals "0|test " "$RC|$(marks CLA-harbor-test)" "its role, and no sandbox"
+  "$WORK/tmux" kill-session -t =CLA-harbor-test:
+  if bwrap --ro-bind / / true 2>/dev/null; then
+    ai tmux start --bg --role docs --sandbox claude
+    assert_equals "0|docs on" "$RC|$(marks CLA-harbor-docs)" "its role, and the sandbox"
+    "$WORK/tmux" kill-session -t =CLA-harbor-docs: 2>/dev/null
+  fi
 
   test_start "tmux_wait_times_out_and_sees_an_exit"
   "$WORK/tmux" new-session -d -s quiet 'sleep 30'

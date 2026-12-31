@@ -43,7 +43,8 @@ flag|ai update|check|||List the pins with a newer release; change nothing
 flag|ai update|yes|y||Update every installed AI tool without asking
 usage|ai update|[<agent>...]
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
-flag|ai start|name||name|With --bg: its name (default <agent>-<n>)
+flag|ai start|name||name|With --bg: its name (default: docs/SESSIONS.md)
+flag|ai start|role||role|What it does here, as in CLA-dotfiles-review
 flag|ai start|cwd||dir|With --bg: the directory it starts in
 flag|ai start|sandbox|||In the OS sandbox, writing only here (the default)
 flag|ai start|no-sandbox|||Without the sandbox: it can reach what you can

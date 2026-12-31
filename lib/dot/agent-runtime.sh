@@ -111,12 +111,12 @@ dot_rt_repo_slug() {
   printf '%s' "${name:-workspace}"
 }
 
-# dot_rt_agent_name BACKEND CODE DIR: CODE-repository, the name of an agent's
-# session (docs/SESSIONS.md); outside a repository the folder gives it.
+# dot_rt_agent_name BACKEND CODE DIR [ROLE]: CODE-repository[-role], the name of
+# an agent's session (docs/SESSIONS.md); outside a repository the folder gives it.
 dot_rt_agent_name() {
   local dir name
   dir="$(git -C "${3:-.}" rev-parse --show-toplevel 2>/dev/null)" || dir="$(cd "${3:-.}" && pwd)" || dir=""
-  name="$2-$(dot_rt_repo_slug "${dir##*/}")"
+  name="$2-$(dot_rt_repo_slug "${dir##*/}")${4:+-$4}"
   [[ "$1" != hc ]] || name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
   printf '%s' "$name"
 }
@@ -132,11 +132,20 @@ dot_rt_free_name() {
   printf '%s' "$name"
 }
 
-# _dot_rt_mark_agent NAME DIR: that tmux session NAME holds an agent, and in
-# which repository: a name may stand for two (docs/SESSIONS.md).
+# The roles of an agent, as a session's name ends (docs/SESSIONS.md).
+_DOT_RT_ROLES="boss human orch plan arch ui code edit test review debug perf sec data api ops release monitor docs eval search shell"
+
+# dot_rt_role_ok ROLE: whether it is one of them.
+dot_rt_role_ok() { [[ "$1" =~ ^[a-z]+$ && " $_DOT_RT_ROLES " == *" $1 "* ]]; }
+
+# _dot_rt_mark_agent NAME DIR: that tmux session NAME holds an agent, in
+# which repository (a name may stand for two), as what (_DOT_RT_ROLE), and
+# whether in the sandbox (_DOT_RT_SANDBOX=on): docs/SESSIONS.md.
 _dot_rt_mark_agent() {
   local dir
   _dot_rt_tmux set-option -q -t "=$1:" @dot_agent 1
+  [[ -z "${_DOT_RT_ROLE:-}" ]] || _dot_rt_tmux set-option -q -t "=$1:" @dot_role "$_DOT_RT_ROLE"
+  [[ "${_DOT_RT_SANDBOX:-}" != on ]] || _dot_rt_tmux set-option -q -t "=$1:" @dot_sandbox on
   dir="$(git -C "$2" rev-parse --show-toplevel 2>/dev/null)" || dir="$(cd "$2" && pwd)" || return 0
   _dot_rt_tmux set-option -q -t "=$1:" @dot_repo "$dir"
 }

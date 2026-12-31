@@ -53,7 +53,8 @@ These work with every command:
 | `dot ai update` | `--check` | List the pins with a newer release; change nothing |
 | `dot ai update` | `--yes`, `-y` | Update every installed AI tool without asking |
 | `dot ai start` | `--bg` | In its own terminal (herdr-core or tmux) |
-| `dot ai start` | `--name <name>` | With --bg: its name (default <agent>-<n>) |
+| `dot ai start` | `--name <name>` | With --bg: its name (default: docs/SESSIONS.md) |
+| `dot ai start` | `--role <role>` | What it does here, as in CLA-dotfiles-review |
 | `dot ai start` | `--cwd <dir>` | With --bg: the directory it starts in |
 | `dot ai start` | `--sandbox` | In the OS sandbox, writing only here (the default) |
 | `dot ai start` | `--no-sandbox` | Without the sandbox: it can reach what you can |

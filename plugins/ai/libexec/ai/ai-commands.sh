@@ -209,11 +209,28 @@ _ai_wants_bg() {
   while [[ "${1:-}" == -* ]]; do
     case "$1" in
       --bg) return 0 ;;
-      --name | --cwd) [[ $# -ge 2 ]] && shift 2 || return 1 ;;
+      --name | --role | --cwd) [[ $# -ge 2 ]] && shift 2 || return 1 ;;
       *) shift ;;
     esac
   done
   return 1
+}
+
+# _ai_chat_opts WORD...: the options before the tool: AI_RT_OPT_ROLE, the
+# sandbox, and AI_RT_SHIFT, how many words they were; 1 on a bad role.
+_ai_chat_opts() {
+  AI_RT_OPT_ROLE="" AI_RT_SHIFT=0
+  while :; do
+    if [[ "${1:-}" == --role ]]; then
+      _ai_rt_opt "${@:1:2}" || return 1
+      shift
+      AI_RT_SHIFT=$((AI_RT_SHIFT + 1))
+    elif ! dot_sandbox_flag "${1:-}"; then
+      return 0
+    fi
+    shift
+    AI_RT_SHIFT=$((AI_RT_SHIFT + 1))
+  done
 }
 
 # cmd_ai_chat [tool] — open an interactive session with a tool. With no
@@ -224,7 +241,8 @@ cmd_ai_chat() {
     cmd_ai_start_bg "$@"
     return
   fi
-  while dot_sandbox_flag "${1:-}"; do shift; done
+  _ai_chat_opts "$@" || _ai_rt_usage "dot ai start [--role ROLE] <agent> [args...]" || return
+  shift "$AI_RT_SHIFT"
   if [[ $# -eq 0 ]]; then
     cmd_ai_status
     return
@@ -252,8 +270,9 @@ _ai_chat_exec() {
   session_helper="$(resolve_chezmoi_source_dir)/dot_local/bin/executable_dot-agent-session"
   [[ -x "$session_helper" ]] || session_helper="$(command -v dot-agent-session 2>/dev/null)" || true
   if [[ -x "$session_helper" ]]; then
-    [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || exec "$session_helper" --via "${DOT_SANDBOX[@]}" "$bin" "$@"
-    exec "$session_helper" "$bin" "$@"
+    [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || set -- --via "${DOT_SANDBOX[@]}" "$bin" "$@"
+    [[ ${#DOT_SANDBOX[@]} -gt 0 ]] || set -- "$bin" "$@"
+    exec "$session_helper" ${AI_RT_OPT_ROLE:+--role "$AI_RT_OPT_ROLE"} "$@"
   fi
   exec ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$bin" "$@"
 }

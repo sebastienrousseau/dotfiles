@@ -37,7 +37,7 @@ dot_rt_name_ok() { return 0; }
 _ai_rt_launch() {
   local agent="$3"
   shift 4
-  printf '%s\t%s\t%s\t%s\t%s' "$AI_RT_OPT_NAME" "$AI_RT_OPT_CWD" "$(asked)" "$agent" "$(joined "$@")"
+  printf '%s\t%s\t%s\t%s\t%s\t%s' "$AI_RT_OPT_NAME" "$AI_RT_OPT_ROLE" "$AI_RT_OPT_CWD" "$(asked)" "$agent" "$(joined "$@")"
 }
 _ai_ensure_installed() { :; }
 _ai_gateway_env() { :; }
@@ -83,5 +83,23 @@ once_row() {
 }
 test_start "a_one_shot_gets_the_prompt_the_model_says"
 proof_replay starts-once once_row
+
+# In this terminal: the launcher gets the role and the sandbox before the tool.
+mkdir -p "$WORK/source/dot_local/bin" "$WORK/tools"
+printf '#!/bin/sh\nprintf "%%s|" "$@"\n' >"$WORK/source/dot_local/bin/executable_dot-agent-session"
+printf '#!/bin/sh\n' >"$WORK/tools/claude"
+chmod +x "${WORK:?}/source/dot_local/bin/executable_dot-agent-session" "${WORK:?}/tools/claude"
+resolve_chezmoi_source_dir() { echo "$WORK/source"; }
+chat() { (PATH="$WORK/tools:$PATH" && cmd_ai_chat "$@" 2>&1); }
+test_start "an_agent_in_this_terminal_gets_its_role"
+assert_equals "--role|review|claude|--role|x|" "$(chat --role review claude --role x)" "a role behind the tool is the tool's"
+assert_equals "claude|" "$(chat claude)" "none was asked for"
+assert_equals "--role|test|--via|box|--|claude|" \
+  "$(
+    dot_sandbox_prepare() { DOT_SANDBOX=(box --); }
+    chat --sandbox --role test claude
+  )" "and its sandbox"
+assert_contains "one of: boss human" "$(chat --role chief claude)" "no such role"
+assert_contains "Usage" "$(chat --role)" "nor none"
 
 print_summary

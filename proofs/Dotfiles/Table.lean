@@ -456,6 +456,7 @@ def options : List Row :=
    ⟨"ai update", "yes", "y", ""⟩,
    ⟨"ai start", "bg", "", ""⟩,
    ⟨"ai start", "name", "", "name"⟩,
+   ⟨"ai start", "role", "", "role"⟩,
    ⟨"ai start", "cwd", "", "dir"⟩,
    ⟨"ai start", "sandbox", "", ""⟩,
    ⟨"ai start", "no-sandbox", "", ""⟩,
