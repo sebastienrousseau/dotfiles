@@ -70,10 +70,7 @@ fn a_command_that_ends_well_has_status_0_and_one_that_fails_1() {
     assert_eq!(home.answer(&["cost"]), (Some(0), none, String::new()));
     let (status, out, err) = home.answer(&["cost", "--by"]);
     assert_eq!((status, out.as_str()), (Some(1), ""));
-    assert!(
-        err.starts_with("dot-ai: usage: dot ai cost show "),
-        "{err}"
-    );
+    assert!(err.starts_with("dot-ai: usage: dot ai cost show "), "{err}");
 }
 
 #[test]
