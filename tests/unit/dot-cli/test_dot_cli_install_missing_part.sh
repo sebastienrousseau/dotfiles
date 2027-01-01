@@ -78,7 +78,7 @@ offer "$REPO_ROOT/plugins/top"
 run cli install fleet --yes
 assert_contains "does not hold this part" "$OUT" "another part"
 cp -R "$REPO_ROOT/plugins/fleet/." "$WORK/other"
-printf '[plugin]\nname = "fleed"\n' >"$WORK/other/dot-plugin.toml"
+printf '[plugin]\nname = "fleets"\n' >"$WORK/other/dot-plugin.toml"
 offer "$WORK/other"
 run cli install fleet --yes
 assert_contains "does not hold this part" "$OUT" "one that calls itself something else"
