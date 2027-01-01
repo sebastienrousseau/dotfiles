@@ -504,13 +504,16 @@ _has_help_flag() {
   return 1
 }
 
-_dot_set_route "$@"
-if [[ -n "$route" ]] && [[ "$route" != "help" ]] &&
-  _has_help_flag "$@"; then
+# _dot_help_first ARGS...: the help of the command, when asked for, in its place.
+_dot_help_first() {
+  [[ -n "$route" && "$route" != help ]] && _has_help_flag "$@" || return 0
   # What this process knows needs no second start of dot.
   [[ "$route" != version ]] || { show_help version && exit 0; }
   exec bash "${BASH_SOURCE[0]}" help "$COMMAND"
-fi
+}
+
+_dot_set_route "$@"
+_dot_help_first "$@"
 
 # _dot_run ARGS...: run the route _dot_set_route chose.
 _dot_run() {
