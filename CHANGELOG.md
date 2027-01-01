@@ -20,6 +20,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot doctor status` counts a missing zsh as a hint in an account without dotfiles, where nothing needs it. It was a failure, so the command ended with 1 on a fresh Linux and with 0 on a Mac.
 - `dot ai` does not take the `dot` of Graphviz for its own. It showed the help of Graphviz as the agent's answer where ours was missing or came later on `PATH`; now it says what is missing.
 - A click on "+ New" in `dot ai` goes to the box to write in, also from the search field.
 - `dot doctor check --ai` works where `dot` is not in `~/.local/bin`, as from a package or mise, and sends the problems that it has just found. It ran a second check first, and ended with a shell error there.

@@ -195,6 +195,8 @@ check_shell_env() {
     else
       check "Active shell" "warn" "Current: $SHELL"
     fi
+  elif dot_no_source_here; then
+    check "Zsh installed" "warn" "Not installed"
   else
     check "Zsh installed" "fail"
   fi

@@ -61,10 +61,19 @@ for kind in with without; do
   assert_equals "" "$(grep -E 'Chezmoi|Config: |Config directories|Git working tree' <<<"$said")" "and asks for none of their files"
 done
 
+# Nothing needs zsh until dotfiles for it are set up. Linux servers have none,
+# a Mac always does, and the status was another one there.
+test_start "a_missing_zsh_is_no_failure_without_dotfiles"
+rm -f "${WORK:?}/without/zsh"
+said="$(account without doctor status --json)"
+assert_equals "0|warn" "$?|$(jq -r '.results[] | select(.check == "Zsh installed") | .status' <<<"$said")" "it is a hint"
+
 test_start "with_dotfiles_the_apply_is_the_way"
 mkdir -p "$WORK/home/.local/share/chezmoi"
 assert_contains "'dot apply' installs it" "$(account with ai policy show)" "dot ai policy show"
 assert_contains "Chezmoi" "$(account with doctor status)" "and the dashboard looks at them"
+assert_equals "fail" "$(account with doctor status --json | jq -r '.results[] | select(.check == "Zsh installed") | .status')" \
+  "a missing zsh is a failure then"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
