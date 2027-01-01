@@ -36,7 +36,7 @@ commit() {
 # govern: run the hook in the sandbox; set OUT and RC.
 govern() {
   RC=0
-  OUT="$(cd "$REPO" && env -u DOTFILES_SECRETS_STRICT_MODE -u DOTFILES_ALIAS_STRICT_MODE \
+  OUT="$(cd "$REPO" && env -u DOT_SECRET_STRICT_MODE -u DOTFILES_ALIAS_STRICT_MODE \
     bash plugins/secret/libexec/secret-governance.sh 2>&1)" || RC=$?
 }
 

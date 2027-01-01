@@ -153,7 +153,7 @@ test_start "aliases_cmd_deep_branches_execute"
   export DOTFILES_ALIAS_PROFILE="minimal"
   export DOTFILES_ALIAS_ECOSYSTEMS="python,node"
   export DOTFILES_ALIAS_BUCKETS="system"
-  export DOTFILES_SECURITY_MODE="strict"
+  export DOT_SECURITY_MODE="strict"
   export DOTFILES_ENABLE_DANGEROUS_ALIASES="0"
   # shellcheck disable=SC1091
   source "$REPO_ROOT/lib/dot/utils.sh"

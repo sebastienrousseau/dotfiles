@@ -608,7 +608,7 @@ matrix: dot aliases → dot shell alias status: stats (no history file, exit 1)	
 matrix: dot aliases → dot shell alias export: cheatsheet --output / -o <path>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias export: cheatsheet --output -	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias status --tiers: tiers	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias status --tiers: DOTFILES_ALIAS_PROFILE / DOTFILES_ALIAS_ECOSYSTEMS / DOTFILES_ALIAS_BUCKETS / DOTFILES_SECURITY_MODE / DOTFILES_ENABLE_DANGEROUS_ALIASES	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot aliases → dot shell alias status --tiers: DOTFILES_ALIAS_PROFILE / DOTFILES_ALIAS_ECOSYSTEMS / DOTFILES_ALIAS_BUCKETS / DOT_SECURITY_MODE / DOTFILES_ENABLE_DANGEROUS_ALIASES	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias: <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot alias-check → dot shell alias check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot setup → dot config init: (interactive gum wizard)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -648,7 +648,7 @@ matrix: dot secrets → dot secret export: load --shell fish	Dotfiles.Quote.fish
 matrix: dot secrets → dot secret export: load --shell=nu / nushell	Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 matrix: dot secrets → dot secret export: load <bucket> with nothing stored (exit 1) / unknown flag (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret provider show: provider	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot secrets → dot secret provider show: DOTFILES_SECRETS_PROVIDER / DOT_SECRETS_HOME select the backend and store	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot secrets → dot secret provider show: DOT_SECRET_PROVIDER / DOT_SECRET_HOME select the backend and store	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret provider show: .chezmoidata.toml `[secrets.policy] provider` / `auto_load` defaults	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret: <unknown> (exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot env → dot secret export: load [bucket] (secrets.sh alias of secrets load)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -740,7 +740,7 @@ matrix: dot fleet apply: (SSH fan-out: one ssh per host, `--` before the target,
 matrix: dot fleet apply: --jobs 0 / non-numeric (usage error, exit 2)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet apply: an ssh target starting with `-` or a host name containing `/` aborts the fan-out	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet push: alias of fleet apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet apply: DOTFILES_FLEET_HOSTS overrides the hosts file	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot fleet apply: DOT_FLEET_HOSTS overrides the hosts file	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet apply: ~/.config/dotfiles/fleet.toml `[hosts.<name>]` ssh / profile	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet: <unknown> (prints command list)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot registry list → dot cli list --available: (default)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh

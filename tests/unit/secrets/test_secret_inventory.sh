@@ -14,7 +14,7 @@ source "$SCRIPT_DIR/../../framework/cli_sandbox.sh"
 
 STORE="$WORK/store"
 SECRETS="$WORK/secrets"
-SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOTFILES_SECRETS_PROVIDER=pass PASSWORD_STORE_DIR="$STORE" DOT_SECRETS_HOME="$SECRETS")
+SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOT_SECRET_PROVIDER=pass PASSWORD_STORE_DIR="$STORE" DOT_SECRET_HOME="$SECRETS")
 field() { jq -r "$1" <<<"$OUT"; }
 
 test_start "a_provider_that_is_missing"
@@ -45,12 +45,12 @@ sandbox_dot secret status
 assert_contains "✓ Provider" "$OUT" "a tick in the text"
 
 test_start "the_provider_dot_picks_by_itself"
-SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOTFILES_SECRETS_PROVIDER=auto PASSWORD_STORE_DIR="$STORE" DOT_SECRETS_HOME="$SECRETS")
+SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOT_SECRET_PROVIDER=auto PASSWORD_STORE_DIR="$STORE" DOT_SECRET_HOME="$SECRETS")
 sandbox_dot secret status --json
 assert_equals "0 pass" "$RC $(field .provider)" "pass, when it is there"
 
 test_start "a_provider_that_needs_age"
-SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOTFILES_SECRETS_PROVIDER=plain-enc DOT_SECRETS_HOME="$SECRETS" DOT_SECRETS_AGE_KEY="$WORK/identity")
+SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOT_SECRET_PROVIDER=plain-enc DOT_SECRET_HOME="$SECRETS" DOT_SECRET_AGE_KEY="$WORK/identity")
 sandbox_dot secret status --json
 assert_equals "false age is not installed" "$(field '"\(.ready) \(.detail)"')" "the program first"
 sandbox_stub age </dev/null
@@ -64,13 +64,13 @@ sandbox_dot secret status --json
 assert_equals "0 true" "$RC $(field .ready)" "with both it is ready"
 
 test_start "the_keychain"
-SANDBOX_ENV=(_DOT_PLATFORM_ID=macos DOTFILES_SECRETS_PROVIDER=macos-keychain DOT_SECRETS_HOME="$SECRETS")
+SANDBOX_ENV=(_DOT_PLATFORM_ID=macos DOT_SECRET_PROVIDER=macos-keychain DOT_SECRET_HOME="$SECRETS")
 sandbox_dot secret status --json
 assert_equals "false needs macOS's security command" "$(field '"\(.ready) \(.detail)"')" "is macOS's"
 sandbox_stub security </dev/null
 sandbox_dot secret status --json
 assert_equals "true the login keychain" "$(field '"\(.ready) \(.detail)"')" "and always there on it"
-SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOTFILES_SECRETS_PROVIDER=pass PASSWORD_STORE_DIR="$STORE" DOT_SECRETS_HOME="$SECRETS")
+SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOT_SECRET_PROVIDER=pass PASSWORD_STORE_DIR="$STORE" DOT_SECRET_HOME="$SECRETS")
 
 test_start "keys"
 sandbox_dot secret key list --json

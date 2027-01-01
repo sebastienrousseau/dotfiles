@@ -72,7 +72,7 @@ apply -v" "$OUT" "sync with --pull, with --check and without"
 
 test_start "secret_status_of_each_kind"
 key="$WORK/identity"
-rows='DOT_SECRETS_AGE_KEY="$WORK/identity"; '
+rows='DOT_SECRET_AGE_KEY="$WORK/identity"; '
 code secret/libexec/secret/inventory.sh "$rows"'_inv_provider_ready nonesuch || echo "$WHY"'
 assert_equals "dot has no such provider" "$OUT" "a provider that is none"
 code secret/libexec/secret/inventory.sh "$rows"'_inv_age_row'

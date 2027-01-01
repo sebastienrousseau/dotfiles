@@ -19,7 +19,7 @@
 # --by session, as agent/session<TAB>usd lines) when the cockpit is there. A host
 # at 0.2.582 has a script named dot-ai that would ask Claude instead (program.sh).
 # shellcheck disable=SC2016 # the remote shell expands $HOME
-_AI_FLEET_STATUS_CMD='dot ai status --json 2>/dev/null; printf "\036\n"; for t in "$HOME/.local/bin/dot-ai" "$HOME/.local/bin/dot-ai-tui"; do [ -x "$t" ] || continue; head -n 9 "$t" | LC_ALL=C grep "Dotfiles AI RAG" >/dev/null && continue; "$t" cost --by session --tsv 2>/dev/null; break; done; true'
+_AI_FLEET_STATUS_CMD='dot ai status --json 2>/dev/null; printf "\036\n"; t="$HOME/.local/bin/dot-ai"; [ -x "$t" ] && ! head -n 9 "$t" | LC_ALL=C grep "Dotfiles AI RAG" >/dev/null && "$t" cost --by session --tsv 2>/dev/null; true'
 
 # _ai_fleet_target NAME: sets _ai_fleet_ssh to host NAME's SSH target; 1
 # (having said why) when NAME is not in the fleet or its target is not plain.

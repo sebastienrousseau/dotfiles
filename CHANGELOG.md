@@ -2,6 +2,27 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.584] - 2027-01-01
+
+### Added
+
+- `dot cli install <part> --yes` installs a part of `dot` that is not on your computer. The dotfiles name the one file they accept, by its SHA-256, and the part is there whole or not at all.
+- `dot cli install` and `dot cli list --available` work when the site of the registry does not answer: they take the same file from the repository on GitHub, and check the same signature.
+- The nightly drift scan installs the dotfiles before it looks. It compared an empty home before, and reported every file.
+
+### Changed
+
+- The variables of `dot fleet`, `dot secret` and `dot security` begin with the name of their part: `DOT_FLEET_HOSTS`, `DOT_SECRET_PROVIDER`, `DOT_SECURITY_MODE` and so on. The old names, such as `DOTFILES_FLEET_HOSTS`, work until 0.2.585, and `dot` tells the new one on a terminal. The manual lists them.
+- `dot-launch-or-focus` is `dot-session-focus`. The old name works until 0.2.585.
+- `dot-ai-tui`, `DOTFILES_AI_STATUS_TTL` and `DOTFILES_AI_PROBE_JOBS` are gone, as 0.2.583 said. The next `dot apply` removes the program of that name.
+
+### Fixed
+
+- In an account where no dotfiles are set up, `dot doctor` and `dot doctor status` no longer call it a fault that their files are missing. `dot theme`, `dot config status`, `diff` and `export`, and the AI gateway name `dot config init` as the next step, and a missing program names the page that says how to get it.
+- `dot-policy` and the `dot-ai` of a package are found in `/usr/local/bin` and `/usr/bin`. With an AI policy, every tool call of an agent was refused there.
+- `dot fleet status` shows the version when `dot` came as a package, and `dot agent card check` and `dot mcp check` find their cards there.
+- The policy hook names `dot ai policy check`, which says what to do, when `dot-policy` is missing.
+
 ## [0.2.583] - 2027-01-01
 
 ### Added
@@ -3051,6 +3072,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.584]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.583...v0.2.584
 [0.2.583]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.582...v0.2.583
 [0.2.582]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.581...v0.2.582
 [0.2.581]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.580...v0.2.581

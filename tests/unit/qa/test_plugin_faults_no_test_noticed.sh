@@ -295,7 +295,7 @@ assert_equals "1" "$?" "a second one is an error"
 # age_key FILE: what dot secret status calls that age key.
 age_key() {
   (SCRIPT_DIR="$REPO_ROOT/plugins/secret/libexec" && source "$SCRIPT_DIR/secret/inventory.sh" &&
-    DOT_SECRETS_AGE_KEY="$1" && _inv_age_key)
+    DOT_SECRET_AGE_KEY="$1" && _inv_age_key)
 }
 test_start "no_age_key_is_an_answer"
 out="$(age_key "$WORK/no-such-key")"

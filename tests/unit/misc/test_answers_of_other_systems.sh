@@ -97,7 +97,7 @@ status 1" "$RC|$OUT" "whatever number it is given"
 
 # A security(1) that fails; each test says whether the item changed before.
 KEYCHAIN='
-  DOT_SECRETS_SERVICE_PREFIX=dot
+  DOT_SECRET_SERVICE_PREFIX=dot
   security() { cat >/dev/null; echo "SecKeychain: failed" >&2; return 1; }'
 
 test_start "a_keychain_that_fails_says_what_became_of_the_value"

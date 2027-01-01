@@ -99,7 +99,7 @@ put_value() {
 store() {
   env -i HOME="$WORK/home" PATH="$WORK/bin:$BASE" WORK="$WORK" TMPDIR="$WORK" FAULT="$2" \
     FAKE_KEYCHAIN="$BOX/keychain" REACTION="$2" USER=tester LC_ALL="${UTF8:-C}" \
-    DOTFILES_SECRETS_PROVIDER="$1" DOT_SECRETS_HOME="$BOX" DOT_SECRETS_AGE_KEY="$WORK/identity" \
+    DOT_SECRET_PROVIDER="$1" DOT_SECRET_HOME="$BOX" DOT_SECRET_AGE_KEY="$WORK/identity" \
     "${BASH:-bash}" -c 'source "$1"; dot_secrets_set "$2" "$3" || exit 1' _ \
     "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$3" "$4" >"$WORK/said" 2>&1
 }

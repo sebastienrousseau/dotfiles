@@ -27,7 +27,7 @@ STUB
 chmod +x "$WORK/stubs/pass"
 
 sec() { # run a provider function in a clean shell
-  HOME="$WORK/home" DOTFILES_SECRETS_PROVIDER=pass PATH="$WORK/stubs:$PATH" \
+  HOME="$WORK/home" DOT_SECRET_PROVIDER=pass PATH="$WORK/stubs:$PATH" \
     bash -c 'source "$1"; shift; "$@"' _ "$PROVIDER_LIB" "$@" 2>&1
 }
 

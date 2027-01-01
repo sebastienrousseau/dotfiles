@@ -47,9 +47,9 @@ in_zsh() {
 if begin "fish_loads_only_the_secrets_it_was_told_to" "$FISH_BIN"; then
   stub dot <<<'echo "set -gx FROM_$3 yes"'
   LOAD='source $CONFIG/fish/conf.d/10-secrets.fish; echo "$FROM_work|$FROM_home"'
-  in_fish "$LOAD" DOTFILES_SECRETS_BUCKET_NAMES=work
+  in_fish "$LOAD" DOT_SECRET_BUCKET_NAMES=work
   assert_equals "0|||" "$RC|$OUT|$(cat "$H/calls")" "none, unless it was asked for"
-  in_fish "$LOAD" DOTFILES_SECRETS_AUTO_LOAD=1 "DOTFILES_SECRETS_BUCKET_NAMES=work, home,"
+  in_fish "$LOAD" DOT_SECRET_AUTO_LOAD=1 "DOT_SECRET_BUCKET_NAMES=work, home,"
   assert_equals "0|yes|yes|dot secret export work --shell fish
 dot secret export home --shell fish" "$RC|$OUT|$(cat "$H/calls")" "each bucket by its name"
 fi

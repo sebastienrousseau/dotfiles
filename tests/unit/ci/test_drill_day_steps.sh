@@ -76,7 +76,7 @@ day() {
   local home="$WORK/home-$1"
   mkdir -p "$home"
   RC=0
-  OUT="$(env -u GITHUB_ACTIONS -u DOTFILES_SECRETS_PROVIDER HOME="$home" COV_ROOT="$FAKE" WRONG="$1" \
+  OUT="$(env -u GITHUB_ACTIONS -u DOT_SECRET_PROVIDER HOME="$home" COV_ROOT="$FAKE" WRONG="$1" \
     GIT_CONFIG_GLOBAL="$WORK/gitconfig" DRILL_DISPOSABLE=1 bash "$FAKE/tools/ci/drill-day.sh" </dev/null 2>&1)" || RC=$?
 }
 

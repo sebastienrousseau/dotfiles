@@ -29,8 +29,8 @@ chmod +x "$NOAGE/age-keygen"
 provider() {
   local path="$1"
   shift
-  HOME="$WORK" PATH="$path" DOTFILES_SECRETS_PROVIDER=plain-enc \
-    DOT_SECRETS_HOME="$WORK/secrets" DOT_SECRETS_AGE_KEY="$WORK/key.txt" \
+  HOME="$WORK" PATH="$path" DOT_SECRET_PROVIDER=plain-enc \
+    DOT_SECRET_HOME="$WORK/secrets" DOT_SECRET_AGE_KEY="$WORK/key.txt" \
     bash -c 'source "$0"; "$@"' "$PROVIDER" "$@" >"$WORK/out" 2>"$WORK/err"
 }
 

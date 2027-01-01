@@ -55,6 +55,7 @@ NAME = r"((?:DOT|DOTFILES)_[A-Z0-9_]*[A-Z0-9])"
 COMMENT = re.compile(r"\s*(?:#|//|--)(?!\{)")
 READS = [
     re.compile(r"\$\{?(?:env:)?[!#]?" + NAME),
+    re.compile(r"^_dot_renamed " + NAME),
     re.compile(
         r"(?:Getenv|LookupEnv|environ(?:\.get)?|getenv|ENV|env)\W{1,3}\"?" + NAME
     ),

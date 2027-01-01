@@ -345,6 +345,7 @@
 .local/bin/dot-launch-or-focus
 .local/bin/dot-load-benchmark
 .local/bin/dot-load-benchmark-pty
+.local/bin/dot-session-focus
 .local/bin/dot-theme-sync
 .local/bin/dot-wasm-runner
 .local/bin/dot.ps1

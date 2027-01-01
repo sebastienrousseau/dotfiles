@@ -67,8 +67,8 @@
 These two lines download the installer of one release, refuse it unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)), and run it. What to have ready on your system, and the steps for Windows, are in [the install guide](docs/guides/INSTALL.md):
 
 ```bash
-installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.583/dotfiles-install-0.2.583.sh
-echo "c760c3c38a2745095a0b0bf28b256280aac9677c721aab43cf06c81d92fdec8a  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.584/dotfiles-install-0.2.584.sh
+echo "411171eb52678f8ff2b926a57ed064e7d352ff6c7050cbc40e7a6cb3d656075e  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
 It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks), asks for your password once, and installs Homebrew on a Mac without it. The shell is ready in about five minutes; what a slow connection has not brought by then is installed in the background. mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
@@ -210,7 +210,7 @@ Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoi
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults
-dotfiles_version = "0.2.583"
+dotfiles_version = "0.2.584"
 
 [features]
 alias_wrapper = false   # draw `alias` as a table in zsh

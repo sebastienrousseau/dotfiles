@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Dependency and destination handling in two diagnostics scripts.
 #
-# workstation-attestation.sh needs jq, honours DOTFILES_FLEET_STORE from the
+# workstation-attestation.sh needs jq, honours DOT_FLEET_STORE from the
 # environment, and creates the parent of an explicit --write path. None of
 # those had run: jq is installed everywhere the suite runs, the environment
 # variable was never set, and --write was never passed.
@@ -60,7 +60,7 @@ AT_RC=0
 AT_OUT="$(
   HOME="$WORK/home" NO_COLOR=1 \
     XDG_STATE_HOME="$WORK/home/.local/state" \
-    DOTFILES_FLEET_STORE="$WORK/fleet" \
+    DOT_FLEET_STORE="$WORK/fleet" \
     "${BASH:-bash}" "$ATTEST" --json 2>&1 </dev/null
 )" || AT_RC=$?
 assert_equals "0" "$AT_RC" "an environment-supplied fleet store should exit 0"

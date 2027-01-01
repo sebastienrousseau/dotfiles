@@ -92,8 +92,8 @@ chmod +x "$WORK/bin/security"
 store() {
   RC=0
   # shellcheck disable=SC2016 # expanded by the inner shell
-  SAID="$(READABLE="${READABLE:-1}" PATH="$WORK/bin:$PATH" DOTFILES_SECRETS_PROVIDER=macos-keychain \
-    DOT_SECRETS_HOME="$WORK/home/secrets" DOT_SECRETS_SERVICE_PREFIX=made-up.test USER=made-up \
+  SAID="$(READABLE="${READABLE:-1}" PATH="$WORK/bin:$PATH" DOT_SECRET_PROVIDER=macos-keychain \
+    DOT_SECRET_HOME="$WORK/home/secrets" DOT_SECRET_SERVICE_PREFIX=made-up.test USER=made-up \
     run_with_timeout 30 "${BASH:-bash}" -c 'source "$1"; dot_secrets_set "$2" "$3" || exit 1' _ \
     "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$1" "$2" 2>&1)" || RC=$?
   echo "    store $1: status $RC${SAID:+, said: $SAID}"

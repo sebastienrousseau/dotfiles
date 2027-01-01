@@ -5,7 +5,7 @@
 # Loads all security tool submodules based on available commands
 
 # `strict` enables high-impact aliases (firewall mutation, etc.).
-_DOTFILES_SECURITY_MODE="${DOTFILES_SECURITY_MODE:-standard}"
+_DOTFILES_SECURITY_MODE="${DOT_SECURITY_MODE:-${DOTFILES_SECURITY_MODE:-standard}}"
 
 # Get the directory containing this script
 _SECURITY_ALIASES_DIR="${BASH_SOURCE[0]%/*}"

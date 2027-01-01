@@ -173,7 +173,7 @@ _aliases_tiers() {
   profile="${DOTFILES_ALIAS_PROFILE:-standard}"
   ecosystems="${DOTFILES_ALIAS_ECOSYSTEMS:-all}"
   buckets="${DOTFILES_ALIAS_BUCKETS:-system,svn}"
-  security_mode="${DOTFILES_SECURITY_MODE:-standard}"
+  security_mode="${DOT_SECURITY_MODE:-standard}"
   dangerous="${DOTFILES_ENABLE_DANGEROUS_ALIASES:-0}"
 
   ui_header "Alias Tiers"

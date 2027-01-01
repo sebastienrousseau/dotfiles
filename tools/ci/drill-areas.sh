@@ -216,7 +216,7 @@ start_sshd() {
 step_fleet_apply() {
   start_sshd
   printf '[hosts.drill]\nssh = "drill-host"\n' >"$WORK/fleet.toml"
-  export DOTFILES_FLEET_HOSTS="$WORK/fleet.toml"
+  export DOT_FLEET_HOSTS="$WORK/fleet.toml"
   dot fleet apply --cmd "dot --version >'$WORK/there'"
   same "$(dot --version)" "$(cat "$WORK/there")" "the dot of the other host"
   ! dot fleet apply --cmd "exit 3" || fail "a host that failed was not reported"

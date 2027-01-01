@@ -58,23 +58,22 @@ if command -v chezmoi >/dev/null 2>&1; then
   for time in first second; do
     HOME="$home" bash "$WORK/on.sh" >/dev/null 2>&1
     assert_equals "the one I had" "$("$home/.local/bin/dot-ai")" "it still works, the $time time"
-    assert_equals "the one I had" "$("$home/.local/bin/dot-ai-tui")" "under both names"
+    assert_file_not_exists "$home/.local/bin/dot-ai-tui" "and the old name is gone"
   done
 
-  test_start "a_rollback_of_the_new_name_leaves_the_program_under_the_old_one"
+  test_start "a_script_of_before_that_you_changed_makes_room"
   # dot doctor rollback puts the script of before there, by a rename.
   printf '#!/usr/bin/env bash\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\necho "asks Claude"\n' >"$WORK/script"
   chmod +x "${WORK:?}/script"
   mv -f "$WORK/script" "$home/.local/bin/dot-ai"
-  assert_equals "the one I had" "$("$home/.local/bin/dot-ai-tui")" "what is older than 0.2.583 starts that one"
-
-  test_start "a_script_of_before_that_you_changed_makes_room"
+  printf '#!/bin/sh\necho "the one I had"\n' >"$home/.local/bin/dot-ai-tui"
+  chmod +x "${home:?}/.local/bin/dot-ai-tui"
   HOME="$home" bash "$WORK/on.sh" >"$WORK/out" 2>&1
   assert_contains "it is now $home/.local/bin/dot-ai.old" "$(cat "$WORK/out")" "it says where it is"
   assert_equals "the one I had asks Claude" "$("$home/.local/bin/dot-ai") $("$home/.local/bin/dot-ai.old")" "and neither is lost"
   rm "$home/.local/bin/dot-ai.old"
 
-  test_start "a_new_program_gets_both_names"
+  test_start "a_new_program_takes_the_place_of_the_old"
   # In place of an install: another file takes the name, by a rename.
   cat >"$WORK/install" <<'INSTALL'
 printf '#!/bin/sh\necho new\n' >"${OUT:?}.new"
@@ -86,11 +85,8 @@ INSTALL
   touch "$home/.local/share/dot-ai/Cargo.toml"
   for time in first second; do
     HOME="$home" bash "$WORK/new.sh" >"$WORK/out" 2>&1
-    assert_equals "0 new new" "$? $("$home/.local/bin/dot-ai") $("$home/.local/bin/dot-ai-tui")" "the $time time: $(cat "$WORK/out")"
+    assert_equals "0 new" "$? $("$home/.local/bin/dot-ai")" "the $time time: $(cat "$WORK/out")"
   done
-  rm "$home/.local/bin/dot-ai-tui"
-  HOME="$home" bash "$WORK/new.sh" >/dev/null 2>&1
-  assert_file_not_exists "$home/.local/bin/dot-ai-tui" "who never had the old name does not get it"
   cp -p "$home/.local/bin/dot-ai" "$home/.local/bin/dot-ai-tui"
   HOME="$home" bash "$WORK/off.sh" >/dev/null
   assert_equals "" "$(ls "$home/.local/bin")" "switched off, both names go"
@@ -123,13 +119,10 @@ if command -v script >/dev/null 2>&1; then
   done
 
   test_start "the_script_of_before_is_never_opened"
-  mv "${WORK:?}/bin/dot-ai" "${WORK:?}/bin/dot-ai-tui"
   printf '#!/bin/sh\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"%s/asked"\n' "$WORK" >"$WORK/bin/dot-ai"
   chmod +x "${WORK:?}/bin/dot-ai"
-  assert_equals "screen<-c>" "$(opened -c)" "the program opens under its old name"
-  rm "${WORK:?}/bin/dot-ai-tui"
   out="$(PATH="$WORK/bin:/usr/bin:/bin" HOME="$WORK/user" bash "$REPO_ROOT/bin/dot" ai cost show 2>&1 </dev/null)"
-  assert_contains "needs the program dot-ai" "$out" "alone it is no program"
+  assert_contains "needs the program dot-ai" "$out" "it is no program"
   assert_file_not_exists "$WORK/asked" "and it was not started"
 else
   test_skip "script is not installed"

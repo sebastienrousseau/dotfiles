@@ -201,7 +201,7 @@ test_fm_env_dotfiles_alias_tiers() {
   fm_expect_out "fm-bucket"
 
   test_start "fm_env_dotfiles_alias_tiers_security_mode"
-  DOTFILES_SECURITY_MODE=fm-strict fm_run shell alias status --tiers
+  DOT_SECURITY_MODE=fm-strict fm_run shell alias status --tiers
   fm_expect_out "fm-strict"
 
   test_start "fm_env_dotfiles_alias_tiers_dangerous"

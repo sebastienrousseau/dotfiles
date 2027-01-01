@@ -11,7 +11,7 @@
 #
 #   * `dot fleet apply` fans SSH out to every host in fleet.toml. Hostnames
 #     are validated before any connection, and --dry-run must open none. The
-#     rows drive a fixture fleet.toml through DOTFILES_FLEET_HOSTS and assert
+#     rows drive a fixture fleet.toml through DOT_FLEET_HOSTS and assert
 #     an injection-shaped hostname is refused.
 #   * `dot cli install` downloads and applies a third-party module. The
 #     rows serve a registry over file:// from the sandbox and assert that a
@@ -350,7 +350,7 @@ test_fm_fleet_apply_dry_run() {
   local hosts
   hosts="$(fm_fleet_hosts_fixture)"
   test_start "fm_fleet_apply_dry_run"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run
   fm_expect_rc 0
   test_start "fm_fleet_apply_dry_run_lists_every_host"
   if [[ "$FM_OUT" == *"laptop"* && "$FM_OUT" == *"server"* ]]; then
@@ -366,7 +366,7 @@ test_fm_fleet_apply_host_cmd() {
   local hosts
   hosts="$(fm_fleet_hosts_fixture)"
   test_start "fm_fleet_apply_host_cmd"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run \
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run \
     --host laptop --cmd "uptime" --jobs 2
   fm_expect_rc 0
   test_start "fm_fleet_apply_host_filters_to_one_host"
@@ -385,12 +385,12 @@ test_fm_fleet_apply_host_unknown() {
   local hosts
   hosts="$(fm_fleet_hosts_fixture)"
   test_start "fm_fleet_apply_host_unknown"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run --host zzz-nohost
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run --host zzz-nohost
   fm_expect_rc 1
   test_start "fm_fleet_apply_host_unknown_message"
   fm_expect_any "host not found" "zzz-nohost"
   test_start "fm_fleet_apply_rejects_unknown_flag"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --zzz-not-a-flag
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --zzz-not-a-flag
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).
   fm_expect_rc 64
   test_start "fm_fleet_apply_unknown_flag_message"
@@ -401,7 +401,7 @@ test_fm_fleet_apply_verify_hosts() {
   local hosts
   hosts="$(fm_fleet_hosts_fixture)"
   test_start "fm_fleet_apply_verify_hosts"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --verify-hosts --dry-run
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --verify-hosts --dry-run
   # --dry-run short-circuits before the known_hosts check, so this is the
   # flag-parsing row; the refusal itself is asserted below.
   fm_expect_rc 0
@@ -420,7 +420,7 @@ profile = "workstation"
 TOML
   rm -f /tmp/fm-pwned
   test_start "fm_fleet_apply_rejects_injection_hostname"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply
   fm_expect_rc 1
   test_start "fm_fleet_apply_injection_message"
   fm_expect_any "invalid ssh target" "only [a-zA-Z0-9._@:+/-]"
@@ -435,7 +435,7 @@ TOML
 
 test_fm_fleet_apply_no_hosts() {
   test_start "fm_fleet_apply_no_hosts"
-  DOTFILES_FLEET_HOSTS="$FM_SANDBOX/work/no-such-fleet.toml" \
+  DOT_FLEET_HOSTS="$FM_SANDBOX/work/no-such-fleet.toml" \
     fm_run fleet apply --dry-run
   fm_expect_rc 1
   test_start "fm_fleet_apply_no_hosts_message"
@@ -454,7 +454,7 @@ test_fm_fleet_push_alias() {
   local hosts
   hosts="$(fm_fleet_hosts_fixture)"
   test_start "fm_fleet_push_alias"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet push -n
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet push -n
   fm_expect_rc 0
   test_start "fm_fleet_push_alias_matches_apply"
   fm_expect_any "Fleet apply" "Dry-run"
@@ -469,7 +469,7 @@ ssh = "user@alt.example"
 profile = "alt"
 TOML
   test_start "fm_env_dotfiles_fleet_hosts"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run
   fm_expect_rc 0
   test_start "fm_env_dotfiles_fleet_hosts_reads_that_file"
   fm_expect_out "fm-alt-host"
@@ -480,7 +480,7 @@ test_fm_config_fleet_toml() {
   local hosts
   hosts="$(fm_fleet_hosts_fixture)"
   test_start "fm_config_fleet_toml"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --dry-run
   fm_expect_rc 0
   test_start "fm_config_fleet_toml_parses_ssh_and_profile"
   if [[ "$FM_OUT" == *"user@laptop.local"* && "$FM_OUT" == *"workstation"* ]]; then
@@ -503,7 +503,7 @@ TOML
   rm -f "$log"
   fm_stub ssh "printf '%s\\n' \"\$*\" >>'$log'; echo ok"
   test_start "fm_fleet_apply_ssh_fanout"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true --jobs 2
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true --jobs 2
   fm_expect_rc 0
   test_start "fm_fleet_apply_ssh_fanout_reaches_every_host"
   fm_expect_any "2 ok"
@@ -524,7 +524,7 @@ test_fm_fleet_apply_jobs_invalid() {
   printf '[hosts.alpha]\nssh = "user@alpha.test"\n' >"$hosts"
   for jobs in 0 many -1; do
     test_start "fm_fleet_apply_jobs_invalid_${jobs//-/neg}"
-    DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true --jobs "$jobs"
+    DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true --jobs "$jobs"
     # A usage error: exit 64 (dot_usage_error, v0.2.548), was 2.
     fm_expect_rc 64
     test_start "fm_fleet_apply_jobs_invalid_${jobs//-/neg}_message"
@@ -540,13 +540,13 @@ test_fm_fleet_apply_rejects_option_target() {
   fm_stub ssh "echo called >>'$log'"
   printf '[hosts.evil]\nssh = "-F/nonexistent"\n' >"$hosts"
   test_start "fm_fleet_apply_rejects_option_target"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true
   fm_expect_rc 1
   test_start "fm_fleet_apply_option_target_message"
   fm_expect_any "no leading '-'"
   printf '[hosts.../victim]\nssh = "user@alpha.test"\n' >"$hosts"
   test_start "fm_fleet_apply_rejects_path_host_name"
-  DOTFILES_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true
+  DOT_FLEET_HOSTS="$hosts" fm_run fleet apply --cmd true
   fm_expect_rc 1
   test_start "fm_fleet_apply_refused_targets_never_ssh"
   if [[ -e "$log" ]]; then

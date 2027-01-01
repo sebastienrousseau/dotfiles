@@ -121,7 +121,7 @@ ui_init
 # when neither a file, a fleet store, JSON nor a verification was asked for.
 resolve_outputs() {
   local attestation_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/attest/attestations"
-  FLEET_STORE="${FLEET_STORE:-${DOTFILES_FLEET_STORE:-}}"
+  FLEET_STORE="${FLEET_STORE:-${DOT_FLEET_STORE:-}}"
   if [[ -n "$WRITE_PATH" ]]; then
     mkdir -p "$(dirname "$WRITE_PATH")"
   elif [[ "$JSON_MODE" -ne 1 && "$VERIFY" -ne 1 && -z "$FLEET_STORE" ]]; then
@@ -244,7 +244,7 @@ fi
 
 _write_fleet_attestation() {
   local fleet_root="${FLEET_STORE%/}"
-  local fleet_id="${FLEET_ID:-${DOTFILES_FLEET_ID:-default}}"
+  local fleet_id="${FLEET_ID:-${DOT_FLEET_ID:-default}}"
   local fleet_host="${hostname_value:-unknown-host}"
   local fleet_dir="$fleet_root/$fleet_id/$fleet_host"
   mkdir -p "$fleet_dir"
@@ -277,7 +277,7 @@ print_summary() {
   ui_ok "MCP status" "$(printf '%s' "$mcp_summary" | jq -r '.status')"
   ui_ok "Output" "$WRITE_PATH"
   if [[ -n "$FLEET_STORE" ]]; then
-    ui_ok "Fleet store" "${FLEET_STORE%/}/${FLEET_ID:-${DOTFILES_FLEET_ID:-default}}/${hostname_value:-unknown-host}"
+    ui_ok "Fleet store" "${FLEET_STORE%/}/${FLEET_ID:-${DOT_FLEET_ID:-default}}/${hostname_value:-unknown-host}"
   fi
 }
 

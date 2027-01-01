@@ -10,7 +10,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/secret/secrets_provider.sh"
 
-STRICT="${DOTFILES_ALIAS_STRICT_MODE:-${DOTFILES_SECRETS_STRICT_MODE:-0}}"
+STRICT="${DOTFILES_ALIAS_STRICT_MODE:-${DOT_SECRET_STRICT_MODE:-0}}"
 
 cd "$REPO_ROOT"
 

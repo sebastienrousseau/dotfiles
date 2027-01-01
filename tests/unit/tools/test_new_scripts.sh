@@ -49,7 +49,7 @@ SCRIPTS=(
   executable_gl
   executable_gd
   executable_gbd
-  executable_dot-launch-or-focus
+  executable_dot-session-focus
   executable_monitor
   executable_pw
   executable_dtags
@@ -152,7 +152,7 @@ EOF
 PROBES="gl|$NOREPO|1|
 gd|$NOREPO|1|
 gbd|$REPO|0|--help
-dot-launch-or-focus|$NOREPO|0|--help
+dot-session-focus|$NOREPO|0|--help
 monitor|$NOREPO|0|
 pw|$NOREPO|0|12
 dtags|$NOREPO|1|
@@ -311,7 +311,7 @@ assert_equals "main master topic " "$(branches)" "the current branch is never de
 git -C "$BR" checkout -q main
 
 # ===========================================================================
-# dot-launch-or-focus — niri IPC
+# dot-session-focus — niri IPC
 # ===========================================================================
 NIRI_WINDOWS="$WORK/windows.json"
 stub niri '[[ "$2" == "--json" ]] && cat "'"$NIRI_WINDOWS"'"; exit 0'
@@ -319,11 +319,11 @@ stub niri '[[ "$2" == "--json" ]] && cat "'"$NIRI_WINDOWS"'"; exit 0'
 test_start "dot_launch_or_focus_uses_niri"
 if [[ -x "$TOOLS/jq" ]]; then
   printf '[{"id":3,"app_id":"org.mozilla.firefox"},{"id":7,"app_id":"com.mitchellh.ghostty"}]\n' >"$NIRI_WINDOWS"
-  run "$NOREPO" dot-launch-or-focus ghostty
+  run "$NOREPO" dot-session-focus ghostty
   assert_equals "0" "$RC" "focusing exits 0"
   assert_contains "niri msg action focus-window --id 7" "$(calls)" \
     "a running app is focused by its niri window id"
-  run "$NOREPO" dot-launch-or-focus com.example.editor --new-window
+  run "$NOREPO" dot-session-focus com.example.editor --new-window
   assert_contains "niri msg action spawn -- editor --new-window" "$(calls)" \
     "an app that is not running is spawned through niri by its short name"
 else
@@ -333,7 +333,7 @@ fi
 test_start "dot_launch_or_focus_falls_back_without_niri"
 unstub niri
 stub editor
-run "$NOREPO" dot-launch-or-focus com.example.editor --new-window file.txt
+run "$NOREPO" dot-session-focus com.example.editor --new-window file.txt
 assert_equals "0" "$RC" "the direct launch exits 0"
 assert_contains "requires niri" "$(out)" "the missing compositor is explained"
 assert_equals "editor --new-window file.txt" "$(calls)" \

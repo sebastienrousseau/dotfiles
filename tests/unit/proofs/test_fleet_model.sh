@@ -39,7 +39,7 @@ fleet_row() {
     fi
     printf '[hosts.%s]\nssh = "%s"\n' "$name" "$target" >>"$WORK/fleet.toml"
   done
-  SANDBOX_ENV=(DOTFILES_FLEET_HOSTS="$WORK/fleet.toml")
+  SANDBOX_ENV=(DOT_FLEET_HOSTS="$WORK/fleet.toml")
   sandbox_dot fleet apply --jobs 1 --cmd true
   [[ "$RC" -ne 0 ]] || went=yes
   printf '%s\t%s\t%s\n' "$1" "$(paste -s -d '|' "$WORK/contacted")" "$went"

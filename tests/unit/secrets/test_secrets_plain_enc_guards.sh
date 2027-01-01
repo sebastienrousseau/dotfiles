@@ -20,8 +20,8 @@ printf '#!/bin/sh\necho age1stub\n' >"$WORK/bin/age-keygen"
 chmod +x "$WORK/bin/age" "$WORK/bin/age-keygen"
 
 set_secret() { # set_secret <key-file> <key> <value>
-  HOME="$WORK" PATH="$WORK/bin:$PATH" DOTFILES_SECRETS_PROVIDER=plain-enc \
-    DOT_SECRETS_HOME="$WORK/secrets" DOT_SECRETS_AGE_KEY="$1" \
+  HOME="$WORK" PATH="$WORK/bin:$PATH" DOT_SECRET_PROVIDER=plain-enc \
+    DOT_SECRET_HOME="$WORK/secrets" DOT_SECRET_AGE_KEY="$1" \
     bash -c 'source "$0"; dot_secrets_set "$1" "$2"' \
     "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$2" "$3" >"$WORK/out" 2>&1
 }

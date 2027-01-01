@@ -61,7 +61,7 @@ git -C "$G" add notes.txt
 # govern [PATH-PREFIX]: run the check as the hook does.
 govern() {
   RC=0
-  OUT="$(cd "$G" && PATH="${1:+$1:}$PATH" DOTFILES_SECRETS_STRICT_MODE=1 "$BASH" plugins/secret/libexec/secret-governance.sh 2>&1)" || RC=$?
+  OUT="$(cd "$G" && PATH="${1:+$1:}$PATH" DOT_SECRET_STRICT_MODE=1 "$BASH" plugins/secret/libexec/secret-governance.sh 2>&1)" || RC=$?
 }
 test_start "a_managed_secret_that_cannot_be_read_stops_the_commit"
 govern

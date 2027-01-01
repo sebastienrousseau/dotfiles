@@ -25,10 +25,10 @@ fi
 # secrets_provider.sh uses set -euo pipefail; source tolerantly.
 # We also override the globals to point at temp directories.
 _TMP_SECRETS=$(portable_mktemp_dir)
-export DOT_SECRETS_HOME="$_TMP_SECRETS"
-export DOT_SECRETS_STORE_DIR="$_TMP_SECRETS/store"
-export DOT_SECRETS_INDEX_FILE="$_TMP_SECRETS/index.txt"
-export DOT_SECRETS_AGE_KEY="$_TMP_SECRETS/key.txt"
+export DOT_SECRET_HOME="$_TMP_SECRETS"
+export DOT_SECRET_STORE_DIR="$_TMP_SECRETS/store"
+export DOT_SECRET_INDEX_FILE="$_TMP_SECRETS/index.txt"
+export DOT_SECRET_AGE_KEY="$_TMP_SECRETS/key.txt"
 
 source "$SECRETS_FILE" 2>/dev/null || {
   echo "SKIP: could not source secrets_provider.sh"
@@ -43,7 +43,7 @@ mock_init
 # Helper: set environment to "no provider available"
 # ──────────────────────────────────────────────────────────────────────────────
 _clear_provider_env() {
-  unset DOTFILES_SECRETS_PROVIDER 2>/dev/null || true
+  unset DOT_SECRET_PROVIDER 2>/dev/null || true
   # Hide all known provider binaries from PATH:
   # security, pass, age are mocked via MOCK_BIN_DIR; clear them.
   rm -f "$MOCK_BIN_DIR/security" "$MOCK_BIN_DIR/pass" "$MOCK_BIN_DIR/age" \
@@ -53,13 +53,13 @@ _clear_provider_env() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 1. DOTFILES_SECRETS_PROVIDER override bypasses auto-detection
+# 1. DOT_SECRET_PROVIDER override bypasses auto-detection
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "secrets_provider_explicit_override"
-export DOTFILES_SECRETS_PROVIDER="my-custom-provider"
+export DOT_SECRET_PROVIDER="my-custom-provider"
 result=$(dot_secrets_provider)
 assert_equals "my-custom-provider" "$result" "explicit provider override should be returned as-is"
-unset DOTFILES_SECRETS_PROVIDER
+unset DOT_SECRET_PROVIDER
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 2. Auto-detection: macOS keychain takes priority when OSTYPE=darwin* and
@@ -91,10 +91,10 @@ test_start "secrets_provider_age_third_priority"
 _clear_provider_env
 mock_command "age" ""
 # Create a fake age key file
-echo "AGE-SECRET-KEY-FAKE" >"$DOT_SECRETS_AGE_KEY"
+echo "AGE-SECRET-KEY-FAKE" >"$DOT_SECRET_AGE_KEY"
 result=$(dot_secrets_provider)
 assert_equals "plain-enc" "$result" "'plain-enc' should be chosen when age is available with key"
-rm -f "$DOT_SECRETS_AGE_KEY"
+rm -f "$DOT_SECRET_AGE_KEY"
 _clear_provider_env
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -112,7 +112,7 @@ test_start "secrets_provider_age_requires_key_file"
 _clear_provider_env
 mock_command "age" ""
 # No key file present → should NOT select plain-enc
-rm -f "$DOT_SECRETS_AGE_KEY"
+rm -f "$DOT_SECRET_AGE_KEY"
 result=$(dot_secrets_provider)
 assert_not_equals "plain-enc" "$result" "age provider should not be selected without key file"
 _clear_provider_env
@@ -123,25 +123,25 @@ _clear_provider_env
 test_start "secrets_ensure_layout_creates_dirs"
 rm -rf "$_TMP_SECRETS"
 dot_secrets_ensure_layout
-assert_dir_exists "$DOT_SECRETS_STORE_DIR" "ensure_layout should create store directory"
-assert_file_exists "$DOT_SECRETS_INDEX_FILE" "ensure_layout should create index file"
+assert_dir_exists "$DOT_SECRET_STORE_DIR" "ensure_layout should create store directory"
+assert_file_exists "$DOT_SECRET_INDEX_FILE" "ensure_layout should create index file"
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 8. dot_secrets_index_add adds a key to the index (no duplicates)
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "secrets_index_add_no_duplicate"
->"$DOT_SECRETS_INDEX_FILE"
+>"$DOT_SECRET_INDEX_FILE"
 dot_secrets_index_add "my-key"
 dot_secrets_index_add "my-key" # second call — should not duplicate
-count=$(grep -cxF "my-key" "$DOT_SECRETS_INDEX_FILE" || true)
+count=$(grep -cxF "my-key" "$DOT_SECRET_INDEX_FILE" || true)
 assert_equals "1" "$count" "index should contain 'my-key' exactly once after two adds"
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 9. dot_secrets_index_list returns sorted unique keys
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "secrets_index_list_sorted_unique"
->"$DOT_SECRETS_INDEX_FILE"
-printf "zebra\nalpha\nalpha\nbeta\n" >>"$DOT_SECRETS_INDEX_FILE"
+>"$DOT_SECRET_INDEX_FILE"
+printf "zebra\nalpha\nalpha\nbeta\n" >>"$DOT_SECRET_INDEX_FILE"
 result=$(dot_secrets_index_list)
 expected="alpha
 beta
@@ -187,7 +187,7 @@ test_start "secrets_get_reports_a_failing_pass_as_a_provider_failure"
 mock_command "pass" "" 1
 pass_err="$( (
   set -o pipefail
-  DOTFILES_SECRETS_PROVIDER=pass dot_secrets_get "some-key"
+  DOT_SECRET_PROVIDER=pass dot_secrets_get "some-key"
 ) 2>&1 >/dev/null)"
 pass_rc=$?
 assert_equals "1" "$pass_rc" "the failing provider's exit code is returned"
@@ -197,7 +197,7 @@ test_start "secrets_get_returns_a_pass_value"
 mock_command "pass" "s3cret" 0
 assert_equals "s3cret" "$( (
   set -o pipefail
-  DOTFILES_SECRETS_PROVIDER=pass dot_secrets_get "some-key"
+  DOT_SECRET_PROVIDER=pass dot_secrets_get "some-key"
 ) 2>/dev/null)" \
   "the first line of pass show"
 rm -f "$MOCK_BIN_DIR/pass"
@@ -236,11 +236,11 @@ mkdir -p "$_PLAIN_TMP/tmp"
 _plain_out="$(
   PATH="$_PLAIN_TMP/bin:$PATH" \
     TMPDIR="$_PLAIN_TMP/tmp" \
-    DOTFILES_SECRETS_PROVIDER=plain-enc \
-    DOT_SECRETS_HOME="$_PLAIN_TMP/secrets" \
-    DOT_SECRETS_STORE_DIR="$_PLAIN_TMP/secrets/store" \
-    DOT_SECRETS_INDEX_FILE="$_PLAIN_TMP/secrets/index.txt" \
-    DOT_SECRETS_AGE_KEY="$_PLAIN_TMP/key.txt" \
+    DOT_SECRET_PROVIDER=plain-enc \
+    DOT_SECRET_HOME="$_PLAIN_TMP/secrets" \
+    DOT_SECRET_STORE_DIR="$_PLAIN_TMP/secrets/store" \
+    DOT_SECRET_INDEX_FILE="$_PLAIN_TMP/secrets/index.txt" \
+    DOT_SECRET_AGE_KEY="$_PLAIN_TMP/key.txt" \
     bash -c 'set -euo pipefail; source "$1"; dot_secrets_set PLAIN_KEY plain-value' \
     _ "$SECRETS_FILE" 2>&1
 )"
@@ -263,11 +263,11 @@ chmod +x "$_PLAIN_TMP/bin/age"
 _fail_out="$(
   PATH="$_PLAIN_TMP/bin:$PATH" \
     TMPDIR="$_PLAIN_TMP/tmp" \
-    DOTFILES_SECRETS_PROVIDER=plain-enc \
-    DOT_SECRETS_HOME="$_PLAIN_TMP/secrets" \
-    DOT_SECRETS_STORE_DIR="$_PLAIN_TMP/secrets/store" \
-    DOT_SECRETS_INDEX_FILE="$_PLAIN_TMP/secrets/index.txt" \
-    DOT_SECRETS_AGE_KEY="$_PLAIN_TMP/key.txt" \
+    DOT_SECRET_PROVIDER=plain-enc \
+    DOT_SECRET_HOME="$_PLAIN_TMP/secrets" \
+    DOT_SECRET_STORE_DIR="$_PLAIN_TMP/secrets/store" \
+    DOT_SECRET_INDEX_FILE="$_PLAIN_TMP/secrets/index.txt" \
+    DOT_SECRET_AGE_KEY="$_PLAIN_TMP/key.txt" \
     bash -c 'set -euo pipefail; source "$1"; dot_secrets_set FAIL_KEY v' \
     _ "$SECRETS_FILE" 2>&1
 )"
@@ -290,11 +290,11 @@ _keygen_case() {
     p="$(command -v "$util" 2>/dev/null)" && ln -sf "$p" "$bin/$util"
   done
   _kg_out="$(
-    PATH="$bin" TMPDIR="$_PLAIN_TMP/tmp" DOTFILES_SECRETS_PROVIDER=plain-enc \
-      DOT_SECRETS_HOME="$_PLAIN_TMP/kg-secrets" \
-      DOT_SECRETS_STORE_DIR="$_PLAIN_TMP/kg-secrets/store" \
-      DOT_SECRETS_INDEX_FILE="$_PLAIN_TMP/kg-secrets/index.txt" \
-      DOT_SECRETS_AGE_KEY="$_PLAIN_TMP/key.txt" \
+    PATH="$bin" TMPDIR="$_PLAIN_TMP/tmp" DOT_SECRET_PROVIDER=plain-enc \
+      DOT_SECRET_HOME="$_PLAIN_TMP/kg-secrets" \
+      DOT_SECRET_STORE_DIR="$_PLAIN_TMP/kg-secrets/store" \
+      DOT_SECRET_INDEX_FILE="$_PLAIN_TMP/kg-secrets/index.txt" \
+      DOT_SECRET_AGE_KEY="$_PLAIN_TMP/key.txt" \
       "$bin/bash" -c 'set -euo pipefail; source "$1"; dot_secrets_set KG_KEY v' _ "$SECRETS_FILE" 2>&1
   )"
   _kg_rc=$?

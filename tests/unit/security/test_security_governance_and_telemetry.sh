@@ -102,14 +102,14 @@ for a in "$@"; do last="$a"; done
 cat "${last%.age}.plain"
 STUB
 chmod +x "$BIN/age"
-export DOTFILES_SECRETS_PROVIDER=plain-enc
-export DOT_SECRETS_HOME="$SECRETS_HOME"
-export DOT_SECRETS_STORE_DIR="$SECRETS_HOME/store"
-export DOT_SECRETS_INDEX_FILE="$SECRETS_HOME/index.txt"
-export DOT_SECRETS_AGE_KEY="$SECRETS_HOME/key.txt"
+export DOT_SECRET_PROVIDER=plain-enc
+export DOT_SECRET_HOME="$SECRETS_HOME"
+export DOT_SECRET_STORE_DIR="$SECRETS_HOME/store"
+export DOT_SECRET_INDEX_FILE="$SECRETS_HOME/index.txt"
+export DOT_SECRET_AGE_KEY="$SECRETS_HOME/key.txt"
 
 printf 'token = leaked-token-value\n' >"$GOV_FIX/content"
-run env DOTFILES_SECRETS_STRICT_MODE=1 "$REAL_BASH" "$GOVERNANCE"
+run env DOT_SECRET_STRICT_MODE=1 "$REAL_BASH" "$GOVERNANCE"
 assert_equals 1 "$RC" "rc"
 out_has "exact managed secret value leaked for key: API_TOKEN" "finding names the key"
 out_has "Secret governance failed: 1 violation(s)." "verdict"
@@ -119,17 +119,17 @@ out_has "Secret governance failed: 1 violation(s)." "verdict"
 test_start "governance_strict_mode_catches_a_value_that_starts_with_dashes"
 printf -- '--dashes-first-value\n' >"$SECRETS_HOME/store/API_TOKEN.plain"
 printf 'token = --dashes-first-value\n' >"$GOV_FIX/content"
-run env DOTFILES_SECRETS_STRICT_MODE=1 "$REAL_BASH" "$GOVERNANCE"
+run env DOT_SECRET_STRICT_MODE=1 "$REAL_BASH" "$GOVERNANCE"
 assert_equals 1 "$RC" "rc"
 out_has "exact managed secret value leaked for key: API_TOKEN" "finding names the key"
 
 test_start "governance_strict_mode_ignores_short_and_absent_values"
 printf 'nothing to see here\n' >"$GOV_FIX/content"
-run env DOTFILES_SECRETS_STRICT_MODE=1 "$REAL_BASH" "$GOVERNANCE"
+run env DOT_SECRET_STRICT_MODE=1 "$REAL_BASH" "$GOVERNANCE"
 assert_equals 0 "$RC" "rc"
 out_has "Secret governance passed." "verdict"
-unset DOTFILES_SECRETS_PROVIDER DOT_SECRETS_HOME DOT_SECRETS_STORE_DIR \
-  DOT_SECRETS_INDEX_FILE DOT_SECRETS_AGE_KEY
+unset DOT_SECRET_PROVIDER DOT_SECRET_HOME DOT_SECRET_STORE_DIR \
+  DOT_SECRET_INDEX_FILE DOT_SECRET_AGE_KEY
 
 # ── telemetry-kill ──────────────────────────────────────────────────────
 test_start "telemetry_kill_is_opt_in"

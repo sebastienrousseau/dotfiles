@@ -45,7 +45,7 @@ run_snippet() { # shell
   OUT=""
   RC=0
   OUT="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" TMPDIR="$WORK/tmp" TMPPREFIX="$WORK/tmp/zsh" \
-    DOTFILES_SECRETS_AUTO_LOAD=1 DOTFILES_SECRETS_BUCKET_NAMES='ai,,missing,work' \
+    DOT_SECRET_AUTO_LOAD=1 DOT_SECRET_BUCKET_NAMES='ai,,missing,work' \
     "$1" -c 'source "$1" && env | grep "^DOT_TEST_" | sort' _ "$SECRETS_FILE" 2>&1)" || RC=$?
 }
 
@@ -76,14 +76,14 @@ fi
 
 test_start "secrets_autoload_off_by_default"
 rm -f "$WORK/dot.log"
-env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOTFILES_SECRETS_BUCKET_NAMES=ai \
+env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOT_SECRET_BUCKET_NAMES=ai \
   bash -c 'source "$1"' _ "$SECRETS_FILE"
-assert_false '[[ -e "$WORK/dot.log" ]]' "without DOTFILES_SECRETS_AUTO_LOAD=1 dot is never run"
+assert_false '[[ -e "$WORK/dot.log" ]]' "without DOT_SECRET_AUTO_LOAD=1 dot is never run"
 
 test_start "secrets_autoload_without_dot_is_quiet"
 mkdir -p "$WORK/none"
-out="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/none" DOTFILES_SECRETS_AUTO_LOAD=1 \
-  DOTFILES_SECRETS_BUCKET_NAMES=ai "$BASH" -c 'source "$1"; echo "rc=$?"' _ "$SECRETS_FILE" 2>&1)"
+out="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/none" DOT_SECRET_AUTO_LOAD=1 \
+  DOT_SECRET_BUCKET_NAMES=ai "$BASH" -c 'source "$1"; echo "rc=$?"' _ "$SECRETS_FILE" 2>&1)"
 assert_equals "rc=0" "$out" "a shell starts before dot is installed"
 
 test_start "secrets_autoload_ignores_non_shell_output"
@@ -91,8 +91,8 @@ cat >"$WORK/bin/dot" <<'STUB'
 #!/usr/bin/env bash
 echo 'touch "$HOME/pwned"'
 STUB
-env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOTFILES_SECRETS_AUTO_LOAD=1 \
-  DOTFILES_SECRETS_BUCKET_NAMES=ai bash -c 'source "$1"' _ "$SECRETS_FILE"
+env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" DOT_SECRET_AUTO_LOAD=1 \
+  DOT_SECRET_BUCKET_NAMES=ai bash -c 'source "$1"' _ "$SECRETS_FILE"
 assert_false '[[ -e "$WORK/pwned" ]]' "output that is not export/typeset/unset is not evaluated"
 
 echo ""

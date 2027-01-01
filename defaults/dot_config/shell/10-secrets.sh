@@ -5,9 +5,10 @@
 
 # 10-secrets.sh: Optional secret bucket auto-loader
 # Loads configured secret buckets into the current shell via
+# DOTFILES_SECRETS_... are the names up to 0.2.583, read until 0.2.585.
 # `dot secret export` (`dot env load` was the old spelling of this loader).
 
-if [[ "${DOTFILES_SECRETS_AUTO_LOAD:-0}" != "1" ]]; then
+if [[ "${DOT_SECRET_AUTO_LOAD:-${DOTFILES_SECRETS_AUTO_LOAD:-0}}" != "1" ]]; then
   return 0 2>/dev/null || exit 0
 fi
 
@@ -18,7 +19,7 @@ fi
 # Walk the comma-separated bucket list with parameter expansion: no
 # process substitution, no here-string, so nothing touches TMPDIR (zsh
 # writes here-strings to a temp file) and it reads the same in bash and zsh.
-_dot_secret_rest="${DOTFILES_SECRETS_BUCKET_NAMES:-},"
+_dot_secret_rest="${DOT_SECRET_BUCKET_NAMES:-${DOTFILES_SECRETS_BUCKET_NAMES:-}},"
 while [[ -n "$_dot_secret_rest" ]]; do
   _bucket="${_dot_secret_rest%%,*}"
   _dot_secret_rest="${_dot_secret_rest#*,}"

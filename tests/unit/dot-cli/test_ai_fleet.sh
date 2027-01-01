@@ -56,13 +56,13 @@ $(rec codex a-2 running)
 " "claude/a-1	2.5
 codex/a-2	0.125
 "
-# alpha is at 0.2.582, whose dot-ai is a script that asks Claude: it is not to run.
-ALPHA="${WORK:?}/remote/u@alpha.test"
-mv "${ALPHA:?}/.local/bin/dot-ai" "${ALPHA:?}/.local/bin/dot-ai-tui"
-printf '#!/bin/bash\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"$HOME/asked"\n' >"$ALPHA/.local/bin/dot-ai"
-chmod +x "${ALPHA:?}/.local/bin/dot-ai"
+# beta is at 0.2.582, whose dot-ai is a script that asks Claude: it is not to run.
+BETA="${WORK:?}/remote/u@beta.test"
+printf '#!/bin/bash\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"$HOME/asked"\n' >"$BETA.script"
 remote_home u@beta.test "$(rec gemini b-1 idle)
 " ""
+mv "${BETA:?}.script" "${BETA:?}/.local/bin/dot-ai"
+chmod +x "${BETA:?}/.local/bin/dot-ai"
 
 cat >"$WORK/bin/ssh" <<'EOF'
 #!/bin/bash
@@ -110,7 +110,7 @@ assert_contains "down: no answer (ssh: connect to host down.test port 22: Connec
 assert_contains "4 sessions on 3 of 4 hosts, 1 blocked" "$OUT" "a summary"
 
 test_start "status_fleet_never_starts_the_script_of_before"
-assert_file_not_exists "$ALPHA/asked" "no question went to Claude"
+assert_file_not_exists "$BETA/asked" "no question went to Claude"
 
 test_start "status_fleet_json"
 ai status --fleet --json

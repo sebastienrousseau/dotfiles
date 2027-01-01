@@ -37,7 +37,7 @@ chmod +x "$WORK/stubs/security"
 
 store() { # store KEY VALUE through the keychain provider in a clean shell
   rm -f "$WORK/security.log" "$WORK/item"
-  HOME="$WORK/home" USER=tester DOTFILES_SECRETS_PROVIDER=macos-keychain \
+  HOME="$WORK/home" USER=tester DOT_SECRET_PROVIDER=macos-keychain \
     PATH="$WORK/stubs:$PATH" \
     bash -c 'source "$1"; shift; dot_secrets_set "$@"' _ "$PROVIDER_LIB" "$@" 2>&1
 }

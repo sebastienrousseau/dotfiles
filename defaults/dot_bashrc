@@ -487,7 +487,7 @@ unset _hub_layer
 
 # --- Optional secret bucket auto-loader ---
 # Shared with zsh (dot_zshrc sources the same file). No-op unless
-# DOTFILES_SECRETS_AUTO_LOAD=1; emits POSIX export lines bash can source.
+# DOT_SECRET_AUTO_LOAD=1; emits POSIX export lines bash can source.
 if [[ -f "${_dotfiles_shell_dir}/10-secrets.sh" ]]; then
   # shellcheck source=/dev/null
   . "${_dotfiles_shell_dir}/10-secrets.sh"
