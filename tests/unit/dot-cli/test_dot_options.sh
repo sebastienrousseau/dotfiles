@@ -117,7 +117,26 @@ test_start "values_and_what_follows_two_dashes_are_not_options"
 taken fleet apply --cmd "--version" --host a
 taken fleet apply --cmd=--version
 taken shell alias export -- -x
-taken shell alias export --output
+
+test_start "an_option_without_its_value_is_refused"
+asked=0 wrong=""
+while IFS='|' read -r _ spelling long short value _; do
+  [[ -n "$value" ]] || continue
+  ! _dot_record pass "$spelling" || [[ "$_REC" != options* ]] || continue
+  for word in --"$long" ${short:+-"$short"}; do
+    asked=$((asked + 1))
+    # shellcheck disable=SC2086
+    route $spelling "$word"
+    [[ "$RC|$OUT|$ERR" == "64||dot: '$word' needs a value: $value; run 'dot help $spelling' [dot.cli.E0005]" ]] ||
+      wrong+="$spelling $word: $RC $OUT $ERR"$'\n'
+  done
+done < <(grep '^flag|' <<<"$_DOT_TABLE")
+assert_equals "" "$wrong" "of every command, before anything runs: dot ui select --prompt never ended"
+assert_true "[[ $asked -gt 50 ]]" "$asked options were asked"
+taken fleet apply --cmd=
+taken session new work --cwd
+
+test_start "a_value_may_look_like_an_option"
 refused "shell alias export" -x shell alias export --output -x -x
 
 test_start "help_and_verbose_are_everywhere"

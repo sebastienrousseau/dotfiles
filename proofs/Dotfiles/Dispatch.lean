@@ -207,10 +207,11 @@ def keptGo (t : Tables) (key : String) (pass : Bool) : Bool → List String → 
 def kept (t : Tables) (key : String) (args : List String) : List String :=
   keptGo t key (((record t.passes key).map (·.a)).getD "" = "words") false args
 
-/-- `_dot_check_options` meets an option it must refuse. `skip`: the next
-word is a value. `pass`: the first plain word ends the command's own words. -/
+/-- `_dot_check_options` meets an option it must refuse: one that is not
+declared, or one without its value. `skip`: the next word is a value.
+`pass`: the first plain word ends the command's own words. -/
 def meetsUnknown (t : Tables) (key : String) (pass : Bool) : Bool → List String → Bool
-  | _, [] => false
+  | takes, [] => takes
   | true, _ :: ws => meetsUnknown t key pass false ws
   | false, w :: ws =>
     if w = "--" then false
