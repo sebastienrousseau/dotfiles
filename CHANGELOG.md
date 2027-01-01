@@ -51,6 +51,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - The session picker opens and ends the session you chose. Before, choosing one that had ended meanwhile could end another whose name began the same.
 - `tmks` ends your other tmux sessions and leaves those of AI agents running.
 - zsh draws the starship prompt that a system such as Beonux has set up. It showed the text of starship's command instead.
+- On Ubuntu and Debian, zsh no longer asks about insecure folders in every new terminal. It took the first key you typed for the answer.
 - In a home that cannot be written, zsh and bash start without their errors, and with the prompt and the tools they have elsewhere.
 - In an account without a dotfiles source, as on a ready-made image, `dot apply`, `dot status` and `dot diff` say so and what sets one up, and `dot doctor` advises neither `install.sh` nor a link that only the dotfiles make.
 - `dot doctor` on a Mac with a minimal setup no longer reports a failure for

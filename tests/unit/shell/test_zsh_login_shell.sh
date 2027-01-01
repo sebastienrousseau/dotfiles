@@ -50,4 +50,8 @@ if [[ ! -e /usr/local/bin/brew ]]; then
   assert_contains "|/home/linuxbrew/.linuxbrew|/home/linuxbrew/.linuxbrew/Cellar|1" "$(login linux-gnu)" "and on Linux"
 fi
 
+test_start "a_login_leaves_the_completions_to_our_zshrc"
+assert_equals "1" "$(env -i HOME="$WORK" PATH=/usr/bin:/bin TERM=dumb "$ZSH_BIN" -lc 'print -r -- "$skip_global_compinit"' 2>&1)" \
+  "the /etc/zsh/zshrc of Ubuntu, which asks a question, skips its own"
+
 print_summary

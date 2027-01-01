@@ -73,6 +73,9 @@ SAFE_PATH="$TOOLS:$PATH"
 cat "$CONFIG/bash/46-agent-session.bash" >"$WORK/rc.bash"
 mkdir -p "$WORK/zdot"
 cat "$CONFIG/zsh/rc.d/46-agent-session.zsh" >"$WORK/zdot/.zshrc"
+# It keeps Ubuntu's /etc/zsh/zshrc out of the session's shell: that one may ask a
+# question, and would take the first letter of the agent's command for the answer.
+cat "$CONFIG/zsh/dot_zshenv" >"$WORK/zdot/.zshenv"
 cat "$CONFIG/fish/conf.d/46-agent-session.fish" >"$WORK/rc.fish"
 render() { chezmoi execute-template --source "$REPO_ROOT" <"$1"; }
 has_nu() { command -v nu >/dev/null && command -v chezmoi >/dev/null && render "$CONFIG/nushell/functions.nu.tmpl" >"$WORK/rc.nu" 2>/dev/null; }

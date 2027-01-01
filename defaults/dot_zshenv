@@ -17,6 +17,9 @@ fi
 
 # Zsh
 export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
+# Ubuntu and Debian set completions up in /etc/zsh/zshrc, and ask a question in every
+# shell when a folder of them is writable by others. rc.d/30-options.zsh does it, and asks none.
+skip_global_compinit=1
 
 # AI shell helpers and the cockpit (run_onchange_25-build-dot-ai builds
 # ~/.local/bin/dot-ai on apply): on, unless the user set another value.
