@@ -33,10 +33,10 @@ theorem told :
 
 theorem asks_around :
     BodyContractSatisfied Captured.program 1 Captured.body_1 (returns Spec.asksAround) := by
-  follow [.bool, .bool]
-  intro a b
+  follow [.bool, .bool, .bool]
+  intro a b c
   in_numbers [Spec.asksAround]
-  cases a <;> cases b <;> simp [Claim.asksAround]
+  cases a <;> cases b <;> cases c <;> simp [Claim.asksAround]
 
 /-! ## All of them -/
 
@@ -53,7 +53,7 @@ theorem each (i : DefId) (body : Body)
 theorem property : specs.property Captured.program :=
   ⟨rfl,
     entry_met [zero .i8, .bool false] told rfl rfl rfl,
-    entry_met [.bool false, .bool false] asks_around rfl rfl rfl,
+    entry_met [.bool false, .bool false, .bool false] asks_around rfl rfl rfl,
     trivial⟩
 
 public theorem verify : Expected.claim :=

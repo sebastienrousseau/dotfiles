@@ -34,9 +34,10 @@ def told (state : Nat) (loaded : Bool) (says : Nat) : Prop :=
   (state = Thread.idle → loaded = false → says = Thread.gone) ∧
   (Thread.failed < state → says = Thread.gone)
 
-/-- The terminal around is asked exactly by a screen in a tmux with colours. -/
-def asksAround (inTmux plain asks : Bool) : Prop :=
-  asks = true ↔ inTmux = true ∧ plain = false
+/-- The terminal around is asked exactly by a screen in a tmux with colours,
+and never for an echo, which would ask without end. -/
+def asksAround (inTmux plain echo asks : Bool) : Prop :=
+  asks = true ↔ inTmux = true ∧ plain = false ∧ echo = false
 
 end Claim
 
@@ -45,12 +46,12 @@ def told : List Val → Val → Prop
   | _, _ => False
 
 def asksAround : List Val → Val → Prop
-  | [.bool inTmux, .bool plain], .bool r => Claim.asksAround inTmux plain r
+  | [.bool inTmux, .bool plain, .bool echo], .bool r => Claim.asksAround inTmux plain echo r
   | _, _ => False
 
 noncomputable def specs : Specs := ContractSpecs [
   entry "rust-path-v1::told" [n8, .bool] n8 told,
-  entry "rust-path-v1::asks_around" [.bool, .bool] .bool asksAround]
+  entry "rust-path-v1::asks_around" [.bool, .bool, .bool] .bool asksAround]
 
 end Spec
 

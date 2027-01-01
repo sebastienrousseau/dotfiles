@@ -78,6 +78,17 @@ run "$WORK/repo" --check
 assert_equals "1" "$RC" "the check fails"
 assert_contains "there is no function verdict" "$OUT" "and names it"
 
+# As when asks_around got a third argument and its claim kept two. One unit
+# writes its claims as entries, the other as a list of what the program meets.
+test_start "a_claim_about_other_arguments_is_noticed"
+fresh
+sed 's/fn asks_around(/fn asks_around(extra: bool, /; s/fn percent(/fn percent(extra: u64, /' \
+  "$REPO_ROOT/$AI" >"$WORK/repo/$AI"
+run "$WORK/repo" --check
+assert_equals "1" "$RC" "the check fails"
+assert_contains "ai-state: asks_around takes 4 arguments, its claim 3" "$OUT" "and names it"
+assert_contains "ai-numbers: percent takes 3 arguments, its claim 2" "$OUT" "in both ways of writing"
+
 test_start "a_proof_without_a_fault_is_noticed"
 fresh
 sed $'/\tis_read\t/d' "$REPO_ROOT/proofs/anneal/ai-decisions/wrong.tsv" \
