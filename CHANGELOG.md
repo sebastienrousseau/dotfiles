@@ -39,6 +39,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot doctor rollback` no longer asks Claude why the rollback was needed, which cost money and sent your recent commits and changed files without asking. It says how to ask.
 - `dot ai install` says why a tool cannot be installed when it has no fixed version, not only that it failed.
 - On a narrow terminal, `dot ai` without an AI gives each command to copy a line of its own, and the summary over a command goes on under itself by whole words.
 - The manual pages of the domains end in `.1dot`, so a package of a program such as `dot-top` can bring its own, and removing `dot` leaves that one alone.

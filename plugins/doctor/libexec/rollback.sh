@@ -178,18 +178,11 @@ show_changes() {
   done <<<"$changes"
 }
 
-# _rollback_ai_analysis NAME: with DOTFILES_AI=1, ask why this was needed.
-_rollback_ai_analysis() {
-  command -v dot >/dev/null 2>&1 && [[ "${DOTFILES_AI:-0}" == "1" ]] || return 0
-  log_step "AI Root-Cause Analysis"
-  dot ai claude --style hardener "System rollback was triggered from $1.
-Recent Git History:
-$(git -C "${DOTFILES_SOURCE:-/}" log -n 5 --oneline 2>/dev/null || true)
-
-Current Drift after rollback:
-$(chezmoi status 2>/dev/null || true)
-
-Analyze why the environment may have reached a state requiring rollback and suggest architectural hardening steps." || true
+# _rollback_ai_hint: with DOTFILES_AI=1, how to ask an AI why this was needed. It
+# is never asked from here: that is paid for, and sends your data to it.
+_rollback_ai_hint() {
+  [[ "${DOTFILES_AI:-0}" == "1" ]] || return 0
+  log_info "To ask an AI about it: dot ai ask \"Why may this computer have needed a rollback?\""
 }
 
 # _rollback_report NAME CHANGED: what was done, how to undo it, what stays.
@@ -235,7 +228,7 @@ perform_rollback() {
   cleanup_old_backups
   persist_log "ROLLBACK: from $1, $changed files restored"
   dot_log info "rollback_end" "files=$changed" "backup=$1"
-  _rollback_ai_analysis "$1"
+  _rollback_ai_hint
 }
 
 # confirm_rollback NAME: show the changes, ask, roll back.
