@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+
+# Can this part of dot be released (P2.11)? For every repository that holds one:
+#   1. the part is packed two times, in two folders, and the files must be equal;
+#   2. the packed file goes into a dot without that part, on Linux and macOS,
+#      and the part's own tests run there.
+# It reads only, so a pull request may run it. reusable-part-release.yml signs and
+# publishes what this has made; its artifact is release-<part>.
+
+name: Part check (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      part:
+        description: The part, by the word that dot calls it
+        required: true
+        type: string
+      dot:
+        description: The commit of sebastienrousseau/dotfiles with the dot and the tools to use
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Pack / ${{ matrix.time }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        time: [first, second]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: ${{ matrix.time == 'first' && 'a' || 'another/longer/path' }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: sebastienrousseau/dotfiles
+          ref: ${{ inputs.dot }}
+          path: dot
+      - name: Pack
+        env:
+          PART: ${{ inputs.part }}
+          HERE: ${{ matrix.time == 'first' && 'a' || 'another/longer/path' }}
+          TZ: ${{ matrix.time == 'first' && 'UTC' || 'Asia/Tokyo' }}
+        run: bash dot/tools/release/pack-part.sh "$PART" --from "$HERE" --output dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.time }}-${{ inputs.part }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  compare:
+    name: Both are equal
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-${{ inputs.part }}
+          path: first
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: second-${{ inputs.part }}
+          path: second
+      - name: Compare
+        run: |
+          set -euo pipefail
+          test "$(find first -type f | wc -l)" -eq 1
+          diff -r first second
+          cd first && sha256sum -- *.tar.gz | tee SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ inputs.part }}
+          path: first/
+          if-no-files-found: error
+          retention-days: 7
+
+  try:
+    name: Try / ${{ matrix.runner }}
+    needs: compare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: part
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: sebastienrousseau/dotfiles
+          ref: ${{ inputs.dot }}
+          path: dot
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ inputs.part }}
+          path: dist
+      - name: Put it into a dot without that part, and run its tests
+        env:
+          PART: ${{ inputs.part }}
+        run: bash dot/tools/release/try-part.sh "$PART" dist/*.tar.gz --tests part --dot dot

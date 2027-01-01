@@ -67,7 +67,7 @@ wave = 1
 latest_release = ""
 
 [[component]]
-repo = "dot-secrets"
+repo = "dot-secret"
 command = "dot secret"
 kind = "plugin"
 home = ["plugins/secret"]

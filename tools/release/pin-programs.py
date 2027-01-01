@@ -78,21 +78,27 @@ def gh(*words: str) -> None:
     subprocess.run(["gh", *words], check=True, stdout=subprocess.DEVNULL)
 
 
-def pin(program: str, version: str, folder: Path) -> list[str]:
-    """The lines of PROGRAM, whose files are downloaded to FOLDER and checked."""
-    repo = f"{OWNER}/{program}"
+def pin(name: str, version: str, folder: Path, files: list[str], *signer: str) -> list[str]:
+    """The lines of FILES, which are downloaded from the release of NAME to
+    FOLDER and checked. SIGNER: what else gh must hold the attestation to."""
+    repo = f"{OWNER}/{name}"
     gh("release", "download", f"v{version}", "--repo", repo, "--dir", str(folder),
-       "--pattern", "SHA256SUMS", *(word for system in SYSTEMS for word in ("--pattern", f"{program}-{version}-{system}.tar.gz")))
+       "--pattern", "SHA256SUMS", *(word for file in files for word in ("--pattern", file)))
     listed = {line[66:].strip(): line[:64] for line in (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()}
     lines = []
-    for system in SYSTEMS:
-        name = f"{program}-{version}-{system}.tar.gz"
-        digest = hashlib.sha256((folder / name).read_bytes()).hexdigest()
-        if listed.get(name) != digest:
-            raise ValueError(f"{name} is not the file that SHA256SUMS names")
-        gh("attestation", "verify", str(folder / name), "--repo", repo, "--source-ref", f"refs/tags/v{version}")
-        lines.append(f"{digest}  https://github.com/{repo}/releases/download/v{version}/{name}")
+    for file in files:
+        digest = hashlib.sha256((folder / file).read_bytes()).hexdigest()
+        if listed.get(file) != digest:
+            raise ValueError(f"{file} is not the file that SHA256SUMS names")
+        gh("attestation", "verify", str(folder / file), "--repo", repo, "--source-ref", f"refs/tags/v{version}", *signer)
+        lines.append(f"{digest}  https://github.com/{repo}/releases/download/v{version}/{file}")
     return lines
+
+
+def save(path: Path, lines: list[str]) -> None:
+    """The list again, under the comment that it starts with."""
+    head = [line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("#")]
+    path.write_text("\n".join([*head, *lines]) + "\n", encoding="utf-8")
 
 
 def write(path: Path, version: str) -> None:
@@ -100,9 +106,8 @@ def write(path: Path, version: str) -> None:
     lines = []
     for program in PROGRAMS:
         with tempfile.TemporaryDirectory(prefix="pin-") as folder:
-            lines += pin(program, version, Path(folder))
-    head = [line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("#")]
-    path.write_text("\n".join([*head, *lines]) + "\n", encoding="utf-8")
+            lines += pin(program, version, Path(folder), [f"{program}-{version}-{system}.tar.gz" for system in SYSTEMS])
+    save(path, lines)
 
 
 def main(argv: list[str] | None = None) -> int:

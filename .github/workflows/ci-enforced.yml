@@ -275,6 +275,9 @@ jobs:
       # Which files an apply installs of dot-ai, dot-ui, dot-mcp and dot-policy.
       - name: The list of the programs is whole
         run: python3 tools/release/pin-programs.py
+      # Every part of dot is in plugins/, or named with the file to install.
+      - name: The list of the parts is right
+        run: python3 tools/release/pin-parts.py
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no
