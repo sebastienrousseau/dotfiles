@@ -1,0 +1,205 @@
+agent budget show	--json		"given": "budget --json"	yes	json	yes	yes		
+agent card check	--json		"specVersion": "0.3"	yes	json	yes	yes		
+agent card check			Spec version 0.3	yes	text	yes	-		dot agent card check: (default)
+agent card show	--json		"name": "dotfiles-agent"	yes	json	yes	yes		dot agent card show: --json
+agent card show	--a2a		A2A v0.3 Agent Card	yes	text	yes	yes		dot agent card show: --a2a
+agent card show		AGENT_CARD_CONFIG=~/own.json	own-card	yes	text	yes	-		dot agent card show: AGENT_CARD_CONFIG overrides the card file
+agent card show			Name dotfiles-agent	yes	text	yes	-		dot agent card show: (default table)
+agent card show	--a2a --json		"url"	yes	json	yes	yes		dot agent card show: --a2a --json
+agent check			Default profile ask	yes	text	yes	-		dot mode doctor → dot agent check: (default)
+agent context check			in sync with CLAUDE.md	yes	text	yes	-		dot agents check → dot agent context check: (in sync, exit 0)
+agent context show			agents-md	yes	text	yes	-		dot agents list → dot agent context show: (default)
+agent mode list			current	yes	text	yes	-		dot mode list → dot agent mode list: (default)
+agent mode show			missing argument	no	nothing	yes	-		dot mode show → dot agent mode show: <unknown> (exit 1) / missing name (exit 1)
+agent mode show	ask		read-only	yes	text	yes	-		dot mode show → dot agent mode show: <profile>
+agent mode show	nosuch		Unknown agent profile: nosuch	no	nothing	yes	-		dot mode show → dot agent mode show: <unknown> (exit 1) / missing name (exit 1)
+agent mode show	ask	AGENT_PROFILE_CONFIG=~/missing.json	Agent profile config not found	no	nothing	yes	-		
+agent skill check	--json		"schema":"agent/skills.v1"	yes	json	yes	yes		
+agent skill list	--json		"schema":"agent/skills.v1"	yes	json	yes	yes		
+agent status			Approval manual	yes	text	yes	-		dot mode current → dot agent status: (default)
+ai ask			missing question	no	nothing	yes	-		dot ai ask: "<question>" (usage without question); dot ai-query → dot ai ask: deprecated alias of ai ask (usage without question)
+ai cost show	--by model		"given": "cost --by model"	yes	json	yes	yes		
+ai cost show	--session s1		"given": "cost --session s1"	yes	json	yes	yes		
+ai cost show	--days 7		"given": "cost --days 7"	yes	json	yes	yes		
+ai cost show	--json		"given": "cost --json"	yes	json	yes	yes		
+ai cost show	--runs 1		"given": "cost --runs 1"	yes	json	yes	yes		
+ai cost show	--since 2026-01-01		"given": "cost --since 2026-01-01"	yes	json	yes	yes		
+ai gateway export	--output -	one request	m1	yes	json	yes	no		
+ai gateway export	--output out.jsonl	one request	1 span	yes	nothing	yes	yes	+ Code/app/out.jsonl	
+ai gateway export	--since 2026-12-02	one request		yes	nothing	yes	yes		
+ai gateway export	--since 2026-11-30	one request	m1	yes	json	yes	no		
+ai gateway export	--json	one request	it needs --output	no	nothing	yes	yes		
+ai gateway show	--json		"by_model"	yes	json	yes	yes		
+ai inventory show	--json		"schema":"ai/inventory.v1"	yes	json	yes	yes		
+ai list			cached for 300s	yes	text	yes	-	+ .cache/dotfiles/ai/status.tsv	dot ai list: (status table, cached probes)
+ai list		DOT_AI_STATUS_TTL=0	cached for 0s	yes	text	yes	-	+ .cache/dotfiles/ai/status.tsv	dot ai list: DOT_AI_STATUS_TTL / DOT_AI_PROBE_JOBS control the probe cache
+ai list		DOT_AI_STATUS_TTL=60 DOT_AI_PROBE_JOBS=1	cached for 60s	yes	text	yes	-	+ .cache/dotfiles/ai/status.tsv	dot ai list: DOT_AI_STATUS_TTL / DOT_AI_PROBE_JOBS control the probe cache
+ai open	--continue	a terminal	continue	yes	text	yes	yes		
+ai open	--resume	a terminal	resume	yes	text	yes	yes		
+ai open	--json	one session	"session_id": "s1"	yes	json	yes	yes		
+ai pattern export	review --hc		templates/review.md	yes	text	yes	yes	+ .config/herdr-core/templates/review.md	
+ai pattern export	review --hc --agent claude		templates/review.md	yes	text	yes	yes	+ .config/herdr-core/templates/review.md	
+ai pattern list			architect	yes	text	yes	-		dot patterns list → dot ai pattern list: (default)
+ai pattern list		XDG_CONFIG_HOME=~/other	None	yes	text	yes	-		dot patterns list → dot ai pattern list: XDG_CONFIG_HOME/ai/patterns is the pattern directory
+ai pattern show	review		Pattern: review	yes	text	yes	-		dot patterns view → dot ai pattern show: <name>
+ai pattern show			missing pattern name	no	nothing	yes	-		dot patterns view → dot ai pattern show: (no name, exit 1) / unknown pattern
+ai pattern show	nosuch		Pattern not found	no	nothing	yes	-		dot patterns view → dot ai pattern show: (no name, exit 1) / unknown pattern
+ai policy check	--policy own.toml		own.toml	yes	json	yes	yes		
+ai policy show	--agent claude		"given": "show --agent claude"	yes	json	yes	yes		
+ai policy show	--mode ask		"given": "show --mode ask"	yes	json	yes	yes		
+ai policy show	--policy own.toml		"given": "show --policy own.toml"	yes	json	yes	yes		
+ai status	--json	one session	"session_id": "s1"	yes	json	yes	yes		dot ai status: agent sessions of the last 24 h and their state (`--json`: the records)
+ai status	--fleet	one session	HOST	yes	text	yes	yes		
+ai status	--watch		"given": "watch"	yes	json	yes	yes		
+ai status		one session	claude	yes	text	yes	-		dot ai status: agent sessions of the last 24 h and their state (`--json`: the records)
+ai status			No agent sessions in the last 24 hours	yes	text	yes	-		dot ai status: agent sessions of the last 24 h and their state (`--json`: the records)
+attest export	--json		"dotfiles_version"	yes	json	yes	yes	+ .local/state/dot/attest/attestations/workstation-attestation.json	
+attest export	--fleet-store store		store/default/	yes	text	yes	yes	+ .local/state/dot/attest/attestations/workstation-attestation.json, + Code/app/store/default/HOST/workstation-attestation-TIME.json, + Code/app/store/default/HOST/workstation-attestation.json	
+attest export	--fleet-store store --fleet-id a		store/a/	yes	text	yes	yes	+ .local/state/dot/attest/attestations/workstation-attestation.json, + Code/app/store/a/HOST/workstation-attestation-TIME.json, + Code/app/store/a/HOST/workstation-attestation.json	
+attest show	--json		"dotfiles_version"	yes	json	yes	yes		
+attest show	--write own.json		own.json	yes	text	yes	yes	+ Code/app/own.json	
+attest show	--verify		Attestation Verification	yes	text	yes	yes		
+attest show	--max-age 30		--max-age 30	yes	text	yes	yes		
+attest show	--fleet-store store		store/default/	yes	text	yes	yes	+ Code/app/store/default/HOST/workstation-attestation-TIME.json, + Code/app/store/default/HOST/workstation-attestation.json	
+attest show	--fleet-store store --fleet-id a		store/a/	yes	text	yes	yes	+ Code/app/store/a/HOST/workstation-attestation-TIME.json, + Code/app/store/a/HOST/workstation-attestation.json	
+attest verify	--json		"verified": true	yes	json	yes	yes		
+attest verify	--max-age 30		--max-age 30	yes	text	yes	yes		
+cli completion show	bash		dot bash completion	yes	text	yes	-		dot completion → dot cli completion show: bash
+cli completion show	zsh		dot zsh completion	yes	text	yes	-		dot completion → dot cli completion show: zsh
+cli completion show	fish		dot fish completion	yes	text	yes	-		dot completion → dot cli completion show: fish
+cli completion show	nu		dot nushell completion	yes	text	yes	-		dot completion → dot cli completion show: nu / nushell
+cli completion show	nushell		dot nushell completion	yes	text	yes	-		dot completion → dot cli completion show: nu / nushell
+cli completion show			Usage: dot cli completion show	yes	text	yes	-		dot completion → dot cli completion show: (no shell prints usage) / --help
+cli completion show	--help		Print a completion script	yes	text	yes	yes		dot completion → dot cli completion show: (no shell prints usage) / --help
+cli completion show	nosuch		unknown shell 'nosuch'	no	nothing	yes	-		dot completion → dot cli completion show: <unknown shell> (exit 1)
+cli hook status	--json		"	yes	json	yes	yes		
+cli hook status	--unwired		claude	yes	text	yes	yes		
+cli hook status	--broken			yes	nothing	yes	yes		
+cli hook status	--json	one session	"session_id": "s1"	yes	lines	yes	yes		
+cli hook status	--live	an old session	No agent sessions in the last 24 hours	yes	text	yes	yes		
+cli list	--available		Registry modules	yes	text	yes	yes	+ .cache/dotfiles/registry/index-v2-HASH.json, + .cache/dotfiles/registry/index-v2-HASH.json.minisig	dot registry list → dot cli list --available: (default)
+cli list	--available conf		Registry search: conf	yes	text	yes	yes	+ .cache/dotfiles/registry/index-v2-HASH.json, + .cache/dotfiles/registry/index-v2-HASH.json.minisig	dot registry search → dot cli list --available: <q>
+cli list			no modules installed	yes	text	yes	-		dot registry installed → dot cli list: (default)
+cli registry show		a registry file	https://example.com/own.json	yes	text	yes	-		dot registry url → dot cli registry show: ~/.config/dotfiles/registry.toml `url` key
+cli registry show			registry.json	yes	text	yes	-		dot registry url → dot cli registry show: (default)
+cli registry show		DOTFILES_REGISTRY_URL=https://example.com/r.json	https://example.com/r.json	yes	text	yes	-		dot registry url → dot cli registry show: DOTFILES_REGISTRY_URL one-shot override
+cli show	config		config	yes	text	yes	-	+ .cache/dotfiles/registry/index-v2-HASH.json, + .cache/dotfiles/registry/index-v2-HASH.json.minisig	dot registry info → dot cli show: <name>
+cli show	nosuch		module not found: nosuch	no	nothing	yes	-	+ .cache/dotfiles/registry/index-v2-HASH.json, + .cache/dotfiles/registry/index-v2-HASH.json.minisig	dot registry info → dot cli show: <unknown> (exit 1) / missing name (exit 1)
+cli show			missing module name	no	nothing	yes	-		dot registry info → dot cli show: <unknown> (exit 1) / missing name (exit 1)
+config export	out		Compressing	yes	text	yes	-	+ Code/app/out/dotfiles_offline_bundle_TIME.tar.zst	dot bundle → dot config export: [output-dir]
+config profile show	--json		"schema":"config/profile.v1"	yes	json	yes	yes		
+config profile show			Profile laptop	yes	text	yes	-		dot profile → dot config profile show: show (default)
+doctor check	--score		== Scores ==	no	text	yes	yes	+ .local/state/dot/build-cache-kb	
+doctor check	--audit		Health Dashboard	yes	text	yes	yes	+ .local/state/dot/build-cache-kb	
+doctor check	--smoke		Smoke Tests	no	text	yes	yes	+ .local/state/dot/build-cache-kb	
+doctor check	--drift		Drift Dashboard	yes	text	yes	yes	+ .local/state/dot/build-cache-kb	
+doctor check	--benchmark		Running hyperfine benchmark	yes	text	yes	yes	+ .local/share/dotfiles/benchmarks, + .local/state/dot/build-cache-kb	
+doctor check	--ai	a hardener	an answer	no	text	yes	yes	+ .local/state/dot/build-cache-kb	
+doctor conflict list			Duplicate alias definitions	yes	text	yes	-		dot conflicts → dot doctor conflict list: (default)
+doctor drift show	--json	a changed file	"managed_drift": 1	no	json	yes	yes		dot drift → dot doctor drift show: --json / -j, --diff / -d
+doctor drift show	--diff	a changed file	chezmoi diff	no	text	yes	yes		dot drift → dot doctor drift show: --json / -j, --diff / -d
+doctor drift show			no drift detected	yes	text	yes	-		dot drift → dot doctor drift show: (default)
+doctor drift show	-j	a changed file	"managed_drift": 1	no	json	yes	yes		dot drift → dot doctor drift show: --json / -j, --diff / -d
+doctor metric list			No metrics collected yet	yes	text	yes	-		dot metrics → dot doctor metric list: (no metrics recorded yet)
+doctor metric list	5		No metrics collected yet	yes	text	yes	-		dot metrics → dot doctor metric list: [count]
+doctor perf measure	--detailed		Per-Component Timing	yes	text	yes	yes	+ .local/share/dotfiles/benchmarks	dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)
+doctor perf measure	--profile		Zsh profiler	yes	text	yes	yes		dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)
+doctor perf measure	--compare		Benchmark History	yes	text	yes	yes		dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)
+doctor perf measure	--waterfall		Startup Waterfall	yes	text	yes	yes		dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)
+doctor perf measure			hyperfine benchmark	yes	text	yes	-	+ .local/share/dotfiles/benchmarks	dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)
+doctor perf show	--json		"runs": 3	yes	json	yes	yes		dot perf → dot doctor perf show: --json / -j, --runs / -r
+doctor perf show	--profile		Top contributors	yes	text	yes	yes		dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check
+doctor perf show	--runs 1		(1 runs each	yes	text	yes	yes		dot perf → dot doctor perf show: --json / -j, --runs / -r
+doctor perf show	--target 999		target 999ms	yes	text	yes	yes		dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check
+doctor perf show	--shell zsh		target 250ms == Component breakdown	yes	text	yes	yes		dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check
+doctor perf show	--by-tool	eval timings	atuin	yes	text	yes	yes		dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check
+doctor perf show	--reset	eval timings	cleared	yes	text	yes	yes	~ .local/state/dot/shell/eval-timings.jsonl	dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check
+doctor perf show	--baseline		== Baseline ==	yes	text	yes	yes	+ .cache/dotfiles/perf-baseline.json	dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check
+doctor perf show		an old baseline	Baseline regressions	yes	text	yes	-		
+doctor perf show	--no-baseline-check	an old baseline	target 60ms == Component breakdown	yes	text	yes	yes		dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check
+doctor perf show	-j -r 1		"runs": 1	yes	json	yes	yes		dot perf → dot doctor perf show: --json / -j, --runs / -r
+doctor perf show	--target zsh		must be a whole number	no	nothing	yes	yes		
+doctor report show	--json		"schema":"doctor/report.v1"	yes	json	yes	yes		
+doctor score show	--json		"health"	yes	json	yes	yes		
+doctor score show			Scores	no	text	yes	-		dot scorecard → dot doctor score show: alias of score
+doctor snapshot list	--json		"schema":"doctor/snapshots.v1"	yes	json	yes	yes		
+doctor status			Health Dashboard	yes	text	yes	-		
+fleet drift show	--agents		Agents	yes	text	yes	yes		
+fleet log show	5		No fleet events recorded yet	yes	text	yes	-		dot fleet log show: [count]
+fleet log show			No fleet events recorded yet	yes	text	yes	-		dot fleet log show: (no events recorded yet)
+fleet policy show			Default role developer	yes	text	yes	-		dot fleet policy show: (default)
+fleet posture export	--output -		fleet/signed-posture.v1	yes	json	yes	no		
+fleet posture export	--output own.json		own.json	yes	text	yes	yes	+ Code/app/own.json	
+fleet posture export	--json		fleet/signed-posture.v1	yes	json	yes	no		
+fleet posture show	--json		"schema"	no	json	yes	yes		
+fleet posture verify	missing.json --json		not a signed posture report	no	json	yes	yes		
+fleet status	--json		"node_id"	yes	json	yes	yes		dot fleet status: --json / -j
+fleet status			Namespace default	yes	text	yes	-		dot fleet status: (default)
+mcp check	--json		"status": "healthy"	yes	json	yes	yes		
+mcp check			MCP Doctor	yes	text	yes	-		dot mcp check: (default)
+mcp list	--json		"registryVersion"	yes	json	yes	yes		dot mcp list: --json / -j
+mcp list			MCP Registry	yes	text	yes	-		dot mcp list: (default table)
+mcp list		MCP_REGISTRY_CONFIG=~/missing.json	MCP registry not found	no	nothing	yes	-		dot mcp list: MCP_REGISTRY_CONFIG overrides the registry file
+mcp serve			"given": "serve"	yes	json	yes	-		
+secret cert list			No SSH certificate found	yes	text	yes	-		dot ssh-cert → dot secret cert list: status
+secret check			no staged files	yes	text	yes	-		dot secret-audit → dot secret check: (default)
+secret key list	--json		"schema":"secret/keys.v1"	yes	json	yes	yes		
+secret list			No secrets indexed	yes	text	yes	-		dot secrets → dot secret list: list
+secret provider show		DOT_SECRET_PROVIDER=age	age	yes	text	yes	-		
+secret provider show			Provider pass	yes	text	yes	-		dot secrets → dot secret provider show: provider
+secret show	A_NAME --raw		stand-in	yes	text	yes	yes		
+secret show			missing argument	no	nothing	yes	-		
+secret status	--json		"schema":"secret/status.v1"	yes	json	yes	yes		
+security disk show			on an encrypted disk	yes	text	yes	-		dot encrypt-check → dot security disk show: (default)
+security dns show	--json		"name":"dns"	yes	json	yes	yes		
+security firewall show	--json		"name":"firewall"	yes	json	yes	yes		
+security lock show	--json		"name":"lock"	yes	json	yes	yes		
+security policy show			Secrets scanning	yes	text	yes	-		dot policy → dot security policy show: (default; needs opa + gitleaks)
+security score show	--verbose		Age encryption installed	yes	text	yes	no		dot security-score → dot security score show: --quiet / -q, --verbose / -v
+security score show	--quiet		(30 pts max) == ─────────────────────────────────────────────── == SSH	yes	text	yes	yes		dot security-score → dot security score show: --quiet / -q, --verbose / -v
+security status	--json		"schema":"security/status.v1"	yes	json	yes	yes		
+security telemetry show	--json		"name":"telemetry"	yes	json	yes	yes		
+security usb show	--json		"name":"usb"	yes	json	yes	yes		
+shell alias check			alias c present	yes	text	yes	-		dot alias-check → dot shell alias check: (default)
+shell alias export	--output -		# Alias Cheatsheet	yes	text	yes	no		dot aliases → dot shell alias export: cheatsheet --output -
+shell alias export	--output out.md		Generated out.md	yes	text	yes	yes	+ Code/app/out.md	dot aliases → dot shell alias export: cheatsheet --output / -o <path>
+shell alias export			# Alias Cheatsheet	yes	text	yes	-		dot aliases → dot shell alias export: cheatsheet (prints it; writes no file)
+shell alias export	-o out.md		Generated out.md	yes	text	yes	yes	+ Code/app/out.md	dot aliases → dot shell alias export: cheatsheet --output / -o <path>
+shell alias list	--tsv		mycmd	yes	text	yes	no		
+shell alias list	git		Query git	yes	text	yes	-		dot aliases → dot shell alias list: search <term>
+shell alias list	nosuchthing		No matches	no	text	yes	-		
+shell alias list			Aliases	yes	text	yes	-		dot aliases → dot shell alias list: list (default)
+shell alias show	ll		ll	yes	text	yes	-		dot aliases → dot shell alias show: why <alias>
+shell alias show	nosuch		Alias not found: nosuch	no	text	yes	-		dot aliases → dot shell alias show: why <unknown> (exit 1)
+shell alias show			missing or unknown argument	no	nothing	yes	-		
+shell alias status	--tiers		Alias Tiers	yes	text	yes	yes		dot aliases → dot shell alias status --tiers: tiers
+shell alias status		HISTFILE=~/none	none yet	yes	text	yes	-		dot aliases → dot shell alias status: stats (no history file: it says so, exit 0)
+shell alias status			1 ls	yes	text	yes	-		dot aliases → dot shell alias status: stats (reads $HISTFILE)
+shell alias status	--tiers	DOTFILES_ALIAS_PROFILE=minimal DOTFILES_ALIAS_ECOSYSTEMS=rust DOT_SECURITY_MODE=strict	minimal	yes	text	yes	yes		
+shell history list		an old history	1 make	yes	text	yes	-		
+shell history list		HISTFILE=~/none	none yet	yes	text	yes	-		dot history → dot shell history list: (no history file: it says so, exit 0); dot history → dot shell history list: HISTFILE selects the shell history analysed
+shell history list			1 git	yes	text	yes	-		dot history → dot shell history list: (default, reads $HISTFILE)
+shell status	--json		"schema":"shell/status.v1"	yes	json	yes	yes		
+system icloud status	--json		"	yes	json	yes	yes		
+system settings show	--json		"schema":"system/settings.v1"	yes	json	yes	yes		
+system show	--json		"schema":"system/host.v1"	yes	json	yes	yes		
+theme font list	--json		"schema":"theme/fonts.v1"	yes	json	yes	yes		
+tool export	--format json		"schema_version"	yes	json	yes	no		
+tool export	--format xml		unsupported format: xml	no	nothing	yes	yes		dot env → dot tool export: emit --format <unsupported> (exit 1)
+tool export	--output out.json		out.json	yes	text	yes	yes	+ Code/app/out.json	dot env → dot tool export: emit --output / -o <file> (atomic write)
+tool export	--pretty		{ "schema_version"	yes	json	yes	no		
+tool export	--compact		{"schema_version":	yes	json	yes	yes		dot env → dot tool export: emit --compact
+tool export	--help		json, ndjson	yes	text	yes	yes		dot env → dot tool export: emit --help / -h
+tool export	--nosuch		unknown option '--nosuch'	no	nothing	yes	yes		dot env → dot tool export: emit <unknown flag> (exit 1)
+tool list	--json		"schema":"tool/list.v1"	yes	json	yes	yes		
+tool list			node	yes	text	yes	-		dot env → dot tool list: list / ls (default; requires mise)
+tool list	--nix		Nix development shell	yes	text	yes	yes		dot tools → dot tool list --nix: (default overview)
+tool list	--packages		Package Managers	yes	text	yes	yes		dot packages → dot tool list --packages: (default)
+tool list	--locked		Version Locks	yes	text	yes	yes		dot locks → dot tool list --locked: (default)
+top record show	--days 7		"given": "record show --days 7"	yes	json	yes	yes		
+top record show	--json		"given": "record show --json"	yes	json	yes	yes		
+top report show	--by model		"given": "report show --by model"	yes	json	yes	yes		
+top report show	--days 7		"given": "report show --days 7"	yes	json	yes	yes		
+top report show	--json		"given": "report show --json"	yes	json	yes	yes		
+ui select	--header Pick	a terminal	--header Pick	yes	text	yes	yes		
+ui select	--prompt Which	a terminal	Which	yes	text	yes	yes		

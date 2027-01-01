@@ -155,9 +155,8 @@ def arguments():
     return parser.parse_args()
 
 
-def main():
-    args = arguments()
-    args.entries = read_only.allowances(args.allow)
+def base_of(args):
+    """The folder with the stand-ins that is the PATH of each run."""
     work = pathlib.Path(tempfile.mkdtemp(prefix="base", dir=args.work))
     base = read_only.programs(work, args.bash, args.tree, 0)
     for name, body in {**PROGRAMS, "chezmoi": IN_STEP}.items():
@@ -165,6 +164,13 @@ def main():
     for name, body in {"zsh": "exit 0", "zstd": "cat"}.items():  # where the machine has none
         if not (base / name).exists():
             read_only.write_program(base / name, body)
+    return base
+
+
+def main():
+    args = arguments()
+    args.entries = read_only.allowances(args.allow)
+    base = base_of(args)
     rows = [line.split("\t") for line in args.rows.read_text().splitlines()]
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         for row, code, said, faults in pool.map(lambda r: run_row(args, base, r), rows):

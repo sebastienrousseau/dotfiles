@@ -60,6 +60,7 @@ import Dotfiles.Seal
 import Dotfiles.Host
 import Dotfiles.Caches
 import Dotfiles.Fonts
+import Dotfiles.Forms
 import Dotfiles.Heal
 import Dotfiles.Reads
 import Dotfiles.Find

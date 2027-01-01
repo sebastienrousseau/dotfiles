@@ -9,6 +9,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot cli install <part> --yes` installs a part of `dot` that is not on your computer. The dotfiles name the one file they accept, by its SHA-256, and the part is there whole or not at all.
 - `dot cli install` and `dot cli list --available` work when the site of the registry does not answer: they take the same file from the repository on GitHub, and check the same signature.
 - The nightly drift scan installs the dotfiles before it looks. It compared an empty home before, and reported every file.
+- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. 20 options are still open.
 - A proof says what each feature flag brings on Linux and on macOS, and a test holds the real files to it. A new flag needs such a proof.
 
 ### Changed

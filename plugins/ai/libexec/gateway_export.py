@@ -201,7 +201,7 @@ def main(argv):
     if args.json:
         print(json.dumps({"schema": SCHEMA, "file": str(args.output.resolve()), **counts}))
     elif args.output is not None:
-        print(f"dot ai gateway export: {counts['spans']} spans written to {args.output}", file=sys.stderr)
+        print(f"dot ai gateway export: {counts['spans']} span{'' if counts['spans'] == 1 else 's'} written to {args.output}", file=sys.stderr)
 
 
 if __name__ == "__main__":

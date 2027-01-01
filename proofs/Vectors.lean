@@ -56,6 +56,7 @@ import Vectors.Seal
 import Vectors.Host
 import Vectors.Caches
 import Vectors.Fonts
+import Vectors.Forms
 import Vectors.Heal
 import Vectors.Reads
 import Vectors.Effects
@@ -196,5 +197,6 @@ def main : IO Unit := do
   write "fonts-install" FontsVectors.rows
   write "heal-report" HealVectors.rows
   write "reads" ReadsVectors.rows
+  write "forms" FormsVectors.rows
   write "effects" EffectsVectors.rows
   write "find" FindVectors.rows

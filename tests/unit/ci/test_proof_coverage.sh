@@ -147,6 +147,15 @@ check --no-lean
 assert_contains "1 no code yet" "$OUT" "a planned command is proved to run nothing"
 assert_equals "0" "$RC" "and needs no more: $OUT"
 
+test_start "proof_coverage_fails_for_an_option_without_a_form"
+product
+echo 'flag|theme list|json||' >>"$WORK/p/lib/dot/data/commands.txt"
+printf 'option: theme list --json\tDotfiles.Forms.t\tx\t%s\n' "$TEST" >>"$LINES"
+refuses "a form that is never run" "option: theme list --json: no row of forms.tsv is about it"
+printf 'theme list\t--json\t\t{\tyes\tjson\tyes\tyes\t\t\n' >"$WORK/p/proofs/vectors/forms.tsv"
+check --no-lean
+assert_equals "0" "$RC" "one that is run: $OUT"
+
 # A command that got its handler after its line was written kept the theorem
 # that it runs nothing: eight did, and the check passed.
 test_start "proof_coverage_fails_for_a_theorem_about_something_else"
@@ -163,12 +172,12 @@ assert_equals "0" "$RC" "an option may name the stronger theorem: $OUT"
 test_start "proof_coverage_fails_for_a_stale_figure"
 product
 printf '%s\n' '- **19 features have a theorem about a decision of their own**' \
-  '- **1 commands have a contract**' '- **3 have one only about the way there**' \
+  '- **1 commands have a contract**' '- **0 options and rows have a form**' '- **3 have one only about the way there**' \
   >"$WORK/p/proofs/README.md"
 check --no-lean
 assert_equals "0" "$RC" "the counted figures: $OUT"
 printf '%s\n' '- **19 features have a theorem about a decision of their own**' \
-  '- **1 commands have a contract**' '- **2 have one only about the way there**' \
+  '- **1 commands have a contract**' '- **0 options and rows have a form**' '- **2 have one only about the way there**' \
   >"$WORK/p/proofs/README.md"
 refuses "an old figure" 'proofs/README.md: says "**2 have one only", want "**3 have one only"'
 check --no-lean --add

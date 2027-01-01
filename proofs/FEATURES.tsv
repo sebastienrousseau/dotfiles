@@ -282,37 +282,37 @@ option: ai run --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.San
 option: ai run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai run --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai check --on	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --by	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --session	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --days	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway export --since	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway export --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai inventory show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy show --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy show --mode	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy show --policy	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy check --policy	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai pattern export --hc	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai pattern export --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai cost show --by	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai cost show --session	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai cost show --days	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai cost show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: ai gateway show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: ai gateway export --output	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai gateway export --since	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai gateway export --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: ai inventory show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: ai policy show --agent	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai policy show --mode	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai policy show --policy	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai policy check --policy	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai pattern export --hc	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai pattern export --agent	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: ai wait --timeout	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest show --write	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: attest show --write	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: cli new --lang	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli new --dir	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config check --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config check --fix	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config profile show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config profile show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: config import --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: doctor status --json	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.score_is_a_percentage,Dotfiles.Checks.full_score_means_all_passed,Dotfiles.Checks.a_repair_never_lowers_the_score	checks	tests/unit/proofs/test_checks_model.sh
 option: doctor status --fix	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor status --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor check --heal	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --score	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --score	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor check --json	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.all_are_counted	checks	tests/unit/proofs/test_checks_model.sh
-option: doctor check --ai	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --ai	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor restore --list	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor restore --latest	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor restore --git	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -323,32 +323,32 @@ option: doctor rollback --dry-run	Dotfiles.Dispatch.declared_options_are_taken	d
 option: doctor rollback --verbose	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor snapshot new --baseline	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor snapshot new --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --profile	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --runs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --target	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --profile	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --runs	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --target	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: fleet apply --agents	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet drift show --agents	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet posture show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet posture export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet posture export --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet drift show --agents	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: fleet posture show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: fleet posture export --output	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: fleet posture export --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: fleet posture verify --signers	Dotfiles.Posture.believed_means_signed_and_fresh	posture-judged	tests/unit/proofs/test_posture_model.sh
 option: fleet posture verify --max-age	Dotfiles.Posture.believed_means_signed_and_fresh	posture-judged	tests/unit/proofs/test_posture_model.sh
-option: fleet posture verify --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet posture verify --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: mcp check --strict	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: mcp check --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security score show --verbose	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security score show --quiet	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: mcp check --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: security score show --verbose	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: security score show --quiet	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: security score show --json	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
 option: session new --cwd	Dotfiles.Sessions.a_command_is_kept,Dotfiles.Dispatch.declared_options_are_taken	session-args	tests/unit/proofs/test_sessions_model.sh
-option: shell alias status --tiers	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: shell alias status --tiers	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: system update --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: system update --globals	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system clean --caches	Dotfiles.Machine.only_the_caches_below_the_root,Dotfiles.Dispatch.declared_options_are_taken	machine-clean	tests/unit/proofs/test_machine_model.sh
 option: system clean --logs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system clean --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
-option: system icloud status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool list --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system icloud status --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: tool list --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 old name: mode	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: agents	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai-setup	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -499,14 +499,14 @@ matrix: dot health-check (retired: exits 127 naming dot doctor): alias of health
 matrix: dot health → dot doctor status: --fix / -f, --force / -F	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot security-score → dot security score show: (default)	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
 matrix: dot security-score → dot security score show: --json / -j	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
-matrix: dot security-score → dot security score show: --quiet / -q, --verbose / -v	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot security-score → dot security score show: --quiet / -q, --verbose / -v	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot score → dot doctor score: (default)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot score → dot doctor score: --json / -j	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot scorecard → dot doctor score show: alias of score	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot perf → dot doctor perf show: --json / -j, --runs / -r	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot conflicts → dot doctor conflict list: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot locks → dot tool list --locked: (default)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot scorecard → dot doctor score show: alias of score	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot perf → dot doctor perf show: --json / -j, --runs / -r	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot perf → dot doctor perf show: --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot conflicts → dot doctor conflict list: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot locks → dot tool list --locked: (default)	Dotfiles.Dispatch.commands_are_sound,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot snapshot → dot doctor snapshot new: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot snapshot → dot doctor snapshot new: --baseline / -b, --force / -f	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot snapshot → dot doctor snapshot new: XDG_STATE_HOME controls where snapshots/attestations are written	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -521,12 +521,12 @@ matrix: dot rollback → dot doctor rollback: clean	Dotfiles.Dispatch.command_ru
 matrix: dot rollback → dot doctor rollback: <unknown> (usage, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot rollback → dot doctor rollback: rollback / rollback-to N / restore FILE (--force, flags before or after the argument)	Dotfiles.Rollback.rollback_restores,Dotfiles.Rollback.success_means_restored,Dotfiles.Rollback.interrupted_rollback_finishes,Dotfiles.Generations.next_is_one_further_back,Dotfiles.Generations.safety_copy_undoes_the_rollback	rollback,generations-settle	tests/unit/proofs/test_generations_model.sh
 matrix: dot rollback → dot doctor rollback: git-reset --force stashes all changes (untracked too) and keeps the old HEAD on rollback-backup/*	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot drift → dot doctor drift show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot drift → dot doctor drift show: --json / -j, --diff / -d	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot history → dot shell history list: (default, reads $HISTFILE)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot history → dot shell history list: (no history file: it says so, exit 0)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot history → dot shell history list: HISTFILE selects the shell history analysed	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot drift → dot doctor drift show: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot drift → dot doctor drift show: --json / -j, --diff / -d	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot history → dot shell history list: (default, reads $HISTFILE)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot history → dot shell history list: (no history file: it says so, exit 0)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot history → dot shell history list: HISTFILE selects the shell history analysed	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot restore → dot doctor restore: --list / -l	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot restore → dot doctor restore: --git / -g <ref> with --dry-run / -n	Dotfiles.Restore.nothing_of_yours_is_lost,Dotfiles.Restore.no_loss_is_missed,Dotfiles.Restore.any_case_is_careful,Dotfiles.Restore.a_refusal_names_a_loss,Dotfiles.Restore.any_case_is_exact,Dotfiles.Restore.no_answer_restores_nothing,Dotfiles.Dispatch.command_runs_its_handler	restore,restore-names	tests/unit/proofs/test_restore_model.sh
 matrix: dot restore → dot doctor restore: --diff / -d <ref>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -538,20 +538,20 @@ matrix: dot chaos (retired: exits 127 naming dot doctor): (refuses without --for
 matrix: dot chaos (retired: exits 127 naming dot doctor): --force (deletes its three targets, plants a broken symlink, spares the rest)	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot teleport → dot fleet push: user@host	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot teleport → dot fleet push: (no host, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot bundle → dot config export: [output-dir]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot secret-audit → dot secret check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot metrics → dot doctor metric list: [count]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot metrics → dot doctor metric list: (no metrics recorded yet)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot bundle → dot config export: [output-dir]	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot secret-audit → dot secret check: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot metrics → dot doctor metric list: [count]	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot metrics → dot doctor metric list: (no metrics recorded yet)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot smoke-test (retired: exits 127 naming dot doctor): (default)	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot intelligence → dot top: (default)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: (default cockpit TUI)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai status: agent sessions of the last 24 h and their state (`--json`: the records)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ai status: agent sessions of the last 24 h and their state (`--json`: the records)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot ai cost: (default, --since N)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai run: "<prompt>" (usage without prompt)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai run: "<prompt>" one-shot on Claude	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: "<prompt>" / <tool> "<prompt>" one-shot	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai delegate: "<prompt>" [max-turns] [agent] [timeout]	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai ask: "<question>" (usage without question)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ai ask: "<question>" (usage without question)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot ai ask: "<question>" RAG query	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai install: [tool]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai install: (no terminal, no --yes) asks first, so an unattended bulk install installs nothing	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -559,7 +559,7 @@ matrix: dot ai install: --yes / DOTFILES_YES=1 installs prerequisites and tools 
 matrix: dot ai login: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: dashboard / dash (deprecated cockpit alias)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai-setup → dot ai install --interactive: guided AI tool setup	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai-query → dot ai ask: deprecated alias of ai ask (usage without question)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ai-query → dot ai ask: deprecated alias of ai ask (usage without question)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot cl → dot ai run claude: (usage without prompt; deprecated bridge)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot claude → dot ai run claude: alias of cl	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot codex → dot ai run codex: (usage without prompt)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -581,36 +581,36 @@ matrix: dot env → dot tool remove: prune --yes / -y	Dotfiles.Tools.removed_onl
 matrix: dot env → dot tool install: install [tool@version]	Dotfiles.Tools.mise_gets_what_was_typed,Dotfiles.Tools.a_tool_is_one_plain_word,Dotfiles.Dispatch.command_runs_its_handler	tools-hand	tests/unit/proofs/test_tools_model.sh
 matrix: dot env → dot tool set: use <tool@version>	Dotfiles.Tools.mise_gets_what_was_typed,Dotfiles.Tools.a_tool_is_one_plain_word,Dotfiles.Dispatch.command_runs_its_handler	tools-hand	tests/unit/proofs/test_tools_model.sh
 matrix: dot env → dot tool export: emit (default json, --pretty)	Dotfiles.Export.manifest_is_what_is_installed,Dotfiles.Export.one_record_each	tool-export	tests/unit/proofs/test_posture_model.sh
-matrix: dot env → dot tool export: emit --compact	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot env → dot tool export: emit --compact	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot env → dot tool export: emit --format ndjson / --format=ndjson	Dotfiles.Export.manifest_is_what_is_installed,Dotfiles.Export.one_record_each	tool-export	tests/unit/proofs/test_posture_model.sh
-matrix: dot env → dot tool export: emit --output / -o <file> (atomic write)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot env → dot tool export: emit --format <unsupported> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot env → dot tool export: emit <unknown flag> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot env → dot tool export: emit --help / -h	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot profile → dot config profile show: show (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot env → dot tool export: emit --output / -o <file> (atomic write)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot env → dot tool export: emit --format <unsupported> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot env → dot tool export: emit <unknown flag> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot env → dot tool export: emit --help / -h	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot profile → dot config profile show: show (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot profile → dot config profile set: set <name> (writes ~/.config/chezmoi/chezmoi.toml)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot profile → dot config profile set: set (no name, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot profile → dot config profile: <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot profile → dot config profile show: .chezmoidata.toml `profile` + `[features]` keys	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot tools → dot tool list --nix: (default overview)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot tools → dot tool list --nix: (default overview)	Dotfiles.Dispatch.commands_are_sound,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot tools → dot tool list --nix: docs	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot tools → dot tool list --nix: install (Nix develop shell)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot new → dot tool new: <lang> <name>	Dotfiles.Tools.a_new_project_replaces_nothing,Dotfiles.Dispatch.command_runs_its_handler	tools-project	tests/unit/proofs/test_tools_model.sh
 matrix: dot new → dot tool new: (no args, exit 1) / unknown template (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot packages → dot tool list --packages: (default)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias list: list (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias list: search <term>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot packages → dot tool list --packages: (default)	Dotfiles.Dispatch.commands_are_sound,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias list: list (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias list: search <term>	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot aliases → dot shell alias list: search <term> with no match (exit 1) / missing term (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias show: why <alias>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias show: why <unknown> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias status: stats (reads $HISTFILE)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias status: stats (no history file: it says so, exit 0)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias export: cheatsheet --output / -o <path>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias export: cheatsheet --output -	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias status --tiers: tiers	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot aliases → dot shell alias show: why <alias>	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias show: why <unknown> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias status: stats (reads $HISTFILE)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias status: stats (no history file: it says so, exit 0)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias export: cheatsheet --output / -o <path>	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias export: cheatsheet --output -	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot aliases → dot shell alias status --tiers: tiers	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot aliases → dot shell alias status --tiers: DOTFILES_ALIAS_PROFILE / DOTFILES_ALIAS_ECOSYSTEMS / DOTFILES_ALIAS_BUCKETS / DOT_SECURITY_MODE / DOTFILES_ENABLE_DANGEROUS_ALIASES	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias: <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot alias-check → dot shell alias check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot alias-check → dot shell alias check: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot setup → dot config init: (interactive gum wizard)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot log-rotate → dot system clean --logs: (default)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot lint → dot config check: (default: shellcheck + shfmt report)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -642,12 +642,12 @@ matrix: dot secrets → dot secret set: set <KEY> (prompts for the value)	Dotfil
 matrix: dot secrets → dot secret set: get <KEY> (masked)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret set: get <KEY> --raw	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret show: get <unknown> (exit 1) / get without key (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot secrets → dot secret list: list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot secrets → dot secret list: list	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot secrets → dot secret export: load [bucket] (posix export lines)	Dotfiles.Quote.posix_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 matrix: dot secrets → dot secret export: load --shell fish	Dotfiles.Quote.fish_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 matrix: dot secrets → dot secret export: load --shell=nu / nushell	Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 matrix: dot secrets → dot secret export: load <bucket> with nothing stored (exit 1) / unknown flag (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot secrets → dot secret provider show: provider	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot secrets → dot secret provider show: provider	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot secrets → dot secret provider show: DOT_SECRET_PROVIDER / DOT_SECRET_HOME select the backend and store	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret provider show: .chezmoidata.toml `[secrets.policy] provider` / `auto_load` defaults	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret: <unknown> (exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -656,10 +656,10 @@ matrix: dot secrets-create → dot secret new: [name] (needs the age key)	Dotfil
 matrix: dot secrets-create → dot secret new: without an age key (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ssh-key → dot secret key new: [key-path] (encrypts ~/.ssh/id_ed25519 with age)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ssh-cert → dot secret cert: (usage) / status / issue / revoke	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ssh-cert → dot secret cert list: status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ssh-cert → dot secret cert list: status	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot ssh-cert → dot secret cert new: issue [--ttl] [--principal] / revoke	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot backup → dot doctor backup: (default; DOTFILES_BACKUP_DIR / DOTFILES_BACKUP_SRC)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot encrypt-check → dot security disk show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot encrypt-check → dot security disk show: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot firewall → dot security firewall apply: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot telemetry → dot security telemetry apply: (refuses unless DOTFILES_TELEMETRY=1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot telemetry → dot security telemetry apply: DOTFILES_TELEMETRY=1	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -684,17 +684,17 @@ matrix: dot mcp: (default = doctor)	Dotfiles.Dispatch.dispatch_domain	dispatch	t
 matrix: dot mcp serve: stdio MCP server: JSON-RPC 2.0 on stdin/stdout, EOF shuts down	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mcp: <unknown> (usage, exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode → dot agent mode: (default = current)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mode list → dot agent mode list: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mode current → dot agent status: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mode show → dot agent mode show: <profile>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mode show → dot agent mode show: <unknown> (exit 1) / missing name (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot mode list → dot agent mode list: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot mode current → dot agent status: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot mode show → dot agent mode show: <profile>	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot mode show → dot agent mode show: <unknown> (exit 1) / missing name (exit 1)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot mode set → dot agent mode set: <profile> (writes agent-mode.env)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode set → dot agent mode set: <unknown> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode set → dot agent mode set: refused by strict RBAC enforcement (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode run → dot agent mode run: [profile] <command> (checkpointed)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode run → dot agent mode run: (no command, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode run → dot agent mode run: propagates the wrapped command's exit code	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mode doctor → dot agent check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot mode doctor → dot agent check: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot mode → dot agent mode: <unknown> (usage, exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode → dot agent mode show: AGENT_PROFILE_CONFIG / AGENT_STATE_FILE override the profiles file and state file	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode → dot agent mode: dot_config/dotfiles/agent-profiles.json `defaultProfile` / `profiles` / `rbac` / `delegation`	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -712,16 +712,16 @@ matrix: dot agent delegate: <name> <command> (delegation enabled)	Dotfiles.Dispa
 matrix: dot agent delegate: refused when delegation is disabled (exit 1) / unknown delegate (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent delegate: (no name or command, exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent: <unknown> (usage, exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agents list → dot agent context show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agents check → dot agent context check: (in sync, exit 0)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agents list → dot agent context show: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot agents check → dot agent context check: (in sync, exit 0)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot agents check → dot agent context check: (AGENTS.md missing or drifted, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agents render → dot agent context apply: (writes AGENTS.md + harness stubs)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agents → dot agent context: --help / -h / help	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agents → dot agent context: <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet: (default = status)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet: --json / -j	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet status: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet status: --json / -j	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot fleet status: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot fleet status: --json / -j	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot fleet status: .chezmoidata.toml `node_id` / `namespace` fleet keys	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet drift: check (default)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet drift: history [count]	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -743,37 +743,37 @@ matrix: dot fleet push: alias of fleet apply	Dotfiles.Dispatch.command_runs_its_
 matrix: dot fleet apply: DOT_FLEET_HOSTS overrides the hosts file	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet apply: ~/.config/dotfiles/fleet.toml `[hosts.<name>]` ssh / profile	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet: <unknown> (prints command list)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry list → dot cli list --available: (default)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot registry list → dot cli list --available: (default)	Dotfiles.Dispatch.commands_are_sound,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot registry list → dot cli list --available: (registry with no modules)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry search → dot cli list --available: <q>	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot registry search → dot cli list --available: <q>	Dotfiles.Dispatch.commands_are_sound,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot registry search → dot cli list --available: (no query, exit 1)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry info → dot cli show: <name>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry info → dot cli show: <unknown> (exit 1) / missing name (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot registry info → dot cli show: <name>	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot registry info → dot cli show: <unknown> (exit 1) / missing name (exit 1)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot registry install → dot cli install: <name> (preview) / --dry-run / -n	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot registry install → dot cli install: <name> --yes / -y (verifies sha256, applies)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot registry install → dot cli install: missing name (exit 1) / unknown module (exit 1) / unknown option (exit 2)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot registry install → dot cli install: rejects an archive whose sha256 does not match (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry installed → dot cli list: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry url → dot cli registry show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot registry installed → dot cli list: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot registry url → dot cli registry show: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot registry set-url → dot cli registry set: <https-or-file url> (writes registry.toml)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot registry set-url → dot cli registry set: rejects non-https (exit 1) / missing url (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry url → dot cli registry show: DOTFILES_REGISTRY_URL one-shot override	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot registry url → dot cli registry show: ~/.config/dotfiles/registry.toml `url` key	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot registry url → dot cli registry show: DOTFILES_REGISTRY_URL one-shot override	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot registry url → dot cli registry show: ~/.config/dotfiles/registry.toml `url` key	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot registry → dot cli list --available: --help / -h / help	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot registry → dot cli: <unknown> (exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot patterns list → dot ai pattern list: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot patterns view → dot ai pattern show: <name>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot patterns view → dot ai pattern show: (no name, exit 1) / unknown pattern	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot patterns list → dot ai pattern list: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot patterns view → dot ai pattern show: <name>	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot patterns view → dot ai pattern show: (no name, exit 1) / unknown pattern	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot patterns edit → dot ai pattern edit: <name> (opens $EDITOR)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot patterns edit → dot ai pattern edit: (no name, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot patterns → dot ai pattern: <unknown> (usage, exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot patterns list → dot ai pattern list: XDG_CONFIG_HOME/ai/patterns is the pattern directory	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot completion → dot cli completion show: bash	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot completion → dot cli completion show: zsh	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot completion → dot cli completion show: fish	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot completion → dot cli completion show: nu / nushell	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot completion → dot cli completion show: (no shell prints usage) / --help	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot completion → dot cli completion show: <unknown shell> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot patterns list → dot ai pattern list: XDG_CONFIG_HOME/ai/patterns is the pattern directory	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot completion → dot cli completion show: bash	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot completion → dot cli completion show: zsh	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot completion → dot cli completion show: fish	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot completion → dot cli completion show: nu / nushell	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot completion → dot cli completion show: (no shell prints usage) / --help	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot completion → dot cli completion show: <unknown shell> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot init → dot config init: <user> --dry-run / -n	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot init → dot config init: <owner/repo> shorthand	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot init → dot config init: <https url> --no-apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -841,25 +841,25 @@ area: secret quoting	Dotfiles.Quote.posix_round_trip,Dotfiles.Quote.fish_round_t
 area: theme engine	Dotfiles.Theme.contrast_is_symmetric,Dotfiles.Theme.further_is_never_worse,Dotfiles.Theme.result_can_be_read,Dotfiles.Theme.the_end_that_passes_reads_better,Dotfiles.Theme.readable_is_unchanged,Dotfiles.Theme.last_resort_can_be_read,Dotfiles.Theme.rollback_undoes_the_switch	theme-contrast,theme-rollback	tests/unit/proofs/test_theme_model.sh
 area: version comparison	Dotfiles.Version.versions_are_ordered	versions	tests/unit/proofs/test_checks_model.sh
 option: mcp check --tools	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: agent card show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent card show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: agent mode run --sandbox	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent mode run --no-sandbox	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent mode run --no-network	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: agent card check --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent card check --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: agent card check --strict	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai install --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
-option: attest show --max-age	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest show --verify	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest show --fleet-store	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest show --fleet-id	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest export --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest export --fleet-store	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest export --fleet-id	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest verify --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest verify --max-age	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --max-age	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: attest show --verify	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: attest show --fleet-store	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: attest show --fleet-id	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: attest export --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: attest export --fleet-store	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: attest export --fleet-id	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: attest verify --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: attest verify --max-age	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: cli install --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli install --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli hook status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: cli hook install --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli hook install --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli hook remove --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -875,33 +875,33 @@ option: config init --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Cons
 option: config init --no-apply	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config init --force	Dotfiles.Config.init_runs_with_consent,Dotfiles.Dispatch.declared_options_are_taken	config-init	tests/unit/proofs/test_config_model.sh
 option: config uninstall --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
-option: doctor check --audit	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --smoke	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --drift	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --benchmark	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --audit	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor check --smoke	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor check --drift	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor check --benchmark	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor check --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor check --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor fix --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor fix --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
-option: doctor score show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --shell	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --by-tool	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --baseline	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --no-baseline-check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --reset	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf measure --detailed	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf measure --profile	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf measure --compare	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf measure --waterfall	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor drift show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor drift show --diff	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor score show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --shell	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --by-tool	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --baseline	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --no-baseline-check	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf show --reset	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf measure --detailed	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf measure --profile	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf measure --compare	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor perf measure --waterfall	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor drift show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor drift show --diff	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: fleet status --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: fleet apply --host	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet apply --cmd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet apply --jobs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet apply --verify-hosts	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: mcp list --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: mcp list --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: secret export --shell	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: secret cert new --ttl	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: secret cert new --principal	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -910,27 +910,27 @@ option: security telemetry apply --dry-run	Dotfiles.Protect.nothing_is_changed_u
 option: security dns apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
 option: security lock apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
 option: security usb apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
-option: shell alias export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: shell alias export --output	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: theme wallpaper set --interval	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: theme wallpaper set --once	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: theme wallpaper set --light	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: theme wallpaper set --dark	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: tool remove --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: tool remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool export --format	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool export --pretty	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool export --compact	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --runs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --since	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool export --format	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: tool export --output	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: tool export --pretty	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: tool export --compact	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai cost show --runs	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai cost show --since	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: fleet push --agents	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --host	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --cmd	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --jobs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --verify-hosts	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: secret show --raw	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: agent budget show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: secret show --raw	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: agent budget show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: agent suspend --all	Dotfiles.Incident.all_misses_no_agent,Dotfiles.Incident.this_command_goes_on,Dotfiles.Dispatch.command_runs_its_handler	incident-roots	tests/unit/proofs/test_incident_model.sh
 option: agent suspend --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent resume --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -940,97 +940,97 @@ command: agent skill install	Dotfiles.Context.another_skill_is_not_replaced,Dotf
 option: agent skill install --force	Dotfiles.Context.another_skill_is_not_replaced,Dotfiles.Context.twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	skill-copies	tests/unit/proofs/test_modes_model.sh
 option: agent skill install --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent skill list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
-option: agent skill list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: agent skill check --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent skill list --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: agent skill check --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: cli update --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli update --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli remove --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli remove --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor snapshot list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor report show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: secret status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: secret key list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security firewall show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security telemetry show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security dns show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security lock show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security usb show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor snapshot list --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: doctor report show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: secret status --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: secret key list --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: security status --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: security firewall show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: security telemetry show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: security dns show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: security lock show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: security usb show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: session restore --yes	Dotfiles.Sessions.nothing_starts_unasked,Dotfiles.Dispatch.command_runs_its_handler	session-restore	tests/unit/proofs/test_sessions_model.sh
 option: session restore --dry-run	Dotfiles.Sessions.nothing_starts_unasked,Dotfiles.Dispatch.command_runs_its_handler	session-restore	tests/unit/proofs/test_sessions_model.sh
-option: shell status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system settings show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: theme font list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ui select --header	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ui select --prompt	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: shell status --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: system show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: system settings show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: theme font list --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+option: ui select --header	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ui select --prompt	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: ui run --label	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 flag: maintainer	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
 matrix: dot restore → dot doctor restore: restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 spelling: ai status --watch	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai status --fleet	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai status --watch	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai status --fleet	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai status --watch	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai status --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 old name: ai watch	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai dashboard	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai dash	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai proxy	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai local	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai list: (status table, cached probes)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ai list: (status table, cached probes)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot ai tools: install (old spelling of `dot ai install`)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai list: DOT_AI_STATUS_TTL / DOT_AI_PROBE_JOBS control the probe cache	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ai list: DOT_AI_STATUS_TTL / DOT_AI_PROBE_JOBS control the probe cache	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot ai check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai delegate: retired: runs `dot ai start --bg` (usage without prompt)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai start: [tool]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai gateway serve: (default) start + fleet routing with the generated token; gateway refuses a missing token and a foreign Host; stop	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot mcp check: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot mcp check: --json / -j, --strict / -s	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp list: (default table)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp list: --json / -j	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp list: MCP_REGISTRY_CONFIG overrides the registry file	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot mcp list: (default table)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot mcp list: --json / -j	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot mcp list: MCP_REGISTRY_CONFIG overrides the registry file	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot mcp list: dot_config/dotfiles/mcp-registry.json `servers` map	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card check: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot agent card check: --json / -j, --strict / -s	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet log show: [count]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet log show: (no events recorded yet)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot fleet log show: [count]	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot fleet log show: (no events recorded yet)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot fleet ns: old spelling of `dot fleet namespace`	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet policy show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot fleet policy show: (default)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot fleet policy set: advisory\|strict (writes agent-profiles.json)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet policy set: <invalid> (exit 1) / no mode (exit 64) / <unknown> verb (exit 127)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: agent card show --a2a	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: agent card show --a2a	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent card show --a2a	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 old name: agent a2a-card	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai chat	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai serve	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card show: (default table)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card show: --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card show: AGENT_CARD_CONFIG overrides the card file	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: (default table)	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot agent card show: --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot agent card show: AGENT_CARD_CONFIG overrides the card file	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot agent card show: dot_config/dotfiles/agent-card.json `name` / `version` / `protocols` / `platforms`	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card show: --a2a	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card show: --a2a --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: --a2a	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.only_these_write	forms	tests/unit/proofs/test_forms_model.sh
+matrix: dot agent card show: --a2a --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot aliases → dot shell alias export: cheatsheet (prints it; writes no file)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: proxy / local (names of `dot ai gateway serve` until 0.2.582)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai open	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
-option: ai open --continue	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai open --resume	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai open --continue	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: ai open --resume	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 flag: dot_ai	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
-option: ai open --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai open --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: ai start --role	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli hook status --live	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --live	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: cli hook status --costs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli hook status --unwired	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli hook status --broken	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: shell alias list --tsv	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --unwired	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: cli hook status --broken	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: shell alias list --tsv	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 object: top record	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: top report	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: top record start	Dotfiles.Top.only_a_program_that_knows_the_word_runs,Dotfiles.Top.without_the_program_it_says_what_to_install,Dotfiles.Top.an_unknown_word_reaches_no_program,Dotfiles.Dispatch.command_runs_its_handler	top	tests/unit/proofs/test_top_model.sh
 command: top report show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
-option: top report show --by	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: top report show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: top report show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: top report show --by	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: top report show --days	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: top report show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 command: top record show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
-option: top record show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: top record show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: top record show --days	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
+option: top record show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 matrix: dot cli remove: <part> (preview) / --yes (switches a part of dot off)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot cli install: <part> --yes (switches a part of dot on again)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
