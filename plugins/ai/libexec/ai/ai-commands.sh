@@ -178,7 +178,7 @@ _ai_update_each() {
 # un-routes. Thin wrapper over the dot-ai-proxy lifecycle helper.
 _ai_serve() {
   if ! has_command dot-ai-proxy; then
-    ui_warn "dot-ai-proxy" "not found — run: dot apply"
+    ui_warn "dot-ai-proxy" "$(dot_program_hint dot-ai-proxy)"
     return 1
   fi
   case "${1:-start}" in
@@ -369,7 +369,7 @@ _ai_install_todo() {
 cmd_ai_cost() {
   local program
   if ! program="$(ai_program)"; then
-    ui_err "dot ai cost" "needs the cockpit binary dot-ai: DOTFILES_AI=1 dot apply installs it" >&2
+    ui_err "dot ai cost" "needs the program dot-ai: $(dot_program_hint dot-ai)" >&2
     return 1
   fi
   "$program" cost "$@"

@@ -56,6 +56,7 @@ SDK_FILES = {
     "install-go-helper.sh",
     "parts.sh",
     "whole-file.sh",
+    "policy-program.sh",
     "provision-state.sh",
 }
 # These two stay with dot itself (P2.13): the scripts of the host are theirs.

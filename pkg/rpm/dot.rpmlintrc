@@ -10,7 +10,7 @@
 # directories with `.keep`, reads `.chezmoi*` metadata, and treats an empty
 # `remove_*` file as "delete this target".
 addFilter(r"non-executable-script /usr/lib/dotfiles/defaults/")
-addFilter(r"hidden-file-or-dir /usr/lib/dotfiles/(\.chezmoiroot|defaults/)")
+addFilter(r"hidden-file-or-dir /usr/lib/dotfiles/(\.chezmoiroot|\.well-known|defaults/)")
 addFilter(r"zero-length /usr/lib/dotfiles/defaults/(.*/)?(remove_[^/]+|\.keep)$")
 
 # lib/dot/ and plugins/system/libexec/tuning/ are sourced or run as `bash <file>`, never

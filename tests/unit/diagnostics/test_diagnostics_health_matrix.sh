@@ -133,7 +133,7 @@ run_health_at() {
 new_home() {
   SANDBOX_HOME="$WORK/home-$1"
   rm -rf "$SANDBOX_HOME"
-  mkdir -p "$SANDBOX_HOME"
+  mkdir -p "$SANDBOX_HOME/.dotfiles" # dotfiles are set up in this account
 }
 
 # ===========================================================================

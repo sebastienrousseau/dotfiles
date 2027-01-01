@@ -702,7 +702,7 @@ def policy_refusal(run_model, tokens):
     if at != path and os.path.isdir(at) and os.access(at, os.X_OK):
         return None
     cmd = [
-        os.environ.get("DOT_POLICY_BIN") or os.path.expanduser("~/.local/bin/dot-policy"),
+        policy_program(),
         "gateway", "--model", run_model, "--input-tokens", str(tokens), "--policy", path,
     ]
     try:
@@ -714,6 +714,16 @@ def policy_refusal(run_model, tokens):
     if res is not None and res.returncode == 1 and res.stdout.strip():
         return res.stdout.strip()
     return f"dot ai policy: {path} is set but dot-policy is missing or failed; every request is refused"
+
+
+def policy_program(folders=("/usr/local/bin", "/usr/bin")):
+    """Where dot-policy is, as lib/dot/policy-program.sh finds it: not on
+    PATH, and one in ~/.local/bin counts even when it is broken."""
+    home = os.path.expanduser("~/.local/bin/dot-policy")
+    if os.environ.get("DOT_POLICY_BIN") or os.path.lexists(home):
+        return os.environ.get("DOT_POLICY_BIN") or home
+    found = (os.path.join(folder, "dot-policy") for folder in folders)
+    return next((file for file in found if os.access(file, os.X_OK)), home)
 
 
 def _counted(gen, done):

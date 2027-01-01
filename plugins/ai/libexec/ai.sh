@@ -15,6 +15,8 @@ SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/ai-roster.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ai-roster.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 # shellcheck source=../../../lib/dot/agent-sandbox.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/agent-sandbox.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/ai-commands.sh

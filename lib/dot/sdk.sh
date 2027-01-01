@@ -11,6 +11,8 @@
 # fleet-hosts.sh (the fleet and ai plugins share it), generations.sh (the
 # config and doctor plugins share it), source-tree.sh (which tree is applied),
 # whole-file.sh (a file written whole or not at all),
+# policy-program.sh (where dot-policy is; the agent, ai, cli and fleet plugins
+# share it),
 # launchd.sh (the ai and system plugins share it), install-go-helper.sh (the
 # mcp plugin shares it with the apply), parts.sh (what a check's parts add
 # up to; the ai and config plugins share it), provision-state.sh (the installer
@@ -350,26 +352,27 @@ ui_logo_once() {
   ui_product_banner "$title"
 }
 
-## dotfiles_version — print the version in package.json, else $DOTFILES_VERSION, else unknown.
+# _dot_version_in <file> <pattern>: version becomes what <pattern> takes from
+# its first line in <file>, when there is none yet.
+_dot_version_in() {
+  local line
+  [[ -z "$version" && -f "$1" ]] || return 0
+  while [[ -z "$version" ]] && IFS= read -r line; do
+    [[ ! "$line" =~ $2 ]] || version="${BASH_REMATCH[1]}"
+  done <"$1"
+}
+
+## dotfiles_version — print the version in package.json, else in the settings
+## of the dotfiles (a package has no package.json), else $DOTFILES_VERSION,
+## else unknown.
 dotfiles_version() {
-  local version="" line REPLY
-  local key='^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([0-9][0-9.]*)"'
+  local version="" REPLY
   _dot_find_source
-
-  if [[ -n "$REPLY" && -f "$REPLY/package.json" ]]; then
-    while [[ -z "$version" ]] && IFS= read -r line; do
-      [[ ! "$line" =~ $key ]] || version="${BASH_REMATCH[1]}"
-    done <"$REPLY/package.json"
+  if [[ -n "$REPLY" ]]; then
+    _dot_version_in "$REPLY/package.json" '^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([0-9][0-9.]*)"'
+    _dot_version_in "$REPLY/defaults/.chezmoidata.toml" '^dotfiles_version[[:space:]]*=[[:space:]]*"([0-9][0-9.]*)"'
   fi
-
-  if [[ -z "$version" ]] && [[ -n "${DOTFILES_VERSION:-}" ]]; then
-    version="$DOTFILES_VERSION"
-  fi
-
-  if [[ -z "$version" ]]; then
-    version="unknown"
-  fi
-
+  version="${version:-${DOTFILES_VERSION:-unknown}}"
   printf "%s\n" "$version"
 }
 

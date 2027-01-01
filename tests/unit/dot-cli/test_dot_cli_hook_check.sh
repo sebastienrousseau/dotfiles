@@ -214,7 +214,7 @@ E=(DOT_POLICY_BIN="$H/bin/none")
 ai policy check
 assert_equals "1" "$RC" "no dot-policy: exit 1"
 assert_contains "dot-policy" "$OUT" "named"
-assert_contains "not built: install Go with mise, then dot apply" "$OUT" "with the way to build it"
+assert_contains "not installed; " "$OUT" "with the way to get it"
 
 test_start "policy_sh_rejects_another_word"
 RC=0

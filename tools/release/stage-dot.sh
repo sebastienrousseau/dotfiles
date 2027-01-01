@@ -49,10 +49,11 @@ stage_commands "$repo_root" "$dest"
 
 # stage_tree SRC DEST: the licences and readme, the libraries, scripts,
 # bundled plugins (P2.1), security data, docs, the startup bench dot doctor
-# runs, and the chezmoi source (stage_source).
+# runs, the cards dot agent and dot mcp check, and the chezmoi source
+# (stage_source).
 stage_tree() {
   cp -R "$1/lib/dot" "$2/lib/"
-  cp -R "$1/scripts" "$1/plugins" "$1/security" "$1/docs" "$2/"
+  cp -R "$1/scripts" "$1/plugins" "$1/security" "$1/docs" "$1/.well-known" "$2/"
   mkdir -p "$2/benches"
   cp "$1/benches/bench.sh" "$2/benches/"
   cp "$1/.chezmoiroot" "$1/LICENSE-APACHE" "$1/LICENSE-MIT" "$1/README.md" "$1/CHANGELOG.md" "$2/"

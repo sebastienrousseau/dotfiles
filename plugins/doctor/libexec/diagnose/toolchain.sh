@@ -32,14 +32,8 @@ _toolchain_installing() {
 
 # _ready_made: whether the files in this account came with the system and no
 # dotfiles are set up here. What such a system leaves out, it left out on
-# purpose: that is worth a note, and no fault. Asked once per doctor.
-_ready_made() {
-  [[ -n "${_READY_MADE:-}" ]] || {
-    _READY_MADE=no
-    ! dot_home_without_source || _READY_MADE=yes
-  }
-  [[ "$_READY_MADE" == yes ]]
-}
+# purpose: that is worth a note, and no fault.
+_ready_made() { dot_no_source_here; }
 
 # _toolchain_tree: the dotfiles that are applied here, whose install.sh it is.
 _toolchain_tree() {
@@ -158,7 +152,7 @@ _doctor_modern_cli_tools() {
       _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
     elif [[ "$cmd" == "bat" ]] && check_cmd "batcat"; then
       _ok "$cmd" "$(pretty_path "$(command_path "batcat")") (batcat)"
-    elif [[ "$cmd" == "chezmoi" ]]; then
+    elif [[ "$cmd" == "chezmoi" ]] && ! _ready_made; then
       _fail "$cmd" "missing"
     else
       _missing "$cmd"

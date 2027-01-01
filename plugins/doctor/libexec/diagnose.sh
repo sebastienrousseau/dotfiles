@@ -244,6 +244,10 @@ _doctor_state() {
 
   if [[ -f "$HOME/.zshrc" ]]; then
     _ok ".zshrc" "present"
+  elif [[ -f "${ZDOTDIR:-$HOME/.config/zsh}/.zshrc" ]] && _ready_made; then
+    _ok ".zshrc" "$(pretty_path "${ZDOTDIR:-$HOME/.config/zsh}/.zshrc")"
+  elif _ready_made; then
+    _ok ".zshrc" "none: zsh starts as the system sets it up"
   else
     _fail ".zshrc" "missing"
   fi
@@ -257,7 +261,11 @@ _doctor_state() {
         _ok "dot" "$(pretty_path "$dot_path")"
         ;;
       *)
-        _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot)"
+        if _ready_made; then
+          _ok "dot" "$(pretty_path "$dot_path")"
+        else
+          _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot)"
+        fi
         ;;
     esac
   else
@@ -500,7 +508,10 @@ _doctor_symlinks() {
 _doctor_portability() {
   local managed_path ghost_paths
   local -a files=(/dev/null)
-  if ! command -v chezmoi >/dev/null 2>&1; then
+  if _ready_made; then
+    _ok "portability" "no dotfiles are set up in this account: nothing to scan"
+    return 0
+  elif ! command -v chezmoi >/dev/null 2>&1; then
     _warn "portability" "chezmoi not found (scan skipped)"
     return 0
   fi

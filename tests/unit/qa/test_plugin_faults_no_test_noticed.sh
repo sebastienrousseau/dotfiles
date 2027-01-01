@@ -269,7 +269,7 @@ assert_contains "claude: 1" "$(after_apply claude)" "one that failed is not repo
 test_start "an_agent_budget_without_dot_policy_fails"
 out="$(bash "$REPO_ROOT/plugins/agent/libexec/budget.sh" show 2>&1)"
 assert_equals "1" "$?" "it has nothing to judge with"
-assert_contains "not built" "$out" "and says so"
+assert_contains "not installed" "$out" "and says so"
 
 # ── dot doctor, config, secret, system ──────────────────────────────────────
 test_start "a_doctor_that_prints_json_warns_of_nothing_else"

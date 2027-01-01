@@ -48,7 +48,7 @@ _ai_doctor_report() {
   if has_command dot-ai-serve; then
     ui_ok "gateway engine" "dot-ai-serve deployed"
   else
-    ui_warn "gateway engine" "dot-ai-serve not deployed — run: dot apply"
+    ui_warn "gateway engine" "dot-ai-serve $(dot_program_hint dot-ai-serve)"
   fi
   has_command dot-ai-proxy && dot-ai-proxy status
   ui_section "Prerequisites"

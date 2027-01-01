@@ -27,7 +27,7 @@ run() {
 test_start "budget_show_asks_dot_policy"
 run budget show
 assert_equals "1" "$RC" "not built: exit 1"
-assert_contains "not built" "$(cat "$WORK/err")" "it says so"
+assert_contains "not installed" "$(cat "$WORK/err")" "it says so"
 printf '#!/bin/sh\necho "$*"\nexit 3\n' >"$H/.local/bin/dot-policy"
 chmod +x "$H/.local/bin/dot-policy"
 run budget show --json

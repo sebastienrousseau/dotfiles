@@ -54,6 +54,7 @@ ai() {
   : >"$AI_CALLS"
   (
     source "$REPO_ROOT/lib/dot/utils.sh"
+    source "$REPO_ROOT/lib/dot/source-tree.sh"
     run_ai_with_context() {
       printf 'run_ai_with_context %s\n' "$*" >>"$AI_CALLS"
     }
@@ -253,7 +254,7 @@ test_start "serve_requires_the_proxy_helper"
 rm -f "$BIN/dot-ai-proxy"
 ai_min _ai_serve
 assert_equals 1 "$RC" "rc"
-out_has "not found — run: dot apply" "hint"
+out_has "dot-ai-proxy" "it is named"
 stub dot-ai-proxy
 
 # ── doctor ──────────────────────────────────────────────────────────────
@@ -285,7 +286,7 @@ done
 PATH="$NONE" ai cmd_ai_doctor
 assert_equals 0 "$RC" "rc"
 out_has "not installed (the gateway engine needs it)" "engine missing"
-out_has "dot-ai-serve not deployed" "gateway missing"
+out_has "gateway engine" "gateway missing"
 # The roster's own size, so adding or removing a tool needs no edit here.
 roster_size="$(source "$REPO_ROOT/lib/dot/data/ai-roster.sh" && echo "${#AI_ROSTER_NAMES[@]}")"
 out_has "0/$roster_size tools installed" "empty roster"
@@ -380,7 +381,7 @@ test_start "cost_without_the_cockpit_binary_says_how_to_build_it"
 ai_min cmd_ai_cost
 assert_equals 1 "$RC" "rc"
 err_has "dot-ai" "names the binary"
-err_has "DOTFILES_AI=1 dot apply" "and how to build it"
+err_has "needs the program dot-ai: not installed; " "and how to get it"
 
 test_start "cost_runs_the_cost_report_with_its_flags"
 stub dot-ai
@@ -466,7 +467,7 @@ called "dot-ai watch"
 rm -f "$BIN/dot-ai"
 ai_min cmd_ai_agent_status --watch
 assert_equals 1 "$RC" "without the binary it exits 1"
-err_has "DOTFILES_AI=1 dot apply" "and says how to build it"
+err_has "needs the program dot-ai: not installed; " "and says how to get it"
 stub dot-ai
 
 test_start "status_lists_live_sessions_from_the_state_files"

@@ -52,7 +52,7 @@ _new_scenario() {
   local name="$1"
   S_BIN="$TMP/$name/bin"
   S_HOME="$TMP/$name/home"
-  mkdir -p "$S_BIN" "$S_HOME/.config" "$S_HOME/.local/bin" \
+  mkdir -p "$S_BIN" "$S_HOME/.dotfiles" "$S_HOME/.config" "$S_HOME/.local/bin" \
     "$S_HOME/.local/share" "$S_HOME/.cache" "$S_HOME/.local/state"
 }
 

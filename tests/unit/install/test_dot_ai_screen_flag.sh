@@ -129,7 +129,7 @@ if command -v script >/dev/null 2>&1; then
   assert_equals "screen<-c>" "$(opened -c)" "the program opens under its old name"
   rm "${WORK:?}/bin/dot-ai-tui"
   out="$(PATH="$WORK/bin:/usr/bin:/bin" HOME="$WORK/user" bash "$REPO_ROOT/bin/dot" ai cost show 2>&1 </dev/null)"
-  assert_contains "needs the cockpit binary dot-ai" "$out" "alone it is no program"
+  assert_contains "needs the program dot-ai" "$out" "alone it is no program"
   assert_file_not_exists "$WORK/asked" "and it was not started"
 else
   test_skip "script is not installed"

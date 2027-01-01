@@ -147,7 +147,7 @@ unset BREW_LOG MISE_LOG MISE_STUB STUB_DIR
 test_start "ai_serve_requires_the_proxy"
 ai_run ai serve
 assert_equals "1" "$DOT_FIXTURE_RC" "serve without the proxy should exit 1"
-assert_contains "not found" "$DOT_FIXTURE_OUT" "the failure should name it"
+assert_contains "dot-ai-proxy" "$DOT_FIXTURE_OUT" "the failure should name it"
 
 test_start "ai_serve_hands_over_to_the_proxy"
 dot_fixture_stub "$FX/stubs" dot-ai-proxy 0

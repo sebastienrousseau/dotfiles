@@ -522,7 +522,7 @@ HOME="$WORK/nohome" CHEZMOI_SOURCE_DIR="" PATH="$BIN:/usr/bin:/bin" \
   "$REAL_BASH" "$SCRIPT_FILE" list >"$OUT" 2>"$ERR" || rc=$?
 cat "$ERR" >&2
 assert_equals "1" "$rc" "no chezmoi source anywhere is fatal"
-assert_file_contains "$ERR" "not installed in this account" "the error says what is missing"
+assert_file_contains "$ERR" "no dotfiles are set up in this account" "the error says what is missing"
 
 test_start "the_legacy_chezmoi_source_location_is_honoured"
 LEGACY_HOME="$WORK/legacy-home"

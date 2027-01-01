@@ -196,6 +196,10 @@ _dd_main() {
   cm_why="" # what chezmoi said when it could not compare
   _dd_parse_args "$@"
   ui_init
+  if [[ $JSON_MODE -eq 0 ]] && dot_home_without_source; then
+    ui_ok "Drift" "nothing to compare: $(dot_no_source_hint)"
+    return 0
+  fi
   _dd_require_chezmoi
   _dd_managed
   src_dir="$(chezmoi source-path 2>/dev/null || true)"

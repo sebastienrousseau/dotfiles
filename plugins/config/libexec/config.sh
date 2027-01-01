@@ -17,7 +17,11 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 # _need_chezmoi: exit 127 with what to do when chezmoi is missing.
 _need_chezmoi() {
   command -v chezmoi >/dev/null 2>&1 && return 0
-  ui_err "chezmoi" "not installed; dot doctor fix installs it" >&2
+  if dot_home_without_source; then
+    ui_err "Dotfiles source" "$(dot_no_source_hint)" >&2
+  else
+    ui_err "chezmoi" "not installed; dot doctor fix installs it" >&2
+  fi
   exit 127
 }
 

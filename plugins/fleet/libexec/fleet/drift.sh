@@ -41,6 +41,10 @@ _fleet_drift_check() {
   ui_header "Fleet Drift Report"
   echo ""
 
+  if dot_home_without_source; then
+    ui_ok "Status" "nothing to compare: $(dot_no_source_hint)"
+    return 0
+  fi
   if ! has_command chezmoi; then
     ui_err "chezmoi" "not installed"
     return 1

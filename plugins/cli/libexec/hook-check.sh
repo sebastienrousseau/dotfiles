@@ -9,7 +9,7 @@
 # decides (P1.3). dot cli hook install wires both. With no
 # ~/.config/dotfiles/ai-policy.toml ($DOT_AI_POLICY) only the deny-only
 # floor applies (_check_floor), and only when dot-policy can run.
-# With one, dot-policy (built from ~/.local/share/dot-policy) decides by
+# With one, dot-policy (lib/dot/policy-program.sh finds it) decides by
 # the active mode's rules. When the policy is there but dot-policy is
 # missing or fails, the call is denied, or the prompt blocked: a policy
 # that cannot be checked fails closed. A verdict is printed in the form the
@@ -17,6 +17,10 @@
 # It always exits 0, so an agent never reads a crash as a verdict.
 
 set -uo pipefail
+
+# Without this file dot-policy is not found, and the call is denied.
+# shellcheck source=../../../lib/dot/policy-program.sh
+source "${DOT_SDK:-${BASH_SOURCE[0]%/*}/../../../lib/dot}/policy-program.sh"
 
 # _check_deny AGENT KIND REASON: the denial as AGENT's hook protocol reads
 # it, for a tool call or (KIND prompt) a prompt.
@@ -50,10 +54,10 @@ _check_absent() {
 # Go must not lose every tool call. A dot-policy that is there and fails
 # denies.
 _check_floor() {
-  local floor="${DOT_AI_POLICY_FLOOR:-${XDG_DATA_HOME:-$HOME/.local/share}/dot-policy/floor.toml}" out=""
+  local floor="${policy_floor:-}" out=""
   if [[ "$2" == tool ]] && ! _check_absent "$floor" && ! _check_absent "$3"; then
     out="$(printf '%s' "$4" | "$3" check --agent "$1" --mode floor --policy "$floor")" ||
-      out="$(_check_deny "$1" "$2" "dot ai policy: $3 is there but dot-policy is missing or failed (install Go with mise, then chezmoi apply); every tool call is denied")"
+      out="$(_check_deny "$1" "$2" "dot ai policy: $3 is there but dot-policy is missing or failed ('dot ai policy check' says what to do); every tool call is denied")"
   fi
   if [[ -n "$out" ]]; then
     printf '%s\n' "$out"
@@ -66,7 +70,8 @@ check_main() {
   local agent=claude policy bin out payload="" kind=tool what="every tool call is denied"
   [[ "${1:-}" != --agent ]] || agent="${2:-claude}"
   policy="${DOT_AI_POLICY:-${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/ai-policy.toml}"
-  bin="${DOT_POLICY_BIN:-$HOME/.local/bin/dot-policy}"
+  dot_policy_find
+  bin="${policy_program:-}"
   [[ -t 0 ]] || IFS= read -r -d '' payload || :
   if [[ "$payload" =~ \"hook_event_name\"[[:space:]]*:[[:space:]]*\"(UserPromptSubmit|BeforeAgent)\" ]]; then
     kind=prompt what="every prompt is blocked"
@@ -78,7 +83,7 @@ check_main() {
   elif [[ -x "$bin" ]] && out="$(printf '%s' "$payload" | "$bin" check --agent "$agent" --policy "$policy")"; then
     [[ -z "$out" ]] || printf '%s\n' "$out"
   else
-    _check_deny "$agent" "$kind" "dot ai policy: $policy is set but dot-policy is missing or failed (install Go with mise, then chezmoi apply); $what"
+    _check_deny "$agent" "$kind" "dot ai policy: $policy is set but dot-policy is missing or failed ('dot ai policy check' says what to do); $what"
   fi
 }
 

@@ -26,7 +26,7 @@ _icloud_render() {
   local src
   src="$(chezmoi source-path 2>/dev/null)" || src=""
   if [[ -z "$src" || ! -f "$src/$ICLOUD_HOOK" ]]; then
-    echo "dot system icloud: no chezmoi source holding $ICLOUD_HOOK (chezmoi apply sets the links up)" >&2
+    echo "dot system icloud: no chezmoi source holding $ICLOUD_HOOK (an apply of the dotfiles sets the links up)" >&2
     return 3
   fi
   chezmoi execute-template <"$src/$ICLOUD_HOOK" >"$1"
