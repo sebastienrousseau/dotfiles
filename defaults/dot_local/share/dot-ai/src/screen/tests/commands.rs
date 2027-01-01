@@ -156,6 +156,14 @@ fn what_needs_the_terminal_is_given_it() {
     let login = format!("{} ai login claude", stage.world().program);
     assert_eq!(words(Command::Login), login);
     assert!(words(Command::Memory).ends_with(" true CLAUDE.md"));
+    let mut world = stage.world();
+    world.program.clear();
+    let without = Screen::new(world, "");
+    for command in [Command::Native, Command::Login] {
+        let program = without.program_of(command);
+        let last = program.get_args().last().unwrap().to_string_lossy();
+        assert!(last.contains("dot of the dotfiles is missing"), "{last}");
+    }
     let mut screen = Screen::new(stage.world(), "");
     screen.live[0].talk.head.agent = "codex".into();
     let memory = screen.program_of(Command::Memory);

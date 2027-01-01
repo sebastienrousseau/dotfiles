@@ -373,15 +373,8 @@ _shim pueued <<EOF
 touch "$S_HOME/pueued.started"
 exit 0
 EOF
-# dot at the expected path; `dot doctor` must report issues for --ai.
-cat >"$S_HOME/.local/bin/dot" <<'EOF'
-#!/usr/bin/env bash
-case "${1:-}" in
-  doctor) echo "[FAIL] chezmoi drifted"; echo "⚠ something" ;;
-  ai) echo "ai-called: $*" ;;
-esac
-exit 0
-EOF
+# dot at the expected path, which --ai must not need: it asks the dot that runs.
+printf '#!/usr/bin/env bash\nexit 1\n' >"$S_HOME/.local/bin/dot"
 chmod +x "$S_HOME/.local/bin/dot"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$S_BIN/antigravity"
 chmod +x "$S_BIN/antigravity"
@@ -436,7 +429,7 @@ _expect "s2_performance_warnings" \
   "[WARN] shell coverage" "pwsh installed" "[WARN] zsh hooks" "precmd=9 preexec=9" \
   "[WARN] startup latency" "run dot shell update --prewarm"
 _expect "s2_ai_analysis_fires" \
-  "error(s)" "AI Problem Analysis" "ai-called: ai claude --style hardener"
+  "error(s)" "AI Problem Analysis" "claude not installed: dot ai install claude"
 
 # =======================================================================
 # S3 — Linux (no WSL) with the alternate probes: nushell, mise-managed

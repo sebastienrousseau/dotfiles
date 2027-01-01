@@ -348,14 +348,19 @@ fn dot_is_asked_and_its_answer_is_a_page() {
         press(&mut test, "esc");
         hides(&test, says);
     }
-    let mut world = stage.world();
-    world.program = "/no/dot".into();
-    let screen = Screen::new(world, "");
-    let link = screen.link();
-    let mut test = TestProgram::new(screen, 120, 50);
-    Screen::wake_with(&link, test.sender());
-    command(&mut test, "status");
-    wait(&mut test, "It did not start");
+    for (program, says) in [
+        ("/no/dot", "It did not start"),
+        ("", "dot of the dotfiles is missing"),
+    ] {
+        let mut world = stage.world();
+        world.program = program.into();
+        let screen = Screen::new(world, "");
+        let link = screen.link();
+        let mut test = TestProgram::new(screen, 120, 50);
+        Screen::wake_with(&link, test.sender());
+        command(&mut test, "status");
+        wait(&mut test, says);
+    }
 }
 
 #[test]

@@ -246,6 +246,11 @@ pub struct Screen {
 /// The key again leaves, though agents work.
 const LEAVE: &str = "leave";
 
+/// Said for each thing that needs the `dot` of the dotfiles, where there is
+/// none.
+const NO_DOT: &str = "The program dot of the dotfiles is missing: it is not on PATH. \
+    Graphviz has one of that name too, which cannot do this.";
+
 /// The key again sends a command for a shell to the agent.
 const SHELL: &str = "shell";
 

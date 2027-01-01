@@ -3,7 +3,7 @@
 
 //! The threads at work: messages out, news in, and all of it kept on disk.
 
-use super::{Live, Message, News, Screen};
+use super::{Live, Message, NO_DOT, News, Screen};
 use crate::beonux;
 use crate::changes;
 use crate::conversation::{Conversation, Step};
@@ -116,7 +116,11 @@ impl Screen {
                 live.process = Some(process);
             }
             Err(error) => {
-                let why = format!("{program} did not start: {error}");
+                let why = if program.is_empty() {
+                    NO_DOT.to_owned()
+                } else {
+                    format!("{program} did not start: {error}")
+                };
                 live.talk.ended(Some(why));
                 self.finished(at);
             }
@@ -393,6 +397,8 @@ impl Screen {
             head.folder = folder.to_string_lossy().into_owned();
         }
         self.open_new(Live::new(Conversation::new(head, Vec::new())));
+        // Who asks for a new thread wants to write, also from the search.
+        self.focus_composer();
     }
 
     /// Shows a thread that was not open yet.

@@ -153,14 +153,19 @@ fn an_agent_that_fails_says_why_in_the_thread() {
 #[test]
 fn a_missing_dot_is_said_and_not_waited_for() {
     let stage = Stage::new("");
-    let mut world = stage.world();
-    world.program = "/no/dot".into();
-    let screen = Screen::new(world, "");
-    let link = screen.link();
-    let mut test = TestProgram::new(screen, 120, 40);
-    Screen::wake_with(&link, test.sender());
-    send(&mut test, "hello");
-    wait(&mut test, "did not start");
+    for (program, says) in [
+        ("/no/dot", "did not start"),
+        ("", "dot of the dotfiles is missing"),
+    ] {
+        let mut world = stage.world();
+        world.program = program.into();
+        let screen = Screen::new(world, "");
+        let link = screen.link();
+        let mut test = TestProgram::new(screen, 120, 40);
+        Screen::wake_with(&link, test.sender());
+        send(&mut test, "hello");
+        wait(&mut test, says);
+    }
 }
 
 #[test]

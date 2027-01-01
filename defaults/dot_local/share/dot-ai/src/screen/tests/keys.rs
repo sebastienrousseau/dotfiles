@@ -394,6 +394,23 @@ fn the_colours_follow_the_terminal_when_the_person_is_back() {
     }
 }
 
+#[test]
+fn a_late_answer_of_a_tmux_around_is_asked_for_again() {
+    let stage = Stage::new("");
+    let asks_again = |plain: bool| {
+        let mut world = stage.world();
+        world.plain = plain;
+        let mut test = TestProgram::new(Screen::new(world, ""), 80, 24);
+        // The change is reported, and the tmux still tells the old ground.
+        test.bytes("\x1b[?997;2n\x1b]11;rgb:0d0d/0d0d/1818\x1b\\");
+        let before = test.output().len();
+        test.advance(Duration::from_millis(400));
+        String::from_utf8_lossy(&test.output()[before..]).contains("]11;?")
+    };
+    assert!(asks_again(false));
+    assert!(!asks_again(true), "without colours there is nothing to ask");
+}
+
 /// `world` with colours, in the tmux it stays in, at `now`.
 fn coloured(stage: &Stage, now: fn() -> u64) -> TestProgram<Screen> {
     let mut world = stage.world();

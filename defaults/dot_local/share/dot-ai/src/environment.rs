@@ -109,15 +109,20 @@ impl Environment {
     ///
     /// When there is no such program.
     pub fn program(&self, name: &str) -> Result<Command, String> {
+        self.programs(name)
+            .next()
+            .map(Command::new)
+            .ok_or_else(|| format!("exec: \"{name}\": executable file not found in $PATH"))
+    }
+
+    /// Every program `name` on `PATH`, in its order.
+    pub fn programs(&self, name: &str) -> impl Iterator<Item = PathBuf> {
         let runs = |path: &PathBuf| {
             fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
         };
         let folders = std::env::split_paths(self.variable("PATH").unwrap_or_default());
-        let mut found = folders.filter(|f| f.is_absolute()).map(|f| f.join(name));
-        found
-            .find(runs)
-            .map(Command::new)
-            .ok_or_else(|| format!("exec: \"{name}\": executable file not found in $PATH"))
+        let found = folders.filter(|f| f.is_absolute()).map(|f| f.join(name));
+        found.filter(runs).collect::<Vec<_>>().into_iter()
     }
 }
 

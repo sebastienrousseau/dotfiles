@@ -40,14 +40,16 @@ impl Screen {
     fn ask_ground(&mut self) -> tea::Cmd<Message> {
         self.ground_asked = (self.world.now)();
         let own = tea::request_background_color();
-        if !decide::asks_around(self.world.stays_in.is_some(), self.world.plain) {
+        if self.world.plain {
             return own;
         }
-        tea::batch([
-            own,
-            tea::raw(ASK_AROUND),
-            tea::tick(AROUND, |_| Message::Ground),
-        ])
+        // Once more a moment later: a tmux around may still have told the old
+        // one, also where the person's own tmux is not ours.
+        let mut asks = vec![own, tea::tick(AROUND, |_| Message::Ground)];
+        if decide::asks_around(self.world.stays_in.is_some(), self.world.plain) {
+            asks.push(tea::raw(ASK_AROUND));
+        }
+        tea::batch(asks)
     }
 
     /// What the person or the terminal did.

@@ -83,6 +83,7 @@ Warnings=0
 Passed=0
 Checks=0
 Results=()
+Problems="" # each failure and warning, a line each: what --ai asks about
 AI_DEBUG=0
 JSON_OUTPUT=0
 
@@ -121,11 +122,13 @@ _ok() {
 _fail() {
   ui_fail "$1" "${2:-}"
   _record fail "$1" "${2:-}"
+  Problems+="✗ $1: ${2:-}"$'\n'
   Errors=$((Errors + 1))
 }
 _warn() {
   ui_warn "$1" "${2:-}"
   _record warn "$1" "${2:-}"
+  Problems+="⚠ $1: ${2:-}"$'\n'
   Warnings=$((Warnings + 1))
 }
 
@@ -562,13 +565,12 @@ _doctor_summary() {
 
     if [[ $AI_DEBUG -eq 1 ]]; then
       _section "AI Problem Analysis"
-      doctor_report=$(~/.local/bin/dot doctor | grep -E "(✗|⚠)")
       ai_prompt="The dotfiles diagnostic 'dot doctor' found the following issues:
 ---
-$doctor_report
+${Problems%$'\n'}
 ---
 Suggest specific shell commands to fix these issues according to our architectural standards."
-      dot ai claude --style hardener "$ai_prompt"
+      dot_ask ai claude --style hardener "$ai_prompt"
     fi
     exit 1
   fi

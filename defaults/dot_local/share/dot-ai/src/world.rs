@@ -10,8 +10,10 @@ use crate::screen::theme::BEONUX;
 use crate::screen::{Agent, World};
 use crate::threads::Store;
 use std::collections::BTreeSet;
-
+use std::fs::File;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The time, in seconds since 1970.
@@ -50,7 +52,7 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
     // Without a theme of the person's own, a Beonux has its colours.
     let colours = if ours.is_some() { BEONUX } else { "" };
     World {
-        program: "dot".to_owned(),
+        program: dot(environment),
         itself: std::env::current_exe()
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_default(),
@@ -73,6 +75,33 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         board: crate::watch::Board::of(environment),
         now,
     }
+}
+
+/// The `dot` of the dotfiles: the first on `PATH`, or where they put it. It is
+/// empty when there is none: Graphviz has a program of that name as well.
+fn dot(environment: &Environment) -> String {
+    let own = environment.folder("", ".local/bin/dot");
+    let mut all = environment.programs("dot").chain([own]);
+    all.find(|program| is_our_dot(program))
+        .map(|program| program.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// Whether `program` is ours: its first lines say so, or its version does.
+fn is_our_dot(program: &Path) -> bool {
+    let mut start = Vec::new();
+    let read = File::open(program).and_then(|f| f.take(1024).read_to_end(&mut start));
+    if read.is_ok() && String::from_utf8_lossy(&start).contains("otfiles") {
+        return true;
+    }
+    let asked = Command::new(program)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .output();
+    asked.is_ok_and(|said| {
+        let version = said.stdout.strip_prefix(b"dot ");
+        version.is_some_and(|v| v.first().is_some_and(u8::is_ascii_digit))
+    })
 }
 
 /// The names of the person's skills: the folders that hold a `SKILL.md`.
@@ -99,6 +128,27 @@ mod tests {
     use crate::test_folder::Folder;
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn the_dot_of_graphviz_is_not_taken_for_ours() {
+        let folder = Folder::new();
+        let at = |name: &str| folder.path.join(name).to_string_lossy().into_owned();
+        let path = format!("{}:{}", at("first"), at("second"));
+        let environment = Environment::fixed(
+            &[("HOME", &at("home")), ("PATH", &path)],
+            "box",
+            std::time::UNIX_EPOCH,
+        );
+        assert_eq!(dot(&environment), "", "there is none");
+        let graphviz = "#!/bin/sh\necho 'dot - graphviz version 14.1'\n";
+        folder.program("first/dot", graphviz);
+        assert_eq!(dot(&environment), "", "only that of Graphviz");
+        folder.program("home/.local/bin/dot", "#!/bin/sh\n# Dotfiles CLI\n");
+        assert_eq!(dot(&environment), at("home/.local/bin/dot"));
+        // One that hides what it is, as the shim of a version manager does.
+        folder.program("second/dot", "#!/bin/sh\necho dot 0.2.584\n");
+        assert_eq!(dot(&environment), at("second/dot"));
+    }
 
     #[test]
     fn only_what_is_installed_is_offered() {

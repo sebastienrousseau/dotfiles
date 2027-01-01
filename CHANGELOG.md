@@ -19,6 +19,9 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot ai` does not take the `dot` of Graphviz for its own. It showed the help of Graphviz as the agent's answer where ours was missing or came later on `PATH`; now it says what is missing.
+- A click on "+ New" in `dot ai` goes to the box to write in, also from the search field.
+- `dot doctor check --ai` works where `dot` is not in `~/.local/bin`, as from a package or mise, and sends the problems that it has just found. It ran a second check first, and ended with a shell error there.
 - `--output -` prints to the terminal or the next program in `dot tool export`, `dot fleet posture export` and `dot ai gateway export`, as it did in `dot shell alias export`. They made a file named `-`.
 - An option without its value is refused before the command starts, for every command of `dot`. `dot ui select --prompt` never ended, and `dot fleet apply --host`, `dot secret cert new --ttl` and seven others stopped with `unbound variable`. Such a command now exits with 64; `dot attest` and `dot doctor perf` exited with 2.
 - A file on `PATH` that cannot be run no longer hides the AI tool of that name behind it. The word ended with `Permission denied`.
@@ -28,7 +31,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot ai status`, the bar of tmux and the notification know of an agent in `dot ai` that waits for you.
 - `dot ai` asks before it sends a command that starts an AI tool, such as `cd x && claude --resume`, to an agent as a paid prompt.
 - `claude`, `codex` and the other AI tools start from every shell where `dot ai` can start them. A shell without mise's tools on its `PATH` said `command not found`.
-- `dot ai` follows a terminal that turns from light to dark while it is open, also one that does not say so. The chosen thread had white text on a light block.
+- `dot ai` follows a terminal that turns from light to dark while it is open, also one that does not say so. The chosen thread had white text on a light block. Inside a tmux that is not ours it asks again a moment later, because that tmux may still tell the old colour.
 - `dot ai` shows the tmux bar of the dotfiles at the bottom: session, folder and time.
 - tmux asks the terminal for its background when you come back to its window. Programs in it, `dot ai` too, kept the colours of before a change that the terminal did not report.
 - In an account where no dotfiles are set up, `dot doctor` and `dot doctor status` no longer call it a fault that their files are missing. `dot theme`, `dot config status`, `diff` and `export`, and the AI gateway name `dot config init` as the next step, and a missing program names the page that says how to get it.
