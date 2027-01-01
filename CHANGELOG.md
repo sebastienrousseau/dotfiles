@@ -21,9 +21,10 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- A table cell of `dot-ui` stays as wide as its column when its text ends with a mark that joins the space after it, such as U+070F.
 - `dot secret init` without `age` leaves no empty folder behind.
 - `dot config save` outside a git repository says so. It asked an AI provider for a message about nothing and then stopped without a reason; it also says now that nothing was committed when nobody answers its question.
-- Messages no longer name commands that are gone (`dot verify`, `dot remove`, `dot mcp doctor`), and `dot help --manual` no longer puts `file://` before a web address when it finds no program to open it.
+- Messages no longer name commands that are gone (`dot verify`, `dot remove`, `dot mcp doctor`), and a test looks for such names; `dot help --manual` no longer puts `file://` before a web address when it finds no program to open it.
 - `dot system clean --yes --logs` rotates the logs. Only `--logs` as the first word was taken, and the command refused the order that its own usage line gives.
 - `dot agent mode run plan -- make` runs `make`. The `--` was taken for the command.
 - The head of `dot` has the right version on a system image that has only the folders of `dot`. It said "unknown".

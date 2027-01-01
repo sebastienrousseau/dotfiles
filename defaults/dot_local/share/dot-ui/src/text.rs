@@ -58,9 +58,22 @@ pub fn width(text: &str) -> usize {
 }
 
 /// `text` followed by the spaces that make it `columns` wide.
+///
+/// A mark that joins what follows it, such as U+070F, takes the first space
+/// into its own cell: then it is one more.
+///
+/// ```
+/// use dot_ui::text::{padded, width};
+///
+/// assert_eq!(width(&padded("a\u{070F}", 4)), 4);
+/// ```
 #[must_use]
 pub fn padded(text: &str, columns: usize) -> String {
-    format!("{text}{}", " ".repeat(columns.saturating_sub(width(text))))
+    let mut cell = format!("{text}{}", " ".repeat(columns.saturating_sub(width(text))));
+    if width(&cell) < columns {
+        cell.push(' ');
+    }
+    cell
 }
 
 /// Each line of `text` in `style`, without tabs.
@@ -101,6 +114,18 @@ pub fn lines(input: impl Read) -> impl Iterator<Item = String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cell_is_full_after_a_mark_that_joins_a_space() {
+        for (text, cell) in [
+            ("a\u{070F}", "a\u{070F}    "),
+            ("ab", "ab  "),
+            ("abcde", "abcde"),
+        ] {
+            assert_eq!(padded(text, 4), cell);
+        }
+        assert_eq!(width(&padded("a\u{070F}", 4)), 4);
+    }
 
     #[test]
     fn a_line_of_100000_letters_is_read_whole() {
