@@ -22,6 +22,8 @@
 
 _AI_WATCH_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_AI_WATCH_DIR" == /* ]] || _AI_WATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=program.sh disable=SC1091
+source "$_AI_WATCH_DIR/program.sh"
 # shellcheck source=../../../../lib/dot/launchd.sh
 source "${DOT_SDK:-$_AI_WATCH_DIR/../../../../lib/dot}/launchd.sh"
 

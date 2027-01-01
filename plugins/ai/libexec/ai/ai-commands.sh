@@ -14,6 +14,8 @@ _AI_COMMANDS_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_AI_COMMANDS_DIR" == /* ]] || _AI_COMMANDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ai-provision.sh disable=SC1091
 source "$_AI_COMMANDS_DIR/ai-provision.sh"
+# shellcheck source=program.sh disable=SC1091
+source "$_AI_COMMANDS_DIR/program.sh"
 # shellcheck source=../../../../lib/dot/agent-sandbox.sh
 source "${DOT_SDK:-$_AI_COMMANDS_DIR/../../../../lib/dot}/agent-sandbox.sh"
 
