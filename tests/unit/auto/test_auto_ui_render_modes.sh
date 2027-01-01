@@ -202,6 +202,12 @@ test_start "export_theme_colors_takes_only_known_keys_and_colours"
 out="$(in_ui '_ui_export_theme_colors; echo "warning=${DOT_UI_WARNING:-unset} evil=${DOT_UI_EVIL:-unset}"')"
 assert_equals "warning=unset evil=unset" "$out" "a value that is not #rrggbb, or a key not in the contract, is not exported"
 
+test_start "export_theme_colors_says_when_it_is_a_beonux"
+probe='beonux-assist() { :; }; '
+snippet='unset DOT_UI_BEONUX; _ui_export_theme_colors; echo "${DOT_UI_BEONUX:-unset}"'
+assert_equals "1" "$(in_ui "$probe$snippet")" "with the assistant of Beonux"
+assert_equals "unset" "$(in_ui "beonux-assist() { :; }; unset -f beonux-assist; $snippet")" "without it"
+
 test_start "export_theme_colors_noop_without_palette"
 out="$(XDG_CONFIG_HOME="$WORK/no-xdg" in_ui '_ui_export_theme_colors; echo "rc=$? accent=${DOT_UI_ACCENT:-unset}"')"
 assert_equals "rc=0 accent=unset" "$out" "no palette.env: returns 0 without exporting"

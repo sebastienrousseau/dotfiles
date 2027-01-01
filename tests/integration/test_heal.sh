@@ -32,6 +32,7 @@ touch "$_heal_home/.zshrc" "$_heal_home/.bashrc" "$_heal_home/.profile"
 _heal_out="$(HOME="$_heal_home" XDG_STATE_HOME="$_heal_home/state" "$HEAL_SCRIPT" --dry-run 2>&1 || true)"
 rm -rf "$_heal_home"
 assert_contains "heal" "$(printf '%s' "$_heal_out" | tr '[:upper:]' '[:lower:]')" "heal --dry-run runs cleanly in sandbox"
+assert_not_contains "Performance" "$_heal_out" "and a dry run fills no cache"
 
 # ── Help output ─────────────────────────────────────────────────
 
