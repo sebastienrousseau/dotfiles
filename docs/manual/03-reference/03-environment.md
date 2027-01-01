@@ -167,7 +167,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_ENABLE_SUDO_ALIAS` | `0` | `1` makes `sudo` start a root shell (`sudo -i`). | shells |
 | `DOTFILES_LEGACY_EDITOR_ALIASES` | `0` | `1` makes `vi` and `vim` start Neovim. | shells |
 | `DOTFILES_SAFE_ALIASES` | `0` | `1` adds aliases that ask before they delete, such as `zap`. | shells |
-| `DOTFILES_SECURITY_MODE` | `standard` | `strict` adds the aliases that change the firewall. | `dot shell`, shells |
+| `DOT_SECURITY_MODE` | `standard` | `strict` adds the aliases that change the firewall. | `dot shell`, shells |
 | `DOTFILES_FORCE_DESTRUCTIVE` | `0` | `1` lets a dangerous alias run in a script, where nobody can answer. Only with `DOTFILES_ALIAS_STRICT_MODE=1`. | shells |
 | `DOTFILES_DESTRUCTIVE_LOG` | `~/.dotfiles_destruction.log` | File in which the confirmed ones are written down. | shells |
 
@@ -185,9 +185,9 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_BACKUP_SRC` | `~` | Folder that `dot doctor backup` saves. | `dot doctor` |
 | `DOTFILES_DRIFT_SHOW_DIFF` | `0` | `1` makes `dot doctor drift show` print the differences too, as `--diff` does. | `dot doctor` |
 | `DOTFILES_POLICY_STRICT` | `0` | `1` makes `dot security policy show` fail when a tool it needs is missing. | `dot security` |
-| `DOTFILES_FLEET_HOSTS` | `~/.config/dotfiles/fleet.toml` | The list of machines for `dot fleet`. | `dot`, `dot fleet` |
-| `DOTFILES_FLEET_ID` | `default` | Name of the fleet in an attestation. | `dot attest` |
-| `DOTFILES_FLEET_STORE` | unset | Folder in which `dot attest` also puts this machine's attestation. | `dot attest` |
+| `DOT_FLEET_HOSTS` | `~/.config/dotfiles/fleet.toml` | The list of machines for `dot fleet`. | `dot`, `dot fleet` |
+| `DOT_FLEET_ID` | `default` | Name of the fleet in an attestation. | `dot attest` |
+| `DOT_FLEET_STORE` | unset | Folder in which `dot attest` also puts this machine's attestation. | `dot attest` |
 | `DOT_FLEET_CHECK_TIMEOUT` | `300` | Seconds that `dot fleet posture` gives each of its checks. One that takes longer is unknown. | `dot fleet` |
 | `DOT_FLEET_CONNECT_TIMEOUT` | `10` | Seconds to wait for a machine to answer. The AI view of the fleet uses 5. | `dot`, `dot ai` |
 | `DOT_SYS_WASM` | the built module | WebAssembly module that checks an attestation. | `dot attest` |
@@ -196,15 +196,15 @@ A default of `0` means off, and `1` means on.
 
 | Variable | Default | What it does | Read by |
 |:---|:---|:---|:---|
-| `DOTFILES_SECRETS_PROVIDER` | `auto` | Where secrets are kept: `macos-keychain`, `pass`, `plain-enc` or `none`. `auto` takes the first one that works here. | `dot secret` |
-| `DOTFILES_SECRETS_AUTO_LOAD` | `0` | `1` loads the secrets named below into every new shell. | `dot secret`, shells |
-| `DOTFILES_SECRETS_BUCKET_NAMES` | unset | Names of the groups of secrets to load, separated by commas. | shells |
-| `DOTFILES_SECRETS_STRICT_MODE` | `0` | `1` also looks in a commit for the values of your stored secrets. | `dot secret` |
-| `DOT_SECRETS_HOME` | `~/.config/dotfiles/secrets` | Folder of the `plain-enc` store. | `dot secret` |
-| `DOT_SECRETS_STORE_DIR` | `store` in that folder | Folder of the encrypted files. | `dot secret` |
-| `DOT_SECRETS_INDEX_FILE` | `index.txt` in that folder | List of the names of your secrets. It holds no values. | `dot secret` |
-| `DOT_SECRETS_AGE_KEY` | chezmoi's age key | The age key that opens the encrypted files. | `dot secret` |
-| `DOT_SECRETS_SERVICE_PREFIX` | `dotfiles.secret` | Start of the names in the macOS keychain. | `dot secret` |
+| `DOT_SECRET_PROVIDER` | `auto` | Where secrets are kept: `macos-keychain`, `pass`, `plain-enc` or `none`. `auto` takes the first one that works here. | `dot secret` |
+| `DOT_SECRET_AUTO_LOAD` | `0` | `1` loads the secrets named below into every new shell. | `dot secret`, shells |
+| `DOT_SECRET_BUCKET_NAMES` | unset | Names of the groups of secrets to load, separated by commas. | shells |
+| `DOT_SECRET_STRICT_MODE` | `0` | `1` also looks in a commit for the values of your stored secrets. | `dot secret` |
+| `DOT_SECRET_HOME` | `~/.config/dotfiles/secrets` | Folder of the `plain-enc` store. | `dot secret` |
+| `DOT_SECRET_STORE_DIR` | `store` in that folder | Folder of the encrypted files. | `dot secret` |
+| `DOT_SECRET_INDEX_FILE` | `index.txt` in that folder | List of the names of your secrets. It holds no values. | `dot secret` |
+| `DOT_SECRET_AGE_KEY` | chezmoi's age key | The age key that opens the encrypted files. | `dot secret` |
+| `DOT_SECRET_SERVICE_PREFIX` | `dotfiles.secret` | Start of the names in the macOS keychain. | `dot secret` |
 
 ### AI tools
 
@@ -322,7 +322,7 @@ The code also uses these names. Setting them yourself does nothing useful.
 
 | Why | Names |
 |:---|:---|
-| The name up to 0.2.582 of a variable that is DOT_AI_... now; read until 0.2.584 | `DOTFILES_AI_PROBE_JOBS`, `DOTFILES_AI_STATUS_TTL` |
+| The name up to 0.2.583 of a variable that is DOT_SECURITY_..., DOT_FLEET_... or DOT_SECRET_... now; read until 0.2.585 | `DOTFILES_SECURITY_MODE`, `DOTFILES_FLEET_HOSTS`, `DOTFILES_FLEET_ID`, `DOTFILES_FLEET_STORE`, `DOTFILES_SECRETS_PROVIDER`, `DOTFILES_SECRETS_AUTO_LOAD`, `DOTFILES_SECRETS_BUCKET_NAMES`, `DOTFILES_SECRETS_STRICT_MODE`, `DOT_SECRETS_HOME`, `DOT_SECRETS_STORE_DIR`, `DOT_SECRETS_INDEX_FILE`, `DOT_SECRETS_AGE_KEY`, `DOT_SECRETS_SERVICE_PREFIX` |
 | The screen of `dot ai` gets it from the tmux that `dot ai` starts | `DOT_AI_STAYS` |
 | Set by dot itself for the programs it starts | `DOTFILES_LOGO_PRINTED`, `DOTFILES_NVIM_UPGRADE`, `DOTFILES_PROVISION_BESIDE`, `DOTFILES_SOURCE_DIR`, `DOT_COMMAND`, `DOT_DOMAIN`, `DOT_GENERATION`, `DOT_HOOK_INTERACTIVE`, `DOT_LOCKED`, `DOT_LOG_DOMAIN`, `DOT_MCP_DOT_BIN`, `DOT_MCP_REPO_ROOT`, `DOT_REPO_ROOT`, `DOT_SDK`, `DOT_STAGE_ROOT`, `DOT_THEME_OPERATION_ID`, `DOT_TRACE_ID`, `DOT_UPGRADE_GLOBALS`, `DOT_UPGRADE_HOOKS`, `DOT_UPGRADE_SYSTEM`, `DOT_VERBOSE` |
 | Set by the shells at their start, for you to read | `DOTFILES_OS`, `DOTFILES_THEME`, `DOTFILES_VERSION` |

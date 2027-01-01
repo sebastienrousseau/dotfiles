@@ -8,7 +8,8 @@ name: Install Routes
 # npm from `npm pack`; and docs/packaging.md, command by command. Each leg
 # fails unless the installed command reports the version in
 # defaults/.chezmoidata.toml. And the upgrade: a home with the last public
-# release, updated to this commit's archive by its own update command.
+# release, updated to this commit's archive by its own update command. And each
+# part that has a repository of its own, packed and tried as that one does it.
 #
 # ci-enforced.yml calls it on the pull requests of the release branches
 # (feat/v*), where Merge Gate waits for it: no release is merged, so none is
@@ -30,6 +31,17 @@ jobs:
   release:
     name: Install routes / build
     uses: ./.github/workflows/release-build.yml
+
+  part:
+    name: Part ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [agent, attest, fleet, secret, security, session, tool]
+    uses: ./.github/workflows/reusable-part-check.yml
+    with:
+      part: ${{ matrix.part }}
+      dot: ${{ github.sha }}
 
   homebrew:
     name: Install routes / Homebrew
@@ -300,7 +312,8 @@ jobs:
     name: Install routes / lint .deb and .rpm
     needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A slow mirror of Fedora took 13 minutes for rpmlint on 2027-01-01.
+    timeout-minutes: 30
     env:
       VERSION: ${{ needs.release.outputs.version }}
     steps:

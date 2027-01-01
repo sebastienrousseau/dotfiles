@@ -16,6 +16,7 @@ release in four steps:
 #    and dot-policy makes a draft in each. Read the four and make them public.
 #    Then name their files here, and commit that before the tag of dotfiles.
 python3 tools/release/pin-programs.py --version X.Y.Z
+python3 tools/release/pin-parts.py --version X.Y.Z
 
 # 1. Signed annotated tag, pushed (scripts/ops/release.sh does both)
 git tag -s vX.Y.Z -m "dotfiles vX.Y.Z"

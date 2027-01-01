@@ -68,7 +68,7 @@ impl Event {
 
     /// The agent and the session are plain names, never a path, and the state
     /// is a known one.
-    fn has_plain_names(&self) -> bool {
+    pub(super) fn has_plain_names(&self) -> bool {
         let id = self.session.as_bytes();
         let plain = |b: &u8| b.is_ascii_alphanumeric() || b"._-".contains(b);
         let is_id = (1..=128).contains(&id.len()) && id[0] != b'.' && id.iter().all(plain);

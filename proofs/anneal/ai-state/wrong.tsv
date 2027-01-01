@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# round	function	what stands there	a fault that the proof must notice
+1	told	(state == IDLE && !is_loaded)	state == ASKING
+1	asks_around	is_in_tmux && !is_plain	is_in_tmux
+2	asks_around	!is_plain && !is_echo	!is_plain

@@ -38,7 +38,7 @@ dot cli registry show                      # show active registry URL
 dot cli registry set <url>                 # point at a different registry
 ```
 
-The registry index is cached locally under `${XDG_CACHE_HOME:-~/.cache}/dotfiles/registry/` with a 6 hour TTL, in a file named for the URL it was fetched from (`index-v2-<digest>.json`) so changing the registry URL never serves the previous registry's index. When a fetch fails, a cached index is used only while it is younger than 7 days. Override the URL one-off via `DOTFILES_REGISTRY_URL=<url> dot cli list --available`.
+The registry index is cached locally under `${XDG_CACHE_HOME:-~/.cache}/dotfiles/registry/` with a 6 hour TTL, in a file named for the URL it was fetched from (`index-v2-<digest>.json`) so changing the registry URL never serves the previous registry's index. When a fetch fails, a cached index is used only while it is younger than 7 days. When the default registry does not answer, `dot` takes the same file from this repository on GitHub, and checks the same signature and SHA-256; another registry has no second address. Override the URL one-off via `DOTFILES_REGISTRY_URL=<url> dot cli list --available`.
 
 Every fetched index must carry a minisign signature at `<url>.minisig` that verifies against `security/registry.pub` in this repository; an index without one is refused. `DOTFILES_REGISTRY_PUBKEY=<file>` verifies against another key (a private registry). For local development only, `DOTFILES_REGISTRY_UNSIGNED=1` lets a `file://` index skip verification, with a warning; it never applies to `https://`.
 

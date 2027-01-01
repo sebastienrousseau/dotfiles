@@ -11,6 +11,7 @@
 
 use dot_ai::screen::{Agent, Screen, World};
 use dot_ai::threads::Store;
+use dot_ai::watch::Board;
 use petitcarnets::testing::TestProgram;
 use petitcarnets::{Key, KeyCode};
 use std::fs;
@@ -149,6 +150,7 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
         palette: String::new(),
         plain: true,
         still: false,
+        board: Board::default(),
         now: || 1,
     };
     let screen = Screen::new(world, "");

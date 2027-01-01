@@ -103,7 +103,7 @@ mv "$WORK/bin/dot-ai" "$WORK/dot-ai"
 rc=0
 WATCH_PATH="$WORK/bin:/usr/bin:/bin" watch Darwin service on >/dev/null 2>"$WORK/err" || rc=$?
 assert_equals "1" "$rc" "no cockpit binary fails"
-assert_contains "DOTFILES_AI=1" "$(cat "$WORK/err")" "and says how to build it"
+assert_contains "needs the program dot-ai: not installed; " "$(cat "$WORK/err")" "and says how to get it"
 assert_file_not_exists "$PLIST" "and writes no agent"
 mv "$WORK/dot-ai" "$WORK/bin/dot-ai"
 

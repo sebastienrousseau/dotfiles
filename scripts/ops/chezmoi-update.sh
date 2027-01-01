@@ -48,7 +48,6 @@ for arg in "$@"; do
 done
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/config/update"
-mkdir -p "$STATE_DIR"
 LOG_FILE="$STATE_DIR/last.log"
 STATUS_FILE="$STATE_DIR/last.status"
 
@@ -126,6 +125,9 @@ run_update() {
 # From home: in a folder with a mise.toml that nobody trusted, the chezmoi that
 # mise installed only says so, and starts nothing.
 cd "$HOME"
+
+# A dry run that is seen keeps no log and no status.
+{ is_dry_run && ! $ASYNC; } || mkdir -p "$STATE_DIR"
 
 if $ASYNC; then
   echo "Updating in the background. dot doctor says so if it fails; the log: $LOG_FILE"

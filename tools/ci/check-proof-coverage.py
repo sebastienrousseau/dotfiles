@@ -17,6 +17,9 @@ when a command has neither a theorem about what it decides nor, if it only
 reads, a contract that is replayed against the real command; and when Lean does not know a theorem,
 or it rests on `sorry` or on an axiom beyond Lean's own three.
 
+proofs/ROUTING.txt holds how many options, matrix rows and flags have a
+routing theorem only. The numbers only go down.
+
 proofs/OPEN.txt names the commands whose theorem is still to be written. It
 only shrinks: no release while it has a line.
 
@@ -39,7 +42,7 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AREAS = (
-    "agent sandbox", "alias tiers", "configuration merge", "containment of paths", "downloads", "environment",
+    "agent sandbox", "ai tool lookup", "alias tiers", "configuration merge", "containment of paths", "downloads", "environment",
     "generations", "hooks", "installer", "lock", "log format", "log retention", "prompt", "provisioning",
     "rollback", "secret quoting", "theme engine", "version comparison",
 )
@@ -49,6 +52,12 @@ ROUTING = ("Dotfiles.Dispatch.", "Dotfiles.Listing.", "Dotfiles.Flags.")
 # What holds for each command that only reads: it changes nothing, and its
 # status says whether it worked. proofs/vectors/reads.tsv has its rows.
 CONTRACT = "Dotfiles.Reads."
+# What an option or a row of FEATURE-MATRIX.md makes of the answer of such a
+# command: proofs/vectors/forms.tsv has the forms, each given to the real one.
+# So have dry-runs.tsv what a command does with --dry-run and without, and
+# options.tsv what each other option brings about, and scenes.tsv how a line
+# that somebody types ends.
+FORM = ("Dotfiles.Forms.", "Dotfiles.DryRuns.", "Dotfiles.Options.", "Dotfiles.Scenes.")
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 Line = collections.namedtuple("Line", "feature theorems vectors test")
 
@@ -163,11 +172,28 @@ def is_routing(theorem: str) -> bool:
 
 
 def decides(line: Line) -> bool:
-    return not all(is_routing(t) or t.startswith(CONTRACT) for t in line.theorems)
+    return not all(is_routing(t) or t.startswith((CONTRACT, *FORM)) for t in line.theorems)
 
 
 def has_contract(line: Line) -> bool:
     return any(t.startswith(CONTRACT) for t in line.theorems)
+
+
+def has_form(line: Line) -> bool:
+    return any(t.startswith(FORM) for t in line.theorems)
+
+
+def without_form(root: pathlib.Path, lines: list[Line]) -> list[str]:
+    """Options and matrix rows said to have a form, or a dry run, that no vector is about."""
+    told = set()
+    for name, options, stands in (("forms", (1,), 9), ("dry-runs", (1, 3), None), ("options", (2,), None), ("scenes", (), 6)):
+        path = root / f"proofs/vectors/{name}.tsv"
+        for row in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+            cells = row.split("\t")
+            words = " ".join(cells[at] for at in options).split()
+            told |= {f"option: {cells[0]} {word}" for word in words if word.startswith("--")}
+            told |= {f"matrix: {row}" for row in cells[stands].split("; " if name == "forms" else " ;; ")} if stands else set()
+    return [f"{x.feature}: no row of forms.tsv, dry-runs.tsv, options.tsv or scenes.tsv is about it" for x in lines if has_form(x) and x.feature not in told]
 
 
 def evidence(root: pathlib.Path, vectors: str, test: str) -> str | None:
@@ -208,11 +234,23 @@ def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> l
     problems += [f"{f} only reads, and has neither a theorem about what it decides nor a contract"
                  if known_effects[f] == "read" else f"{f} changes something, and no theorem says what it decides"
                  for f in sorted(needed - set(still_open))]
-    problems += without_rows(root, lines)
+    problems += without_rows(root, lines) + without_form(root, lines)
     problems += [f"proofs/OPEN.txt: {f} is not open: take the line out" for f in still_open if f not in needed]
-    problems += wrong_routing(root, lines)
+    problems += wrong_routing(root, lines) + over_limit(root, lines)
     pairs = {(v, x.test): x.feature for x in lines for v in x.vectors}
     return problems + [f"{f}: {bad}" for (v, t), f in pairs.items() if (bad := evidence(root, v, t))]
+
+
+def over_limit(root: pathlib.Path, lines: list[Line]) -> list[str]:
+    """Kinds of feature with more, or fewer, routing lines than proofs/ROUTING.txt allows."""
+    path = root / "proofs/ROUTING.txt"
+    rows = path.read_text().splitlines() if path.is_file() else []
+    limits = dict.fromkeys(("option", "matrix", "flag"), 0)
+    limits |= {kind: int(number) for kind, number in (row.split() for row in rows if not row.startswith("#"))}
+    have = collections.Counter(x.feature.split(":")[0] for x in lines if not decides(x) and not has_contract(x) and not has_form(x))
+    return [f"{have[kind]} features of the kind {kind} have only a routing theorem, and proofs/ROUTING.txt says {limit}: "
+            + ("prove what the new one decides" if have[kind] > limit else "lower it")
+            for kind, limit in limits.items() if have[kind] != limit]
 
 
 def ask_lean(root: pathlib.Path, theorems: list[str]) -> list[str]:
@@ -278,11 +316,13 @@ def numbers(root: pathlib.Path, lines: list[Line], write: bool) -> list[str]:
     """The counts that proofs/README.md gives, when they are other ones; or, to write, correct them."""
     own = sum(decides(x) for x in lines)
     contracts = sum(has_contract(x) and not decides(x) for x in lines)
+    forms = sum(has_form(x) and not decides(x) for x in lines)
     problems = []
     for page, pattern, right in (
         ("proofs/README.md", r"\*\*\d+ features have a theorem", f"**{own} features have a theorem"),
         ("proofs/README.md", r"\*\*\d+ commands have a contract", f"**{contracts} commands have a contract"),
-        ("proofs/README.md", r"\*\*\d+ have one only", f"**{len(lines) - own - contracts} have one only"),
+        ("proofs/README.md", r"\*\*\d+ options and rows have a form", f"**{forms} options and rows have a form"),
+        ("proofs/README.md", r"\*\*\d+ have one only", f"**{len(lines) - own - contracts - forms} have one only"),
     ):
         path = root / page
         if not path.is_file():
@@ -303,12 +343,14 @@ def report(root: pathlib.Path, features: list[str], lines: list[Line], theorems:
           f"by {len(theorems)} theorems")
     print(f"  {own} have a theorem about a decision of their own")
     contracts = sum(has_contract(x) and not decides(x) for x in covered)
+    forms = sum(has_form(x) and not decides(x) for x in covered)
     print(f"  {contracts} have a contract that is replayed: they only read")
-    print(f"  {len(covered) - own - contracts} only about being routed, parsed, refused or set correctly")
+    print(f"  {forms} have a form that is replayed: options and rows of those")
+    print(f"  {len(covered) - own - contracts - forms} only about being routed, parsed, refused or set correctly")
     how = collections.Counter(command_proofs(root, lines).values())
     print(f"  of the commands, {how['own']} have a theorem about what they decide, {how['contract']} a contract, "
           f"{how['planned']} no code yet and {how['']} nothing: proofs/OPEN.txt")
-    by_kind = collections.Counter((x.feature.split(":")[0], decides(x) or 2 * has_contract(x)) for x in covered)
+    by_kind = collections.Counter((x.feature.split(":")[0], decides(x) or 2 * (has_contract(x) or has_form(x))) for x in covered)
     for kind in dict.fromkeys(f.split(":")[0] for f in features):
         print(f"  {kind:<13} {by_kind[kind, True]:>4} own {by_kind[kind, 2]:>4} contract {by_kind[kind, 0]:>4} routing")
 

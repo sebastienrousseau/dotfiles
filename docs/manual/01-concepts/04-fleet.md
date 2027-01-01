@@ -80,7 +80,7 @@ dot attest show --fleet-store /mnt/fleet --fleet-id home
 # plus a timestamped copy next to it
 ```
 
-`DOTFILES_FLEET_STORE` and `DOTFILES_FLEET_ID` set the same values from the environment. There is no command that compares the records across hosts: review them side by side, or run the verifier on each (see [Trust Model](02-trust-model.md#verifying-an-attestation)). The records are unsigned.
+`DOT_FLEET_STORE` and `DOT_FLEET_ID` set the same values from the environment. There is no command that compares the records across hosts: review them side by side, or run the verifier on each (see [Trust Model](02-trust-model.md#verifying-an-attestation)). The records are unsigned.
 
 ## Signed Posture Reports
 
@@ -183,7 +183,7 @@ Only the host with the matching Age private key can decrypt. Other hosts see the
 ## Fleet apply
 
 ```toml
-# ~/.config/dotfiles/fleet.toml  (DOTFILES_FLEET_HOSTS overrides the path)
+# ~/.config/dotfiles/fleet.toml  (DOT_FLEET_HOSTS overrides the path)
 [hosts.laptop]
 ssh     = "user@laptop.local"
 profile = "workstation"

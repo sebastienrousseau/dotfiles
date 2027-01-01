@@ -112,7 +112,7 @@ case "$*" in
     ;;
   "fleet apply --cmd exit 3") [[ "$wrong" == fleet_failure ]] ;;
   "fleet apply --cmd "*)
-    grep -q 'ssh = "drill-host"' "$DOTFILES_FLEET_HOSTS" && grep -q "^Host drill-host" "$HOME/.ssh/config"
+    grep -q 'ssh = "drill-host"' "$DOT_FLEET_HOSTS" && grep -q "^Host drill-host" "$HOME/.ssh/config"
     [[ "$wrong" != fleet_there ]] || echo 1.0.0 >"$HOME/.version"
     bash -c "$4"
     [[ "$wrong" != fleet_there ]] || rm "$HOME/.version"

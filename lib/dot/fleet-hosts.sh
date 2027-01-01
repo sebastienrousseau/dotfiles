@@ -5,7 +5,7 @@
 # Sourced by the fleet and ai plugins (through $DOT_SDK); inherits
 # set -euo pipefail. Bash 3.2 compatible.
 # The fleet's hosts (~/.config/dotfiles/fleet.toml, or
-# $DOTFILES_FLEET_HOSTS) and the one way to reach them:
+# $DOT_FLEET_HOSTS) and the one way to reach them:
 #
 #   [hosts.laptop]
 #   ssh = "user@laptop.local"
@@ -20,7 +20,7 @@ _DOT_FLEET_HOSTS_LOADED=1
 
 # fleet_hosts_file: the hosts file's path.
 fleet_hosts_file() {
-  printf '%s\n' "${DOTFILES_FLEET_HOSTS:-$HOME/.config/dotfiles/fleet.toml}"
+  printf '%s\n' "${DOT_FLEET_HOSTS:-$HOME/.config/dotfiles/fleet.toml}"
 }
 
 # fleet_hosts: one "<name>\t<ssh-target>\t<profile>" line per host, in

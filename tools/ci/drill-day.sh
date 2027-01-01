@@ -106,7 +106,7 @@ step_tool() {
 # With a key made here, on this disposable machine, and a value nobody uses.
 # The file store on macOS too, whose keychain asks for a password.
 step_secret() {
-  export DOTFILES_SECRETS_PROVIDER=plain-enc
+  export DOT_SECRET_PROVIDER=plain-enc
   local value="drill-$$"
   dot secret init
   printf '%s\n' "$value" | dot secret set DRILL_DAY

@@ -20,12 +20,12 @@ cov_setup_sandbox
 # stub that records its name and arguments, so each flag's routing is
 # observed without running heal, health or the benchmarks for real.
 DU="$DOTFILES_COV_TMPDIR/doctor-unified"
-mkdir -p "$DU/plugins/doctor/libexec" "$DU/scripts/ops" "$DU/tests"
+mkdir -p "$DU/plugins/doctor/libexec"
 cp "$DOCTOR_UNIFIED" "$DU/plugins/doctor/libexec/doctor-unified.sh"
 cp -R "$REPO_ROOT/lib" "$DU/"
 for t in plugins/doctor/libexec/diagnose.sh plugins/doctor/libexec/heal.sh plugins/doctor/libexec/health.sh \
   plugins/doctor/libexec/scorecard.sh plugins/doctor/libexec/smoke-test.sh \
-  plugins/doctor/libexec/drift-dashboard.sh tests/benchmark.sh; do
+  plugins/doctor/libexec/drift-dashboard.sh plugins/doctor/libexec/benchmark.sh; do
   printf '#!/usr/bin/env bash\necho "%s $*"\n' "$t" >"$DU/$t"
 done
 # routed <args...>: the "<target> <args>" line doctor-unified ran.
@@ -34,7 +34,7 @@ routed() { NO_COLOR=1 bash "$DU/plugins/doctor/libexec/doctor-unified.sh" "$@" 2
 test_start "doctor_unified_flag_aliases"
 for pair in "--heal -H plugins/doctor/libexec/heal.sh" "--audit -a plugins/doctor/libexec/health.sh" \
   "--score -s plugins/doctor/libexec/scorecard.sh" "--smoke -m plugins/doctor/libexec/smoke-test.sh" \
-  "--drift -d plugins/doctor/libexec/drift-dashboard.sh" "--benchmark -b tests/benchmark.sh"; do
+  "--drift -d plugins/doctor/libexec/drift-dashboard.sh" "--benchmark -b plugins/doctor/libexec/benchmark.sh"; do
   read -r long short target <<<"$pair"
   assert_equals "$target |$target " "$(routed "$long")|$(routed "$short")" "$long and $short both run $target"
 done

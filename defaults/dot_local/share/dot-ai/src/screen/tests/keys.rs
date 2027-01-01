@@ -14,6 +14,7 @@ use crate::threads::Item;
 use petitcarnets::style::Style;
 use petitcarnets::testing::TestProgram;
 use petitcarnets::{Key, KeyCode, KeyMod};
+use std::time::Duration;
 
 /// A thread with these items, opened.
 fn thread(stage: &Stage, items: &[Item]) -> TestProgram<Screen> {
@@ -391,4 +392,73 @@ fn the_colours_follow_the_terminal_when_the_person_is_back() {
             (then.muted, Style::new())
         );
     }
+}
+
+#[test]
+fn a_late_answer_of_a_tmux_around_is_asked_for_again() {
+    let stage = Stage::new("");
+    let asks_again = |plain: bool| {
+        let mut world = stage.world();
+        world.plain = plain;
+        let mut test = TestProgram::new(Screen::new(world, ""), 80, 24);
+        // The change is reported, and the tmux still tells the old ground.
+        test.bytes("\x1b[?997;2n\x1b]11;rgb:0d0d/0d0d/1818\x1b\\");
+        let before = test.output().len();
+        test.advance(Duration::from_millis(400));
+        String::from_utf8_lossy(&test.output()[before..]).contains("]11;?")
+    };
+    assert!(asks_again(false));
+    assert!(!asks_again(true), "without colours there is nothing to ask");
+}
+
+/// `world` with colours, in the tmux it stays in, at `now`.
+fn coloured(stage: &Stage, now: fn() -> u64) -> TestProgram<Screen> {
+    let mut world = stage.world();
+    (world.plain, world.now) = (false, now);
+    world.stays_in = Some("tmux".into());
+    TestProgram::new(Screen::new(world, ""), 120, 40)
+}
+
+#[test]
+fn a_terminal_that_says_nothing_is_asked_through_the_tmux() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NOW: AtomicU64 = AtomicU64::new(1000);
+    let stage = Stage::new("");
+    let mut test = coloured(&stage, || NOW.load(Ordering::Relaxed));
+    let around = "\x1bPtmux;\x1b\x1b]11;?\x1b\x1b\\\x1b\\";
+    let sends = |test: &mut TestProgram<Screen>, typed: &str| {
+        let before = test.output().len();
+        test.bytes(typed);
+        String::from_utf8_lossy(&test.output()[before..]).contains(around)
+    };
+    assert!(sends(&mut test, "\x1b[I"), "the person is back");
+    let before = test.output().len();
+    test.advance(Duration::from_millis(400));
+    let asked = String::from_utf8_lossy(&test.output()[before..]).into_owned();
+    assert!(asked.contains("]11;?"), "then the tmux, which knows by now");
+    assert!(!sends(&mut test, "a"), "it was asked a moment ago");
+    NOW.store(1002, Ordering::Relaxed);
+    assert!(sends(&mut test, "b"), "a key, a while later");
+    assert!(!sends(&mut test, "c"));
+    // tmux 3.6 reports a change for each answer that the terminal gives: to
+    // ask it again would never end.
+    let before = test.output().len();
+    for _ in 0..3 {
+        assert!(
+            !sends(&mut test, "\x1b[?997;1n"),
+            "the echo of the question"
+        );
+    }
+    let asked = String::from_utf8_lossy(&test.output()[before..]).into_owned();
+    assert!(
+        asked.contains("]11;?"),
+        "the tmux is asked, which knows by now"
+    );
+    NOW.store(1004, Ordering::Relaxed);
+    assert!(sends(&mut test, "\x1b[?997;2n"), "a change, a while later");
+    assert!(!sends(&mut test, "\x1b[?997;2n"), "and its echo");
+    assert!(
+        sends(&mut test, "\x1b[I"),
+        "a person who is back is no echo"
+    );
 }

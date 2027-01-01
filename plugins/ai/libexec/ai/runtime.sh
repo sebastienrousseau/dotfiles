@@ -84,7 +84,7 @@ _ai_rt_agent_path() {
     return 1
   }
   command -v "$bin" || {
-    ui_err "$1" "not installed: dot ai install $1" >&2
+    ui_err "$1" "$(ai_why_missing "$bin" "$1")" >&2
     return 1
   }
 }

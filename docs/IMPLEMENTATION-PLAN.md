@@ -1649,12 +1649,14 @@ dot cli new <name> --lang bash|go|rust
 
 - **What a part loads:** its own folder and the files of the SDK (`$DOT_SDK`), nothing else. `check-plugin-imports.py` refuses a script of the host, a file of another part and a path out of its own folder. None is left (2026-12-31); `dot config` and `dot cli` stay with `dot`, and may start its scripts.
 - **How parts reach each other:** by command, through `dot_ask`. A part that is not installed is answered by `dot` itself.
-- **v0.2.584:** `dot-fleet`, `dot-attest`, `dot-security`, `dot-secrets`, `dot-agent`, `dot-tool` and `dot-session`.
+- **v0.2.584:** `dot-fleet`, `dot-attest`, `dot-security`, `dot-secret`, `dot-agent`, `dot-tool` and `dot-session`.
 - **v0.2.585:** `dot-theme`, `dot-doctor`, `dot-shell`, `dot-system`, and `dot` (the command, its library and `dot config`).
 - **What the dotfiles keep:** one list with the repository, commit, version, licence, paths and SHA-256 of each part. An image is put together from folders on the disk, without a network. `tools/release/parts.py` writes that list and does that; the tree it makes is the same, file for file.
 - **What a repository of a shell part holds:** `plugins/<part>/` and the tests that name no other part, each at the path it has here, so the history comes along and a check only lays the repository over a tree of `dot`. Tried on the seven of v0.2.584 (2026-12-31): each comes out and goes back to exactly the same tree, and its own tests pass there (fleet 7, attest 4, security 13, secrets 25, agent 19, tool 7, session 2). Tests that name several parts stay with `dot`, which tests the parts together. Without a part, `dot` says that it is not installed.
-- **Not built yet:** `dot cli install <part>` for a part that is not there. It needs the repositories and their signed releases.
+- **How a part is released (built 2027-01-01, before the repositories):** `tools/release/pack-part.sh` packs it, the same bytes at any time and in any folder; `try-part.sh` puts the packed file into a `dot` without that part and runs the part's own tests there; one workflow, `reusable-part-release.yml`, does both for every repository, signs, and leaves a draft; `pin-parts.py` writes its file to `lib/dot/parts.sha256`; `dot cli install <part>` installs that file and no other. `pin-parts.py` also refuses a tree in which a part is neither there nor in the list.
 - **Done when:** a build from the list alone passes the whole suite, on a computer without a network, and equals the installed tree of the release before it.
+- **Open: a check of the posture report that hangs (seen in CI on Linux, 2026-12-31 and 2027-01-01, with v0.2.582).** `dot fleet posture export` waited for 28 minutes. Since v0.2.583 each check ends after five minutes and is then unknown, and the nightly run of the real areas lists what ran. Which check it is, is not known: 20 runs on a busy computer did not hang.
+- **Found in a new account of Beonux (2027-01-01), for v0.2.585:** the first zsh of an account shows its prompt after 240 to 310 ms, and its first command takes up to 750 ms, because it writes the caches of starship, mise, zoxide, fzf and of the completions then. Every later start takes about 50 ms. Target: 200 ms, for example with the caches made by the image or by `dot apply`.
 
 #### P2.12. Extraction Wave 2: dot-secret, dot-agent, dot-ai, dot-tool (WP-P3.2)
 

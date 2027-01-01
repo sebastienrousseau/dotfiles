@@ -30,14 +30,12 @@ def is_program(path):
 # Fast native path (<1.5ms, zero Python SQLite/JSONL overhead) when dot-ai is built.
 if os.environ.get("DOT_AI_LOG_FORCE_PYTHON") != "1":
     home = Path.home() / ".local" / "bin"
-    # A rollback brings that script back; the program then has its old name.
-    for name in ("dot-ai", "dot-ai-tui"):
-        program = shutil.which(name) or str(home / name)
-        try:
-            if is_program(program):
-                os.execv(program, [program, "--log-event", provider, project, ec, dur, pw, ts])
-        except OSError:
-            pass
+    program = shutil.which("dot-ai") or str(home / "dot-ai")
+    try:
+        if is_program(program):
+            os.execv(program, [program, "--log-event", provider, project, ec, dur, pw, ts])
+    except OSError:
+        pass
 
 DB    = Path(os.environ.get('XDG_DATA_HOME') or (Path.home() / '.local' / 'share')) / 'dotfiles-ai.db'
 JSONL = DB.parent / 'delegate-runs.jsonl'

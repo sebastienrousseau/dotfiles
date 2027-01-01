@@ -164,7 +164,7 @@ cmd_ai_watch() {
   fi
   local program
   if ! program="$(ai_program)"; then
-    ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it"
+    ui_err "dot ai status --watch" "needs the program dot-ai: $(dot_program_hint dot-ai)"
     return 1
   fi
   exec "$program" watch "$@"
@@ -188,7 +188,7 @@ cmd_ai_watch_service() {
   case "$word" in
     on)
       bin="$(ai_program)" || {
-        ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it" >&2
+        ui_err "dot ai status --watch" "needs the program dot-ai: $(dot_program_hint dot-ai)" >&2
         return 1
       }
       _ai_watch_on "$backend" "$bin"

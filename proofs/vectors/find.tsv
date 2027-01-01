@@ -1,0 +1,256 @@
+-	-	-	-	missing
+-	-	-	dead	repair 2
+-	-	-	plain	missing
+-	-	-	runs	known 2
+-	-	dead	-	repair 1
+-	-	dead	dead	repair 2
+-	-	dead	plain	repair 1
+-	-	dead	runs	known 2
+-	-	plain	-	missing
+-	-	plain	dead	repair 2
+-	-	plain	plain	missing
+-	-	plain	runs	known 2
+-	-	runs	-	known 1
+-	-	runs	dead	known 1
+-	-	runs	plain	known 1
+-	-	runs	runs	known 1
+-	dead	-	-	repair 0
+-	dead	-	dead	repair 2
+-	dead	-	plain	repair 0
+-	dead	-	runs	known 2
+-	dead	dead	-	repair 1
+-	dead	dead	dead	repair 2
+-	dead	dead	plain	repair 1
+-	dead	dead	runs	known 2
+-	dead	plain	-	repair 0
+-	dead	plain	dead	repair 2
+-	dead	plain	plain	repair 0
+-	dead	plain	runs	known 2
+-	dead	runs	-	known 1
+-	dead	runs	dead	known 1
+-	dead	runs	plain	known 1
+-	dead	runs	runs	known 1
+-	plain	-	-	missing
+-	plain	-	dead	repair 2
+-	plain	-	plain	missing
+-	plain	-	runs	known 2
+-	plain	dead	-	repair 1
+-	plain	dead	dead	repair 2
+-	plain	dead	plain	repair 1
+-	plain	dead	runs	known 2
+-	plain	plain	-	missing
+-	plain	plain	dead	repair 2
+-	plain	plain	plain	missing
+-	plain	plain	runs	known 2
+-	plain	runs	-	known 1
+-	plain	runs	dead	known 1
+-	plain	runs	plain	known 1
+-	plain	runs	runs	known 1
+-	runs	-	-	known 0
+-	runs	-	dead	known 0
+-	runs	-	plain	known 0
+-	runs	-	runs	known 0
+-	runs	dead	-	known 0
+-	runs	dead	dead	known 0
+-	runs	dead	plain	known 0
+-	runs	dead	runs	known 0
+-	runs	plain	-	known 0
+-	runs	plain	dead	known 0
+-	runs	plain	plain	known 0
+-	runs	plain	runs	known 0
+-	runs	runs	-	known 0
+-	runs	runs	dead	known 0
+-	runs	runs	plain	known 0
+-	runs	runs	runs	known 0
+dead	-	-	-	missing
+dead	-	-	dead	repair 2
+dead	-	-	plain	missing
+dead	-	-	runs	known 2
+dead	-	dead	-	repair 1
+dead	-	dead	dead	repair 2
+dead	-	dead	plain	repair 1
+dead	-	dead	runs	known 2
+dead	-	plain	-	missing
+dead	-	plain	dead	repair 2
+dead	-	plain	plain	missing
+dead	-	plain	runs	known 2
+dead	-	runs	-	known 1
+dead	-	runs	dead	known 1
+dead	-	runs	plain	known 1
+dead	-	runs	runs	known 1
+dead	dead	-	-	repair 0
+dead	dead	-	dead	repair 2
+dead	dead	-	plain	repair 0
+dead	dead	-	runs	known 2
+dead	dead	dead	-	repair 1
+dead	dead	dead	dead	repair 2
+dead	dead	dead	plain	repair 1
+dead	dead	dead	runs	known 2
+dead	dead	plain	-	repair 0
+dead	dead	plain	dead	repair 2
+dead	dead	plain	plain	repair 0
+dead	dead	plain	runs	known 2
+dead	dead	runs	-	known 1
+dead	dead	runs	dead	known 1
+dead	dead	runs	plain	known 1
+dead	dead	runs	runs	known 1
+dead	plain	-	-	missing
+dead	plain	-	dead	repair 2
+dead	plain	-	plain	missing
+dead	plain	-	runs	known 2
+dead	plain	dead	-	repair 1
+dead	plain	dead	dead	repair 2
+dead	plain	dead	plain	repair 1
+dead	plain	dead	runs	known 2
+dead	plain	plain	-	missing
+dead	plain	plain	dead	repair 2
+dead	plain	plain	plain	missing
+dead	plain	plain	runs	known 2
+dead	plain	runs	-	known 1
+dead	plain	runs	dead	known 1
+dead	plain	runs	plain	known 1
+dead	plain	runs	runs	known 1
+dead	runs	-	-	known 0
+dead	runs	-	dead	known 0
+dead	runs	-	plain	known 0
+dead	runs	-	runs	known 0
+dead	runs	dead	-	known 0
+dead	runs	dead	dead	known 0
+dead	runs	dead	plain	known 0
+dead	runs	dead	runs	known 0
+dead	runs	plain	-	known 0
+dead	runs	plain	dead	known 0
+dead	runs	plain	plain	known 0
+dead	runs	plain	runs	known 0
+dead	runs	runs	-	known 0
+dead	runs	runs	dead	known 0
+dead	runs	runs	plain	known 0
+dead	runs	runs	runs	known 0
+plain	-	-	-	missing
+plain	-	-	dead	repair 2
+plain	-	-	plain	missing
+plain	-	-	runs	known 2
+plain	-	dead	-	repair 1
+plain	-	dead	dead	repair 2
+plain	-	dead	plain	repair 1
+plain	-	dead	runs	known 2
+plain	-	plain	-	missing
+plain	-	plain	dead	repair 2
+plain	-	plain	plain	missing
+plain	-	plain	runs	known 2
+plain	-	runs	-	known 1
+plain	-	runs	dead	known 1
+plain	-	runs	plain	known 1
+plain	-	runs	runs	known 1
+plain	dead	-	-	repair 0
+plain	dead	-	dead	repair 2
+plain	dead	-	plain	repair 0
+plain	dead	-	runs	known 2
+plain	dead	dead	-	repair 1
+plain	dead	dead	dead	repair 2
+plain	dead	dead	plain	repair 1
+plain	dead	dead	runs	known 2
+plain	dead	plain	-	repair 0
+plain	dead	plain	dead	repair 2
+plain	dead	plain	plain	repair 0
+plain	dead	plain	runs	known 2
+plain	dead	runs	-	known 1
+plain	dead	runs	dead	known 1
+plain	dead	runs	plain	known 1
+plain	dead	runs	runs	known 1
+plain	plain	-	-	missing
+plain	plain	-	dead	repair 2
+plain	plain	-	plain	missing
+plain	plain	-	runs	known 2
+plain	plain	dead	-	repair 1
+plain	plain	dead	dead	repair 2
+plain	plain	dead	plain	repair 1
+plain	plain	dead	runs	known 2
+plain	plain	plain	-	missing
+plain	plain	plain	dead	repair 2
+plain	plain	plain	plain	missing
+plain	plain	plain	runs	known 2
+plain	plain	runs	-	known 1
+plain	plain	runs	dead	known 1
+plain	plain	runs	plain	known 1
+plain	plain	runs	runs	known 1
+plain	runs	-	-	known 0
+plain	runs	-	dead	known 0
+plain	runs	-	plain	known 0
+plain	runs	-	runs	known 0
+plain	runs	dead	-	known 0
+plain	runs	dead	dead	known 0
+plain	runs	dead	plain	known 0
+plain	runs	dead	runs	known 0
+plain	runs	plain	-	known 0
+plain	runs	plain	dead	known 0
+plain	runs	plain	plain	known 0
+plain	runs	plain	runs	known 0
+plain	runs	runs	-	known 0
+plain	runs	runs	dead	known 0
+plain	runs	runs	plain	known 0
+plain	runs	runs	runs	known 0
+runs	-	-	-	path
+runs	-	-	dead	path
+runs	-	-	plain	path
+runs	-	-	runs	path
+runs	-	dead	-	path
+runs	-	dead	dead	path
+runs	-	dead	plain	path
+runs	-	dead	runs	path
+runs	-	plain	-	path
+runs	-	plain	dead	path
+runs	-	plain	plain	path
+runs	-	plain	runs	path
+runs	-	runs	-	path
+runs	-	runs	dead	path
+runs	-	runs	plain	path
+runs	-	runs	runs	path
+runs	dead	-	-	path
+runs	dead	-	dead	path
+runs	dead	-	plain	path
+runs	dead	-	runs	path
+runs	dead	dead	-	path
+runs	dead	dead	dead	path
+runs	dead	dead	plain	path
+runs	dead	dead	runs	path
+runs	dead	plain	-	path
+runs	dead	plain	dead	path
+runs	dead	plain	plain	path
+runs	dead	plain	runs	path
+runs	dead	runs	-	path
+runs	dead	runs	dead	path
+runs	dead	runs	plain	path
+runs	dead	runs	runs	path
+runs	plain	-	-	path
+runs	plain	-	dead	path
+runs	plain	-	plain	path
+runs	plain	-	runs	path
+runs	plain	dead	-	path
+runs	plain	dead	dead	path
+runs	plain	dead	plain	path
+runs	plain	dead	runs	path
+runs	plain	plain	-	path
+runs	plain	plain	dead	path
+runs	plain	plain	plain	path
+runs	plain	plain	runs	path
+runs	plain	runs	-	path
+runs	plain	runs	dead	path
+runs	plain	runs	plain	path
+runs	plain	runs	runs	path
+runs	runs	-	-	path
+runs	runs	-	dead	path
+runs	runs	-	plain	path
+runs	runs	-	runs	path
+runs	runs	dead	-	path
+runs	runs	dead	dead	path
+runs	runs	dead	plain	path
+runs	runs	dead	runs	path
+runs	runs	plain	-	path
+runs	runs	plain	dead	path
+runs	runs	plain	plain	path
+runs	runs	plain	runs	path
+runs	runs	runs	-	path
+runs	runs	runs	dead	path
+runs	runs	runs	plain	path
+runs	runs	runs	runs	path

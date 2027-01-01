@@ -81,6 +81,8 @@ class Mutation(InAFolder):
         subprocess.run(["git", "init", "-q", str(root)], check=True)
         self.engine.copy_tree(root, self.dir / "copy")
         self.assertEqual((self.dir / "copy/link.sh").readlink(), pathlib.Path("real.sh"))
+        head = subprocess.run(["git", "-C", str(self.dir / "copy"), "ls-tree", "--name-only", "HEAD"], capture_output=True, text=True, check=True)
+        self.assertEqual(head.stdout.split(), ["link.sh", "real.sh"], "and has a commit, to clone")
 
     def test_a_straggler_does_not_hold_the_reap(self):
         child = mock.Mock(pid=4242)

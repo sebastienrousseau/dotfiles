@@ -263,3 +263,41 @@ func TestParseSpendNeedsBothLines(t *testing.T) {
 		}
 	}
 }
+
+// A package's dot-ai is found, so a budget does not block every prompt on a
+// system that ships it; the one in the home comes first.
+func TestTuiBinOfAPackage(t *testing.T) {
+	home, system := t.TempDir(), t.TempDir()
+	old := packageBins
+	packageBins = []string{filepath.Join(system, "none"), system}
+	t.Cleanup(func() { packageBins = old })
+	getenv := func(name string) string { return map[string]string{"HOME": home}[name] }
+	own, shipped := filepath.Join(home, ".local", "bin", "dot-ai"), filepath.Join(system, "dot-ai")
+	expect := func(want string) {
+		t.Helper()
+		if got := tuiBin(getenv); got != want {
+			t.Errorf("tuiBin = %s, want %s", got, want)
+		}
+	}
+	write := func(file, text string, mode os.FileMode) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(file, mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expect(own)
+	write(shipped, "#!/bin/sh\n", 0o600)
+	expect(own)
+	write(shipped, "#!/bin/sh\n# Dotfiles AI RAG\n", 0o700)
+	expect(own)
+	write(shipped, "#!/bin/sh\n", 0o700)
+	expect(shipped)
+	write(own, "#!/bin/sh\n", 0o700)
+	expect(own)
+}

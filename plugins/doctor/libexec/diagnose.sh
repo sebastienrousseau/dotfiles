@@ -49,6 +49,8 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ai-roster.sh" # AI_ROSTER_BINS
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/probe.sh" # dot_probe
 # shellcheck source=../../../lib/dot/generations.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh" # dot_gen_pending
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh" # dot_chezmoi_tree
 # shellcheck source=diagnose/toolchain.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/diagnose/toolchain.sh" # the toolchain sections
@@ -81,6 +83,7 @@ Warnings=0
 Passed=0
 Checks=0
 Results=()
+Problems="" # each failure and warning, a line each: what --ai asks about
 AI_DEBUG=0
 JSON_OUTPUT=0
 
@@ -119,11 +122,13 @@ _ok() {
 _fail() {
   ui_fail "$1" "${2:-}"
   _record fail "$1" "${2:-}"
+  Problems+="✗ $1: ${2:-}"$'\n'
   Errors=$((Errors + 1))
 }
 _warn() {
   ui_warn "$1" "${2:-}"
   _record warn "$1" "${2:-}"
+  Problems+="⚠ $1: ${2:-}"$'\n'
   Warnings=$((Warnings + 1))
 }
 
@@ -207,6 +212,8 @@ _doctor_ai_clis() {
   for cmd in "${AI_ROSTER_BINS[@]}"; do
     if check_cmd "$cmd"; then
       _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
+    elif [[ -L "$HOME/.local/bin/$cmd" && ! -e "$HOME/.local/bin/$cmd" ]]; then
+      _warn "$cmd" "its program is gone, an update or a cleaner removed it; to repair it: dot ai install $cmd"
     else
       ui_info "$cmd" "optional (not installed)"
     fi
@@ -244,6 +251,10 @@ _doctor_state() {
 
   if [[ -f "$HOME/.zshrc" ]]; then
     _ok ".zshrc" "present"
+  elif [[ -f "${ZDOTDIR:-$HOME/.config/zsh}/.zshrc" ]] && _ready_made; then
+    _ok ".zshrc" "$(pretty_path "${ZDOTDIR:-$HOME/.config/zsh}/.zshrc")"
+  elif _ready_made; then
+    _ok ".zshrc" "none: zsh starts as the system sets it up"
   else
     _fail ".zshrc" "missing"
   fi
@@ -257,7 +268,11 @@ _doctor_state() {
         _ok "dot" "$(pretty_path "$dot_path")"
         ;;
       *)
-        _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot)"
+        if _ready_made; then
+          _ok "dot" "$(pretty_path "$dot_path")"
+        else
+          _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot)"
+        fi
         ;;
     esac
   else
@@ -500,7 +515,10 @@ _doctor_symlinks() {
 _doctor_portability() {
   local managed_path ghost_paths
   local -a files=(/dev/null)
-  if ! command -v chezmoi >/dev/null 2>&1; then
+  if _ready_made; then
+    _ok "portability" "no dotfiles are set up in this account: nothing to scan"
+    return 0
+  elif ! command -v chezmoi >/dev/null 2>&1; then
     _warn "portability" "chezmoi not found (scan skipped)"
     return 0
   fi
@@ -547,13 +565,12 @@ _doctor_summary() {
 
     if [[ $AI_DEBUG -eq 1 ]]; then
       _section "AI Problem Analysis"
-      doctor_report=$(~/.local/bin/dot doctor | grep -E "(✗|⚠)")
       ai_prompt="The dotfiles diagnostic 'dot doctor' found the following issues:
 ---
-$doctor_report
+${Problems%$'\n'}
 ---
 Suggest specific shell commands to fix these issues according to our architectural standards."
-      dot ai claude --style hardener "$ai_prompt"
+      dot_ask ai claude --style hardener "$ai_prompt"
     fi
     exit 1
   fi
@@ -584,6 +601,7 @@ _doctor_main() {
   _doctor_environment
   _doctor_path_shadow
   _doctor_login_bash
+  _doctor_source_version
   _doctor_platform
   _doctor_os_specific_detection
   _doctor_state

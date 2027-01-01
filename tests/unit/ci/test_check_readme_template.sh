@@ -120,4 +120,24 @@ test_start "repository_readme_passes_enforced"
 check --readme "$REPO_ROOT/README.md" --template "$REPO_ROOT/defaults/Code/README-TEMPLATE.md" --enforce
 assert_equals "0" "$rc" "this repository's README matches the template"
 
+# broken WORDS SED-SCRIPT: our README with that one change is refused with WORDS.
+broken() {
+  sed -E "$2" "$REPO_ROOT/README.md" >"$WORK/broken.md"
+  check --readme "$WORK/broken.md" --template "$REPO_ROOT/defaults/Code/README-TEMPLATE.md" --enforce
+  assert_equals "1" "$rc" "refused: $1"
+  assert_contains "$1" "$out" "and it says why"
+}
+
+test_start "a_readme_of_the_family_has_what_the_template_has"
+broken "not from cloudcdn.pro: https://raw.githubusercontent.com/x" 's|(src=")https://cloudcdn.pro/[^"]*demo[^"]*|\1https://raw.githubusercontent.com/x|'
+broken "no demo from cloudcdn.pro" '/demo-[0-9.]*gif/d'
+broken "no logo from cloudcdn.pro" '/images\/logos/d'
+broken "an image without alt text" 's/alt="[^"]* logo"/alt=""/'
+broken "missing badge: OpenSSF Scorecard" '/alt="OpenSSF Scorecard"/d'
+broken "the badges are not in the order" 's/alt="Build"/alt="X"/; s/alt="Docs"/alt="Build"/; s/alt="X"/alt="Docs"/'
+broken "Contents does not link to: Security" 's/\(#security\)/(#safety)/'
+broken "Benchmarks needs the table | Scenario" 's/^\| Scenario \|.*/| What | How long |/'
+broken "the ecosystem table is not that of docs/ecosystem.toml (dot-top)" '/\[`dot-top`\]/d'
+broken "the ecosystem table is not that of docs/ecosystem.toml (other rows or order)" 's/^(\| `dot-system`.*)$/\1\n| `dot-new` | New | None |/'
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

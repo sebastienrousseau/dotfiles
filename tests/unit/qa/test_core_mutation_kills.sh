@@ -59,9 +59,9 @@ test_start "secrets_provider_plain_enc_detect_and_errors"
   chmod +x "$WORK/sec_bin/age" "$WORK/sec_bin/uname"
   : >"$WORK/sec_age.key"
   PATH="$WORK/sec_bin"
-  DOT_SECRETS_AGE_KEY="$WORK/sec_age.key"
-  DOT_SECRETS_STORE_DIR="$WORK/sec_store"
-  DOTFILES_SECRETS_PROVIDER=""
+  DOT_SECRET_AGE_KEY="$WORK/sec_age.key"
+  DOT_SECRET_STORE_DIR="$WORK/sec_store"
+  DOT_SECRET_PROVIDER=""
   source "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh"
   prov="$(dot_secrets_provider)"
   rc=$?
@@ -69,18 +69,18 @@ test_start "secrets_provider_plain_enc_detect_and_errors"
   if dot_secrets_get_plain_enc "missing_key" >/dev/null 2>&1; then exit 12; fi
   # 1, a failure, and not 3, which says the provider has no such secret.
   rc=0
-  DOTFILES_SECRETS_PROVIDER="bogus_provider" dot_secrets_get "mykey" >/dev/null 2>&1 || rc=$?
+  DOT_SECRET_PROVIDER="bogus_provider" dot_secrets_get "mykey" >/dev/null 2>&1 || rc=$?
   [[ "$rc" -eq 1 ]] || exit 13
 )
 assert_equals 0 $? "plain-enc detect returns 0; missing key and unknown provider return non-zero"
 
-# --- 3. plugins/secret/libexec/secrets.sh:55 (existing DOTFILES_SECRETS_AUTO_LOAD preserved) ---
+# --- 3. plugins/secret/libexec/secrets.sh:55 (existing DOT_SECRET_AUTO_LOAD preserved) ---
 test_start "secrets_policy_does_not_overwrite_existing_auto_load_env"
 (
   mkdir -p "$WORK/sec_cfg"
   export HOME="$WORK/sec_cfg"
   export XDG_CONFIG_HOME="$HOME/.config"
-  export DOTFILES_SECRETS_AUTO_LOAD="1"
+  export DOT_SECRET_AUTO_LOAD="1"
   # A file, not `source <(…)`: macOS's bash 3.2 can stop at the first part of
   # a pipe and leave the function undefined.
   sed -e "s|dirname \"\${BASH_SOURCE\[0\]}\"|printf '%s' '$REPO_ROOT/plugins/secret/libexec'|" \
@@ -89,12 +89,12 @@ test_start "secrets_policy_does_not_overwrite_existing_auto_load_env"
   printf '[secrets.policy]\nauto_load = false\n' >"$WORK/policy.toml"
   dot_data_file() { printf '%s\n' "$WORK/policy.toml"; }
   dot_load_secrets_policy_env
-  [[ "$DOTFILES_SECRETS_AUTO_LOAD" == "1" ]] || exit 1
-  unset DOTFILES_SECRETS_AUTO_LOAD
+  [[ "$DOT_SECRET_AUTO_LOAD" == "1" ]] || exit 1
+  unset DOT_SECRET_AUTO_LOAD
   dot_load_secrets_policy_env
-  [[ "$DOTFILES_SECRETS_AUTO_LOAD" == "0" ]] || exit 2
+  [[ "$DOT_SECRET_AUTO_LOAD" == "0" ]] || exit 2
 )
-assert_equals 0 $? "the policy sets DOTFILES_SECRETS_AUTO_LOAD, but not over a value already there"
+assert_equals 0 $? "the policy sets DOT_SECRET_AUTO_LOAD, but not over a value already there"
 
 # --- 4. bin/dot:80 (skip candidate lacking lib/dot/ui.sh) ---
 test_start "bin_dot_resolves_grandparent_when_parent_lacks_ui_sh"

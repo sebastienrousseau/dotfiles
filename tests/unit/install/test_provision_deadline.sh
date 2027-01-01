@@ -50,10 +50,11 @@ provision() {
   RC=$?
   TOOK=$(($(date +%s) - started))
 }
-# finished: wait until the run in the background has ended (20 s at most).
+# finished: wait until the run in the background has ended (2 min at most: it
+# takes a second, but a machine with the whole suite on it took over 20).
 finished() {
   local i
-  for ((i = 0; i < 200; i++)); do
+  for ((i = 0; i < 1200; i++)); do
     provision_running "$STATE" || return 0
     sleep 0.1
   done
@@ -70,9 +71,15 @@ test_start "a_slow_script_does_not_hold_the_setup"
 script run_onchange_10-linux-packages.sh 'echo "first one done"'
 script run_onchange_15-ai-cli-tools.sh "$(held)"
 script run_onchange_30-last.sh 'exit 0'
-provision 8 # room for the first script to end on a loaded machine
+# The first script must end before the deadline. Where the machine was too
+# busy for that, it says nothing about the setup: ask again with more time.
+for ready in 8 60; do
+  provision "$ready"
+  [[ "$OUT" != *"first one done"* ]] || break
+  [[ "$ready" == 60 ]] || fresh
+done
 assert_equals "0" "$RC" "the setup goes on"
-assert_true "((TOOK <= 15))" "after its deadline, not the script's end (${TOOK}s)"
+assert_true "((TOOK <= ready + 7))" "after its deadline, not the script's end (${TOOK}s)"
 assert_contains "first one done" "$OUT" "what was done by then is shown"
 assert_contains "ai-cli-tools, last" "$OUT" "and what is left is named"
 assert_contains "dot doctor" "$OUT" "with how to follow it"

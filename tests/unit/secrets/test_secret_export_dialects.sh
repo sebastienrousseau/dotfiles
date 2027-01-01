@@ -13,9 +13,9 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/secret-export.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
-export HOME="$WORK/home" DOTFILES_SECRETS_PROVIDER=pass DOT_SECRETS_HOME="$WORK/secrets"
+export HOME="$WORK/home" DOT_SECRET_PROVIDER=pass DOT_SECRET_HOME="$WORK/secrets"
 export DOTFILES_SHOW_LOGO=0 NO_COLOR=1
-unset DOT_SECRETS_STORE_DIR DOT_SECRETS_INDEX_FILE
+unset DOT_SECRET_STORE_DIR DOT_SECRET_INDEX_FILE
 mkdir -p "$HOME" "$WORK/bin" "$WORK/store/dotfiles" "$WORK/source/defaults"
 # pass(1), as far as `pass show NAME`.
 printf '#!/bin/sh\n[ "$1" = show ] && cat "%s/store/$2"\n' "$WORK" >"$WORK/bin/pass"

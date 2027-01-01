@@ -154,6 +154,10 @@ _bundle_report() {
 
 declare -a valid_paths=() keys=()
 _existing_paths
+[[ ${#valid_paths[@]} -gt 0 ]] || {
+  ui_err "Nothing to bundle" "$(dot_no_source_hint)"
+  exit 1
+}
 _age_keys
 ui_info "Compressing artifacts (this may take a while)..."
 _bundle_tar || {

@@ -10,7 +10,7 @@
 #
 #   bash install/migrate/migrate-state-to-domains.sh [--dry-run] [--verbose]
 #
-# Every move is recorded in a manifest, so rollback-state-to-domains.sh can
+# Every move is recorded in a manifest, so `dot doctor rollback state-layout` can
 # put each entry back. A directory whose destination exists is merged entry
 # by entry; a log whose destination exists is prepended to it. Any other
 # entry whose name is taken keeps the new one, and the old one is set aside

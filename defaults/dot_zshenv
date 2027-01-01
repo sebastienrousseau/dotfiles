@@ -15,6 +15,15 @@ if [[ -d "/opt/homebrew/bin" ]]; then
   [[ ":${PATH}:" != *":/opt/homebrew/bin:"* ]] && export PATH="/opt/homebrew/bin:${PATH}"
 fi
 
+# mise's tools, for a shell without a prompt (a script, an editor, zsh -c),
+# which reads no .zshrc. Last, so that they hide nothing; 00-core-paths.sh
+# puts them first in a shell that has one.
+_dot_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME}/mise}/shims"
+if [[ -d "$_dot_shims" && ":${PATH}:" != *":${_dot_shims}:"* ]]; then
+  export PATH="${PATH}:${_dot_shims}"
+fi
+unset _dot_shims
+
 # Zsh
 export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 # Ubuntu and Debian set completions up in /etc/zsh/zshrc, and ask a question in every

@@ -66,6 +66,7 @@ cat >"${WORK:?}/bin/python3" <<'PYTHON'
 #!/bin/sh
 case "$1" in
   */pin-programs.py) [ "$2" = --release ] && [ ! -e "$STATE/unpinned" ] ;;
+  */pin-parts.py) [ "$2" = --release ] && [ ! -e "$STATE/unpinned-part" ] ;;
   *) echo "notes $2" >>"$STATE/calls" ;;
 esac
 PYTHON
@@ -116,6 +117,11 @@ run v1.2.3 "$WORK/notes.md"
 assert_equals 1 "$?" "refused"
 assert_file_contains "$WORK/out" "release the programs first" "and says what to do"
 assert_equals 0 "$(called 'release create')" "there is no draft"
+fresh
+touch "$STATE/unpinned-part"
+run v1.2.3 "$WORK/notes.md"
+assert_equals 1 "$?" "nor before the parts have theirs"
+assert_file_contains "$WORK/out" "release the parts first" "and says what to do"
 fresh
 run v1.2.3 "$WORK/notes.md"
 

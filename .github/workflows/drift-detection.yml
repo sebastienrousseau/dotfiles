@@ -49,18 +49,23 @@ jobs:
           # to the CI envfile — provide a fallback version explicitly.
           version: '2.75.0'
 
-      - name: chezmoi init from this checkout
+      # Without an install every file would be missing, and so "drift".
+      - name: Install this checkout
         run: |
           set -euo pipefail
-          chezmoi init --source "$GITHUB_WORKSPACE" --apply=false
-          chezmoi diff --no-pager > /tmp/cm-diff.txt 2>&1 || true
-          chezmoi status > /tmp/cm-status.txt 2>&1 || true
+          git clone -q "$GITHUB_WORKSPACE" "$HOME/.dotfiles"
+          bash "$HOME/.dotfiles/install.sh" --force --minimal
 
       - name: Run consolidated drift dashboard
         id: drift
+        env:
+          DOTFILES_AI: '1' # as every shell of an installed home has it
         run: |
           set -euo pipefail
-          bash plugins/doctor/libexec/drift-dashboard.sh --json > /tmp/drift.json || true
+          export PATH="$HOME/.local/bin:$PATH"
+          chezmoi diff --no-pager > /tmp/cm-diff.txt 2>&1 || true
+          chezmoi status > /tmp/cm-status.txt 2>&1 || true
+          bash "$HOME/.dotfiles/plugins/doctor/libexec/drift-dashboard.sh" --json > /tmp/drift.json || true
           cat /tmp/drift.json
           total=$(python3 -c 'import json; t = json.load(open("/tmp/drift.json")).get("total", 0); print("unknown" if t is None else t)')
           echo "total=$total" >> "$GITHUB_OUTPUT"

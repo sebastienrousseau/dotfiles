@@ -24,7 +24,6 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh"
 # shellcheck source=../../../lib/dot/source-tree.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 export DOT_COMMAND="rollback"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 # Only the checkout chezmoi applies: git-reset moves its branch.
 DOTFILES_SOURCE="$(dot_chezmoi_tree)" || DOTFILES_SOURCE=""
 BACKUP_DIR="$(dot_gen_root)"
@@ -537,7 +536,7 @@ cmd_clean() {
 cmd_state_layout() {
   local -a args=()
   [[ "$DRY_RUN" != "1" ]] || args=(--dry-run)
-  bash "$REPO_ROOT/install/migrate/rollback-state-to-domains.sh" ${args[@]+"${args[@]}"}
+  bash "$SCRIPT_DIR/rollback-state-to-domains.sh" ${args[@]+"${args[@]}"}
 }
 
 main() {

@@ -9,6 +9,7 @@
 # share/man/man1/dot-<domain>.1dot line here.
 bin/dot
 lib/dotfiles/.chezmoiroot
+lib/dotfiles/.well-known/
 lib/dotfiles/benches/
 lib/dotfiles/bin/
 lib/dotfiles/defaults/

@@ -3,7 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 #
 # `dot cli remove <part>` and `dot cli install <part>` for the parts that come
-# with dot, such as ai: they switch one off and on. What is off is not in the
+# with dot, such as ai: they switch one off and on, and install fetches one that
+# is not here (part-fetch.sh). What is off is not in the
 # command table, so its commands, help and completions are gone and nothing of
 # it is read at the start of dot. Its files, settings and data stay.
 #
@@ -81,6 +82,13 @@ parts_remove() {
 parts_install() {
   local name
   local -a rest=()
+  if [[ ! -f "$SCRIPT_DIR/../../$NAME/dot-plugin.toml" ]]; then
+    # shellcheck source=part-fetch.sh disable=SC1091
+    source "$SCRIPT_DIR/part-fetch.sh"
+    parts_install_missing || return 1
+    # One that was switched off before is on again too.
+    [[ "$YES" == 1 && "$_DOT_PARTS_OFF" == *" $NAME "* ]] || return 0
+  fi
   if [[ "$_DOT_PARTS_OFF" != *" $NAME "* ]]; then
     ui_ok "$NAME" "comes with dot, and is on"
     return 0

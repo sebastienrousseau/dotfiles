@@ -156,7 +156,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Checkov Infrastructure Security
-        uses: bridgecrewio/checkov-action@172e92467db810283fc976574dcdd08a704bc432 # v12.3151.0
+        uses: bridgecrewio/checkov-action@13f0728da4f4b0f911cd01a766dd929ba15d6604 # v12.3153.0
         with:
           framework: dockerfile,yaml,secrets
           quiet: false
@@ -275,6 +275,9 @@ jobs:
       # Which files an apply installs of dot-ai, dot-ui, dot-mcp and dot-policy.
       - name: The list of the programs is whole
         run: python3 tools/release/pin-programs.py
+      # Every part of dot is in plugins/, or named with the file to install.
+      - name: The list of the parts is right
+        run: python3 tools/release/pin-parts.py
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no

@@ -67,11 +67,42 @@ dot_chezmoi_tree() {
 
 ## dot_home_without_source — Whether chezmoi names a source that is not there:
 ## nobody set up dotfiles in this account. An image with ready-made files is so.
+## Without chezmoi: whether there is neither a source nor its configuration.
 ## Exit: 1 when the source is there, or chezmoi gives no answer.
 dot_home_without_source() {
   local dir
+  if ! command -v chezmoi >/dev/null 2>&1; then
+    [[ ! -d "${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi" ]] && ! dot_source_tree "" >/dev/null
+    return
+  fi
   dir="$(chezmoi source-path 2>/dev/null)" || return 1
   [[ "$dir" == /* && ! -d "$dir" ]]
+}
+
+## dot_no_source_here — dot_home_without_source, asked once.
+dot_no_source_here() {
+  [[ -n "${_DOT_NO_SOURCE:-}" ]] || {
+    _DOT_NO_SOURCE=no
+    ! dot_home_without_source || _DOT_NO_SOURCE=yes
+  }
+  [[ "$_DOT_NO_SOURCE" == yes ]]
+}
+
+## dot_no_source_hint — What to do in an account without dotfiles, in one line.
+dot_no_source_hint() {
+  printf "no dotfiles are set up in this account; 'dot config init <github-user>' sets them up\n"
+}
+
+## dot_program_hint <program> — How to get <program>, which is missing here: by
+## an apply where dotfiles are set up, else from its own repository.
+dot_program_hint() {
+  if ! dot_home_without_source; then
+    printf "not installed; 'dot apply' installs it\n"
+  elif [[ "$1" == dot-ai-* ]]; then
+    printf 'comes with the dotfiles; %s\n' "$(dot_no_source_hint)"
+  else
+    printf 'not installed; https://github.com/sebastienrousseau/%s says how to get it\n' "$1"
+  fi
 }
 
 ## dot_applied_tree — Print the dotfiles tree to read what is applied from.

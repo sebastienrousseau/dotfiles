@@ -23,7 +23,7 @@ export XDG_STATE_HOME="$HOME/.local/state"
 export XDG_CACHE_HOME="$HOME/.cache"
 export NO_COLOR=1
 export REPO_ROOT="$REAL_REPO"
-unset DOTFILES_FLEET_STORE DOTFILES_FLEET_ID AGENT_STATE_FILE
+unset DOT_FLEET_STORE DOT_FLEET_ID AGENT_STATE_FILE
 mkdir -p "$HOME" "$WORK/bin" "$WORK/nojq"
 
 cat >"$WORK/bin/wasmtime" <<EOF
@@ -104,10 +104,10 @@ assert_equals "1|yes" "$rc|$([[ "$out" == *"jq is required"* ]] && echo yes)" "j
 # into three invocations to keep the suite fast under coverage tracing.
 
 # Run A: human mode, explicit nested --write, agent-mode state file and the
-# DOTFILES_FLEET_STORE / DOTFILES_FLEET_ID environment fallback.
+# DOT_FLEET_STORE / DOT_FLEET_ID environment fallback.
 printf 'OTHER=1\nDOT_AGENT_PROFILE=plan\nDOT_AGENT_PROFILE=audit\n' >"$WORK/agent-mode.env"
 target="$WORK/out/nested/attest.json"
-out_a="$(AGENT_STATE_FILE="$WORK/agent-mode.env" DOTFILES_FLEET_STORE="$WORK/fleet/" DOTFILES_FLEET_ID=envfleet \
+out_a="$(AGENT_STATE_FILE="$WORK/agent-mode.env" DOT_FLEET_STORE="$WORK/fleet/" DOT_FLEET_ID=envfleet \
   run_wa -w "$target" 2>&1)"
 host="$(hostname 2>/dev/null || true)"
 host="${host:-unknown-host}"

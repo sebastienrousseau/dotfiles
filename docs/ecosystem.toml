@@ -1,123 +1,208 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 #
-# The .dotfiles ecosystem, one entry per component that becomes its own
-# repository. tools/docs/gen_ecosystem.py renders it into the generated
-# table in docs/ECOSYSTEM.md (`make generate`), and `make check-drift`
-# fails when that table was edited by hand or this file changed without
-# it.
+# The .dotfiles ecosystem, one entry per component. tools/docs/gen_ecosystem.py
+# renders it into docs/ECOSYSTEM.md and into the README of every repository of
+# the family, so that each lists the same (`make generate` here,
+# `gen_ecosystem.py --readme FILE` for another repository). `make check-drift`
+# fails when a table was edited by hand or this file changed without it, and
+# tools/ci/check-readme-template.py when a README has another list.
 #
-#   repo            the repository the component moves to
-#   command         what a user types
-#   kind            plugin (a `dot` domain), binary (its own executable),
-#                   cli (the dispatcher) or distro (the configuration tree)
-#   home            where it lives in this repository today
-#   wave            the extraction wave in the plan (P3), 1 to 3; 4 is the
-#                   final split of what remains into `dot` and `dotfiles`
-#   latest_release  the component's own latest release; empty while it
-#                   ships only inside .dotfiles (a nightly check fills it
-#                   once the repositories exist)
-
-[[component]]
-repo = "dot-fleet"
-command = "dot fleet"
-kind = "plugin"
-home = ["plugins/fleet"]
-wave = 1
-latest_release = ""
-
-[[component]]
-repo = "dot-attest"
-command = "dot attest"
-kind = "plugin"
-home = ["plugins/attest"]
-wave = 1
-latest_release = ""
-
-[[component]]
-repo = "dot-security"
-command = "dot security"
-kind = "plugin"
-home = ["plugins/security"]
-wave = 1
-latest_release = ""
-
-[[component]]
-repo = "dot-ui"
-command = "dot-ui"
-kind = "binary"
-home = ["defaults/dot_local/share/dot-ui", "plugins/ui"]
-wave = 1
-latest_release = ""
-
-[[component]]
-repo = "dot-mcp"
-command = "dot mcp"
-kind = "plugin"
-home = ["plugins/mcp", "defaults/dot_local/share/dot-mcp"]
-wave = 1
-latest_release = ""
-
-[[component]]
-repo = "dot-policy"
-command = "dot-policy"
-kind = "binary"
-home = ["defaults/dot_local/share/dot-policy"]
-wave = 1
-latest_release = ""
-
-[[component]]
-repo = "dot-secrets"
-command = "dot secret"
-kind = "plugin"
-home = ["plugins/secret"]
-wave = 2
-latest_release = ""
-
-[[component]]
-repo = "dot-agent"
-command = "dot agent"
-kind = "plugin"
-home = ["plugins/agent"]
-wave = 2
-latest_release = ""
-
-[[component]]
-repo = "dot-ai"
-command = "dot ai"
-kind = "plugin"
-home = ["plugins/ai", "defaults/dot_local/share/dot-ai"]
-wave = 1
-latest_release = ""
-
-[[component]]
-repo = "dot-theme"
-command = "dot theme"
-kind = "plugin"
-home = ["plugins/theme"]
-wave = 3
-latest_release = ""
-
-[[component]]
-repo = "dot-doctor"
-command = "dot doctor"
-kind = "plugin"
-home = ["plugins/doctor"]
-wave = 3
-latest_release = ""
-
-[[component]]
-repo = "dot"
-command = "dot"
-kind = "cli"
-home = ["bin/dot", "lib/dot", "plugins"]
-wave = 4
-latest_release = ""
+#   repo      the repository of the component, now or later
+#   own       whether that repository exists; until then the component is
+#             here only
+#   command   what a user types
+#   kind      part (a `dot` domain), program (its own executable), cli (the
+#             dispatcher), distro (the configuration tree), site or index
+#             (what a package manager reads)
+#   home      where it is in this repository
+#   purpose   what it does, and `use`, when somebody wants it
 
 [[component]]
 repo = "dotfiles"
+own = true
 command = "chezmoi apply"
 kind = "distro"
 home = ["defaults"]
-wave = 4
-latest_release = ""
+purpose = "The configuration of your shells, editor, terminal and tools, and the release that holds all the others together"
+use = "Set up a computer, and keep several the same"
+
+[[component]]
+repo = "dot"
+own = false
+command = "dot"
+kind = "cli"
+home = ["bin/dot", "lib/dot", "plugins"]
+purpose = "The command that every part below belongs to, and the library that they use"
+use = "Run, check and repair the setup by one name"
+
+[[component]]
+repo = "dot-ai"
+own = true
+command = "dot ai"
+kind = "program"
+home = ["plugins/ai", "defaults/dot_local/share/dot-ai"]
+purpose = "One screen for all your AI coding agents, with the same keys for each"
+use = "Work with Claude Code, Codex and others, also from a phone"
+
+[[component]]
+repo = "dot-ui"
+own = true
+command = "dot-ui"
+kind = "program"
+home = ["plugins/ui", "defaults/dot_local/share/dot-ui"]
+purpose = "The tables, lists, menus and steps that `dot` draws"
+use = "Give a shell script a readable screen"
+
+[[component]]
+repo = "dot-top"
+own = true
+command = "dot top"
+kind = "program"
+home = ["plugins/top"]
+purpose = "What the computer and its AI agents are doing"
+use = "See which agent takes the processor, the memory or the money"
+
+[[component]]
+repo = "dot-mcp"
+own = true
+command = "dot mcp"
+kind = "program"
+home = ["plugins/mcp", "defaults/dot_local/share/dot-mcp"]
+purpose = "A read-only MCP server about your setup, and the audit of the others"
+use = "Let an agent look at this computer without changing it"
+
+[[component]]
+repo = "dot-policy"
+own = true
+command = "dot-policy"
+kind = "program"
+home = ["defaults/dot_local/share/dot-policy"]
+purpose = "Decides what an AI agent may run, above a floor that no setting lowers"
+use = "Stop an agent before it does harm"
+
+[[component]]
+repo = "dot-agent"
+own = true
+command = "dot agent"
+kind = "part"
+home = ["plugins/agent"]
+purpose = "The modes, checkpoints and the log of AI agents"
+use = "Say what agents may do, pause and resume them"
+
+[[component]]
+repo = "dot-fleet"
+own = true
+command = "dot fleet"
+kind = "part"
+home = ["plugins/fleet"]
+purpose = "The state, updates and signed reports of many computers, by your own SSH"
+use = "Manage several computers from one"
+
+[[component]]
+repo = "dot-secret"
+own = true
+command = "dot secret"
+kind = "part"
+home = ["plugins/secret"]
+purpose = "Secrets in the keychain or encrypted with age, and short-lived SSH certificates"
+use = "Keep keys out of files and of git"
+
+[[component]]
+repo = "dot-security"
+own = true
+command = "dot security"
+kind = "part"
+home = ["plugins/security"]
+purpose = "Firewall, disk encryption, screen lock, DNS, telemetry and USB"
+use = "Look at and harden a computer"
+
+[[component]]
+repo = "dot-attest"
+own = true
+command = "dot attest"
+kind = "part"
+home = ["plugins/attest"]
+purpose = "A record of what is installed and how it is set up"
+use = "Prove the state of a computer, and check it later"
+
+[[component]]
+repo = "dot-tool"
+own = true
+command = "dot tool"
+kind = "part"
+home = ["plugins/tool"]
+purpose = "The tools on a computer, with pinned versions, by mise"
+use = "Install, pin, update and remove them"
+
+[[component]]
+repo = "dot-session"
+own = true
+command = "dot session"
+kind = "part"
+home = ["plugins/session"]
+purpose = "Named tmux sessions that survive a restart"
+use = "Come back to the work where you left it"
+
+[[component]]
+repo = "dot-theme"
+own = false
+command = "dot theme"
+kind = "part"
+home = ["plugins/theme"]
+purpose = "One palette for every program, from a wallpaper, for light and dark"
+use = "Change all colours at one time"
+
+[[component]]
+repo = "dot-doctor"
+own = false
+command = "dot doctor"
+kind = "part"
+home = ["plugins/doctor"]
+purpose = "Health checks, repair, backup and rollback"
+use = "Find out what is wrong, and put it right"
+
+[[component]]
+repo = "dot-shell"
+own = false
+command = "dot shell"
+kind = "part"
+home = ["plugins/shell"]
+purpose = "The aliases, history and startup caches of your shells"
+use = "Keep a shell quick, and find where an alias comes from"
+
+[[component]]
+repo = "dot-system"
+own = false
+command = "dot system"
+kind = "part"
+home = ["plugins/system"]
+purpose = "Updates, cleanup and scheduled maintenance"
+use = "Keep a computer up to date"
+
+[[component]]
+repo = "dotfiles.github.io"
+own = true
+command = ""
+kind = "site"
+home = []
+purpose = "The website [dotfiles.io](https://dotfiles.io)"
+use = "Read what it is, before you install it"
+
+[[component]]
+repo = "homebrew-tap"
+own = true
+command = "brew install"
+kind = "index"
+home = ["pkg/brew"]
+purpose = "The formula that Homebrew reads"
+use = "Install `dot` with Homebrew"
+
+[[component]]
+repo = "scoop-bucket"
+own = true
+command = "scoop install"
+kind = "index"
+home = ["pkg/scoop"]
+purpose = "The manifest that Scoop reads"
+use = "Install `dot` with Scoop on Windows"

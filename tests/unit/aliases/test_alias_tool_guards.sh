@@ -116,7 +116,7 @@ test_security_loader_sources_the_modules_it_can() {
       "$SANDBOX/security/security.aliases.sh" | xargs)" \
     "each module once, in order, and none for gpg or nmap"
   assert_equals "ufw-rules crypto-utils security-audit" \
-    "$(env -i "${TRACE_ENV[@]}" PATH="$(tools_dir ufw)" DOTFILES_SECURITY_MODE=strict "$(command -v bash)" -c 'OSTYPE=linux-gnu; . "$1"' _ \
+    "$(env -i "${TRACE_ENV[@]}" PATH="$(tools_dir ufw)" DOT_SECURITY_MODE=strict "$(command -v bash)" -c 'OSTYPE=linux-gnu; . "$1"' _ \
       "$SANDBOX/security/security.aliases.sh" | xargs)" \
     "the firewall only in strict mode"
 }

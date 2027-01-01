@@ -10,6 +10,8 @@ if status is-interactive
         eval "function $_dot_agent_cmd --wraps=$_dot_agent_cmd
             if command -q dot-agent-session
                 dot-agent-session $_dot_agent_cmd \$argv
+            else if test -x \"\$HOME/.local/bin/dot-agent-session\"
+                \"\$HOME/.local/bin/dot-agent-session\" $_dot_agent_cmd \$argv
             else
                 command $_dot_agent_cmd \$argv
             end

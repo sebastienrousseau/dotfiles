@@ -40,8 +40,8 @@ _inv_provider_ready() {
       has_command pass || ready=0 WHY="pass is not installed"
       ;;
     plain-enc)
-      WHY="$DOT_SECRETS_STORE_DIR"
-      [[ -f "$DOT_SECRETS_AGE_KEY" ]] || ready=0 WHY="no age key: dot secret init"
+      WHY="$DOT_SECRET_STORE_DIR"
+      [[ -f "$DOT_SECRET_AGE_KEY" ]] || ready=0 WHY="no age key: dot secret init"
       _inv_has_age || ready=0 WHY="age is not installed"
       ;;
     none) ready=0 WHY="nothing here can hold a secret: dot secret init" ;;
@@ -53,25 +53,25 @@ _inv_provider_ready() {
 # _inv_names: the names of the stored secrets, one a line. Unlike
 # dot_secrets_index_list it creates nothing.
 _inv_names() {
-  [[ ! -f "$DOT_SECRETS_INDEX_FILE" ]] || awk 'NF > 0' "$DOT_SECRETS_INDEX_FILE" | sort -u
+  [[ ! -f "$DOT_SECRET_INDEX_FILE" ]] || awk 'NF > 0' "$DOT_SECRET_INDEX_FILE" | sort -u
 }
 
 # _inv_age_key: absent, private (only you can read it) or exposed.
 _inv_age_key() {
   local mode
-  if [[ ! -f "$DOT_SECRETS_AGE_KEY" ]]; then
+  if [[ ! -f "$DOT_SECRET_AGE_KEY" ]]; then
     printf 'absent'
     return 0
   fi
-  mode="$(stat -c %a "$DOT_SECRETS_AGE_KEY" 2>/dev/null || stat -f %OLp "$DOT_SECRETS_AGE_KEY" 2>/dev/null)" || mode=""
+  mode="$(stat -c %a "$DOT_SECRET_AGE_KEY" 2>/dev/null || stat -f %OLp "$DOT_SECRET_AGE_KEY" 2>/dev/null)" || mode=""
   if [[ "$mode" == [4-7]00 ]]; then printf 'private'; else printf 'exposed'; fi
 }
 
 # _inv_age_row: the age key that decrypts this setup's files.
 _inv_age_row() {
   case "$(_inv_age_key)" in
-    private) ui_ok "Age key" "$DOT_SECRETS_AGE_KEY" ;;
-    exposed) ui_warn "Age key" "others can read $DOT_SECRETS_AGE_KEY: chmod 600 it" ;;
+    private) ui_ok "Age key" "$DOT_SECRET_AGE_KEY" ;;
+    exposed) ui_warn "Age key" "others can read $DOT_SECRET_AGE_KEY: chmod 600 it" ;;
     *) ui_info "Age key" "none: dot secret init" ;;
   esac
 }

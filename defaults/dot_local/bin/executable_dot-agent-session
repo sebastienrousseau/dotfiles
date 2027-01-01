@@ -26,11 +26,53 @@ usage() {
   printf 'Usage: dot-agent-session [--role ROLE] [--via WORD... --] <agent> [args...]\n'
 }
 
+# resolve_agent_bin AGENT: on PATH, else where dot looks too. A shell whose
+# mise is not active has no mise tools on PATH, and a native installer may
+# have written outside it; what dot ai can start must start here as well.
 resolve_agent_bin() {
-  type -P "$1" 2>/dev/null || {
-    printf 'dot-agent-session: %s: command not found\n' "$1" >&2
-    return 127
+  local folder broken="" found
+  # bash names a file that cannot be run too, when PATH has no better one.
+  found="$(type -P "$1" 2>/dev/null)" && [[ -x "$found" ]] && printf '%s\n' "$found" && return 0
+  for folder in "$HOME/.local/bin" "$HOME/.kimi-code/bin" \
+    "$HOME/.claude/local" "$HOME/.npm-global/bin" \
+    "${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"; do
+    [[ ! -f "$folder/$1" || ! -x "$folder/$1" ]] || {
+      printf '%s\n' "$folder/$1"
+      return 0
+    }
+    [[ ! -L "$folder/$1" || -e "$folder/$1" ]] || broken="$folder/$1"
+  done
+  # A cleaner or a cut update takes the program of Claude Code, not its link.
+  [[ -z "$broken" ]] || {
+    printf 'dot-agent-session: %s leads to a program that is gone. To repair it: dot ai install %s\n' "$broken" "$1" >&2
+    return 3
   }
+  printf 'dot-agent-session: %s: command not found (dot ai install %s)\n' "$1" "$1" >&2
+  return 127
+}
+
+# repair_agent AGENT: a cleaner takes the program away again and again, so the
+# person at the terminal is offered the repair, and then what they asked for
+# starts. A script is not asked.
+repair_agent() {
+  local answer="" dot
+  [[ -t 0 && -t 2 ]] || return 127
+  # Graphviz has a program called dot as well.
+  dot="$HOME/.local/bin/dot"
+  [[ -x "$dot" ]] || dot="$(type -P dot)" && [[ "$("$dot" --version 2>/dev/null)" == "dot "[0-9]* ]] || return 127
+  printf 'Install %s again now, and go on? [Y/n] ' "$1" >&2
+  IFS= read -r answer || return 127
+  [[ "$answer" == "" || "$answer" == [yY]* ]] || return 127
+  "$dot" ai install "$1" >&2 || return 127
+}
+
+# find_agent AGENT: sets BIN, after a repair where its program is gone.
+find_agent() {
+  local rc=0
+  BIN="$(resolve_agent_bin "$1")" || rc=$?
+  [[ "$rc" -eq 3 ]] || return "$rc"
+  repair_agent "$1" || return 127
+  BIN="$(resolve_agent_bin "$1")" || return 127
 }
 
 # repo_slug NAME: the repository in at most 10 letters: as it is when it fits,
@@ -360,9 +402,10 @@ name_session() {
 
 # start_agent AGENT ARG...: run it in the session that the names give, or here.
 start_agent() {
-  local agent="$1" bin tmux_bin="${DOT_TMUX:-tmux}"
+  local agent="$1" bin BIN tmux_bin="${DOT_TMUX:-tmux}"
   shift
-  bin="$(resolve_agent_bin "$agent")" || return $?
+  find_agent "$agent" || return $?
+  bin="$BIN"
 
   if is_passthrough "$agent" "$@"; then
     exec ${VIA[@]+"${VIA[@]}"} "$bin" "$@"

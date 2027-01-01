@@ -56,8 +56,14 @@ import Vectors.Seal
 import Vectors.Host
 import Vectors.Caches
 import Vectors.Fonts
+import Vectors.Forms
+import Vectors.DryRuns
+import Vectors.Options
+import Vectors.Scenes
 import Vectors.Heal
 import Vectors.Reads
+import Vectors.Effects
+import Vectors.Find
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -194,3 +200,9 @@ def main : IO Unit := do
   write "fonts-install" FontsVectors.rows
   write "heal-report" HealVectors.rows
   write "reads" ReadsVectors.rows
+  write "forms" FormsVectors.rows
+  write "dry-runs" DryRunsVectors.rows
+  write "options" OptionsVectors.rows
+  write "scenes" ScenesVectors.rows
+  write "effects" EffectsVectors.rows
+  write "find" FindVectors.rows

@@ -19,20 +19,23 @@ mkdir -p "$WORK/docs" "$WORK/plugins/fleet" "$WORK/bin"
 cat >"$WORK/docs/ecosystem.toml" <<'EOF'
 [[component]]
 repo = "dot-fleet"
+own = true
 command = "dot fleet"
-kind = "plugin"
+kind = "part"
 home = ["plugins/fleet"]
-wave = 1
-latest_release = ""
+purpose = "Many computers"
+use = "Manage them from one"
 
 [[component]]
 repo = "dot"
+own = false
 command = "dot"
 kind = "cli"
 home = ["bin"]
-wave = 4
-latest_release = "0.0.1"
+purpose = "The command"
+use = "One name for all"
 EOF
+printf '# Own\n\n<!-- BEGIN GENERATED: docs/ecosystem.toml -->\n<!-- END GENERATED -->\n\nAfter it.\n' >"$WORK/README.md"
 printf '# Ecosystem\n\nProse stays.\n\n<!-- BEGIN GENERATED: docs/ecosystem.toml -->\nold\n<!-- END GENERATED -->\n\nMore prose.\n' \
   >"$WORK/docs/ECOSYSTEM.md"
 
@@ -51,28 +54,43 @@ test_start "generate_writes_the_table"
 gen
 assert_equals "0" "$rc" "generation succeeds"
 doc="$(cat "$WORK/docs/ECOSYSTEM.md")"
-assert_contains "| \`dot-fleet\` | \`dot fleet\` | plugin | \`plugins/fleet\` | 1 | ships inside .dotfiles |" "$doc" "a row per component"
-assert_contains "| \`dot\` | \`dot\` | cli | \`bin\` | final split | 0.0.1 |" "$doc" "wave 4 and a release render"
+assert_contains "| [\`dot-fleet\`](https://github.com/sebastienrousseau/dot-fleet) | \`dot fleet\` | part | Many computers | \`plugins/fleet\` | its own |" "$doc" "a row per component"
+assert_contains "| \`dot\` | \`dot\` | cli | The command | \`bin\` | this one |" "$doc" "no link where no repository is"
 assert_contains "Prose stays." "$doc" "text outside the markers is kept"
 assert_contains "More prose." "$doc" "on both sides"
+readme="$(cat "$WORK/README.md")"
+assert_contains "| [\`dot-fleet\`](https://github.com/sebastienrousseau/dot-fleet) (\`dot fleet\`) | Many computers | Manage them from one |" "$readme" "the README has the same component"
+assert_contains "| \`dot\` | The command | One name for all |" "$readme" "a command that is the name is not said twice"
+
+test_start "the_readme_of_another_repository"
+printf 'Ours.\n<!-- BEGIN GENERATED: docs/ecosystem.toml -->\n<!-- END GENERATED -->\n' >"$WORK/other.md"
+gen --readme "$WORK/other.md" --check
+assert_equals "1" "$rc" "an empty table is stale"
+gen --readme "$WORK/other.md"
+assert_contains "One name for all" "$(cat "$WORK/other.md")" "the list is written"
+gen --readme "$WORK/other.md" --check
+assert_equals "0" "$rc" "and is current then"
+printf 'No marks.\n' >"$WORK/none.md"
+gen --readme "$WORK/none.md"
+assert_equals "1:No marks." "$rc:$(cat "$WORK/none.md")" "a README without the marks is refused, and left alone"
 
 test_start "fresh_table_passes_check"
 gen --check
 assert_equals "0" "$rc" "a regenerated table is current"
 
 test_start "hand_edit_fails_check"
-sed -i.bak 's/| 1 | ships inside .dotfiles |/| 2 | ships inside .dotfiles |/' "$WORK/docs/ECOSYSTEM.md"
+sed -i.bak 's/| its own |/| elsewhere |/' "$WORK/docs/ECOSYSTEM.md"
 gen --check
 assert_equals "1" "$rc" "a hand edit to the table fails"
 
 test_start "toml_change_without_regeneration_fails_check"
 gen
-sed -i.bak 's/wave = 1/wave = 2/' "$WORK/docs/ecosystem.toml"
+sed -i.bak 's/Many computers/One computer/' "$WORK/docs/ecosystem.toml"
 gen --check
 assert_equals "1" "$rc" "a TOML change the table does not show fails"
 
 test_start "missing_home_fails"
-sed -i.bak 's/wave = 2/wave = 1/; s|plugins/fleet|plugins/gone|' "$WORK/docs/ecosystem.toml"
+sed -i.bak 's|plugins/fleet|plugins/gone|' "$WORK/docs/ecosystem.toml"
 gen --check
 assert_equals "1" "$rc" "a home path that does not exist fails"
 assert_contains "plugins/gone" "$out" "and is named"

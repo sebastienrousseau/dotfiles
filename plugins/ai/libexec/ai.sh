@@ -15,6 +15,8 @@ SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/ai-roster.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ai-roster.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 # shellcheck source=../../../lib/dot/agent-sandbox.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/agent-sandbox.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/ai-commands.sh
@@ -44,7 +46,7 @@ source "$SCRIPT_DIR/ai/pattern-file.sh"
 
 PATTERN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai/patterns"
 AI_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/ai"
-AI_STATUS_TTL="${DOT_AI_STATUS_TTL:-${DOTFILES_AI_STATUS_TTL:-300}}"
+AI_STATUS_TTL="${DOT_AI_STATUS_TTL:-300}"
 AI_STATUS_CACHE_FILE="${AI_CACHE_DIR}/status.tsv"
 
 # Fallback to source tree if patterns don't exist in config (common in CI).
@@ -108,7 +110,7 @@ _ai_refresh_status_cache() {
   local total=${#ai_entries[@]}
   ui_spinner_start "Probing $total AI tools (cached for ${AI_STATUS_TTL}s)"
 
-  local jobs="${DOT_AI_PROBE_JOBS:-${DOTFILES_AI_PROBE_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}}"
+  local jobs="${DOT_AI_PROBE_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
   local probe_dir
   probe_dir="$(mktemp -d)"
 
@@ -256,7 +258,7 @@ _ai_tool_bin() {
 _ai_ensure_installed() {
   local tool="$1" tool_bin="$2" rc=0
   has_command "$tool_bin" && return 0
-  ui_warn "$tool" "not installed"
+  ui_warn "$tool" "$(ai_why_missing "$tool_bin" "$tool")"
   if ! ai_install_method "$tool_bin" >/dev/null; then
     ui_err "$tool" "no installer available for $tool_bin"
     exit 1

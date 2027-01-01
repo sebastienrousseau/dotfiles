@@ -124,10 +124,10 @@ rc=0' "$out" "and succeeds"
 # ── plugins/secret ──────────────────────────────────────────────────────────
 printf '#!/bin/sh\nexit 44\n' >"$WORK/bin/security"
 chmod +x "${WORK:?}/bin/security"
-secret() { (PATH="$WORK/bin:$PATH" DOT_SECRETS_AGE_KEY="$WORK/no-key" DOT_SECRETS_STORE_DIR="$WORK/store" && source "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" && "$@"); }
+secret() { (PATH="$WORK/bin:$PATH" DOT_SECRET_AGE_KEY="$WORK/no-key" DOT_SECRET_STORE_DIR="$WORK/store" && source "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" && "$@"); }
 mkdir -p "$WORK/store" && : >"$WORK/store/k.age"
 test_start "a_mac_uses_its_keychain"
-out="$(DOTFILES_SECRETS_PROVIDER='' OSTYPE=darwin24 secret dot_secrets_provider)"
+out="$(DOT_SECRET_PROVIDER='' OSTYPE=darwin24 secret dot_secrets_provider)"
 assert_equals "0 macos-keychain" "$? $out" "and says so with success"
 test_start "a_secret_that_is_not_there_is_a_failure"
 secret dot_secrets_get_macos k

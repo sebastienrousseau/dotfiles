@@ -343,10 +343,20 @@ theorem after_dashes_nothing_is_refused (t : Tables) (key : String) (rest : List
   simp only [refuses]
   split <;> simp [meetsUnknown]
 
-/-- **Every option a manifest declares is taken**, in both spellings, by a
-command that is built. -/
+/-- **Every option a manifest declares is taken**, in both spellings and with
+its value, by a command that is built. -/
 theorem declared_options_are_taken :
-    ∀ o ∈ real.options, refuses real o.key ["--" ++ o.a] = false ∧ (o.b = "" ∨ refuses real o.key ["-" ++ o.b] = false) := by
+    ∀ o ∈ real.options, let value := if o.c = "" then [] else ["-1"]
+      refuses real o.key (("--" ++ o.a) :: value) = false ∧
+      (o.b = "" ∨ refuses real o.key (("-" ++ o.b) :: value) = false) := by
+  decide +kernel
+
+/-- **No command starts with an option that lacks its value**, unless another
+program reads its options. Before 0.2.584 `dot ui select --prompt` never
+ended, and nine others stopped half way. -/
+theorem a_value_is_never_missing :
+    ∀ o ∈ real.options, o.c ≠ "" → (record real.passes o.key).map (·.a) ≠ some "options" →
+      refuses real o.key ["--" ++ o.a] = true ∧ (o.b = "" ∨ refuses real o.key ["-" ++ o.b] = true) := by
   decide +kernel
 
 /-- Without arguments, for all of them at once. -/

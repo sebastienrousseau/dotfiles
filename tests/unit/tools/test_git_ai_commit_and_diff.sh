@@ -77,6 +77,15 @@ EDITOR=editor ai git-ai-commit n --provider claude
 assert_file_not_exists "$HOME/mode" "without --edit no editor opens"
 git -C "$REPO" commit -qm three
 
+test_start "commit_outside_a_repository"
+mkdir -p "$HOME/no-repository"
+outside="$(
+  cd "$HOME/no-repository" && GIT_CEILING_DIRECTORIES="$HOME" bash "$REPO_ROOT/defaults/dot_local/bin/executable_git-ai-commit" --provider claude 2>&1 </dev/null
+  echo "rc=$?"
+)"
+assert_contains "rc=1" "$outside" "it stops"
+assert_contains "no-repository is not a git repository" "$outside" "no agent is asked about nothing"
+
 test_start "commit_refuses"
 ai git-ai-commit y --provider claude
 assert_equals "1" "$RC" "nothing staged exits 1"

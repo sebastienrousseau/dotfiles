@@ -35,7 +35,7 @@ _dot_part_missing_stop() {
   [[ "$_NAME_KIND" != dom ]] || return 0
   while IFS='|' read -r kind _ _ parts _; do
     [[ "$kind" == grp && " $parts " == *" $1 "* ]] || continue
-    echo "dot: 'dot $1' is a part of dot that is not installed here [dot.cli.E0001]" >&2
+    echo "dot: 'dot $1' is a part of dot that is not installed here; 'dot cli install $1 --yes' installs it [dot.cli.E0001]" >&2
     exit 127
   done <"${BASH_SOURCE[0]%/*}/data/groups.txt"
 }

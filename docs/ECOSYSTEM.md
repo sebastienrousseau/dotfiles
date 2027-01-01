@@ -7,56 +7,65 @@ render_with_liquid: false
 
 # Ecosystem
 
-**`dotfiles` is the lead repository of a lockstep product family** (`dotfiles`, `dot-ai`, `dot-ui`, `dot-mcp`, `dot-policy`, `dot-top`, `dotfiles.github.io`; see [ADR-019](adr/ADR-019-family-repository-split.md) and [ADR-021](adr/ADR-021-family-lockstep-version.md)). Bundled plugins remain in-tree behind strict manifest boundaries until the family release driver and plugin template pass their dry runs (Decision D4). This page is the CI-checked inventory of what lives where.
+**`dotfiles` is the lead repository of a family that is released together,
+with one version** ([ADR-019](adr/ADR-019-family-repository-split.md),
+[ADR-021](adr/ADR-021-family-lockstep-version.md)). This page says what each
+member does and where it lives; CI checks the tables.
 
 ## What lives where
 
-| Component | Where it lives | Why not a separate repo |
+| Component | Where it lives | Why there |
 |---|---|---|
 | `dot` CLI | `bin/dot` + `plugins/<domain>/` + `lib/dot/` (plus the remaining `scripts/dot/commands/` routes) | It is the product. Splitting it from the configuration it manages would create a version-skew problem between the CLI and the config schema it reads (`defaults/.chezmoidata.toml`). |
 | Configuration tree | `defaults/` (chezmoi source, rebased via `.chezmoiroot`) | Same reason, inverted: the config depends on the CLI's template data. |
 | **MCP governance surface and server** | `plugins/mcp/` → `dot mcp`, server in `defaults/dot_local/share/dot-mcp/` (Go), discovery card at `.well-known/mcp/server-card.json` | See below. |
 | **A2A agent card** | `.well-known/agent-card.json`, shown by `dot agent card show --a2a` and checked by `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
-| The screen of `dot ai` | `defaults/dot_local/share/dot-ai/` (Rust: [ADR-026](adr/ADR-026-terminal-programs-in-rust.md)) | Tested by `rust-helpers.yml`. Ships as part of the config tree; useless without it. |
-| `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Rust) | Tested by `rust-helpers.yml`. Same reasoning. |
+| The screen of `dot ai` | `defaults/dot_local/share/dot-ai/` (Rust: [ADR-026](adr/ADR-026-terminal-programs-in-rust.md)) | Developed in [`dot-ai`](https://github.com/sebastienrousseau/dot-ai); a copy is here, for an apply that compiles it. |
+| `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Rust) | Developed in [`dot-ui`](https://github.com/sebastienrousseau/dot-ui); a copy is here for the same reason. |
 | **WASM verifier** | `lib/wasm-tools/` (Rust, crate `dot-sys`), built for `wasm32-wasip1` and run under `wasmtime` by `dot attest verify` | See below. |
 | Module registry | `docs/registry.json` + schema in `docs/schema/`, served over Pages, validated by `tools/ci/check-registry.sh` | A JSON document, not a service. |
 | Packaging recipes | `pkg/` (brew, scoop, aur, nix, docker) | The *published* taps are separate repos and have to be — see the next table. |
 | Documentation site | `docs/` → `tools/docs/build-site.sh` → `doc.dotfiles.io` via `pages.yml` | Built from the same tree it documents; a docs repo would drift by construction. |
 
-## Repositories, now and planned
+## Every component and its repository
 
-Each component below ships inside this repository today and moves to its
-own repository in the plan's extraction order (P3): the least coupled
-first, then the AI and secrets surfaces, then themes and diagnostics, and
-finally the split of what remains into the `dot` CLI and the `dotfiles`
-configuration. The table is generated from
-[`ecosystem.toml`](ecosystem.toml) and checked in CI.
+Each component has a repository of its own, or gets one: the least coupled
+went first. For now the folders named below ship with the dotfiles too.
+This table and the one in the README of every repository come from
+[`ecosystem.toml`](ecosystem.toml), and CI compares them.
 
 <!-- BEGIN GENERATED: docs/ecosystem.toml -->
 <!-- Do not edit: run `make generate` after changing docs/ecosystem.toml. -->
 
-| Repository | Command | Kind | Lives today in | Extraction wave | Latest release |
+| Repository | Command | Kind | What it does | Folders here | Its repository |
 |---|---|---|---|---|---|
-| `dot-fleet` | `dot fleet` | plugin | `plugins/fleet` | 1 | ships inside .dotfiles |
-| `dot-attest` | `dot attest` | plugin | `plugins/attest` | 1 | ships inside .dotfiles |
-| `dot-security` | `dot security` | plugin | `plugins/security` | 1 | ships inside .dotfiles |
-| `dot-ui` | `dot-ui` | binary | `defaults/dot_local/share/dot-ui`, `plugins/ui` | 1 | ships inside .dotfiles |
-| `dot-mcp` | `dot mcp` | plugin | `plugins/mcp`, `defaults/dot_local/share/dot-mcp` | 1 | ships inside .dotfiles |
-| `dot-policy` | `dot-policy` | binary | `defaults/dot_local/share/dot-policy` | 1 | ships inside .dotfiles |
-| `dot-secrets` | `dot secret` | plugin | `plugins/secret` | 2 | ships inside .dotfiles |
-| `dot-agent` | `dot agent` | plugin | `plugins/agent` | 2 | ships inside .dotfiles |
-| `dot-ai` | `dot ai` | plugin | `plugins/ai`, `defaults/dot_local/share/dot-ai` | 1 | ships inside .dotfiles |
-| `dot-theme` | `dot theme` | plugin | `plugins/theme` | 3 | ships inside .dotfiles |
-| `dot-doctor` | `dot doctor` | plugin | `plugins/doctor` | 3 | ships inside .dotfiles |
-| `dot` | `dot` | cli | `bin/dot`, `lib/dot`, `plugins` | final split | ships inside .dotfiles |
-| `dotfiles` | `chezmoi apply` | distro | `defaults` | final split | ships inside .dotfiles |
+| [`dotfiles`](https://github.com/sebastienrousseau/dotfiles) | `chezmoi apply` | distro | The configuration of your shells, editor, terminal and tools, and the release that holds all the others together | `defaults` | its own |
+| `dot` | `dot` | cli | The command that every part below belongs to, and the library that they use | `bin/dot`, `lib/dot`, `plugins` | this one |
+| [`dot-ai`](https://github.com/sebastienrousseau/dot-ai) | `dot ai` | program | One screen for all your AI coding agents, with the same keys for each | `plugins/ai`, `defaults/dot_local/share/dot-ai` | its own |
+| [`dot-ui`](https://github.com/sebastienrousseau/dot-ui) | `dot-ui` | program | The tables, lists, menus and steps that `dot` draws | `plugins/ui`, `defaults/dot_local/share/dot-ui` | its own |
+| [`dot-top`](https://github.com/sebastienrousseau/dot-top) | `dot top` | program | What the computer and its AI agents are doing | `plugins/top` | its own |
+| [`dot-mcp`](https://github.com/sebastienrousseau/dot-mcp) | `dot mcp` | program | A read-only MCP server about your setup, and the audit of the others | `plugins/mcp`, `defaults/dot_local/share/dot-mcp` | its own |
+| [`dot-policy`](https://github.com/sebastienrousseau/dot-policy) | `dot-policy` | program | Decides what an AI agent may run, above a floor that no setting lowers | `defaults/dot_local/share/dot-policy` | its own |
+| [`dot-agent`](https://github.com/sebastienrousseau/dot-agent) | `dot agent` | part | The modes, checkpoints and the log of AI agents | `plugins/agent` | its own |
+| [`dot-fleet`](https://github.com/sebastienrousseau/dot-fleet) | `dot fleet` | part | The state, updates and signed reports of many computers, by your own SSH | `plugins/fleet` | its own |
+| [`dot-secret`](https://github.com/sebastienrousseau/dot-secret) | `dot secret` | part | Secrets in the keychain or encrypted with age, and short-lived SSH certificates | `plugins/secret` | its own |
+| [`dot-security`](https://github.com/sebastienrousseau/dot-security) | `dot security` | part | Firewall, disk encryption, screen lock, DNS, telemetry and USB | `plugins/security` | its own |
+| [`dot-attest`](https://github.com/sebastienrousseau/dot-attest) | `dot attest` | part | A record of what is installed and how it is set up | `plugins/attest` | its own |
+| [`dot-tool`](https://github.com/sebastienrousseau/dot-tool) | `dot tool` | part | The tools on a computer, with pinned versions, by mise | `plugins/tool` | its own |
+| [`dot-session`](https://github.com/sebastienrousseau/dot-session) | `dot session` | part | Named tmux sessions that survive a restart | `plugins/session` | its own |
+| `dot-theme` | `dot theme` | part | One palette for every program, from a wallpaper, for light and dark | `plugins/theme` | this one |
+| `dot-doctor` | `dot doctor` | part | Health checks, repair, backup and rollback | `plugins/doctor` | this one |
+| `dot-shell` | `dot shell` | part | The aliases, history and startup caches of your shells | `plugins/shell` | this one |
+| `dot-system` | `dot system` | part | Updates, cleanup and scheduled maintenance | `plugins/system` | this one |
+| [`dotfiles.github.io`](https://github.com/sebastienrousseau/dotfiles.github.io) |  | site | The website [dotfiles.io](https://dotfiles.io) |  | its own |
+| [`homebrew-tap`](https://github.com/sebastienrousseau/homebrew-tap) | `brew install` | index | The formula that Homebrew reads | `pkg/brew` | its own |
+| [`scoop-bucket`](https://github.com/sebastienrousseau/scoop-bucket) | `scoop install` | index | The manifest that Scoop reads | `pkg/scoop` | its own |
 
 <!-- END GENERATED -->
 
-## Repositories that genuinely are separate
+## Repositories for package managers
 
-Three, and only because the tooling requires an external repository:
+Three, which the package managers ask for:
 
 | Repo | Why it must be separate | Kept in sync by |
 |---|---|---|
@@ -102,9 +111,9 @@ file that is there.
 
 ## The three satellites the checklist asks about
 
-### MCP — in-repo, and now a real server
+### MCP — a server in its own repository, the audit here
 
-`dot mcp` has two faces, both in-repo.
+`dot mcp` has two faces.
 
 The **governance surface** is the older one: `dot mcp check` validates
 MCP policy and audits the supply chain of the MCP servers *you* have
@@ -115,8 +124,8 @@ JSON-RPC 2.0 over newline-delimited frames on stdin/stdout. It
 implements `initialize`, `notifications/initialized`, `ping`,
 `tools/list`, `tools/call`, `resources/list`, `resources/read`,
 `resources/templates/list` and `logging/setLevel`, and shuts down
-cleanly on EOF. It is a Go module,
-[`defaults/dot_local/share/dot-mcp`](../defaults/dot_local/share/dot-mcp/README.md),
+cleanly on EOF. It is a Go module, developed in
+[`dot-mcp`](https://github.com/sebastienrousseau/dot-mcp) and
 deployed to `~/.local/bin/dot-mcp` alongside `dot-ui` and `dot-ai`.
 
 Four tools are served, all read-only, each a fixed `dot` argument vector
@@ -147,16 +156,6 @@ the card was corrected to match:
 
 The A2A card's `entrypoints.mcp` was updated from `dot mcp --strict
 --json` to `dot mcp serve` for the same reason.
-
-Even so, the *repository* conclusion is unchanged: this surface belongs
-in-repo. It reads the workstation's own state, its declared transport is
-the CLI binary this repo ships, and a satellite would need to depend on
-this repo for every datum it serves.
-
-**When that would change:** if it grew a real network transport, or
-served data about a machine other than the one it runs on, it would
-become a deployable artefact with its own lifecycle — and a satellite
-would then be right.
 
 ### LSP — does not exist, and should not
 
@@ -221,20 +220,14 @@ which releases with it.
 
 ## The rule
 
-A satellite repository is justified when a component has **an
-independent release cadence and an independent consumer**. Both, not
-either.
+A component gets a repository of its own when somebody can want it, read it
+or leave it out **without the rest**: one agent screen, one policy checker,
+one part of `dot`. It keeps the version of the family, so there is no table
+of which version fits which ([ADR-019](adr/ADR-019-family-repository-split.md),
+[ADR-021](adr/ADR-021-family-lockstep-version.md)).
 
-- `homebrew-tap` — both (Homebrew's cadence, Homebrew's users).
-- `dot mcp` — neither: it releases with the CLI and its only consumer
-  is an agent already on this machine.
-- `lib/wasm-tools` — has a consumer (`dot attest verify`), but not an
-  independent one: it ships and versions with the CLI.
-
-Splitting a component that fails this test moves complexity from a
-directory boundary (free, enforced by review) to a repository boundary
-(a release, a version constraint, a CI pipeline, and a place for
-skew to hide).
+What only another component uses stays with it: `lib/wasm-tools` has one
+caller, `dot attest verify`, and is released with it.
 
 ## Corrections made while auditing this page
 

@@ -67,7 +67,7 @@ cat >"$BIN/chezmoi" <<EOF
 #!$REAL_BASH
 printf 'chezmoi %s\n' "\$*"
 # What the secrets policy exported to the commands dot runs.
-printf 'inherited auto_load=%s\n' "\${DOTFILES_SECRETS_AUTO_LOAD:-unset}"
+printf 'inherited auto_load=%s\n' "\${DOT_SECRET_AUTO_LOAD:-unset}"
 exit 0
 EOF
 # Belt and braces: `security` is the macOS keychain CLI the provider would
@@ -115,10 +115,10 @@ _run() {
   shift
   PATH="$BIN:/usr/bin:/bin" \
     DOTFILES_SHOW_LOGO=0 \
-    DOTFILES_SECRETS_PROVIDER="${FORCE_PROVIDER-pass}" \
-    DOT_SECRETS_HOME="$WORK/secrets-home" \
-    DOT_SECRETS_STORE_DIR="$WORK/secrets-home/store" \
-    DOT_SECRETS_INDEX_FILE="$WORK/secrets-home/index.txt" \
+    DOT_SECRET_PROVIDER="${FORCE_PROVIDER-pass}" \
+    DOT_SECRET_HOME="$WORK/secrets-home" \
+    DOT_SECRET_STORE_DIR="$WORK/secrets-home/store" \
+    DOT_SECRET_INDEX_FILE="$WORK/secrets-home/index.txt" \
     "$REAL_BASH" "$script" "$@" </dev/null >"$OUT" 2>"$ERR" || rc=$?
   cat "$ERR" >&2
   printf '%s' "$rc"
@@ -179,7 +179,7 @@ assert_file_contains "$OUT" "chezmoi edit-encrypted $HOME/.config/chezmoi/encryp
 rm -f "$HOME/.config/chezmoi/key.txt"
 
 # [secrets.policy] auto_load reaches the commands dot runs as
-# DOTFILES_SECRETS_AUTO_LOAD: true -> 1, false -> 0, and only the policy
+# DOT_SECRET_AUTO_LOAD: true -> 1, false -> 0, and only the policy
 # table counts, not an auto_load key elsewhere in the data file.
 test_start "the_policy_auto_load_is_exported_to_child_commands"
 mkdir -p "$HOME/.config/chezmoi"

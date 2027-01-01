@@ -24,7 +24,7 @@ store_with() {
     XDG_STATE_HOME="$SANDBOX_HOME/.local/state" XDG_CACHE_HOME="$SANDBOX_HOME/.cache" \
     XDG_DATA_HOME="$SANDBOX_HOME/.local/share" WORK="$WORK" PATH="$STUBS:$WORK/base" \
     NO_COLOR=1 TERM=dumb TMPDIR="$WORK" USER=tester ${COV_ENV[@]+"${COV_ENV[@]}"} \
-    DOTFILES_SECRETS_PROVIDER="$1" DOT_SECRETS_HOME="$BOX" DOT_SECRETS_AGE_KEY="$WORK/identity" \
+    DOT_SECRET_PROVIDER="$1" DOT_SECRET_HOME="$BOX" DOT_SECRET_AGE_KEY="$WORK/identity" \
     "$BASH" "$REPO_ROOT/bin/dot" secret set DEMO 2>&1)" || RC=$?
 }
 listed() { { cat "$BOX/index.txt" 2>/dev/null || true; } | grep -cxF DEMO || true; }

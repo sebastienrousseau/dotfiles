@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+
+# The release of a part of dot, for every repository that holds one (P2.11).
+# The repository of the part calls it for a signed tag vX.Y.Z, so no part has a
+# build of its own, and the attestation says that this workflow made the file.
+# reusable-part-check.yml packs the part and tries it; then the checksums are
+# signed (keyless, Sigstore), GitHub attests the file, and a draft holds them for
+# the owner. The caller grants contents, id-token and attestations: write.
+
+name: Part release (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      part:
+        description: The part, by the word that dot calls it
+        required: true
+        type: string
+      dot:
+        description: The commit of sebastienrousseau/dotfiles with the dot and the tools to use
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    uses: ./.github/workflows/reusable-part-check.yml
+    with:
+      part: ${{ inputs.part }}
+      dot: ${{ inputs.dot }}
+
+  publish:
+    name: Draft for the owner
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # make the draft
+      id-token: write # sign without a key
+      attestations: write # say which workflow made the file
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ inputs.part }}
+          path: dist
+      - name: The tag is signed and names this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PART: ${{ inputs.part }}
+        run: |
+          set -euo pipefail
+          test -f "dist/dot-$PART-${GITHUB_REF_NAME#v}.tar.gz"
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.sha')"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag" --jq '.verification.verified')" = true
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.4
+      - name: Sign the checksums, and check them as a user would
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum --strict -c SHA256SUMS
+          cosign sign-blob --yes --bundle=SHA256SUMS.sigstore.json SHA256SUMS
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+            --certificate-identity-regexp '^https://github\.com/sebastienrousseau/dotfiles/\.github/workflows/reusable-part-release\.yml@' \
+            --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+            --certificate-github-workflow-ref "$GITHUB_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+      - name: Draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PART: ${{ inputs.part }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "dot-$PART $GITHUB_REF_NAME" --generate-notes dist/*

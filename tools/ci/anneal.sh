@@ -59,12 +59,25 @@ def rows(path):
     return [line.split("\t") for line in lines if line and not line.startswith("#")]
 
 
+def count(items):
+    return len([item for item in items.split(",") if item.strip()])
+
+
+def other_arguments(unit, program):
+    """The functions that take another number of arguments than their claim."""
+    takes = dict(re.findall(r"^pub const fn (\w+)\(([^)]*)\)", (root / program).read_text(), re.M))
+    claims = re.findall(r'"rust-path-v1::(\w+)"\s+\[([^\]]*)\]', (folder / unit / "Spec.lean").read_text())
+    return [f"{unit}: {name} takes {count(takes[name])} arguments, its claim {count(given)}"
+            for name, given in claims if name in takes and count(takes[name]) != count(given)]
+
+
 programs, proved, problems = {}, {}, []
 for unit, program in rows(folder / "units.tsv"):
     names = json.loads((folder / unit / "request.json").read_text())["scope"]["roots"]
     faults = {row[1] for row in rows(folder / unit / "wrong.tsv")}
     problems += [f"{unit}: no fault shows that the proof of {name} says something"
                  for name in names if name not in faults]
+    problems += other_arguments(unit, program)
     proved.setdefault(program, set()).update(names)
 for program, name, reason in rows(folder / "not-proved.tsv"):
     programs.setdefault(program, {})[name] = reason

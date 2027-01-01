@@ -5,9 +5,9 @@
 set -euo pipefail
 unset CDPATH # with it, cd may go elsewhere, and prints where
 
-# Dotfiles CLI Entry Point - v0.2.583
+# Dotfiles CLI Entry Point - v0.2.584
 
-VERSION="0.2.583"
+VERSION="0.2.584"
 
 # Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
 if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
@@ -58,6 +58,28 @@ _dot_hook_fast "$@"
 # before the install has none, so default it here or every chezmoi call
 # from that shell sees the script as pending (drift). An explicit 0 stays.
 export DOTFILES_AI="${DOTFILES_AI:-1}"
+
+# _dot_renamed OLD NEW: a variable that has another name since 0.2.584 (ADR-027).
+# dot and what it starts read the new one; the old one works until 0.2.585.
+_dot_renamed() {
+  [[ -n "${!1:-}" ]] || return 0
+  [[ -n "${!2:-}" ]] || export "$2=${!1}"
+  unset "$1" # so that what dot starts does not say it again
+  [[ ! -t 2 ]] || printf 'dot: %s is now %s; the old name works until 0.2.585\n' "$1" "$2" >&2
+}
+_dot_renamed DOTFILES_SECURITY_MODE DOT_SECURITY_MODE
+_dot_renamed DOTFILES_FLEET_HOSTS DOT_FLEET_HOSTS
+_dot_renamed DOTFILES_FLEET_ID DOT_FLEET_ID
+_dot_renamed DOTFILES_FLEET_STORE DOT_FLEET_STORE
+_dot_renamed DOTFILES_SECRETS_PROVIDER DOT_SECRET_PROVIDER
+_dot_renamed DOTFILES_SECRETS_AUTO_LOAD DOT_SECRET_AUTO_LOAD
+_dot_renamed DOTFILES_SECRETS_BUCKET_NAMES DOT_SECRET_BUCKET_NAMES
+_dot_renamed DOTFILES_SECRETS_STRICT_MODE DOT_SECRET_STRICT_MODE
+_dot_renamed DOT_SECRETS_HOME DOT_SECRET_HOME
+_dot_renamed DOT_SECRETS_STORE_DIR DOT_SECRET_STORE_DIR
+_dot_renamed DOT_SECRETS_INDEX_FILE DOT_SECRET_INDEX_FILE
+_dot_renamed DOT_SECRETS_AGE_KEY DOT_SECRET_AGE_KEY
+_dot_renamed DOT_SECRETS_SERVICE_PREFIX DOT_SECRET_SERVICE_PREFIX
 
 # The same for mise's tools: templates ask whether go is there, so without
 # mise's directory on PATH (a background job, the shell that ran install.sh)

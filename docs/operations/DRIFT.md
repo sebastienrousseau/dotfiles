@@ -52,8 +52,8 @@ class is unknown; `2` if a prerequisite (chezmoi, git) is missing.
 
 `.github/workflows/drift-detection.yml` runs
 `bash plugins/doctor/libexec/drift-dashboard.sh --json` (the script behind
-`dot doctor drift show`) against a fresh checkout of `main` every day
-at 04:00 UTC. If `total != 0` it opens (or updates) a tracking issue
+`dot doctor drift show`) every day at 04:00 UTC, after it installed `main`
+in a new home: right after an install nothing may differ. If `total != 0` it opens (or updates) a tracking issue
 labelled `type:chore`, `drift` and `priority:medium` with the JSON
 summary; the full `chezmoi diff` and `chezmoi status` are attached to
 the run as the `drift-report-*` workflow artifact.

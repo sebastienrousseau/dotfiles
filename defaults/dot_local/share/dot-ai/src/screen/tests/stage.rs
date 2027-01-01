@@ -48,6 +48,10 @@ impl Stage {
             palette: String::new(),
             plain: true,
             still: false,
+            board: Board {
+                folder: self.folder.path.join("agents"),
+                socket: None,
+            },
             now: || 1_000_000,
         }
     }

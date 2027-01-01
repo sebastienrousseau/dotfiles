@@ -102,5 +102,5 @@ if [[ $failures -eq 0 ]]; then
 fi
 
 ui_fail "Verification" "$failures check(s) failed"
-ui_info "Hint" "Run 'dot doctor fix' then re-run 'dot verify'"
+ui_info "Hint" "Run 'dot doctor fix', then this again"
 exit 1

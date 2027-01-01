@@ -144,7 +144,7 @@ scene_secret_check() {
   : >"$TREE/.git"
   mkdir -p "$WORK/box"
   echo DEMO >"$WORK/box/index.txt"
-  SANDBOX_ENV+=(DOTFILES_SECRETS_STRICT_MODE=1 DOTFILES_SECRETS_PROVIDER=pass DOT_SECRETS_HOME="$WORK/box")
+  SANDBOX_ENV+=(DOT_SECRET_STRICT_MODE=1 DOT_SECRET_PROVIDER=pass DOT_SECRET_HOME="$WORK/box")
   printf 'diff --git a/x b/x\n+++ b/x\n@@ -0,0 +1 @@\n+plain words\n' >"$WORK/staged"
   [[ "$2" == ok ]] || printf '+api_key = "made-up-value"\n' >>"$WORK/staged"
   [[ "$3" != fail ]] || printf '+found-in-the-store\n' >>"$WORK/staged"

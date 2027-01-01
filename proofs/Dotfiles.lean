@@ -6,6 +6,7 @@ import Dotfiles.Aliases
 import Dotfiles.Checks
 import Dotfiles.Cost
 import Dotfiles.Dispatch
+import Dotfiles.Effects
 import Dotfiles.DispatchFacts
 import Dotfiles.Download
 import Dotfiles.Events
@@ -59,5 +60,10 @@ import Dotfiles.Seal
 import Dotfiles.Host
 import Dotfiles.Caches
 import Dotfiles.Fonts
+import Dotfiles.Forms
+import Dotfiles.DryRuns
+import Dotfiles.Options
+import Dotfiles.Scenes
 import Dotfiles.Heal
 import Dotfiles.Reads
+import Dotfiles.Find

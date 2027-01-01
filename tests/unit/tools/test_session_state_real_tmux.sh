@@ -62,6 +62,15 @@ assert_equals "" "$(state CLA-harbor-review)" "and on no other"
 test_start "outside_tmux_the_hook_asks_no_tmux"
 printf '{"hook_event_name":"Stop","session_id":"s-out","cwd":"/x"}' | bash "$REPO_ROOT/plugins/cli/libexec/hook.sh" --agent claude
 assert_equals 0 "$?" "and goes well"
+mkdir "$WORK/asked"
+printf '#!/bin/sh\necho "$*" >>"%s/asked/log"\n' "$WORK" >"$WORK/asked/tmux"
+chmod +x "${WORK:?}/asked/tmux"
+: >"$WORK/asked/log"
+for where in "|%1" "$SOCKET,1,0|" "$SOCKET,1,0|x%1" "$SOCKET,1,0|%1x"; do
+  printf '{"hook_event_name":"Stop","session_id":"s-out","cwd":"/x"}' |
+    PATH="$WORK/asked:$PATH" TMUX="${where%|*}" TMUX_PANE="${where#*|}" bash "$REPO_ROOT/plugins/cli/libexec/hook.sh" --agent claude
+done
+assert_equals "" "$(grep dot_state "$WORK/asked/log")" "nor with no server, no pane, or a name that is no pane"
 
 test_start "the_picker_shows_the_state"
 event CLA-harbor UserPromptSubmit

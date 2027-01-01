@@ -59,6 +59,25 @@ _ai_tool_dangling() {
   return 1
 }
 
+# ai_why_missing <bin> <tool>: why it cannot start, and the command that helps.
+# On macOS a cleaner took the program of Claude Code away, and left its link.
+ai_why_missing() {
+  if _ai_tool_dangling "$1"; then
+    printf 'its program is gone, an update or a cleaner removed it; to repair it: dot ai install %s\n' "$2"
+  else
+    printf 'not installed: dot ai install %s\n' "$2"
+  fi
+}
+
+# _ai_drop_dead_link <bin>: a link to nothing goes before the vendor's
+# installer, which cannot write its program through it.
+_ai_drop_dead_link() {
+  local dir
+  for dir in "$HOME/.local/bin" "$HOME/.kimi-code/bin" "$HOME/.amp/bin" "$HOME/.grok/bin"; do
+    [[ ! -L "$dir/$1" || -e "$dir/$1" ]] || rm -f "${dir:?}/$1"
+  done
+}
+
 # ai_prepare <bin>...: the prerequisites these tools need, offered with
 # consent before anything installs: mise for mise-installed tools, and curl
 # for native installers. Returns 1 when no route to install any of them is
@@ -144,6 +163,7 @@ ai_install_tool() {
   case "$method" in
     native:*)
       command -v curl >/dev/null 2>&1 || return 2
+      _ai_drop_dead_link "$bin"
       _ai_native_install "${method#native:}" "$label" && _ai_tool_present "$bin"
       ;;
     mise:*)

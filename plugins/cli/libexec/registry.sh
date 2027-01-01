@@ -178,14 +178,14 @@ _registry_download_index() {
     return 127
   fi
   tmp="$(mktemp "${cache_file}.XXXXXX")"
-  if ! _registry_curl "$url" "$tmp"; then
+  if ! _registry_get "$url" "$tmp"; then
     rm -f "$tmp"
     _registry_stale_cache "$cache_file" && return 0
     ui_err "registry" "could not fetch $url" >&2
     return 1
   fi
   # A missing signature is not a fetch error: _registry_accept reports it.
-  _registry_curl "$url.minisig" "$tmp.minisig" || rm -f "$tmp.minisig"
+  _registry_get "$url.minisig" "$tmp.minisig" || rm -f "$tmp.minisig"
   _registry_accept "$tmp" "$tmp.minisig" "$url" "$cache_file" || rc=$?
   rm -f "$tmp" "$tmp.minisig"
   return "$rc"
@@ -243,7 +243,7 @@ _registry_archive_is_safe() {
 ## _registry_download_archive <url> <output> <sha256> <label>
 _registry_download_archive() {
   local url="$1" archive="$2" expected="$3" label="$4" archive_size actual
-  if ! _registry_curl "$url" "$archive" 60; then
+  if ! _registry_get "$url" "$archive" 60; then
     ui_err "install" "could not download $url"
     return 1
   fi

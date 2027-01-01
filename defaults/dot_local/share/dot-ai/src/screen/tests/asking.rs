@@ -8,9 +8,12 @@
 
 use super::super::commands::{Command, KEYS, TABLE};
 use super::super::*;
-use super::stage::{AGENT, Stage, click, command, finish, hides, press, send, shows, text, wait};
+use super::stage::{
+    AGENT, Stage, click, command, finish, hides, press, send, settle, shows, text, wait,
+};
 use crate::provider::{Progress, Tool};
 use crate::threads::Item;
+use crate::watch::Event;
 use petitcarnets::testing::TestProgram;
 use std::collections::HashSet;
 use std::fs;
@@ -345,14 +348,19 @@ fn dot_is_asked_and_its_answer_is_a_page() {
         press(&mut test, "esc");
         hides(&test, says);
     }
-    let mut world = stage.world();
-    world.program = "/no/dot".into();
-    let screen = Screen::new(world, "");
-    let link = screen.link();
-    let mut test = TestProgram::new(screen, 120, 50);
-    Screen::wake_with(&link, test.sender());
-    command(&mut test, "status");
-    wait(&mut test, "It did not start");
+    for (program, says) in [
+        ("/no/dot", "It did not start"),
+        ("", "dot of the dotfiles is missing"),
+    ] {
+        let mut world = stage.world();
+        world.program = program.into();
+        let screen = Screen::new(world, "");
+        let link = screen.link();
+        let mut test = TestProgram::new(screen, 120, 50);
+        Screen::wake_with(&link, test.sender());
+        command(&mut test, "status");
+        wait(&mut test, says);
+    }
 }
 
 #[test]
@@ -597,4 +605,120 @@ fn a_command_of_claude_code_that_is_done_elsewhere_says_how() {
     let mut screen = Screen::new(stage.world(), "");
     screen.live[0].talk.commands.push(own);
     assert!(!screen.is_elsewhere("/vim") && !screen.is_elsewhere("/unknown"));
+}
+
+#[test]
+fn a_command_that_starts_an_ai_tool_is_no_paid_prompt_by_accident() {
+    let stage = Stage::new(AGENT);
+    let asks = "run it in a shell. Enter again sends it";
+    for text in [
+        "cd ~/Code/draft && claude --resume f9505b79",
+        "cd a && cd b && codex resume",
+        "claude -c",
+        "cd x && claude",
+    ] {
+        let mut test = stage.open(120, 50);
+        test.type_text(text);
+        press(&mut test, "enter");
+        shows(&test, asks);
+        assert_eq!(test.model().composer.value(), text, "it is still there");
+        assert!(test.model().talk().items.is_empty(), "nothing was sent");
+    }
+    // The person means it: the key again.
+    let mut test = stage.open(120, 50);
+    test.type_text("claude -c");
+    press(&mut test, "enter");
+    press(&mut test, "enter");
+    wait(&mut test, "Done now.");
+    // Another key between is another thought: it asks anew.
+    let mut test = stage.open(120, 50);
+    test.type_text("claude -c");
+    press(&mut test, "enter");
+    test.type_text("x");
+    press(&mut test, "enter");
+    shows(&test, asks);
+}
+
+#[test]
+fn a_message_about_a_command_is_sent_at_once() {
+    let stage = Stage::new(AGENT);
+    for text in [
+        "claude is slow, why?",
+        "explain cd x && claude --resume",
+        "claude",
+        "cd x && make test",
+        "cd x && make",
+        "make -j8",
+        "codex resumes badly",
+    ] {
+        let mut test = stage.open(120, 50);
+        send(&mut test, text);
+        wait(&mut test, "Done now.");
+    }
+    // In a thread that has begun it may well be an answer.
+    let mut test = stage.open(120, 50);
+    send(&mut test, "hello");
+    wait(&mut test, "Done now.");
+    send(&mut test, "claude --resume x");
+    hides(&test, "run it in a shell");
+}
+
+/// What the rest of `dot` was told last of the session `s1`.
+fn told(stage: &Stage) -> String {
+    let record = stage.folder.path.join("agents/claude/s1.json");
+    let event = fs::read(record).ok().and_then(|r| Event::parse(&r));
+    event.map_or(String::new(), |event| {
+        assert!(event.folder.ends_with("/harbor"), "{}", event.folder);
+        event.state
+    })
+}
+
+#[test]
+fn the_rest_of_dot_knows_of_an_agent_that_waits_for_the_person() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 50);
+    assert_eq!(told(&stage), "", "nothing was asked of an agent yet");
+    send(&mut test, "hello");
+    wait(&mut test, "Done now.");
+    finish(&mut test);
+    assert_eq!(told(&stage), "idle");
+    send(&mut test, "ask me");
+    wait(&mut test, "make install");
+    assert_eq!(told(&stage), "blocked");
+    settle(&mut test);
+    test.type_text("y");
+    wait(&mut test, "It ran.");
+    finish(&mut test);
+    assert_eq!(told(&stage), "idle");
+    send(&mut test, "wait");
+    wait(&mut test, "Working on it");
+    assert_eq!(told(&stage), "running");
+    drop(test);
+    assert_eq!(told(&stage), "gone", "the screen ended, and its agent");
+}
+
+#[test]
+fn a_session_that_a_thread_leaves_is_gone() {
+    let stage = Stage::new(AGENT);
+    let mut screen = Screen::new(stage.world(), "");
+    let later = || 1_000_060;
+    let head = &mut screen.live[0].talk.head;
+    (head.agent, head.session) = ("claude".into(), "s1".into());
+    head.folder = "/harbor".into();
+    screen.live[0].talk.state = State::Working;
+    screen.tell();
+    assert_eq!(told(&stage), "running");
+    screen.live[0].talk.head.session = "s2".into();
+    screen.world.now = later;
+    screen.tell();
+    assert_eq!(told(&stage), "gone");
+    let gone = fs::read(stage.folder.path.join("agents/claude/s1.json")).unwrap();
+    let gone = Event::parse(&gone).unwrap();
+    assert_eq!(
+        (gone.event.as_str(), gone.second),
+        ("SessionEnd", 1_000_060)
+    );
+    let other = stage.folder.path.join("agents/claude/s2.json");
+    let other = Event::parse(&fs::read(other).unwrap()).unwrap();
+    assert_eq!(other.state, "running");
 }

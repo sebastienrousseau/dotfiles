@@ -22,12 +22,27 @@ system_module() {
 
 [[ "${1:-}" != show ]] || exec bash "$_SYSTEM_DIR/libexec/system/host.sh" "${@:2}"
 
+# system_clean ARGS...: --logs, wherever it stands, rotates the logs; that asks
+# nothing, so a --yes beside it is fine. Without it the build caches are pruned
+# (P9).
+system_clean() {
+  local arg logs=0
+  local -a rest=()
+  for arg in "$@"; do
+    case "$arg" in
+      --logs) logs=1 ;;
+      --yes | -y) ;;
+      *) rest+=("$arg") ;;
+    esac
+  done
+  ((logs == 0)) || system_module log-rotate ${rest[@]+"${rest[@]}"}
+  system_module clean-caches "$@"
+}
+
 case "${1:-} ${2:-}" in
-  "clean --logs") system_module log-rotate "${@:3}" ;;
   "settings show") system_module settings-show "${@:3}" ;;
   "settings apply") system_module tune "${@:3}" ;;
 esac
-# `clean` alone, or with --caches/--yes, prunes the build caches (P9).
-[[ "${1:-}" != clean ]] || system_module clean-caches "${@:2}"
+[[ "${1:-}" != clean ]] || system_clean "${@:2}"
 [[ "${1:-}" != update ]] || system_module upgrade "${@:2}"
 system_module "$@"

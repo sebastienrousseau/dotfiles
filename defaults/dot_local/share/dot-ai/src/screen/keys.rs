@@ -6,11 +6,12 @@
 use super::frame::{self, Click};
 use super::menu::{Choice, Source};
 use super::timeline::Action;
-use super::{BACK, Command, EMPTY, Focus, LEAVE, Message, Screen};
+use super::{BACK, Command, EMPTY, Focus, LEAVE, Message, SHELL, Screen};
 use crate::decide;
 use crate::threads::Item;
 use petitcarnets as tea;
 use std::process::Command as Program;
+use std::time::Duration;
 
 /// How many rows the wheel turns.
 const WHEEL: isize = 3;
@@ -20,6 +21,13 @@ pub(super) const FOLLOW: &str = "\x1b[?2031h";
 /// The end of that: a program that did not ask would read it as keys.
 pub const FOLLOW_NO_MORE: &str = "\x1b[?2031l";
 
+/// Asks the terminal around the tmux for its background (OSC 11, passed
+/// through). A tmux answers that question with what it heard at its start; the
+/// terminal's new answer goes to the tmux, which then knows it too.
+const ASK_AROUND: &str = "\x1bPtmux;\x1b\x1b]11;?\x1b\x1b\\\x1b\\";
+/// How long that takes at most, before the tmux is asked again.
+const AROUND: Duration = Duration::from_millis(300);
+
 /// Lends the terminal to `program`, which gives it back with `then`.
 pub(super) fn lend(program: Program, then: Message) -> tea::Cmd<Message> {
     let run = tea::exec(program, move |_| then);
@@ -27,8 +35,42 @@ pub(super) fn lend(program: Program, then: Message) -> tea::Cmd<Message> {
 }
 
 impl Screen {
+    /// Asks which ground the terminal has now: not every terminal says when it
+    /// turned light or dark.
+    fn ask_ground(&mut self, is_echo: bool) -> tea::Cmd<Message> {
+        if !is_echo {
+            self.ground_asked = (self.world.now)();
+        }
+        let own = tea::request_background_color();
+        if self.world.plain {
+            return own;
+        }
+        // Once more a moment later: a tmux around may still have told the old
+        // one, also where the person's own tmux is not ours.
+        let mut asks = vec![own, tea::tick(AROUND, |_| Message::Ground)];
+        if decide::asks_around(self.world.stays_in.is_some(), self.world.plain, is_echo) {
+            asks.push(tea::raw(ASK_AROUND));
+        }
+        tea::batch(asks)
+    }
+
     /// What the person or the terminal did.
     pub(super) fn person(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {
+        let by_hand = matches!(msg, tea::Msg::KeyPress(_) | tea::Msg::MouseClick(_));
+        if by_hand && self.asked_long_ago() {
+            return tea::batch([self.ask_ground(false), self.does(msg)]);
+        }
+        self.does(msg)
+    }
+
+    /// Whether the last question for the ground is not from just now.
+    fn asked_long_ago(&self) -> bool {
+        // Either way: the clock may have been set back.
+        let since = (self.world.now)().abs_diff(self.ground_asked);
+        decide::is_reached(since, decide::ASKED_LONG_AGO)
+    }
+
+    fn does(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {
         match msg {
             tea::Msg::KeyPress(key) => {
                 let is_letter = !key.text.is_empty();
@@ -60,7 +102,8 @@ impl Screen {
             // terminal may have another ground than at the start.
             msg @ (tea::Msg::Focus | tea::Msg::ColorScheme(_)) => {
                 self.window(&msg);
-                return tea::request_background_color();
+                let is_echo = matches!(msg, tea::Msg::ColorScheme(_)) && !self.asked_long_ago();
+                return self.ask_ground(is_echo);
             }
             other => self.window(&other),
         }
@@ -99,7 +142,8 @@ impl Screen {
         if name == "ctrl+c" {
             return self.cancel();
         }
-        if !matches!(name.as_str(), "ctrl+d" | "ctrl+x" | "esc") {
+        let sends_it = name == "enter" && self.again == SHELL;
+        if !sends_it && !matches!(name.as_str(), "ctrl+d" | "ctrl+x" | "esc") {
             self.again = "";
         }
         if self.menu.is_some() {
@@ -293,7 +337,7 @@ impl Screen {
                 if let Some(cmd) = self.run_text(&text) {
                     return cmd;
                 }
-                if self.is_elsewhere(&text) {
+                if self.is_elsewhere(&text) || self.is_for_a_shell(&text) {
                     return tea::Cmd::none();
                 }
                 self.composer.set_value("");

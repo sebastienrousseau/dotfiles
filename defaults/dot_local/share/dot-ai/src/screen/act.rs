@@ -7,7 +7,7 @@ use super::commands::Command;
 use super::keys::lend;
 use super::menu::Choice;
 use super::theme::Theme;
-use super::{Focus, Message, News, Screen};
+use super::{Focus, Message, NO_DOT, News, Screen};
 use crate::changes;
 use crate::provider::{Access, Answer, Kind, accesses};
 use crate::sanitise::marked;
@@ -345,8 +345,9 @@ impl Screen {
             Command::Commit => &["sh", "-c", "git add --all && git commit"],
             Command::Push => &["git", "push", "--set-upstream", "origin", "HEAD"],
             Command::PullRequest => &["gh", "pr", "create"],
-            Command::Login => &[dot, "ai", "login", &head.agent],
+            Command::Login if !dot.is_empty() => &[dot, "ai", "login", &head.agent],
             Command::Memory => &["sh", "-c", EDIT, "sh", &self.world.editor, told_in],
+            _ if dot.is_empty() => &["echo", NO_DOT],
             _ => &[dot, "ai", "start", &head.agent],
         };
         // What it says stays to be read before the screen covers it.

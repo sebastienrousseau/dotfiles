@@ -11,6 +11,8 @@ for _dot_agent_cmd in claude codex copilot goose crush amp cn kimi perplexity ag
   eval "$_dot_agent_cmd() {
     if type -P dot-agent-session >/dev/null; then
       dot-agent-session $_dot_agent_cmd \"\$@\"
+    elif [[ -x \"\$HOME/.local/bin/dot-agent-session\" ]]; then
+      \"\$HOME/.local/bin/dot-agent-session\" $_dot_agent_cmd \"\$@\"
     else
       command $_dot_agent_cmd \"\$@\"
     fi

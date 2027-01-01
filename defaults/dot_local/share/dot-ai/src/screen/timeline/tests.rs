@@ -71,6 +71,23 @@ fn the_work_of_a_turn_that_is_over_is_one_line() {
 }
 
 #[test]
+fn why_an_agent_was_stopped_is_never_folded_away() {
+    let why = "The limit is reached.";
+    // A last tool was under way when the agent was stopped.
+    let items = [
+        Item::User("go".into()),
+        tool("make", Progress::Done, ""),
+        Item::Note(why.into()),
+        tool("make", Progress::Done, ""),
+    ];
+    for open in [&[][..], &[0]] {
+        let rows = drawn(&items, open, None);
+        let said = rows.iter().filter(|row| *row == why).count();
+        assert_eq!(said, 1, "{rows:?}");
+    }
+}
+
+#[test]
 fn an_opened_fold_shows_the_work_and_the_output() {
     let rows = drawn(&items(), &[0, 2], None);
     assert_eq!(

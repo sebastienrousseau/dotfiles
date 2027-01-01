@@ -56,6 +56,15 @@ _scan() {
   printf '%s' "$hits" | grep -vE '^\s*$' || true
 }
 
+# ── a file read from a substitution ─────────────────────────────────
+# bash 3.2 reads nothing from `source <(...)` and says nothing: a test that did
+# so passed on Linux and looked at an empty shell on a Mac. The tests count here.
+test_start "nothing_is_sourced_from_a_substitution"
+PORTABLE_DIRS+=(tests)
+hits="$(_scan '^[^#]*(source|[[:space:]]\.) <\(')"
+unset 'PORTABLE_DIRS[${#PORTABLE_DIRS[@]}-1]'
+assert_equals "" "$hits" "write a file, then read that"
+
 # ── bash 4 builtins ──────────────────────────────────────────────────
 test_start "no_mapfile_or_readarray"
 hits="$(_scan '^[^#]*\b(mapfile|readarray)\b')"

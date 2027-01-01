@@ -44,6 +44,19 @@ count_entries() {
   echo "$n"
 }
 
+# --- mise's tools without a prompt ---
+
+test_start "a_shell_without_a_prompt_finds_the_tools_of_mise"
+home_mise="$SANDBOX/mise"
+shims="$home_mise/.local/share/mise/shims"
+mkdir -p "$shims" "$home_mise/.local/bin"
+found="$(zshenv_eval "$home_mise" "$BASE_PATH" 2 '$PATH')"
+assert_equals "$shims" "${found##*:}" "zsh: last, so that they hide nothing"
+assert_equals "1" "$(count_entries "$shims" "$found")" "and once"
+found="$(env -i HOME="$home_mise" PATH="$BASE_PATH" bash -c '. "$1"; . "$1"; printf "%s" "$PATH"' _ "$REPO_ROOT/defaults/dot_bashrc")"
+assert_equals "$shims" "${found##*:}" "bash: the same"
+assert_equals "1" "$(count_entries "$shims" "$found")" "and once"
+
 # --- XDG base directories and ZDOTDIR ---
 
 home_plain="$SANDBOX/plain"

@@ -2,6 +2,56 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.584] - 2027-01-01
+
+### Added
+
+- `dot cli install <part> --yes` installs a part of `dot` that is not on your computer. The dotfiles name the one file they accept, by its SHA-256, and the part is there whole or not at all.
+- `dot cli install` and `dot cli list --available` work when the site of the registry does not answer: they take the same file from the repository on GitHub, and check the same signature.
+- The nightly drift scan installs the dotfiles before it looks. It compared an empty home before, and reported every file.
+- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. Every option of every command is accounted for now. 273 lines that people type are replayed as well, each with its exit status, its words and its changes.
+- Every command that offers `--dry-run` is run with it and without, in a home in which the real run has something to do: the preview changes no file, tells no other program to change anything, and pauses no agent.
+- A proof says what each feature flag brings on Linux and on macOS, and a test holds the real files to it. A new flag needs such a proof.
+
+### Changed
+
+- The variables of `dot fleet`, `dot secret` and `dot security` begin with the name of their part: `DOT_FLEET_HOSTS`, `DOT_SECRET_PROVIDER`, `DOT_SECURITY_MODE` and so on. The old names, such as `DOTFILES_FLEET_HOSTS`, work until 0.2.585, and `dot` tells the new one on a terminal. The manual lists them.
+- `dot-launch-or-focus` is `dot-session-focus`. The old name works until 0.2.585.
+- `dot-ai-tui`, `DOTFILES_AI_STATUS_TTL` and `DOTFILES_AI_PROBE_JOBS` are gone, as 0.2.583 said. The next `dot apply` removes the program of that name.
+
+### Fixed
+
+- A table cell of `dot-ui` stays as wide as its column when its text ends with a mark that joins the space after it, such as U+070F.
+- `dot secret init` without `age` leaves no empty folder behind.
+- `dot config save` outside a git repository says so. It asked an AI provider for a message about nothing and then stopped without a reason; it also says now that nothing was committed when nobody answers its question.
+- Messages no longer name commands that are gone (`dot verify`, `dot remove`, `dot mcp doctor`), and a test looks for such names; `dot help --manual` no longer puts `file://` before a web address when it finds no program to open it.
+- `dot system clean --yes --logs` rotates the logs. Only `--logs` as the first word was taken, and the command refused the order that its own usage line gives.
+- `dot agent mode run plan -- make` runs `make`. The `--` was taken for the command.
+- The head of `dot` has the right version on a system image that has only the folders of `dot`. It said "unknown".
+- `dot config update --dry-run` makes no folder for a log that it does not write.
+- `dot ai` opens when a program named `dot` that is not ours does not answer: it has five seconds to say what it is.
+- `dot doctor status` counts a missing zsh as a hint in an account without dotfiles, where nothing needs it. It was a failure, so the command ended with 1 on a fresh Linux and with 0 on a Mac.
+- `dot ai` does not take the `dot` of Graphviz for its own. It showed the help of Graphviz as the agent's answer where ours was missing or came later on `PATH`; now it says what is missing.
+- A click on "+ New" in `dot ai` goes to the box to write in, also from the search field.
+- `dot doctor check --ai` works where `dot` is not in `~/.local/bin`, as from a package or mise, and sends the problems that it has just found. It ran a second check first, and ended with a shell error there.
+- `--output -` prints to the terminal or the next program in `dot tool export`, `dot fleet posture export` and `dot ai gateway export`, as it did in `dot shell alias export`. They made a file named `-`.
+- An option without its value is refused before the command starts, for every command of `dot`. `dot ui select --prompt` never ended, and `dot fleet apply --host`, `dot secret cert new --ttl` and seven others stopped with `unbound variable`. Such a command now exits with 64; `dot attest` and `dot doctor perf` exited with 2.
+- A file on `PATH` that cannot be run no longer hides the AI tool of that name behind it. The word ended with `Permission denied`.
+- mise's tools, such as `node` and `codex`, are found in a shell without a prompt too: a script, an editor, `zsh -c`.
+- When a cleaner such as CleanMyMac has removed the program of Claude Code, `claude`, `dot ai` and `dot doctor` say so. Typing `claude` offers to install it again and then goes on with what you typed, `--resume` included. They said `command not found` or `not installed`.
+- `dot doctor` warns when `dot` and the source of your files have different versions.
+- `dot ai status`, the bar of tmux and the notification know of an agent in `dot ai` that waits for you.
+- `dot ai` asks before it sends a command that starts an AI tool, such as `cd x && claude --resume`, to an agent as a paid prompt.
+- `claude`, `codex` and the other AI tools start from every shell where `dot ai` can start them. A shell without mise's tools on its `PATH` said `command not found`.
+- `dot ai` follows a terminal that turns from light to dark while it is open, also one that does not say so. The chosen thread had white text on a light block. Inside a tmux that is not ours it asks again a moment later, because that tmux may still tell the old colour.
+- `dot ai` shows the tmux bar of the dotfiles at the bottom: session, folder and time.
+- tmux asks the terminal for its background when you come back to its window. Programs in it, `dot ai` too, kept the colours of before a change that the terminal did not report.
+- In an account where no dotfiles are set up, `dot doctor` and `dot doctor status` no longer call it a fault that their files are missing. `dot theme`, `dot config status`, `diff` and `export`, and the AI gateway name `dot config init` as the next step, and a missing program names the page that says how to get it.
+- `dot-policy` and the `dot-ai` of a package are found in `/usr/local/bin` and `/usr/bin`. With an AI policy, every tool call of an agent was refused there.
+- `dot fleet status` shows the version when `dot` came as a package, and `dot agent card check` and `dot mcp check` find their cards there.
+- `dot doctor check --benchmark` and `dot doctor rollback state-layout` work where `dot` came as a package. Both looked for a script that no package has.
+- The policy hook names `dot ai policy check`, which says what to do, when `dot-policy` is missing.
+
 ## [0.2.583] - 2027-01-01
 
 ### Added
@@ -3051,6 +3101,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.584]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.583...v0.2.584
 [0.2.583]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.582...v0.2.583
 [0.2.582]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.581...v0.2.582
 [0.2.581]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.580...v0.2.581

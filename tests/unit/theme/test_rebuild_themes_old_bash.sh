@@ -54,5 +54,6 @@ rebuild "$WORK/none"
 assert_equals "1|" "$RC|$OUT" "it builds nothing"
 assert_contains "'dot theme rebuild' needs bash >= 4" "$ERR" "it says why"
 assert_contains "brew install bash" "$ERR" "and how to go on"
+assert_contains "Nothing was changed" "$ERR" "and that all is as it was"
 
 print_summary

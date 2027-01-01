@@ -44,7 +44,7 @@ _env_emit_usage() {
 
 	Output:
 	  --output FILE   write to FILE (atomic mktemp + mv)
-	  default         stdout
+	  default, or -   stdout
 
 	Examples:
 	  dot tool export                     # print to stdout
@@ -195,7 +195,7 @@ dot_env_emit() {
 
   body="$(_env_emit_manifest "$mise_raw")"
   rendered="$(_env_emit_render "$format" "$pretty" "$body")"
-  if [[ -n "$output" ]]; then
+  if [[ -n "$output" && "$output" != - ]]; then
     _env_emit_save "$output" "$rendered"
   else
     printf '%s\n' "$rendered"

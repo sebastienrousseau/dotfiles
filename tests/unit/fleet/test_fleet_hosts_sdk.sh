@@ -15,10 +15,10 @@ source "$REPO_ROOT/lib/dot/fleet-hosts.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-fleet-hosts.XXXXXX")"
 WORK="$(cd "$WORK" && pwd)" # with one / where a Mac's TMPDIR leaves two: fish writes $HOME so
 trap 'rm -rf "$WORK"' EXIT
-export DOTFILES_FLEET_HOSTS="$WORK/fleet.toml"
+export DOT_FLEET_HOSTS="$WORK/fleet.toml"
 
 test_start "no_hosts_file_is_no_hosts"
-assert_equals "$WORK/fleet.toml" "$(fleet_hosts_file)" "the file DOTFILES_FLEET_HOSTS names"
+assert_equals "$WORK/fleet.toml" "$(fleet_hosts_file)" "the file DOT_FLEET_HOSTS names"
 assert_equals "" "$(fleet_hosts)" "nothing"
 assert_equals "" "$(fleet_agents alpha)" "and no agents"
 
@@ -46,14 +46,14 @@ assert_equals "claude codex" "$(fleet_agents alpha)" "the file's default"
 assert_equals "gemini" "$(fleet_agents beta)" "a host's own list"
 assert_equals "claude codex" "$(fleet_agents nobody)" "a host with none says nothing of its own"
 printf '[hosts.alpha]\nagents = ["claude"]\n' >"$WORK/only-host.toml"
-assert_equals "claude|" "$(DOTFILES_FLEET_HOSTS="$WORK/only-host.toml" fleet_agents alpha)|$(DOTFILES_FLEET_HOSTS="$WORK/only-host.toml" fleet_agents beta)" \
+assert_equals "claude|" "$(DOT_FLEET_HOSTS="$WORK/only-host.toml" fleet_agents alpha)|$(DOT_FLEET_HOSTS="$WORK/only-host.toml" fleet_agents beta)" \
   "no default: only the host that names some"
 
 test_start "agent_names_are_plain_ids"
 for bad in 'claude; rm -rf ~' '1claude' 'Claude' 'a$(id)'; do
   printf 'agents = ["%s"]\n' "$bad" >"$WORK/bad.toml"
   RC=0
-  out="$(DOTFILES_FLEET_HOSTS="$WORK/bad.toml" fleet_agents alpha)" || RC=$?
+  out="$(DOT_FLEET_HOSTS="$WORK/bad.toml" fleet_agents alpha)" || RC=$?
   assert_equals "1" "$RC" "$bad: refused"
   assert_contains "invalid agent name" "$out" "$bad: says why"
 done

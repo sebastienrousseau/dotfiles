@@ -209,7 +209,7 @@ dot attest export [<file>] [flags]           # write it to <file>, or to the def
 dot attest verify [<file>] [--json|-j] [--max-age|-a <secs>]  # verify <file>, or a fresh record
 ```
 
-Bare `dot attest` is `dot attest show`. Default file: `~/.local/state/dot/attest/attestations/workstation-attestation.json`. `dot attest show --fleet-store|-F <dir>` (or `DOTFILES_FLEET_STORE`) also writes the record to `<dir>/<fleet-id>/<hostname>/`, with `--fleet-id|-I <id>` (default `default`). `dot attest export` takes the same flags after the optional file (`dot attest export --fleet-store <dir>` writes the default file and the store). A missing option value, an unknown option or a stray word exits 2.
+Bare `dot attest` is `dot attest show`. Default file: `~/.local/state/dot/attest/attestations/workstation-attestation.json`. `dot attest show --fleet-store|-F <dir>` (or `DOT_FLEET_STORE`) also writes the record to `<dir>/<fleet-id>/<hostname>/`, with `--fleet-id|-I <id>` (default `default`). `dot attest export` takes the same flags after the optional file (`dot attest export --fleet-store <dir>` writes the default file and the store). A missing option value, an unknown option or a stray word exits 2.
 
 ### `dot config check`
 
@@ -456,7 +456,7 @@ dot fleet posture verify <file> [--signers <file>] [--max-age <secs>] [--json]  
 
 `dot fleet posture` reports six controls, each `pass`, `fail` or `unknown` (the check did not run, or gave no answer): `doctor`, `drift`, `commit_signing`, `agent_pins`, `agent_hooks` and `ai_policy`. `show` and `verify` exit 0 when all six pass and 1 otherwise; `verify` exits 2 when it rejects the file, and `export` exits 2 when it cannot sign. What a verified report proves, and what the file reveals, is in [Fleet Architecture](../01-concepts/04-fleet.md#signed-posture-reports).
 
-Fleet hosts are configured in `~/.config/dotfiles/fleet.toml` (`DOTFILES_FLEET_HOSTS` overrides the path). To collect attestations into a shared store, run `dot attest show --fleet-store <dir>` on each host.
+Fleet hosts are configured in `~/.config/dotfiles/fleet.toml` (`DOT_FLEET_HOSTS` overrides the path). To collect attestations into a shared store, run `dot attest show --fleet-store <dir>` on each host.
 
 ### `dot fleet apply`
 

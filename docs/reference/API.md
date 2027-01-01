@@ -199,6 +199,12 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_open_path` | dot\_open\_path `<path\|url>` — open it with the platform's own opener; 1 without an argument. |
 | `dot_require_platform` | dot\_require\_platform `<id...>` — exit 2 with a message unless dot\_platform\_id is one of them. |
 
+### `lib/dot/policy-program.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_policy_find` | dot\_policy\_find [BINDIR...]: set policy\_program, and policy\_floor, the rules that hold without a policy file. $DOT\_POLICY\_BIN, else the one an apply put into ~/.local/bin, else a package's. |
+
 ### `lib/dot/preflight.sh`
 
 | Function | Summary |
@@ -254,7 +260,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `warn` | Print warning message |
 | `info` | Print info message |
 | `ui_logo_once` | Print the dot logo once per process for interactive sessions. |
-| `dotfiles_version` | print the version in package.json, else $DOTFILES\_VERSION, else unknown. |
+| `dotfiles_version` | print the version in package.json, else in the settings of the dotfiles (a package has no package.json), else $DOTFILES\_VERSION, else that of the dot beside this library (an image has neither file), else unknown. |
 | `dot_command_summary` | dot\_command\_summary CMD: the command table's summary for CMD: the plugin's own `<domain> CMD` (bin/dot passes the domain as DOT\_DOMAIN), else a domain or full command spelled CMD; a generic line when the table has none. |
 | `dot_ui_command_banner` | dot\_ui\_command\_banner `<section>` [command] [args...] — print the logo and what the command does; nothing with --json. bin/dot says which command it is (DOT\_COMMAND); [command] is for a script run without it. |
 
@@ -267,6 +273,9 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_source_tree_or_say` | dot\_source\_tree, or say on stderr that there is none. |
 | `dot_chezmoi_tree` | Print the dotfiles tree that chezmoi itself names as its source. |
 | `dot_home_without_source` | Whether chezmoi names a source that is not there: nobody set up dotfiles in this account. |
+| `dot_no_source_here` | dot\_home\_without\_source, asked once. |
+| `dot_no_source_hint` | What to do in an account without dotfiles, in one line. |
+| `dot_program_hint` | dot\_program\_hint `<program>` — How to get `<program>`, which is missing here: by an apply where dotfiles are set up, else from its own repository. |
 | `dot_applied_tree` | Print the dotfiles tree to read what is applied from. |
 | `dot_source_without_git` | dot\_source\_without\_git `<tree>` — Say in one line why `<tree>`, chezmoi's source or empty, has no commit to go back to, and what to use instead. |
 | `dot_launcher_keep_running` | After files were put back: when ~/.local/bin/dot starts a release that is not there any more, which an update of a mise install removes, have it start the tree that chezmoi names, and print the folder that is gone. |

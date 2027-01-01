@@ -12,8 +12,8 @@ A plugin under plugins/<domain>/ may source:
   * its own files: a path from its own directory that does not climb out
     of plugins/<domain>/.
 
-It may also name, outside a comment, no script of the host (scripts/...) and
-no file of another plugin (plugins/<other>/...): in a repository of its own
+It may also name, outside a comment, no script of the host (scripts/...,
+install/..., tests/..., tools/..., benches/...) and no file of another plugin (plugins/<other>/...): in a repository of its own
 neither is there. It asks for `dot <domain> ...` instead (dot_ask). The parts
 that stay with dot itself, config and cli, may name the scripts of the host.
 
@@ -56,6 +56,7 @@ SDK_FILES = {
     "install-go-helper.sh",
     "parts.sh",
     "whole-file.sh",
+    "policy-program.sh",
     "provision-state.sh",
 }
 # These two stay with dot itself (P2.13): the scripts of the host are theirs.
@@ -65,6 +66,8 @@ SDK_FORM = re.compile(
     r"^\$\{DOT_SDK:-(?:[^{}]|\{[^}]*\})*\}/([A-Za-z0-9_.-]+)$|^\$DOT_SDK/([A-Za-z0-9_.-]+)$"
 )
 REACH = re.compile(r"(?<![\w-])(scripts|plugins)/([A-Za-z0-9_-]+)(/[A-Za-z0-9_./-]+)?")
+# The other folders with programs of the host. A package has none of them.
+ONLY_IN_A_CHECKOUT = re.compile(r"(?<![\w./-])(?:\$\{?\w+\}?/)?((?:install|tests|tools|benches)/[\w./-]+\.(?:sh|py))\b")
 # From a file's own folder to one of the checkout's: not there either, once
 # the part is installed by itself. dot's own library is the SDK's business.
 CLIMB = re.compile(
@@ -90,12 +93,14 @@ def target_of(raw: str) -> str:
     return tail.replace("$_HOOK_LIB", "lib/dot")
 
 
-def reaches(rel: str, line: str) -> list[str]:
+def reaches(rel: str, line: str, root: pathlib.Path) -> list[str]:
     """Each script of the host or file of another plugin that LINE names."""
     own = rel.split("/")[1]
     if line.lstrip().startswith("#"):
         return []
     climbs = [f"{rel} climb:{match.group(0)}" for match in CLIMB.finditer(line)]
+    if own not in HOST_PARTS:
+        climbs += [f"{rel} path:{match.group(1)}" for match in ONLY_IN_A_CHECKOUT.finditer(line) if not (root / "plugins" / own / "libexec" / match.group(1)).is_file()]
     return climbs + [
         f"{rel} path:{match.group(0)}"
         for match in REACH.finditer(line)
@@ -114,7 +119,7 @@ def edges(root: pathlib.Path) -> list[str]:
         except UnicodeDecodeError:
             continue
         for line in lines:
-            found.extend(reaches(rel, line))
+            found.extend(reaches(rel, line, root))
             match = SOURCE.match(line)
             if not match:
                 continue

@@ -188,7 +188,13 @@ assert_equals "3" "$(wc -l <<<"$OUT" | tr -d ' ')" "500 spans a line"
 assert_equals "1200" "$(jq -s "$SPANS | map(.spanId) | unique | length" <<<"$OUT")" "identical lines are still separate requests"
 
 test_start "usage_errors_and_the_network"
-for a in "--json" "--since soon" "--output" "--bogus" "extra"; do
+cd "$WORK" || exit 1
+gw
+plain="$OUT"
+gw --output -
+assert_equals "0|$plain" "$RC|$OUT" "--output - prints the spans"
+assert_false "test -e '$WORK/-'" "and makes no file of that name"
+for a in "--json" "--json --output -" "--since soon" "--output" "--bogus" "extra"; do
   gw $a
   assert_equals "64" "$RC" "export $a"
 done

@@ -63,10 +63,6 @@ printf '#!%s\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"%s/asked"\
 chmod +x "${WORK:?}/home/.local/bin/dot-ai"
 logs claude dot 0 2 1 2026-01-03T00:00:00Z
 assert_equals "0|4" "$RC|$(rows | wc -l | tr -d ' ')" "the run is written here"
-printf '#!%s\necho "old name: $*"\n' "$BASH" >"$TUI-tui"
-chmod +x "${WORK:?}/home/.local/bin/dot-ai-tui"
-logs claude dot 0 2 1 2026-01-03T00:00:00Z
-assert_equals "old name: --log-event claude dot 0 2 1 2026-01-03T00:00:00Z" "$OUT" "or by the program under its old name"
 assert_file_not_exists "$WORK/asked" "and nobody was asked"
 
 test_start "the_benchmark_turns_answers_into_speeds"

@@ -105,6 +105,112 @@ assert_equals "2" "$RC" "missing agent exits 2"
 DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" missing-agent
 assert_equals "127" "$RC" "unknown binary exits 127"
 
+test_start "an_agent_outside_the_path_of_the_shell_is_found_where_dot_looks"
+# A Mac whose shell had no mise tools on PATH: dot ai could start Claude, and
+# the word claude could not.
+for folder in .local/share/mise/shims .local/bin .kimi-code/bin .claude/local .npm-global/bin; do
+  far="$SANDBOX/far-home"
+  mkdir -p "$far/$folder"
+  printf '#!/bin/sh\necho "far agent: $*"\n' >"$far/$folder/far-agent"
+  chmod +x "${far:?}/$folder/far-agent"
+  HOME="$far" XDG_DATA_HOME="" MISE_DATA_DIR="" \
+    run_helper "$SANDBOX/code/staticdatagen" far-agent --version
+  assert_equals "0:far agent: --version" "$RC:$OUT" "found in $folder"
+  rm -rf "${far:?}"
+done
+mkdir -p "$far/.local/bin"
+ln -s "$far/gone/2.1.358" "$far/.local/bin/far-agent"
+HOME="$far" run_helper "$SANDBOX/code/staticdatagen" far-agent
+assert_equals "127" "$RC" "a link to nothing does not start"
+assert_contains "far-agent leads to a program that is gone. To repair it: dot ai install far-agent" "$OUT" "and says what is wrong"
+rm -rf "${far:?}"
+
+# The whole way round, in a terminal: the program goes, the word is typed, the
+# person says yes, and what they asked for starts, with every word of it.
+test_start "a_program_that_was_removed_is_repaired_and_goes_on"
+typed() { # ANSWER: what the person sees who types the word, and answers
+  python3 -I - "$1" "$far" "$SESSION_BIN" <<'PY' 2>&1
+import os, pty, select, sys, time
+answer, home, program = sys.argv[1:]
+pid, fd = pty.fork()
+if pid == 0:
+    env = {"HOME": home, "PATH": "/usr/bin:/bin", "TERM": "dumb"}
+    env.update({k: os.environ[k] for k in ("BASH_ENV", "PS4", "COV_TRACE_FILE", "COV_ROOT") if k in os.environ})
+    os.execve("/bin/bash", ["bash", program, "far-agent", "--version", "--resume", "a b"], env)
+said, sent, end = b"", False, time.time() + 20
+while time.time() < end:
+    if not select.select([fd], [], [], 0.5)[0]:
+        continue
+    try:
+        part = os.read(fd, 4096)
+    except OSError:
+        break
+    if not part:
+        break
+    said += part
+    if b"[Y/n]" in said and not sent:
+        os.write(fd, answer.encode() + b"\n")
+        sent = True
+print(said.decode(errors="replace"), "rc=%d" % os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+PY
+}
+for layout in versions/2.1.358 versions/bundles/2.1.358/claude; do
+  mkdir -p "$far/.local/bin"
+  ln -sfn "$far/.local/share/claude/$layout" "$far/.local/bin/far-agent"
+  # A dot that installs as the vendor does, unless there is no network.
+  cat >"$far/.local/bin/dot" <<EOF
+#!/bin/sh
+[ "\$1" != --version ] || { echo "dot 0.2.584"; exit 0; }
+[ ! -e "$far/offline" ] || { echo "no network: nothing was installed"; exit 1; }
+[ "\$*" = "ai install far-agent" ] || exit 9
+mkdir -p "$far/.local/share/claude/$layout"; rmdir "$far/.local/share/claude/$layout"
+printf '#!/bin/sh\nfor w in "\$@"; do echo "word: \$w"; done\n' >"$far/.local/share/claude/$layout"
+chmod +x "$far/.local/share/claude/$layout"
+EOF
+  chmod +x "${far:?}/.local/bin/dot"
+  for round in 1 2; do
+    out="$(typed "")"
+    assert_contains "word: a b" "$out" "$layout, time $round: it is repaired, and every word arrives"
+    assert_contains "rc=0" "$out" "and it ends well"
+    rm -rf "${far:?}/.local/share/claude/versions"
+  done
+  out="$(typed n)"
+  assert_contains "rc=127" "$out" "a no is a no"
+  assert_false "[[ -e '$far/.local/share/claude/versions' ]]" "and nothing was installed"
+  touch "$far/offline"
+  out="$(typed y)"
+  assert_contains "no network: nothing was installed" "$out" "without a network it says so"
+  assert_contains "rc=127" "$out" "and stops"
+  printf '#!/bin/sh\n[ "$1" = --version ] || touch "%s/drawn"\necho "dot - graphviz version 14"\n' "$far" >"$far/.local/bin/dot"
+  assert_contains "rc=127" "$(typed y)" "a dot that is the one of Graphviz installs nothing"
+  assert_false "[[ -e '$far/drawn' ]]" "and is not asked to"
+  rm -rf "${far:?}"
+done
+
+run_helper "$SANDBOX/code/staticdatagen" missing-agent
+assert_contains "dot ai install missing-agent" "$OUT" "one that is nowhere: how to get it"
+assert_contains "missing-agent: command not found" "$OUT" "and that it is not there, not that it broke"
+
+test_start "the_word_works_where_local_bin_is_not_on_the_path"
+far="$SANDBOX/far-home"
+mkdir -p "$far/.local/bin"
+printf '#!/bin/sh\necho "session: $*"\n' >"$far/.local/bin/dot-agent-session"
+chmod +x "${far:?}/.local/bin/dot-agent-session"
+word() { # SHELL OPTION...: what `claude --version` says there
+  env -i HOME="$far" PATH=/usr/bin:/bin TERM=dumb "$@" 2>&1 | tail -n 1
+}
+assert_equals "session: claude --version" \
+  "$(word bash --norc -ic "source '$REPO_ROOT/defaults/dot_config/bash/46-agent-session.bash'; claude --version")" "bash"
+if command -v zsh >/dev/null 2>&1; then
+  assert_equals "session: claude --version" \
+    "$(word "$(command -v zsh)" -f -ic "source '$ZSH_FRAGMENT'; claude --version")" "zsh"
+fi
+if command -v fish >/dev/null 2>&1; then
+  assert_equals "session: claude --version" \
+    "$(word "$(command -v fish)" --no-config -i -c "source '$FISH_FRAGMENT'; claude --version")" "fish"
+fi
+rm -rf "${far:?}"
+
 test_start "cold_launch_outside_tmux_creates_repo_session_for_agy"
 MOCK_SERVER_UP=0 MOCK_SESSIONS="" MOCK_CONTINUUM="on" \
   DOT_AGENT_FORCE_TTY=1 TMUX="" \

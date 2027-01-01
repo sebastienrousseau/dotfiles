@@ -317,7 +317,7 @@ profile = "workstation"
 ssh = "user@beta.test:2222"
 profile = "minimal"
 TOML
-export DOTFILES_FLEET_HOSTS="$HOSTS"
+export DOT_FLEET_HOSTS="$HOSTS"
 
 test_start "fleet_apply_help"
 out="$(fleet apply --help 2>&1)"
@@ -333,7 +333,7 @@ assert_equals 64 "$rc" "unknown flag is a usage error (64)"
 assert_contains "unknown flag '--bogus'" "$out" "flag echoed"
 
 test_start "fleet_apply_without_hosts_file"
-out="$(DOTFILES_FLEET_HOSTS="$TMP/nope.toml" fleet apply 2>&1)"
+out="$(DOT_FLEET_HOSTS="$TMP/nope.toml" fleet apply 2>&1)"
 rc=$?
 assert_equals 1 "$rc" "missing hosts file exits 1"
 assert_contains "no hosts file at $TMP/nope.toml" "$out" "path reported"
@@ -341,7 +341,7 @@ assert_contains "Hint" "$out" "hint printed"
 
 test_start "fleet_apply_with_empty_hosts_file"
 : >"$TMP/empty.toml"
-out="$(DOTFILES_FLEET_HOSTS="$TMP/empty.toml" fleet apply 2>&1)"
+out="$(DOT_FLEET_HOSTS="$TMP/empty.toml" fleet apply 2>&1)"
 rc=$?
 assert_equals 1 "$rc" "empty hosts file exits 1"
 assert_contains "hosts file is empty" "$out" "explains"
@@ -380,7 +380,7 @@ cat >"$TMP/bad.toml" <<'TOML'
 ssh = "user@evil';rm -rf /;'.com"
 profile = "x"
 TOML
-out="$(DOTFILES_FLEET_HOSTS="$TMP/bad.toml" fleet apply --cmd true 2>&1)"
+out="$(DOT_FLEET_HOSTS="$TMP/bad.toml" fleet apply --cmd true 2>&1)"
 rc=$?
 assert_equals 1 "$rc" "invalid target exits 1"
 assert_contains "invalid ssh target" "$out" "rejection message"

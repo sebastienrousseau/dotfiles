@@ -27,6 +27,8 @@ SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=../../../lib/dot/policy-program.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/policy-program.sh"
 
 POSTURE_DOT="$(cd "$SCRIPT_DIR/../../.." && pwd)/bin/dot"
 POSTURE_NS="dot-fleet-posture"
@@ -103,7 +105,9 @@ posture_signing() {
 # posture_policy: valid, invalid or unknown, from dot ai policy check, whose
 # checker (dot-policy) is built on apply and may not be there.
 posture_policy() {
-  if [[ ! -x "${DOT_POLICY_BIN:-$HOME/.local/bin/dot-policy}" ]]; then
+  local policy_program=""
+  dot_policy_find
+  if [[ ! -x "$policy_program" ]]; then
     echo unknown
   else
     local rc=0
@@ -218,7 +222,7 @@ posture_key() {
 }
 
 posture_export() {
-  local out="" program
+  local out="-" program
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --json | -j) shift ;; # it is JSON either way
@@ -237,7 +241,7 @@ posture_export() {
   [[ -s "$WORK/report.sig" ]] || posture_refuse "not signed: $(tail -n 1 "$WORK/err")"
   jq -n --rawfile report "$WORK/report" --rawfile signature "$WORK/report.sig" \
     '{schema: "fleet/signed-posture.v1", report: $report, signature: $signature}' >"$WORK/signed"
-  if [[ -z "$out" ]]; then
+  if [[ "$out" == - ]]; then
     cat "$WORK/signed"
     return
   fi

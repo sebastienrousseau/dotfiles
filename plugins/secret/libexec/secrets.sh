@@ -51,17 +51,17 @@ dot_load_secrets_policy_env() {
   # or dot itself (auto) when neither names one.
   SECRETS_PROVIDER_FROM=auto
   [[ -z "$provider" || "$provider" == auto ]] || SECRETS_PROVIDER_FROM=policy
-  [[ -z "${DOTFILES_SECRETS_PROVIDER:-}" ]] || SECRETS_PROVIDER_FROM=environment
+  [[ -z "${DOT_SECRET_PROVIDER:-}" ]] || SECRETS_PROVIDER_FROM=environment
   auto_load="$(_secrets_policy auto_load)"
 
-  if [[ -n "$provider" && -z "${DOTFILES_SECRETS_PROVIDER:-}" ]]; then
-    export DOTFILES_SECRETS_PROVIDER="$provider"
+  if [[ -n "$provider" && -z "${DOT_SECRET_PROVIDER:-}" ]]; then
+    export DOT_SECRET_PROVIDER="$provider"
   fi
-  if [[ -n "$auto_load" && -z "${DOTFILES_SECRETS_AUTO_LOAD:-}" ]]; then
+  if [[ -n "$auto_load" && -z "${DOT_SECRET_AUTO_LOAD:-}" ]]; then
     if [[ "$auto_load" == "true" ]]; then
-      export DOTFILES_SECRETS_AUTO_LOAD=1
+      export DOT_SECRET_AUTO_LOAD=1
     else
-      export DOTFILES_SECRETS_AUTO_LOAD=0
+      export DOT_SECRET_AUTO_LOAD=0
     fi
   fi
 }
@@ -79,8 +79,6 @@ cmd_secrets_init() {
   local secrets_dir="$HOME/.config/chezmoi"
   local key_file="$secrets_dir/key.txt"
 
-  mkdir -p "$secrets_dir"
-
   if [ -f "$key_file" ]; then
     ui_info "Age key already exists: $key_file"
     exit 0
@@ -89,6 +87,8 @@ cmd_secrets_init() {
   if ! has_command age-keygen; then
     die "age-keygen not found. Install 'age' first."
   fi
+
+  mkdir -p "$secrets_dir"
 
   age-keygen -o "$key_file"
   chmod 600 "$key_file"

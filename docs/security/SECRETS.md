@@ -13,7 +13,7 @@ Provider selection can be set per host as `[data.secrets.policy]` in
 `~/.config/chezmoi/chezmoi.toml` (what `scripts/ops/setup.sh` writes), or in
 `.chezmoidata.toml` for every host; the host value wins. The shipped file has
 no `[secrets.policy]` table; without one (and without
-`DOTFILES_SECRETS_PROVIDER`), the provider is `auto`. To pin it, add:
+`DOT_SECRET_PROVIDER`), the provider is `auto`. To pin it, add:
 
 ```toml
 [secrets.policy]
@@ -60,9 +60,9 @@ When `auto_load = true`, shell startup can load configured buckets automatically
 
 Environment toggles:
 
-- `DOTFILES_SECRETS_PROVIDER`
-- `DOTFILES_SECRETS_AUTO_LOAD`
-- `DOTFILES_SECRETS_BUCKET_NAMES`
+- `DOT_SECRET_PROVIDER`
+- `DOT_SECRET_AUTO_LOAD`
+- `DOT_SECRET_BUCKET_NAMES`
 
 ## Governance
 

@@ -49,6 +49,8 @@ def parse_args(argv):
     parser.add_argument("--since", type=day, default=0)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.output == pathlib.Path("-"):
+        args.output = None  # standard output
     if args.json and args.output is None:
         parser.error("--json describes the file written: it needs --output")
     return args
@@ -199,7 +201,7 @@ def main(argv):
     if args.json:
         print(json.dumps({"schema": SCHEMA, "file": str(args.output.resolve()), **counts}))
     elif args.output is not None:
-        print(f"dot ai gateway export: {counts['spans']} spans written to {args.output}", file=sys.stderr)
+        print(f"dot ai gateway export: {counts['spans']} span{'' if counts['spans'] == 1 else 's'} written to {args.output}", file=sys.stderr)
 
 
 if __name__ == "__main__":

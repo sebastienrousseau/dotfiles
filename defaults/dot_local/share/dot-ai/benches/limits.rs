@@ -129,6 +129,7 @@ impl Folder {
             palette: String::new(),
             plain: false,
             still: true,
+            board: dot_ai::watch::Board::default(),
             now: || NOW,
         }
     }

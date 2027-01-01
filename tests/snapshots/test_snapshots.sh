@@ -27,6 +27,9 @@ DOT_BIN="$REPO_ROOT/bin/dot"
 SCRUB="$SCRIPT_DIR/scrub.sh"
 EMPTY_BUILD_ROOT="$(mktemp -d)"
 trap 'rm -rf "$EMPTY_BUILD_ROOT"' EXIT
+# An account where dotfiles are set up, whoever runs this: without them the
+# health dashboard has two sections less.
+mkdir -p "$EMPTY_BUILD_ROOT/data/chezmoi" "$EMPTY_BUILD_ROOT/config/chezmoi"
 
 check_snapshot() {
   local slug="$1"
@@ -44,7 +47,7 @@ check_snapshot() {
   # An empty build-cache root and cache home: doctor's cache-size warning
   # (P9) and perf's baseline comparison (perf-baseline.json) depend on this
   # machine's caches and its recorded timings, not on the CLI.
-  actual=$(DOT_BUILD_ROOT="$EMPTY_BUILD_ROOT" XDG_CACHE_HOME="$EMPTY_BUILD_ROOT/cache" XDG_CONFIG_HOME="$EMPTY_BUILD_ROOT/config" XDG_STATE_HOME="$EMPTY_BUILD_ROOT/state" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 bash "$DOT_BIN" "$@" 2>&1 | bash "$SCRUB" "$slug" || true)
+  actual=$(DOT_BUILD_ROOT="$EMPTY_BUILD_ROOT" XDG_CACHE_HOME="$EMPTY_BUILD_ROOT/cache" XDG_CONFIG_HOME="$EMPTY_BUILD_ROOT/config" XDG_STATE_HOME="$EMPTY_BUILD_ROOT/state" XDG_DATA_HOME="$EMPTY_BUILD_ROOT/data" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 bash "$DOT_BIN" "$@" 2>&1 | bash "$SCRUB" "$slug" || true)
   local snapshot
   snapshot=$(cat "$expected")
 

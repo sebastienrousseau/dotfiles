@@ -1,0 +1,28 @@
+agent suspend	PID --dry-run	an agent		claude	yes	yes		yes
+agent resume	PID --dry-run	a paused agent		claude	yes	yes		yes
+agent skill install	~/knit --dry-run	a skill		would be copied	yes	yes		yes
+cli install	fleet --dry-run	a part that is off	--yes	fleet	yes	yes		yes
+cli install	own --dry-run	a registry	--yes	own	yes	yes	+ .cache/dotfiles/registry/index-v2-HASH.json, + .cache/dotfiles/registry/index-v2-HASH.json.minisig	yes
+cli update	own --dry-run	a module	--yes	own	yes	yes	+ .cache/dotfiles/registry/index-v2-HASH.json, + .cache/dotfiles/registry/index-v2-HASH.json.minisig	yes
+cli remove	fleet --dry-run		--yes	fleet	yes	yes		yes
+cli remove	own --dry-run	a module	--yes	own	yes	yes		yes
+cli hook install	--agent claude --dry-run			claude	yes	yes		yes
+cli hook remove	--agent claude --dry-run	a hook		claude	yes	yes		yes
+config update	--dry-run			Updating dotfiles	yes	yes		yes
+config update	--dry-run	a repository		Updating dotfiles	yes	yes		yes
+config update	--dry-run --async			in the background	yes	yes	+ .local/state/dot/config/update/last.log	yes
+config init	someone --dry-run		--yes	no changes made	yes	yes		yes
+doctor check	--heal --dry-run	a lost link	--force	Would	yes	yes		yes
+doctor fix	--dry-run	a lost link	--force	Would	yes	yes		yes
+doctor restore	--latest --dry-run	a generation		Would restore: .zshrc	yes	yes		yes
+doctor restore	--git HEAD~1 --dry-run	a repository		Dry run	yes	yes		yes
+doctor rollback	--dry-run	a generation	--force	Would restore: .zshrc	yes	yes		yes
+fleet apply	--dry-run	a fleet		no SSH connections opened	yes	yes		yes
+fleet push	--dry-run	a fleet		no SSH connections opened	yes	yes		yes
+security firewall apply	--dry-run	DOTFILES_FIREWALL=1		dry-run	yes	yes		yes
+security telemetry apply	--dry-run	DOTFILES_TELEMETRY=1		dry-run	yes	yes		yes
+security dns apply	--dry-run	DOTFILES_DOH=1		dry-run	yes	yes		yes
+security lock apply	--dry-run	DOTFILES_LOCK=1		dry-run	yes	yes		yes
+security usb apply	--dry-run	DOTFILES_USB_SAFETY=1		dry-run	yes	yes		yes
+session restore	--dry-run	a lost session	--yes	work2	yes	yes		yes
+tool remove	--dry-run		--yes	showing what	yes	yes		yes

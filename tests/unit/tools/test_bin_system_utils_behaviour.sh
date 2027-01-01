@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Behavioural coverage for the system-facing utilities in
 # defaults/dot_local/bin: kill-port, notify, gd, antigravity,
-# dot-launch-or-focus and corralctl-sync.
+# dot-session-focus and corralctl-sync.
 #
 # Everything they would touch on the host — lsof/kill, osascript,
 # notify-send, fzf/delta/git, niri and corralctl — is a recording stub in the
@@ -282,14 +282,14 @@ run_program gd --side
 assert_equals 0 "$RC" "rc"
 assert_true "! grep -q -- '--side' '$CALLS'" "--side is consumed, not forwarded to git"
 
-# ── dot-launch-or-focus ─────────────────────────────────────────────────
+# ── dot-session-focus ─────────────────────────────────────────────────
 test_start "launch_or_focus_help_and_usage_errors"
-run_program dot-launch-or-focus --help
+run_program dot-session-focus --help
 assert_equals 0 "$RC" "rc"
-out_has "Usage: dot-launch-or-focus <app>" "usage"
-run_program dot-launch-or-focus
+out_has "Usage: dot-session-focus <app>" "usage"
+run_program dot-session-focus
 assert_equals 1 "$RC" "rc"
-run_program dot-launch-or-focus --unknown-flag
+run_program dot-session-focus --unknown-flag
 assert_equals 2 "$RC" "rc"
 out_has "Unknown option: --unknown-flag" "error"
 
@@ -299,7 +299,7 @@ record_stub ghostty
 # be reachable here.
 rm -f "$BIN/niri"
 PATH="$BIN:$(host_path_without "$DOTFILES_COV_TMPDIR/noniri" niri)" \
-  run_program dot-launch-or-focus com.mitchellh.ghostty --extra
+  run_program dot-session-focus com.mitchellh.ghostty --extra
 assert_equals 0 "$RC" "rc"
 out_has "requires niri" "explanation"
 called "ghostty --extra"
@@ -315,13 +315,13 @@ export NIRI_WINDOWS="$DOTFILES_COV_TMPDIR/windows.json"
 
 test_start "launch_or_focus_focuses_a_running_window"
 printf '[{"id":7,"app_id":"com.mitchellh.ghostty"}]\n' >"$NIRI_WINDOWS"
-run_program dot-launch-or-focus ghostty
+run_program dot-session-focus ghostty
 assert_equals 0 "$RC" "rc"
 called "niri msg action focus-window --id 7"
 
 test_start "launch_or_focus_spawns_when_nothing_matches"
 printf '[{"id":7,"app_id":"org.other.app"}]\n' >"$NIRI_WINDOWS"
-run_program dot-launch-or-focus com.mitchellh.ghostty --new-window
+run_program dot-session-focus com.mitchellh.ghostty --new-window
 assert_equals 0 "$RC" "rc"
 called "niri msg action spawn -- ghostty --new-window"
 

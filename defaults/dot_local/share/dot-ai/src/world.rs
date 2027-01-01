@@ -5,14 +5,17 @@
 
 use crate::beonux;
 use crate::environment::Environment;
+use crate::process::{Process, Signal};
 use crate::roster::Tool;
 use crate::screen::theme::BEONUX;
 use crate::screen::{Agent, World};
 use crate::threads::Store;
 use std::collections::BTreeSet;
-
+use std::fs::File;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::mpsc::channel;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The time, in seconds since 1970.
 fn now() -> u64 {
@@ -50,7 +53,7 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
     // Without a theme of the person's own, a Beonux has its colours.
     let colours = if ours.is_some() { BEONUX } else { "" };
     World {
-        program: "dot".to_owned(),
+        program: dot(environment),
         itself: std::env::current_exe()
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_default(),
@@ -70,8 +73,46 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         still: environment.variable("DOTFILES_NO_MOTION") == Some("1"),
         stays_in: crate::stay::stays_in(environment),
         folder,
+        board: crate::watch::Board::of(environment),
         now,
     }
+}
+
+/// The `dot` of the dotfiles: the first on `PATH`, or where they put it. It is
+/// empty when there is none: Graphviz has a program of that name as well.
+fn dot(environment: &Environment) -> String {
+    let own = environment.folder("", ".local/bin/dot");
+    let mut all = environment.programs("dot").chain([own]);
+    all.find(|program| is_our_dot(program, PATIENCE))
+        .map(|program| program.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// How long a program may take to say its version. One that says nothing would
+/// else keep the screen from opening; a version manager that is slow to start
+/// ours has time enough.
+const PATIENCE: Duration = Duration::from_secs(5);
+
+/// Whether `program` is ours: its first lines say so, or its version does
+/// within `patience`.
+fn is_our_dot(program: &Path, patience: Duration) -> bool {
+    let mut start = Vec::new();
+    let read = File::open(program).and_then(|f| f.take(1024).read_to_end(&mut start));
+    if read.is_ok() && String::from_utf8_lossy(&start).contains("otfiles") {
+        return true;
+    }
+    let (tell, hears) = channel();
+    let words = ["--version".to_owned()];
+    let told = move |signal| {
+        let _ = tell.send(signal);
+    };
+    let asked = Process::start(&program.to_string_lossy(), &words, "/", &[], told);
+    let Ok(mut asked) = asked else { return false };
+    asked.finish_input();
+    let said = hears.recv_timeout(patience);
+    asked.end();
+    matches!(said, Ok(Signal::Line(line))
+        if line.strip_prefix("dot ").is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit())))
 }
 
 /// The names of the person's skills: the folders that hold a `SKILL.md`.
@@ -98,6 +139,42 @@ mod tests {
     use crate::test_folder::Folder;
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn the_dot_of_graphviz_is_not_taken_for_ours() {
+        let folder = Folder::new();
+        let at = |name: &str| folder.path.join(name).to_string_lossy().into_owned();
+        let path = format!("{}:{}", at("first"), at("second"));
+        let environment = Environment::fixed(
+            &[("HOME", &at("home")), ("PATH", &path)],
+            "box",
+            std::time::UNIX_EPOCH,
+        );
+        assert_eq!(dot(&environment), "", "there is none");
+        let graphviz = "#!/bin/sh\necho 'dot - graphviz version 14.1'\n";
+        folder.program("first/dot", graphviz);
+        assert_eq!(dot(&environment), "", "only that of Graphviz");
+        folder.program("home/.local/bin/dot", "#!/bin/sh\n# Dotfiles CLI\n");
+        assert_eq!(dot(&environment), at("home/.local/bin/dot"));
+        // One that hides what it is, as the shim of a version manager does.
+        folder.program("second/dot", "#!/bin/sh\necho dot 0.2.584\n");
+        assert_eq!(dot(&environment), at("second/dot"));
+    }
+
+    #[test]
+    fn a_dot_that_says_nothing_does_not_keep_the_screen_from_opening() {
+        let folder = Folder::new();
+        let silent = "#!/bin/sh\ntrap '' HUP INT TERM\nsleep 60 &\nwhile :; do sleep 60; done\n";
+        folder.program("dot", silent);
+        let start = std::time::Instant::now();
+        let patience = Duration::from_millis(200);
+        assert!(!is_our_dot(&folder.path.join("dot"), patience));
+        let took = start.elapsed();
+        assert!(
+            took >= patience && took < Duration::from_secs(20),
+            "{took:?}"
+        );
+    }
 
     #[test]
     fn only_what_is_installed_is_offered() {

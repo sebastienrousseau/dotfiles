@@ -16,6 +16,9 @@ set -g history-limit 102400
 set -g set-clipboard on
 set -g escape-time 10
 set -g focus-events on
+# A terminal that turned light or dark without a word is asked for its ground
+# when you come back to it. Else tmux tells every program in it the old one.
+set-hook -g client-focus-in 'run-shell -b "printf \"\\033]11;?\\033\\\\\\\\\" >#{client_tty}"'
 set -g repeat-time 600
 # New panes inherit an explicit appearance signal even when OSC 11 cannot pass
 # through tmux. Gemini, Qwen, Claude, OpenCode, and other adaptive TUIs use it.
@@ -189,6 +192,8 @@ set-hook -g session-renamed "run-shell -b \"test ! -x ~/.local/bin/tmux-status |
 
 # --- Bottom bar ---
 set -g status on
+# dot ai shows a bar at its bottom only where this says that it is ours.
+set -g @dot_bar on
 set -g status-interval 10
 set -g status-position bottom
 set -g status-justify left

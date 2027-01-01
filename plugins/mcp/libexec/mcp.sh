@@ -57,7 +57,7 @@ cmd_mcp() {
     registry) _mcp_registry "$@" ;;
     serve) cmd_mcp_serve "$@" ;;
     *)
-      echo "Usage: dot mcp [doctor|registry|serve]" >&2
+      echo "Usage: dot mcp check|list|serve" >&2
       exit 1
       ;;
   esac

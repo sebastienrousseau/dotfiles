@@ -121,6 +121,21 @@ fn after_a_look_the_same_thread_is_chosen_when_nobody_asks() {
 }
 
 #[test]
+fn a_new_thread_is_written_in_at_once_also_from_the_search() {
+    let stage = Stage::new("");
+    let mut test = stage.open(120, 30);
+    press(&mut test, "tab");
+    assert_ne!(test.model().focus, Focus::Composer);
+    click(&mut test, "+ New");
+    test.type_text("hello");
+    let model = test.model();
+    assert_eq!(
+        (model.composer.value().as_str(), model.search.as_str()),
+        ("hello", "")
+    );
+}
+
+#[test]
 fn a_space_belongs_to_the_words_searched_for() {
     let stage = Stage::new("");
     stage

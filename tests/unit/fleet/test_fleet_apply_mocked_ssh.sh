@@ -59,7 +59,7 @@ profile = "workstation"
 ssh = "user@beta.test"
 profile = "minimal"
 TOML
-export DOTFILES_FLEET_HOSTS="$_fleet_dir/fleet.toml"
+export DOT_FLEET_HOSTS="$_fleet_dir/fleet.toml"
 
 # ─── 1. Happy path — both hosts succeed via the shim ───
 test_start "fleet_apply_two_hosts_via_shim"
@@ -109,7 +109,7 @@ fi
 # ─── 4. Empty hosts file — apply should refuse with a clear error ───
 echo "" > "$_fleet_dir/empty.toml"
 test_start "fleet_apply_refuses_empty_hosts_file"
-if DOTFILES_FLEET_HOSTS="$_fleet_dir/empty.toml" bash "$DOT_BIN" fleet apply --cmd "true" >/dev/null 2>&1; then
+if DOT_FLEET_HOSTS="$_fleet_dir/empty.toml" bash "$DOT_BIN" fleet apply --cmd "true" >/dev/null 2>&1; then
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should have refused"
 else
@@ -119,7 +119,7 @@ fi
 
 # ─── 5. Missing hosts file — apply should refuse with a clear error ───
 test_start "fleet_apply_refuses_missing_hosts_file"
-if DOTFILES_FLEET_HOSTS="/nonexistent/path/fleet.toml" bash "$DOT_BIN" fleet apply --cmd "true" >/dev/null 2>&1; then
+if DOT_FLEET_HOSTS="/nonexistent/path/fleet.toml" bash "$DOT_BIN" fleet apply --cmd "true" >/dev/null 2>&1; then
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should have refused"
 else

@@ -75,9 +75,10 @@ _dot_flag_known() {
 }
 
 # _dot_check_options COMMAND ARG...: exit 64, before anything runs, at an
-# option COMMAND does not declare. What follows `--` is no option. A command
-# with a pass record hands words to another program: all its options, which
-# that program checks, or what follows its first word.
+# option COMMAND does not declare, and at one without its value. What follows
+# `--` is no option. A command with a pass record hands words to another
+# program: all its options, which that program checks, or what follows its
+# first word.
 _dot_check_options() {
   local key="$1" passes=""
   shift
@@ -91,7 +92,13 @@ _dot_check_options() {
           echo "dot: unknown option '$1' for 'dot $key'; run 'dot help $key' [dot.cli.E0004]" >&2
           exit 64
         }
-        [[ -z "$_FLAG_TAKES" || $# -eq 1 ]] || shift
+        if [[ -n "$_FLAG_TAKES" ]]; then
+          (($# > 1)) || {
+            echo "dot: '$1' needs a value: $_FLAG_TAKES; run 'dot help $key' [dot.cli.E0005]" >&2
+            exit 64
+          }
+          shift
+        fi
         ;;
       *) [[ "$passes" != words ]] || return 0 ;;
     esac

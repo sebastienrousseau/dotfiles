@@ -299,6 +299,7 @@ does not exist.
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
 | `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |
+| `install-routes.yml` | Part ${{ matrix.part }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | reusable | — |
 | `install-routes.yml` | Install routes / Homebrew | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / upgrade, ${{ matrix.way }} on ${{ matrix.os }} | `bash tools/ci/drill-upgrade.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
@@ -364,6 +365,11 @@ does not exist.
 | `reusable-copyright-lint.yml` | Copyright Headers | `make lint-copyright` | unrestricted | — |
 | `reusable-lua-lint.yml` | Lua Lint | `luacheck . && stylua --check .` | unrestricted | — |
 | `reusable-nix-lint.yml` | Nix Lint | `nix flake check` (root and nix/) | unrestricted | — |
+| `reusable-part-check.yml` | Pack / ${{ matrix.time }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | unrestricted | — |
+| `reusable-part-check.yml` | Both are equal | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | unrestricted | — |
+| `reusable-part-check.yml` | Try / ${{ matrix.runner }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | unrestricted | — |
+| `reusable-part-release.yml` | Check | none: signs and drafts the release of a part, from a tag of its repository | reusable | — |
+| `reusable-part-release.yml` | Draft for the owner | none: signs and drafts the release of a part, from a tag of its repository | unrestricted | — |
 | `reusable-secrets-scan.yml` | Secrets Scan | `gitleaks detect --config config/gitleaks.toml` | unrestricted | — |
 | `reusable-security-baseline.yml` | Security Baseline | `make sbom` | allow-listed | — |
 | `reusable-shell-lint.yml` | Shell Lint | `make lint-shell` | unrestricted | — |

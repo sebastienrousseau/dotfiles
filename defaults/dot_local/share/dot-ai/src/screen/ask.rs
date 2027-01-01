@@ -8,7 +8,7 @@ use super::act::EDIT;
 use super::commands::{Command, KEYS, TABLE};
 use super::menu::{Choice, Entry, Menu, Source};
 use super::rich::shown_in_line;
-use super::{Live, Message, News, Screen};
+use super::{Live, Message, NO_DOT, News, Screen};
 use crate::conversation::Conversation;
 use crate::decide;
 use crate::provider::{Access, Progress};
@@ -236,6 +236,9 @@ fn told(command: Command, agent: &str, words: &str) -> String {
 
 /// What a program says, or why it says nothing.
 fn answer_of(program: &mut Program) -> String {
+    if program.get_program().is_empty() {
+        return NO_DOT.to_owned();
+    }
     let said = match program.output() {
         Ok(out) if out.stdout.is_empty() => out.stderr,
         Ok(out) => out.stdout,

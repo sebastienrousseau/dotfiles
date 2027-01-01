@@ -4,30 +4,27 @@
 # which its part gets a repository, which is when it changes. The old name works
 # for one release more: an entry with `until` has changed, and that release reads
 # the old name no more. tools/ci/check-part-names.py lets this list only shrink.
-"dot-ai-tui" = { new = "dot-ai", until = "0.2.584" }
-"state/dot-ai" = { new = "dot/ai", until = "0.2.584" }
 "dot-bootstrap" = { new = "dotfiles-bootstrap", release = "0.2.585" }
-"dot-launch-or-focus" = { new = "dot-session-focus", release = "0.2.584" }
+"dot-launch-or-focus" = { new = "dot-session-focus", until = "0.2.585" }
 "dot-load-benchmark" = { new = "dot-shell-benchmark", release = "0.2.585" }
 "dot-load-benchmark-pty" = { new = "dot-shell-benchmark-pty", release = "0.2.585" }
-"DOTFILES_SECURITY_MODE" = { new = "DOT_SECURITY_MODE", release = "0.2.584" }
-"DOTFILES_FLEET_HOSTS" = { new = "DOT_FLEET_HOSTS", release = "0.2.584" }
-"DOTFILES_FLEET_ID" = { new = "DOT_FLEET_ID", release = "0.2.584" }
-"DOTFILES_FLEET_STORE" = { new = "DOT_FLEET_STORE", release = "0.2.584" }
-"DOTFILES_SECRETS_PROVIDER" = { new = "DOT_SECRET_PROVIDER", release = "0.2.584" }
-"DOTFILES_SECRETS_AUTO_LOAD" = { new = "DOT_SECRET_AUTO_LOAD", release = "0.2.584" }
-"DOTFILES_SECRETS_BUCKET_NAMES" = { new = "DOT_SECRET_BUCKET_NAMES", release = "0.2.584" }
-"DOTFILES_SECRETS_STRICT_MODE" = { new = "DOT_SECRET_STRICT_MODE", release = "0.2.584" }
-"DOT_SECRETS_HOME" = { new = "DOT_SECRET_HOME", release = "0.2.584" }
-"DOT_SECRETS_STORE_DIR" = { new = "DOT_SECRET_STORE_DIR", release = "0.2.584" }
-"DOT_SECRETS_INDEX_FILE" = { new = "DOT_SECRET_INDEX_FILE", release = "0.2.584" }
-"DOT_SECRETS_AGE_KEY" = { new = "DOT_SECRET_AGE_KEY", release = "0.2.584" }
-"DOT_SECRETS_SERVICE_PREFIX" = { new = "DOT_SECRET_SERVICE_PREFIX", release = "0.2.584" }
-"DOTFILES_AI_STATUS_TTL" = { new = "DOT_AI_STATUS_TTL", until = "0.2.584" }
-"DOTFILES_AI_PROBE_JOBS" = { new = "DOT_AI_PROBE_JOBS", until = "0.2.584" }
+"DOTFILES_SECURITY_MODE" = { new = "DOT_SECURITY_MODE", until = "0.2.585" }
+"DOTFILES_FLEET_HOSTS" = { new = "DOT_FLEET_HOSTS", until = "0.2.585" }
+"DOTFILES_FLEET_ID" = { new = "DOT_FLEET_ID", until = "0.2.585" }
+"DOTFILES_FLEET_STORE" = { new = "DOT_FLEET_STORE", until = "0.2.585" }
+"DOTFILES_SECRETS_PROVIDER" = { new = "DOT_SECRET_PROVIDER", until = "0.2.585" }
+"DOTFILES_SECRETS_AUTO_LOAD" = { new = "DOT_SECRET_AUTO_LOAD", until = "0.2.585" }
+"DOTFILES_SECRETS_BUCKET_NAMES" = { new = "DOT_SECRET_BUCKET_NAMES", until = "0.2.585" }
+"DOTFILES_SECRETS_STRICT_MODE" = { new = "DOT_SECRET_STRICT_MODE", until = "0.2.585" }
+"DOT_SECRETS_HOME" = { new = "DOT_SECRET_HOME", until = "0.2.585" }
+"DOT_SECRETS_STORE_DIR" = { new = "DOT_SECRET_STORE_DIR", until = "0.2.585" }
+"DOT_SECRETS_INDEX_FILE" = { new = "DOT_SECRET_INDEX_FILE", until = "0.2.585" }
+"DOT_SECRETS_AGE_KEY" = { new = "DOT_SECRET_AGE_KEY", until = "0.2.585" }
+"DOT_SECRETS_SERVICE_PREFIX" = { new = "DOT_SECRET_SERVICE_PREFIX", until = "0.2.585" }
 "DOTFILES_THEME_SYSTEM" = { new = "DOT_THEME_SYSTEM", release = "0.2.585" }
 "DOTFILES_THEME" = { new = "DOT_THEME_NAME", release = "0.2.585" }
 "DOTFILES_THEME_SYSTEM_ROOT" = { new = "DOT_THEME_SYSTEM_ROOT", release = "0.2.585" }
 
 # Kept for good: the installer reads it, before there is any part.
 "DOTFILES_AI" = { kept = "a switch of the installer" }
+"state/dot-ai" = { kept = "the sandbox hides it: a link to the new folder is there where dot ai moved the threads" }

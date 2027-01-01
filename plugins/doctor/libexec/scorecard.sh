@@ -13,6 +13,8 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/log.sh
 # shellcheck disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 export DOT_COMMAND="scorecard"
 
 ui_init
@@ -109,7 +111,7 @@ print_report() {
 count_drift() {
   local changed errors
   drift_count=0 drift_error=""
-  command -v chezmoi >/dev/null 2>&1 || return 0
+  command -v chezmoi >/dev/null 2>&1 && ! dot_home_without_source || return 0
   errors="$(mktemp)"
   # --exclude=always: always-run scripts are pending by design, not drift.
   if changed="$(chezmoi status --exclude=always 2>"$errors")"; then

@@ -7,7 +7,7 @@
 # secrets-init, secrets {edit,set,get,list,load,provider}, secrets-create,
 # ssh-key, ssh-cert and the `dot secret export` alias.
 #
-# Every row runs against a sandboxed secret store: DOT_SECRETS_HOME and the
+# Every row runs against a sandboxed secret store: DOT_SECRET_HOME and the
 # age identity both live under the sandbox, so nothing touches the
 # developer's keychain, pass store or ~/.config/chezmoi. Where `age` is
 # installed the full set→get→list→load round trip is exercised with the
@@ -24,8 +24,8 @@ trap fm_sandbox_teardown EXIT
 fm_sandbox_setup
 
 # Keep the store inside the sandbox and off the macOS keychain.
-export DOT_SECRETS_HOME="$FM_SANDBOX/.local/share/dotfiles/secrets"
-export DOTFILES_SECRETS_PROVIDER=none
+export DOT_SECRET_HOME="$FM_SANDBOX/.local/share/dotfiles/secrets"
+export DOT_SECRET_PROVIDER=none
 
 fm_have_age() { command -v age >/dev/null 2>&1 && command -v age-keygen >/dev/null 2>&1; }
 
@@ -60,7 +60,7 @@ fm_secrets_enable_age() {
     fm_run secret init
   fi
   [[ -f "$FM_SANDBOX/.config/chezmoi/key.txt" ]] || return 1
-  export DOTFILES_SECRETS_PROVIDER=plain-enc
+  export DOT_SECRET_PROVIDER=plain-enc
   return 0
 }
 
@@ -96,7 +96,7 @@ test_fm_secrets_init() {
 
 test_fm_secrets_provider() {
   test_start "fm_secrets_provider"
-  DOTFILES_SECRETS_PROVIDER=none fm_run secret provider show
+  DOT_SECRET_PROVIDER=none fm_run secret provider show
   fm_expect_rc 0
   test_start "fm_secrets_provider_reports_the_backend"
   fm_expect_out "none"
@@ -105,7 +105,7 @@ test_fm_secrets_provider() {
 test_fm_env_dotfiles_secrets_provider() {
   # An explicit provider must win over auto-detection.
   test_start "fm_env_dotfiles_secrets_provider"
-  DOTFILES_SECRETS_PROVIDER=pass fm_run secret provider show
+  DOT_SECRET_PROVIDER=pass fm_run secret provider show
   fm_expect_rc 0
   test_start "fm_env_dotfiles_secrets_provider_overrides_detection"
   fm_expect_out "pass"
@@ -113,7 +113,7 @@ test_fm_env_dotfiles_secrets_provider() {
   # And auto-detection must resolve to something concrete rather than
   # echoing the literal "auto".
   test_start "fm_env_dotfiles_secrets_provider_auto_resolves"
-  DOTFILES_SECRETS_PROVIDER=auto fm_run secret provider show
+  DOT_SECRET_PROVIDER=auto fm_run secret provider show
   if [[ "$FM_OUT" == *"auto"* ]]; then
     fm_fail "provider reported the literal 'auto' instead of resolving"
   else
@@ -132,7 +132,7 @@ test_fm_config_secrets_policy() {
     test_skip "no [secrets.policy] provider in .chezmoidata.toml"
     return 0
   fi
-  DOTFILES_SECRETS_PROVIDER="" fm_run secret provider show
+  DOT_SECRET_PROVIDER="" fm_run secret provider show
   test_start "fm_config_secrets_policy_seeds_the_provider"
   if [[ "$FM_OUT" == *"$configured"* ]]; then
     fm_pass "policy provider '$configured' applied"
@@ -150,16 +150,16 @@ test_fm_secrets_set_invalid_key() {
   local key
   for key in '../escape' 'a/b' '.hidden'; do
     test_start "fm_secrets_set_invalid_key_${key//[^a-z]/_}"
-    DOTFILES_SECRETS_PROVIDER=plain-enc fm_run secret set "$key" value
+    DOT_SECRET_PROVIDER=plain-enc fm_run secret set "$key" value
     fm_expect_rc 1
   done
   test_start "fm_secrets_set_invalid_key_message"
   fm_expect_any "invalid key"
   test_start "fm_secrets_set_a_key_like_an_option"
-  DOTFILES_SECRETS_PROVIDER=plain-enc fm_run secret set -flag value
+  DOT_SECRET_PROVIDER=plain-enc fm_run secret set -flag value
   fm_expect_rc 64
   test_start "fm_secrets_set_a_key_like_an_option_after_dashes"
-  DOTFILES_SECRETS_PROVIDER=plain-enc fm_run secret set -- -flag value
+  DOT_SECRET_PROVIDER=plain-enc fm_run secret set -- -flag value
   fm_expect_rc 1
   test_start "fm_secrets_set_invalid_key_writes_nothing"
   if find "$FM_SANDBOX" -name 'escape.age' 2>/dev/null | grep -q .; then

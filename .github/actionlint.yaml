@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+
+# actionlint 1.7.12 does not know job.workflow_sha yet, which GitHub documents
+# under "Contexts reference". Only that one message, in that one file.
+paths:
+  .github/workflows/reusable-part-check.yml:
+    ignore:
+      - 'property "workflow_sha" is not defined in object type'

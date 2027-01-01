@@ -76,4 +76,13 @@ test_start "package_json_wins_over_DOTFILES_VERSION"
 assert_equals "1.2.3" "$(in_sdk dotfiles_version CHEZMOI_SOURCE_DIR="$WORK/tree" DOTFILES_VERSION=9.9.9)" \
   "the tree's package.json version is used when it has one"
 
+# A system image has the folders of dot, and neither file beside them.
+test_start "without_either_file_the_version_is_that_of_dot"
+mkdir -p "$WORK/image/lib/dot" "$WORK/image/bin"
+ln -s "$WORK"/sdk/* "$WORK/image/lib/dot/"
+printf '#!/usr/bin/env bash\nVERSION="4.5.6"\n' >"$WORK/image/bin/dot"
+on_image() { env -i PATH="$PATH" HOME="$WORK/none" "$@" bash -c 'source "$1/sdk.sh"; dotfiles_version' _ "$WORK/image/lib/dot" 2>/dev/null; }
+assert_equals "4.5.6" "$(on_image)" "the one that dot --version says"
+assert_equals "9.9.9" "$(on_image DOTFILES_VERSION=9.9.9)" "what the environment says comes first"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

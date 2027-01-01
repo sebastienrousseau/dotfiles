@@ -14,7 +14,8 @@ Catalog of the executables chezmoi installs into `~/.local/bin/` from `defaults/
 | `dot.ps1` | PowerShell entry point for the `dot` CLI |
 | `dot-ai` | Legacy AI query wrapper for local dotfiles context |
 | `dot-bootstrap` | Deterministic bootstrap entrypoint for fresh machines |
-| `dot-launch-or-focus` | Launch or focus desktop applications and sessions |
+| `dot-session-focus` | Launch or focus desktop applications and sessions |
+| `dot-launch-or-focus` | The name of `dot-session-focus` up to 0.2.583. It works until 0.2.585 |
 | `dot-load-benchmark` | Measure heavy shell layer readiness in a fresh shell |
 | `dot-load-benchmark-pty` | PTY-based readiness benchmark for shell prewarm flows |
 | `dot-theme-sync` | Synchronize managed theme state across tools |

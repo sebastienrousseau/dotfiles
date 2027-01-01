@@ -59,6 +59,30 @@ _doctor_login_bash() {
   done
 }
 
+# _doctor_data_version FILE: the version of the dotfiles in their settings.
+_doctor_data_version() {
+  local version=""
+  _dot_version_in "$1" '^dotfiles_version[[:space:]]*=[[:space:]]*"([0-9][0-9.]*)"'
+  printf '%s' "$version"
+}
+
+# _doctor_source_version: the program comes from mise or a package, and the
+# files of the home from the source that chezmoi names. A source that stays
+# behind, as one with changes of the person's own, gives old files to a new
+# program.
+_doctor_source_version() {
+  local tree program source
+  tree="$(dot_chezmoi_tree)" || return 0
+  program="$(_doctor_data_version "$_DOT_SOURCE_DATA")"
+  source="$(_doctor_data_version "$tree/defaults/.chezmoidata.toml")"
+  [[ -n "$program" && -n "$source" ]] || return 0
+  if [[ "$program" == "$source" ]]; then
+    _ok "versions" "dot and its files are both $program"
+  else
+    _warn "versions" "dot is $program, but your files come from $source in $(pretty_path "$tree"); dot config update brings them together"
+  fi
+}
+
 # --- OS-specific detection ---
 # macOS: model, CPU, GPU, memory, display, packages
 _doctor_detect_macos() {

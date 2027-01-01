@@ -159,7 +159,7 @@ rc="$(DOT_AI_STATUS_TTL=0 ai ai tools)"
 assert_contains "9.9.9 —" "$(grep -F 'Copilot CLI' "$OUT")" "expired cache is refreshed"
 assert_file_contains "$CACHE" $'copilot\t1\t9.9.9' "refresh rewrites the cache"
 provider copilot 9.9.10
-rc="$(DOTFILES_AI_STATUS_TTL=0 ai ai tools)"
+rc="$(DOT_AI_STATUS_TTL=0 ai ai tools)"
 assert_contains "9.9.10 —" "$(grep -F 'Copilot CLI' "$OUT")" "the name of the variable up to 0.2.582 still counts"
 cached="$(
   set -- --help

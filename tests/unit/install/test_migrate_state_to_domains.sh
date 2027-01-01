@@ -272,7 +272,7 @@ assert_equals "h" "$(cat "$O/heal.log")" "the file is back"
 
 test_start "rollback_bad_usage_exits_1"
 fresh
-run "$REPO_ROOT/install/migrate/rollback-state-to-domains.sh" --bogus
+run "$REPO_ROOT/plugins/doctor/libexec/rollback-state-to-domains.sh" --bogus
 assert_equals "1" "$RC" "an unknown option exits 1"
 assert_contains "unknown option --bogus" "$OUT" "and says which"
 

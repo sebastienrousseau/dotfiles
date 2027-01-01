@@ -27,6 +27,7 @@ mod rewind;
 pub mod rich;
 mod roster;
 mod sidebar;
+mod tells;
 pub mod theme;
 pub mod timeline;
 mod work;
@@ -38,6 +39,7 @@ use crate::decide;
 use crate::process::Process;
 use crate::provider::Access;
 use crate::threads::{Head, Store};
+use crate::watch::{Board, Event};
 pub use keys::FOLLOW_NO_MORE;
 use menu::Menu;
 pub use news::News;
@@ -92,6 +94,8 @@ pub struct World {
     pub still: bool,
     /// The tmux the screen stays in when its window closes, if it does.
     pub stays_in: Option<String>,
+    /// Where the rest of `dot` is told how the agents are.
+    pub board: Board,
     /// The time, in seconds since 1970.
     pub now: fn() -> u64,
 }
@@ -103,6 +107,8 @@ pub enum Message {
     News,
     /// The moving sign moves on.
     Tick,
+    /// The tmux has heard which ground the terminal has now.
+    Ground,
     /// A program that had the terminal has ended.
     Back,
     /// The editor has: the message is in this file.
@@ -142,6 +148,8 @@ struct Live {
     unseen: bool,
     /// What the person has written and not sent.
     draft: String,
+    /// What the others were last told of it.
+    told: Option<Event>,
 }
 
 impl Live {
@@ -160,6 +168,7 @@ impl Live {
             counting: false,
             unseen: false,
             draft: String::new(),
+            told: None,
         }
     }
 
@@ -227,6 +236,8 @@ pub struct Screen {
     asked: Asked,
     ticks: usize,
     ticking: bool,
+    /// When the terminal was last asked for its ground.
+    ground_asked: u64,
     runs: u64,
     news: Outlet,
     heard: Receiver<News>,
@@ -234,6 +245,14 @@ pub struct Screen {
 
 /// The key again leaves, though agents work.
 const LEAVE: &str = "leave";
+
+/// Said for each thing that needs the `dot` of the dotfiles, where there is
+/// none.
+const NO_DOT: &str = "The program dot of the dotfiles is missing: it is not on PATH. \
+    Graphviz has one of that name too, which cannot do this.";
+
+/// The key again sends a command for a shell to the agent.
+const SHELL: &str = "shell";
 
 /// The key again empties the box.
 const EMPTY: &str = "empty";
@@ -299,6 +318,7 @@ impl Screen {
             asked: Asked::default(),
             ticks: 0,
             ticking: false,
+            ground_asked: 0,
             runs: 0,
             news,
             heard,
@@ -442,6 +462,7 @@ impl Drop for Screen {
             // Its process ends with it.
             let _ = self.live[at].talk.close();
             self.keep(at);
+            self.tell_gone(at);
         }
     }
 }
@@ -470,12 +491,14 @@ impl tea::Model for Screen {
                 self.ticked();
                 tea::Cmd::none()
             }
+            tea::Msg::App(Message::Ground) => tea::request_background_color(),
             tea::Msg::App(Message::Edited(path)) => {
                 self.edited(&path);
                 tea::Cmd::none()
             }
             other => self.person(other),
         };
+        self.tell();
         self.refresh();
         tea::batch([cmd, self.tick()])
     }

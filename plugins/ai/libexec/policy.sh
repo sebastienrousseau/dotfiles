@@ -14,7 +14,13 @@ SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
-bin="${DOT_POLICY_BIN:-$HOME/.local/bin/dot-policy}"
+# shellcheck source=../../../lib/dot/policy-program.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/policy-program.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
+policy_program=""
+dot_policy_find
+bin="$policy_program"
 case "${1:-show}" in
   show) cmd=show ;;
   check) cmd=validate ;;
@@ -24,7 +30,7 @@ case "${1:-show}" in
 esac
 shift || true
 [[ -x "$bin" ]] || {
-  ui_err "dot-policy" "not built: install Go with mise, then dot apply" >&2
+  ui_err "dot-policy" "$(dot_program_hint dot-policy)" >&2
   exit 1
 }
 exec "$bin" "$cmd" "$@"

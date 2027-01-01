@@ -95,8 +95,12 @@ func isOldAsk(file string) bool {
 	return bytes.Contains(start[:n], []byte("Dotfiles AI RAG"))
 }
 
-// tuiBin is $DOT_AI_BIN, else ~/.local/bin/dot-ai, else, where that is the
-// script of before, the program under its old name.
+// packageBins is where a package puts its programs: not PATH, which the folder
+// an agent works in may change.
+var packageBins = []string{"/usr/local/bin", "/usr/bin"}
+
+// tuiBin is $DOT_AI_BIN, else ~/.local/bin/dot-ai, or where that is the script
+// of before, the program under its old name; else the one of a package.
 func tuiBin(getenv func(string) string) string {
 	if bin := getenv("DOT_AI_BIN"); bin != "" {
 		return bin
@@ -104,6 +108,15 @@ func tuiBin(getenv func(string) string) string {
 	bin := filepath.Join(getenv("HOME"), ".local", "bin", "dot-ai")
 	if isOldAsk(bin) {
 		return bin + "-tui"
+	}
+	if _, err := os.Lstat(bin); err == nil {
+		return bin
+	}
+	for _, dir := range packageBins {
+		file := filepath.Join(dir, "dot-ai")
+		if at, err := os.Stat(file); err == nil && at.Mode()&0o111 != 0 && !isOldAsk(file) {
+			return file
+		}
 	}
 	return bin
 }

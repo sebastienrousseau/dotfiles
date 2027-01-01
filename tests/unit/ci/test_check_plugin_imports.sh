@@ -72,6 +72,16 @@ root="$(tree own '# moved from plugins/doctor/libexec/heal.sh' 'bash "$ROOT/plug
 gate "$root"
 assert_equals "0" "$RC" "a comment, its own file and another folder that ends in scripts pass"
 
+test_start "a_program_that_only_a_checkout_has_is_an_edge"
+root="$(tree checkout 'bash "$REPO_ROOT/install/migrate/undo.sh"' 'target="tests/benchmark.sh"' 'bash "$SCRIPT_DIR/tools/packages.sh"')"
+mkdir "$root/plugins/demo/libexec/tools"
+: >"$root/plugins/demo/libexec/tools/packages.sh"
+gate "$root"
+assert_equals "1" "$RC" "a package of dot has neither"
+assert_contains "path:install/migrate/undo.sh" "$OUT" "the script of the installer is named"
+assert_contains "path:tests/benchmark.sh" "$OUT" "and the one of the tests"
+assert_not_contains "tools/packages.sh" "$OUT" "but not its own"
+
 test_start "the_repository_has_no_new_edges"
 gate "$REPO_ROOT"
 assert_equals "0" "$RC" "every plugin import on the tree is SDK, local or baselined"

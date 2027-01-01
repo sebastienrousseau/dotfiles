@@ -161,7 +161,9 @@ check_section() {
 check_dotfiles_core() {
   check_section "Dotfiles Core"
 
-  if has_command chezmoi; then
+  if dot_no_source_here; then
+    check "No dotfiles set up here" "pass"
+  elif has_command chezmoi; then
     check "Chezmoi installed" "pass"
     check_that "Chezmoi source directory" "fail" "Not found" dot_applied_tree "$SCRIPT_DIR/../../.."
   else
@@ -193,6 +195,8 @@ check_shell_env() {
     else
       check "Active shell" "warn" "Current: $SHELL"
     fi
+  elif dot_no_source_here; then
+    check "Zsh installed" "warn" "Not installed"
   else
     check "Zsh installed" "fail"
   fi
@@ -267,11 +271,7 @@ check_editors() {
 
   check_that "Neovim" "warn" "Not installed" has_command nvim
   has_command nvim || return 0
-  if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy" ]]; then
-    check "Neovim plugins (lazy.nvim)" "pass"
-  else
-    check "Neovim plugins" "warn" "Lazy.nvim not found"
-  fi
+  check_that "Neovim plugins (lazy.nvim)" "warn" "Lazy.nvim not found" test -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy"
 }
 
 # Whether a Nerd Font is installed: fc-list, then the macOS and XDG font dirs.
@@ -497,8 +497,7 @@ run_checks() {
   check_editors
   check_terminal
   check_security
-  check_config_directories
-  check_sync_status
+  dot_no_source_here || { check_config_directories && check_sync_status; }
   check_performance
 }
 

@@ -17,7 +17,7 @@ _fleet_apply_help() {
 Usage: dot fleet apply [--host <name>] [--agents | --cmd <shell>] [--dry-run] [--jobs <n>]
 
 Push dotfiles state to every host registered in:
-  ${DOTFILES_FLEET_HOSTS:-\$HOME/.config/dotfiles/fleet.toml}
+  ${DOT_FLEET_HOSTS:-\$HOME/.config/dotfiles/fleet.toml}
 
 Format of fleet.toml:
   agents = ["claude", "codex"]     # what --agents installs on every host

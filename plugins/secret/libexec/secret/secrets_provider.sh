@@ -5,11 +5,11 @@
 
 set -euo pipefail
 
-DOT_SECRETS_HOME="${DOT_SECRETS_HOME:-$HOME/.config/dotfiles/secrets}"
-DOT_SECRETS_STORE_DIR="${DOT_SECRETS_STORE_DIR:-$DOT_SECRETS_HOME/store}"
-DOT_SECRETS_INDEX_FILE="${DOT_SECRETS_INDEX_FILE:-$DOT_SECRETS_HOME/index.txt}"
-DOT_SECRETS_AGE_KEY="${DOT_SECRETS_AGE_KEY:-$HOME/.config/chezmoi/key.txt}"
-DOT_SECRETS_SERVICE_PREFIX="${DOT_SECRETS_SERVICE_PREFIX:-dotfiles.secret}"
+DOT_SECRET_HOME="${DOT_SECRET_HOME:-$HOME/.config/dotfiles/secrets}"
+DOT_SECRET_STORE_DIR="${DOT_SECRET_STORE_DIR:-$DOT_SECRET_HOME/store}"
+DOT_SECRET_INDEX_FILE="${DOT_SECRET_INDEX_FILE:-$DOT_SECRET_HOME/index.txt}"
+DOT_SECRET_AGE_KEY="${DOT_SECRET_AGE_KEY:-$HOME/.config/chezmoi/key.txt}"
+DOT_SECRET_SERVICE_PREFIX="${DOT_SECRET_SERVICE_PREFIX:-dotfiles.secret}"
 
 # Keys become file names (<store>/<key>.age) and keychain service names:
 # no path separators, no leading '-' or '.'.
@@ -24,15 +24,15 @@ dot_secrets_valid_env_key() {
 }
 
 dot_secrets_ensure_layout() {
-  mkdir -p "$DOT_SECRETS_STORE_DIR"
-  touch "$DOT_SECRETS_INDEX_FILE"
-  chmod 700 "$DOT_SECRETS_HOME" 2>/dev/null || true
-  chmod 700 "$DOT_SECRETS_STORE_DIR" 2>/dev/null || true
-  chmod 600 "$DOT_SECRETS_INDEX_FILE" 2>/dev/null || true
+  mkdir -p "$DOT_SECRET_STORE_DIR"
+  touch "$DOT_SECRET_INDEX_FILE"
+  chmod 700 "$DOT_SECRET_HOME" 2>/dev/null || true
+  chmod 700 "$DOT_SECRET_STORE_DIR" 2>/dev/null || true
+  chmod 600 "$DOT_SECRET_INDEX_FILE" 2>/dev/null || true
 }
 
 dot_secrets_provider() {
-  local provider="${DOTFILES_SECRETS_PROVIDER:-auto}"
+  local provider="${DOT_SECRET_PROVIDER:-auto}"
   if [[ "$provider" != "auto" ]]; then
     printf "%s\n" "$provider"
     return 0
@@ -46,7 +46,7 @@ dot_secrets_provider() {
     printf "pass\n"
     return 0
   fi
-  if command -v age >/dev/null 2>&1 && [[ -f "$DOT_SECRETS_AGE_KEY" ]]; then
+  if command -v age >/dev/null 2>&1 && [[ -f "$DOT_SECRET_AGE_KEY" ]]; then
     printf "plain-enc\n"
     return 0
   fi
@@ -57,14 +57,14 @@ dot_secrets_index_add() {
   local key="${1:-}"
   [[ -n "$key" ]] || return 1
   dot_secrets_ensure_layout
-  if ! grep -qxF "$key" "$DOT_SECRETS_INDEX_FILE" 2>/dev/null; then
-    printf "%s\n" "$key" >>"$DOT_SECRETS_INDEX_FILE"
+  if ! grep -qxF "$key" "$DOT_SECRET_INDEX_FILE" 2>/dev/null; then
+    printf "%s\n" "$key" >>"$DOT_SECRET_INDEX_FILE"
   fi
 }
 
 dot_secrets_index_list() {
-  [[ -f "$DOT_SECRETS_INDEX_FILE" ]] || return 0
-  awk 'NF > 0' "$DOT_SECRETS_INDEX_FILE" | sort -u
+  [[ -f "$DOT_SECRET_INDEX_FILE" ]] || return 0
+  awk 'NF > 0' "$DOT_SECRET_INDEX_FILE" | sort -u
 }
 
 # security(1) -i reads one command per line and splits it like a shell:
@@ -89,7 +89,7 @@ dot_secrets_one_line() {
 
 dot_secrets_store_macos() {
   local key="$1" value="$2" account="${USER:-dotfiles}"
-  local service="${DOT_SECRETS_SERVICE_PREFIX}.${key}"
+  local service="${DOT_SECRET_SERVICE_PREFIX}.${key}"
   dot_secrets_one_line keychain "$key" "$value" || return 1
   local line said rc=0 before verdict=0
   # The value goes to security on stdin, never in argv where ps shows it.
@@ -155,7 +155,7 @@ dot_secrets_keychain_verdict() {
 
 dot_secrets_get_macos() {
   local key="$1"
-  local service="${DOT_SECRETS_SERVICE_PREFIX}.${key}"
+  local service="${DOT_SECRET_SERVICE_PREFIX}.${key}"
   security find-generic-password -a "${USER:-dotfiles}" -s "$service" -w 2>/dev/null || return 1
 }
 
@@ -172,8 +172,8 @@ dot_secrets_get_pass() {
 
 dot_secrets_store_plain_enc() {
   local key="$1" value="$2" recipient
-  [[ -f "$DOT_SECRETS_AGE_KEY" ]] || {
-    echo "age key not found: $DOT_SECRETS_AGE_KEY" >&2
+  [[ -f "$DOT_SECRET_AGE_KEY" ]] || {
+    echo "age key not found: $DOT_SECRET_AGE_KEY" >&2
     return 1
   }
   command -v age >/dev/null 2>&1 || {
@@ -185,11 +185,11 @@ dot_secrets_store_plain_enc() {
     return 1
   }
   dot_secrets_ensure_layout
-  if ! recipient="$(age-keygen -y "$DOT_SECRETS_AGE_KEY")"; then
-    echo "failed to derive the age recipient from $DOT_SECRETS_AGE_KEY" >&2
+  if ! recipient="$(age-keygen -y "$DOT_SECRET_AGE_KEY")"; then
+    echo "failed to derive the age recipient from $DOT_SECRET_AGE_KEY" >&2
     return 1
   fi
-  if ! _dot_secrets_replace "$DOT_SECRETS_STORE_DIR/${key}.age" "$recipient" "$value"; then
+  if ! _dot_secrets_replace "$DOT_SECRET_STORE_DIR/${key}.age" "$recipient" "$value"; then
     echo "could not encrypt the value of $key" >&2
     return 1
   fi
@@ -210,10 +210,10 @@ _dot_secrets_replace() (
 
 dot_secrets_get_plain_enc() {
   local key="$1"
-  local file="$DOT_SECRETS_STORE_DIR/${key}.age"
-  [[ -f "$DOT_SECRETS_AGE_KEY" ]] || return 1
+  local file="$DOT_SECRET_STORE_DIR/${key}.age"
+  [[ -f "$DOT_SECRET_AGE_KEY" ]] || return 1
   [[ -f "$file" ]] || return 1
-  age -d -i "$DOT_SECRETS_AGE_KEY" "$file" 2>/dev/null || return 1
+  age -d -i "$DOT_SECRET_AGE_KEY" "$file" 2>/dev/null || return 1
 }
 
 # dot_secrets_set KEY VALUE: store VALUE, then list KEY. Each step answers for
