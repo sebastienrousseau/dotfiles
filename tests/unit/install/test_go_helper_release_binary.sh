@@ -30,9 +30,14 @@ for tool in tar gzip find sha256sum shasum; do
   ! command -v "$tool" >/dev/null || ln -sf "$(command -v "$tool")" "$WORK/base/$tool"
 done
 printf '[data]\ndotfiles_version = "9.9.9"\n' >"$WORK/cz/chezmoi.toml"
+# What is tested is the archive of the dotfiles' own release, so the list of the
+# programs that come from their own repositories is empty here.
+trace_copy "$REPO_ROOT/lib" "$WORK/unpinned"
+: >"$WORK/unpinned/dot/programs.sha256"
 render() {
   env -i HOME="$WORK/cz" PATH="$PATH" chezmoi --config "$WORK/cz/chezmoi.toml" \
-    --source "$REPO_ROOT/defaults" --persistent-state "$WORK/cz/state" execute-template <"$REPO_ROOT/defaults/$1"
+    --source "$REPO_ROOT/defaults" --persistent-state "$WORK/cz/state" execute-template <"$REPO_ROOT/defaults/$1" |
+    sed "s#^DOT_HELPER_LIB=.*#DOT_HELPER_LIB=$WORK/unpinned/dot/install-go-helper.sh#"
 }
 render run_onchange_24-build-dot-ui.sh.tmpl >"$WORK/ui.sh"
 render run_onchange_25-build-dot-ai.sh.tmpl >"$WORK/ai.sh"
