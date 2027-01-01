@@ -97,6 +97,22 @@ PATH="$WORK/bin:$PATH" in_module "$CONFIG_MOD" "" cmd_status
 assert_equals 2 "$RC" "rc is chezmoi's"
 assert_file_contains "$OUT" "chezmoi: source state is broken" "chezmoi's own message is shown"
 
+test_start "config_status_and_diff_without_a_source_say_what_to_do"
+cat >"$WORK/bin/chezmoi" <<EOF
+#!/usr/bin/env bash
+[[ "\$1" == source-path ]] && echo "$WORK/none" && exit 0
+echo "chezmoi: \$*"
+[[ "\$*" == *--source* ]]
+EOF
+for verb in status diff; do
+  PATH="$WORK/bin:$PATH" in_module "$CONFIG_MOD" "" "cmd_$verb"
+  assert_equals 1 "$RC" "$verb fails"
+  assert_file_contains "$OUT" "dot config init" "and says what sets a source up"
+  assert_not_contains "chezmoi: $verb" "$(cat "$OUT")" "and what chezmoi said is not shown"
+  PATH="$WORK/bin:$PATH" in_module "$CONFIG_MOD" "" "cmd_$verb" --source="$WORK"
+  assert_file_contains "$OUT" "chezmoi: $verb --source=$WORK" "with a source on the command line it is"
+done
+
 test_start "config_cd_without_a_source_fails"
 in_module "$CONFIG_MOD" "" cmd_cd
 assert_equals 1 "$RC" "rc"

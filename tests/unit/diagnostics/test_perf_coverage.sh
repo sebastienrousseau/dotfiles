@@ -71,5 +71,16 @@ else
   assert_equals "skip" "skip" "python3 unavailable; pty case skipped"
 fi
 
+test_start "perf_reset_forgets_what_was_measured_and_is_quiet_without_any"
+log="$H/.local/state/dot/shell/eval-timings.jsonl"
+mkdir -p "${log%/*}"
+echo '{}' >"$log"
+perf_run "${BASH:-bash}" "$PERF" --reset
+assert_equals "" "$(cat "$log")" "the measurements are gone"
+rm -rf "$H/.local"
+perf_run "${BASH:-bash}" "$PERF" --reset
+assert_equals 0 "$RC" "a new account has none, which is no fault"
+assert_not_contains "No such file" "$OUT" "and no error is shown"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" == 0 ]]

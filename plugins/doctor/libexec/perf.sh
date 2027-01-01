@@ -86,7 +86,7 @@ _perf_validate_args() {
 _perf_by_tool() {
   local log_file="${XDG_STATE_HOME:-$HOME/.local/state}/dot/shell/eval-timings.jsonl"
   if $RESET_TIMINGS; then
-    : >"$log_file" 2>/dev/null || rm -f "$log_file" 2>/dev/null || true
+    [[ ! -f "$log_file" ]] || : >"$log_file"
     ui_ok "eval timings" "cleared $log_file"
     $BY_TOOL || exit 0
   fi
