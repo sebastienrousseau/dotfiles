@@ -81,6 +81,19 @@ if [[ "$(tar --version 2>/dev/null)" == *GNU* ]]; then
   printf 'echo plugins/fleet/; exit 3\n' >"$R/tests/unit/fleet/test_own.sh"
   try fleet "$A" --tests "$R"
   assert_equals "1" "$RC" "so does one that ends without a result"
+
+  test_start "a_test_that_leaves_a_process_does_not_hold_the_trial"
+  # shellcheck disable=SC2016 # the text that a test has
+  printf 'echo plugins/fleet/; sleep 300 & kill -STOP $!; echo $! >"%s/left"; echo RESULTS:1:1:0\n' "$WORK" >"$R/tests/unit/fleet/test_own.sh"
+  SECONDS=0
+  try fleet "$A" --tests "$R"
+  assert_equals "0|yes" "$RC|$([[ "$SECONDS" -lt 200 ]] && echo yes)" "it goes on at once"
+  assert_equals "" "$(ps -o pid= -p "$(cat "$WORK/left")")" "and ends what was left"
+  printf 'echo plugins/fleet/; sleep 300\n' >"$R/tests/unit/fleet/test_own.sh"
+  TRY_TEST_TIMEOUT=2 try fleet "$A" --tests "$R"
+  assert_equals "1" "$RC" "one that does not end fails"
+  assert_contains "took longer than 2 seconds" "$OUT" "after a time, with the reason"
+  assert_contains "FAIL tests/unit/fleet/test_own.sh" "$OUT" "and its name"
   git_in "$R" rm -q -f tests/unit/fleet/test_own.sh
   try fleet "$A" --tests "$R"
   assert_contains "no test names this part alone" "$OUT" "nothing tried is no success"

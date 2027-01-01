@@ -38,15 +38,36 @@ at_home() (
   dot_test_home_leave_session
   dot_test_home_use "${1%/*}/home"
   unset REPO_ROOT DOTFILES_DIR
-  exec "${@:2}"
+  "${@:2}"
 )
 
-# run_test TREE FILE: 0 when it passed, whatever way it says so.
+# bounded SECONDS COMMAND...: run it in a group of its own, and end whatever is
+# left of the group: a process that a test leaves, or stops, would hold us. 124
+# when it took longer.
+bounded() {
+  perl -e '
+    use POSIX qw(setsid);
+    my $seconds = shift @ARGV;
+    my ($late, $reaped) = (0, -1);
+    defined(my $pid = fork()) or die "no process: $!\n";
+    if ($pid == 0) { setsid(); exec { $ARGV[0] } @ARGV; exit 127 }
+    $SIG{ALRM} = sub { $late = 1; kill("KILL", -$pid) };
+    alarm($seconds);
+    while ($reaped == -1) { $reaped = waitpid($pid, 0); last if $reaped == -1 && !$!{EINTR} }
+    my $status = $?;
+    kill("KILL", -$pid);
+    exit($late ? 124 : $status & 127 ? 128 + ($status & 127) : $status >> 8);
+  ' "$@"
+}
+
+# run_test TREE FILE: 0 when it passed, whatever way it says so. Its words go to a
+# file, which nobody waits for.
 run_test() {
-  local out rc=0
-  out="$(cd "$1" && at_home "$1" bash "$2" 2>&1 </dev/null)" || rc=$?
-  if [[ "$rc" != 0 ]] || grep -qE '^RESULTS:[0-9]+:[0-9]+:[1-9]' <<<"$out"; then
-    printf '%s\n' "$out" | tail -n 40
+  local out="$1.out" rc=0 limit="${TRY_TEST_TIMEOUT:-600}"
+  (cd "$1" && at_home "$1" bounded "$limit" bash "$2") >"$out" 2>&1 </dev/null || rc=$?
+  [[ "$rc" != 124 ]] || echo "it took longer than $limit seconds" >>"$out"
+  if [[ "$rc" != 0 ]] || grep -qaE '^RESULTS:[0-9]+:[0-9]+:[1-9]' "$out"; then
+    tail -n 40 "$out"
     echo "FAIL $2"
     return 1
   fi
