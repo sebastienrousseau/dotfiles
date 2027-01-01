@@ -122,17 +122,17 @@ test_fm_attest_json() {
 }
 
 test_fm_attest_missing_value() {
-  # A value-taking option as the last argument is a usage error: rc=2 with
-  # the option named on stderr. It used to be `shift 2` failing under set -e
-  # — rc=1 and not one byte of output. The check runs before the jq guard,
-  # so the contract holds on a runner without jq too.
+  # A value-taking option as the last argument is a usage error, for every
+  # command of dot: rc=64 with the option named on stderr. It used to be
+  # `shift 2` failing under set -e, with rc=1 and not one byte of output.
+  # The check runs first, so it holds on a runner without jq too.
   local opt
   for opt in -w --write -F --fleet-store -I --fleet-id -a --max-age; do
     test_start "fm_attest_missing_value${opt//-/_}"
     fm_run attest "$opt"
-    fm_expect_rc 2
+    fm_expect_rc 64
     test_start "fm_attest_missing_value${opt//-/_}_names_the_option"
-    fm_expect_err "option '$opt' requires a value"
+    fm_expect_err "'$opt' needs a value"
   done
 }
 

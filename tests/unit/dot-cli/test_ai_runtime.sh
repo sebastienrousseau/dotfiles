@@ -164,7 +164,7 @@ ai hc wait a b
 assert_equals "64" "$RC" "one name at most"
 ai hc start --bg --name
 assert_equals "64" "$RC" "--name needs a value"
-assert_contains "Usage" "$OUT" "and gets the usage"
+assert_contains "'--name' needs a value: name" "$OUT" "and it is told so"
 ai hc start --bg --frob claude
 assert_equals "64" "$RC" "an unknown option"
 assert_contains "unknown option '--frob'" "$OUT" "is named, not taken for an agent"

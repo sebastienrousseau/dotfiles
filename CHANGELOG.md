@@ -20,7 +20,7 @@ This file documents all notable changes to this project. The format follows [Kee
 ### Fixed
 
 - `--output -` prints to the terminal or the next program in `dot tool export`, `dot fleet posture export` and `dot ai gateway export`, as it did in `dot shell alias export`. They made a file named `-`.
-- An option without its value is refused before the command starts, for every command of `dot`. `dot ui select --prompt` never ended, and `dot fleet apply --host`, `dot secret cert new --ttl` and seven others stopped with `unbound variable`.
+- An option without its value is refused before the command starts, for every command of `dot`. `dot ui select --prompt` never ended, and `dot fleet apply --host`, `dot secret cert new --ttl` and seven others stopped with `unbound variable`. Such a command now exits with 64; `dot attest` and `dot doctor perf` exited with 2.
 - A file on `PATH` that cannot be run no longer hides the AI tool of that name behind it. The word ended with `Permission denied`.
 - mise's tools, such as `node` and `codex`, are found in a shell without a prompt too: a script, an editor, `zsh -c`.
 - When a cleaner such as CleanMyMac has removed the program of Claude Code, `claude`, `dot ai` and `dot doctor` say so. Typing `claude` offers to install it again and then goes on with what you typed, `--resume` included. They said `command not found` or `not installed`.

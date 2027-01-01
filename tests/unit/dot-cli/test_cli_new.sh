@@ -53,7 +53,7 @@ refused 64 "invalid plugin name ''"
 refused 64 "invalid plugin name 'Bad_Name'" Bad_Name
 refused 64 "2 to 8 lower-case letters" toolongname
 refused 64 "unsupported --lang ruby" greet --lang ruby
-refused 64 "--lang needs a value" greet --lang
+refused 64 "'--lang' needs a value" greet --lang
 refused 64 "unknown option '--bogus' for 'dot cli new'" greet --bogus
 refused 64 "unexpected argument: again" greet again
 refused 1 "'theme' is already a dot command" theme
