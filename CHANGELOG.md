@@ -9,7 +9,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot cli install <part> --yes` installs a part of `dot` that is not on your computer. The dotfiles name the one file they accept, by its SHA-256, and the part is there whole or not at all.
 - `dot cli install` and `dot cli list --available` work when the site of the registry does not answer: they take the same file from the repository on GitHub, and check the same signature.
 - The nightly drift scan installs the dotfiles before it looks. It compared an empty home before, and reported every file.
-- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. Every option of every command is accounted for now.
+- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. Every option of every command is accounted for now. 273 lines that people type are replayed as well, each with its exit status, its words and its changes.
 - Every command that offers `--dry-run` is run with it and without, in a home in which the real run has something to do: the preview changes no file, tells no other program to change anything, and pauses no agent.
 - A proof says what each feature flag brings on Linux and on macOS, and a test holds the real files to it. A new flag needs such a proof.
 
@@ -21,6 +21,9 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot secret init` without `age` leaves no empty folder behind.
+- `dot config save` outside a git repository says so. It asked an AI provider for a message about nothing and then stopped without a reason; it also says now that nothing was committed when nobody answers its question.
+- Messages no longer name commands that are gone (`dot verify`, `dot remove`, `dot mcp doctor`), and `dot help --manual` no longer puts `file://` before a web address when it finds no program to open it.
 - `dot system clean --yes --logs` rotates the logs. Only `--logs` as the first word was taken, and the command refused the order that its own usage line gives.
 - `dot agent mode run plan -- make` runs `make`. The `--` was taken for the command.
 - The head of `dot` has the right version on a system image that has only the folders of `dot`. It said "unknown".

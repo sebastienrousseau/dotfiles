@@ -7,7 +7,7 @@ set -euo pipefail
 source "${BASH_SOURCE[0]%/*}/../../lib/dot/ui.sh"
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: dot remove <path> [--source] [--dry-run]" >&2
+  echo "Usage: dot config remove <path> [--source] [--dry-run]" >&2
   exit 64 # usage error (ADR-020 N10)
 fi
 

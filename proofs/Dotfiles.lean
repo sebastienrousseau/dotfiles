@@ -63,6 +63,7 @@ import Dotfiles.Fonts
 import Dotfiles.Forms
 import Dotfiles.DryRuns
 import Dotfiles.Options
+import Dotfiles.Scenes
 import Dotfiles.Heal
 import Dotfiles.Reads
 import Dotfiles.Find

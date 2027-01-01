@@ -135,7 +135,7 @@ assert_true '[[ "$(meta registry)" == *"git"*"mcp-server-git==2026.8.18"* ]]' "d
 test_start "mcp_meta_unknown_subcommand_shows_usage"
 rc=0
 out="$(meta bogus)" || rc=$?
-assert_equals "1|Usage: dot mcp [doctor|registry|serve]" "$rc|$out" "an unknown subcommand prints the usage and exits 1"
+assert_equals "1|Usage: dot mcp check|list|serve" "$rc|$out" "an unknown subcommand prints the usage and exits 1"
 
 test_start "mcp_doctor_strict_local_passes"
 if REPO_ROOT="$REPO_ROOT" MCP_CONFIG="$MCP_CONFIG_FILE" bash "$TEST_SCRIPT" --strict >/dev/null 2>&1; then

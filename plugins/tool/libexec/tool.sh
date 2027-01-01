@@ -194,7 +194,7 @@ cmd_tools() {
       ui_ok "dot sync" "Apply dotfiles"
       ui_ok "dot update" "Pull latest changes and apply"
       ui_ok "dot doctor" "Run health checks"
-      ui_ok "dot verify" "Run post-merge verification checks"
+      ui_ok "dot doctor fix" "Repair what the checks find"
       ui_ok "dot help tour" "Interactive tour"
       ;;
   esac

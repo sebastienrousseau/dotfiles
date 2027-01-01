@@ -39,7 +39,7 @@ LOOKS = re.compile(
     r"chezmoi (source-path|--version|status|diff|managed|data|execute-template|verify|dump)\b.*|"
     r"chezmoi .*--dry-run.*|mise (ls|prune --dry-run|--version|which|where|current|doctor|outdated)\b.*|"
     r"tmux (-V|list-|has-session|display|show).*|systemctl (show|is-active|is-enabled|cat|status|list).*|"
-    r"(ufw|resolvectl) status.*|gsettings get .*|curl (?!.* (-X|-d|--data)).*|ssh -[GQV].*|ssh-keygen -[Fl].*")
+    r"(ufw|resolvectl) status.*|systemctl --user is-.*|codex --version|gsettings get .*|curl (?!.* (-X|-d|--data)).*|ssh -[GQV].*|ssh-keygen -[Fl].*")
 CHANGERS = "sudo ssh scp ufw systemctl resolvectl gsettings brew npm pip3 launchctl defaults socketfilterfw networksetup".split()
 SKILL = "---\nname: knit\ndescription: Knits. Use when asked to knit.\n---\nKnit.\n"
 # Each name: files of the home that it adds.
@@ -112,6 +112,9 @@ def repository(home):
     (source / ".chezmoiroot").write_text("defaults\n")
     git = ["git", "-C", str(source), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
     subprocess.run([*git, "init", "-q"], check=True)
+    # Git tidies up in the background after a commit, and its lock would come and go.
+    subprocess.run([*git, "config", "maintenance.auto", "false"], check=True)
+    subprocess.run([*git, "config", "gc.auto", "0"], check=True)
     for text in ("one", "two"):
         (source / "defaults/dot_ownrc").write_text(f"{text}\n")
         subprocess.run([*git, "add", "-A"], check=True)
@@ -120,6 +123,22 @@ def repository(home):
 
 def prepare(args, home, folder, given):
     env = read_forms.prepare(home, folder, args.tree, " ".join(w for w in given if "=" in w))
+    give_files(home, folder, given)
+    if "a lost link" in given:
+        (home / ".local/bin/gone").symlink_to(home / "nowhere")
+    if {"a registry", "a module"} & set(given):
+        publish(home, "1.0.0")
+    if "a wrong sum" in given:
+        (home / "own.tar.gz").write_bytes(b"something else")
+    if "a repository" in given:
+        repository(home)
+    if "a faulty card" in given:
+        env |= {"REPO_ROOT": str(faulty(home, args.tree))}
+    return env | {"CALLS": str(home.parent / "calls")}
+
+
+def give_files(home, folder, given):
+    """What GIVEN and ALSO have for each name, and the programs that move."""
     for name in given:
         for path, text in GIVEN.get(name, {}).items():
             (home / path).parent.mkdir(parents=True, exist_ok=True)
@@ -127,15 +146,10 @@ def prepare(args, home, folder, given):
         for program, body in ALSO.get(name, {}).items():
             (folder / program).unlink(missing_ok=True)
             read_only.write_program(folder / program, CALLED + body)
-    if "a lost link" in given:
-        (home / ".local/bin/gone").symlink_to(home / "nowhere")
-    if {"a registry", "a module"} & set(given):
-        publish(home, "1.0.0")
-    if "a repository" in given:
-        repository(home)
-    if "a faulty card" in given:
-        env |= {"REPO_ROOT": str(faulty(home, args.tree))}
-    return env | {"CALLS": str(home.parent / "calls")}
+    if "no codex" in given:
+        (folder / "codex").unlink()
+    if "the program for themes" in given:
+        shutil.copy(folder / "dot-theme-sync", home / ".local/bin")
 
 
 def state_of(process):
@@ -161,15 +175,18 @@ def run(args, base, command, words, given):
     home.mkdir()
     shutil.copytree(base, folder, symlinks=True)
     env = prepare(args, home, folder, given)
+    tree = args.tree
+    if "a tree of its own" in given:  # for what writes into the checkout
+        tree = home / "checkout"
+        shutil.copytree(args.tree, tree, symlinks=True)
     agent = start_agent(home, folder, given)
-
 
     def call(words):
         words = [word.replace("PID", str(agent.pid if agent else "")).replace("~/", f"{home}/") for word in words]
         # What it leaves in the background holds this pipe, and is waited for.
         ours, its = os.pipe()
         try:
-            return subprocess.run([args.bash, str(args.tree / "bin/dot"), *words], cwd=home / "Code/app", env=env, pass_fds=(its,),
+            return subprocess.run([args.bash, str(tree / "bin/dot"), *words], cwd=home / "Code/app", env=env, pass_fds=(its,),
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60, check=False)
         finally:
             os.close(its)

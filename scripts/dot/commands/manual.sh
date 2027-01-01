@@ -128,7 +128,8 @@ open_file() {
       elif command -v gio &>/dev/null; then
         gio open "$path"
       else
-        ui_err "manual" "no opener found (xdg-open, gio); use file://$path"
+        [[ "$path" == *://* ]] || path="file://$path"
+        ui_err "manual" "no opener found (xdg-open, gio); use $path"
         return 1
       fi
       ;;

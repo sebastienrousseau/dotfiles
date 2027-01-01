@@ -95,6 +95,12 @@ choose_provider() {
 # build_prompt: the request for a message for the staged changes, in PROMPT.
 build_prompt() {
   local DIFF DIFF_CONTENT
+  # Without a repository git fails below as it does when there are changes, and
+  # an agent would be asked about nothing.
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    printf '%b\n' "${RED}Error: $(pwd) is not a git repository.${NC}" >&2
+    exit 1
+  fi
   if git diff --cached --quiet; then
     printf '%b\n' "${YELLOW}No staged changes. Stage changes with 'git add' first.${NC}"
     exit 1
@@ -181,7 +187,10 @@ fi
 
 # Confirm and commit
 echo ""
-read -p "Commit with this message? [Y/n] " -n 1 -r
+read -p "Commit with this message? [Y/n] " -n 1 -r || {
+  printf '%b\n' "${YELLOW}No answer: nothing was committed.${NC}" >&2
+  exit 1
+}
 echo
 if [[ $REPLY =~ ^[Yy]$ ]] || [[ -z $REPLY ]]; then
   git commit -m "$MESSAGE"

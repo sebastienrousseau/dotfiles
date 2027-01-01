@@ -3,5 +3,5 @@
 # feature comes with its proof; with one less, lower the number here.
 # v0.2.585 is to have 0 of each.
 option 0
-matrix 287
+matrix 8
 flag 0

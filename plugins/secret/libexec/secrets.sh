@@ -79,8 +79,6 @@ cmd_secrets_init() {
   local secrets_dir="$HOME/.config/chezmoi"
   local key_file="$secrets_dir/key.txt"
 
-  mkdir -p "$secrets_dir"
-
   if [ -f "$key_file" ]; then
     ui_info "Age key already exists: $key_file"
     exit 0
@@ -89,6 +87,8 @@ cmd_secrets_init() {
   if ! has_command age-keygen; then
     die "age-keygen not found. Install 'age' first."
   fi
+
+  mkdir -p "$secrets_dir"
 
   age-keygen -o "$key_file"
   chmod 600 "$key_file"

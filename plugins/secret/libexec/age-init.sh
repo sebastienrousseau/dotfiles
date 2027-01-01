@@ -7,12 +7,12 @@ SECRETS_DIR="$HOME/.config/chezmoi"
 KEY_FILE="$SECRETS_DIR/key.txt"
 CONFIG_FILE="$SECRETS_DIR/chezmoi.toml"
 
-mkdir -p "$SECRETS_DIR"
-
 if ! command -v age-keygen >/dev/null; then
   echo "age-keygen not found. Install 'age' first." >&2
   exit 1
 fi
+
+mkdir -p "$SECRETS_DIR"
 
 if [[ ! -f "$KEY_FILE" ]]; then
   age-keygen -o "$KEY_FILE"
