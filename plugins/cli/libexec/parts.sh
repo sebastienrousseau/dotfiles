@@ -52,13 +52,12 @@ parts_args() {
 # parts_write NAME...: these are off. No name, no file.
 parts_write() {
   if [[ $# -eq 0 ]]; then
-    rm -f -- "$_DOT_PARTS_FILE"
+    rm -f -- "$_DOT_PARTS_FILE" && return 0
   else
-    dot_write_whole --replace "$_DOT_PARTS_FILE" printf '%s\n' "$@"
-  fi || {
-    ui_err "$NAME" "could not write $_DOT_PARTS_FILE; nothing changed"
-    return 1
-  }
+    dot_write_whole --replace "$_DOT_PARTS_FILE" printf '%s\n' "$@" && return 0
+  fi
+  ui_err "$NAME" "could not write $_DOT_PARTS_FILE; nothing changed"
+  return 1
 }
 
 parts_remove() {
