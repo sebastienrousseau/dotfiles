@@ -44,6 +44,9 @@ done
 parts() {
   RC=0
   OUT="$(python3 "$REPO_ROOT/tools/release/pin-parts.py" --root "$T" "$@" 2>&1)" || RC=$?
+  # One line for each file that was checked, so that the minute is not silent.
+  CHECKED="$(grep -c ': GitHub attests it$' <<<"$OUT")"
+  OUT="$(grep -v ': GitHub attests it$' <<<"$OUT")"
 }
 
 test_start "every_part_may_come_with_dot"

@@ -57,6 +57,9 @@ releases() {
 pinned() {
   RC=0
   OUT="$(python3 "$REPO_ROOT/tools/release/pin-programs.py" --root "$WORK/root" "$@" 2>&1)" || RC=$?
+  # One line for each file that was checked, so that the minute is not silent.
+  CHECKED="$(grep -c ': GitHub attests it$' <<<"$OUT")"
+  OUT="$(grep -v ': GitHub attests it$' <<<"$OUT")"
 }
 
 test_start "no_program_may_be_pinned_but_not_in_a_release"
@@ -69,6 +72,7 @@ test_start "the_list_is_written_from_the_releases"
 releases
 pinned --version 1.2.3
 assert_equals "0|pin-programs: 16 files are pinned" "$RC|$OUT" "all four for all four systems"
+assert_equals "16" "$CHECKED" "and each was named when it was checked"
 assert_equals "# what this is" "$(head -n 1 "$LIST")" "what the list says about itself stays"
 sum="$(sha256sum "$WORK/up/dot-ui-v1.2.3/dot-ui-1.2.3-linux-arm64.tar.gz" | cut -c1-64)"
 assert_equals "$sum  https://github.com/sebastienrousseau/dot-ui/releases/download/v1.2.3/dot-ui-1.2.3-linux-arm64.tar.gz" \

@@ -91,6 +91,7 @@ def pin(name: str, version: str, folder: Path, files: list[str], *signer: str) -
         if listed.get(file) != digest:
             raise ValueError(f"{file} is not the file that SHA256SUMS names")
         gh("attestation", "verify", str(folder / file), "--repo", repo, "--source-ref", f"refs/tags/v{version}", *signer)
+        print(f"   {file}: GitHub attests it", file=sys.stderr)
         lines.append(f"{digest}  https://github.com/{repo}/releases/download/v{version}/{file}")
     return lines
 
