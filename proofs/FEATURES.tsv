@@ -799,28 +799,28 @@ matrix: dot completion → dot cli completion show: every dialect covers the com
 matrix: dot fleet apply: an injection-shaped ssh target aborts the fan-out	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secrets → dot secret: no default-mode command prints a stored value	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot firewall → dot security: no security --help invokes sudo	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-flag: alias_wrapper	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: dms	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: zellij	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: rust_dev_tools	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: static_sites	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: extra_runtimes	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: go_dev_tools	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: infra_tools	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: gui_apps	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: ai_theme_sync	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: linux_desktop	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: niri	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: fuzzel	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: foot	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: kanshi	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: corral_gitea_mirror	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: ai_theme_providers.codex	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: ai_theme_providers.claude	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: ai_theme_providers.gemini	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: ai_theme_providers.agy	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: ai_theme_providers.qwen	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: ai_theme_providers.opencode	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
+flag: alias_wrapper	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: dms	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: zellij	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: rust_dev_tools	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: static_sites	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: extra_runtimes	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: go_dev_tools	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: infra_tools	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: gui_apps	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: ai_theme_sync	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: linux_desktop	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: niri	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: fuzzel	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: foot	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: kanshi	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: corral_gitea_mirror	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: ai_theme_providers.codex	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: ai_theme_providers.claude	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: ai_theme_providers.gemini	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: ai_theme_providers.agy	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: ai_theme_providers.qwen	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
+flag: ai_theme_providers.opencode	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
 area: agent sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off,Dotfiles.Sandbox.no_network_means_none,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable,Dotfiles.Sandbox.workspace_never_opens_home,Dotfiles.Sandbox.secret_reaches_only_its_agent	sandbox-start,sandbox-mounts,sandbox-variables,sandbox-workspace	tests/unit/proofs/test_sandbox_model.sh
 area: ai tool lookup	Dotfiles.Find.starts_iff,Dotfiles.Find.path_does_not_matter,Dotfiles.Find.repair_names_a_dead_link,Dotfiles.Find.missing_has_no_dead_link	find	tests/unit/proofs/test_find_model.sh
 area: alias tiers	Dotfiles.Aliases.read_at_most_once,Dotfiles.Aliases.standard_reads_everything,Dotfiles.Aliases.unchosen_ecosystem_is_not_read,Dotfiles.Aliases.bucket_that_is_off_is_not_read,Dotfiles.Aliases.minimal_is_less	aliases	tests/unit/proofs/test_settings_model.sh
@@ -965,7 +965,7 @@ option: theme font list --json	Dotfiles.Dispatch.command_runs_its_handler	dispat
 option: ui select --header	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ui select --prompt	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ui run --label	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-flag: maintainer	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
+flag: maintainer	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
 matrix: dot restore → dot doctor restore: restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 spelling: ai status --watch	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -1014,7 +1014,7 @@ matrix: dot ai: proxy / local (names of `dot ai gateway serve` until 0.2.582)	Do
 command: ai open	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 option: ai open --continue	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai open --resume	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-flag: dot_ai	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
+flag: dot_ai	Dotfiles.Effects.every_flag_decides	effects	tests/unit/proofs/test_flag_effects_model.sh
 option: ai open --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai start --role	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli hook status --live	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

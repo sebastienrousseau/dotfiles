@@ -4,4 +4,4 @@
 # v0.2.585 is to have 0 of each.
 option 180
 matrix 370
-flag 24
+flag 0

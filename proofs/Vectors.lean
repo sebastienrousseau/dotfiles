@@ -58,6 +58,7 @@ import Vectors.Caches
 import Vectors.Fonts
 import Vectors.Heal
 import Vectors.Reads
+import Vectors.Effects
 import Vectors.Find
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
@@ -195,4 +196,5 @@ def main : IO Unit := do
   write "fonts-install" FontsVectors.rows
   write "heal-report" HealVectors.rows
   write "reads" ReadsVectors.rows
+  write "effects" EffectsVectors.rows
   write "find" FindVectors.rows

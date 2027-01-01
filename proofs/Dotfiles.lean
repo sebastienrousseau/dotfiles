@@ -6,6 +6,7 @@ import Dotfiles.Aliases
 import Dotfiles.Checks
 import Dotfiles.Cost
 import Dotfiles.Dispatch
+import Dotfiles.Effects
 import Dotfiles.DispatchFacts
 import Dotfiles.Download
 import Dotfiles.Events

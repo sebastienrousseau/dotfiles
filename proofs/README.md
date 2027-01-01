@@ -38,7 +38,7 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **181 features have a theorem about a decision of their own**, such as which
+- **205 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
 - **90 commands have a contract** and no theorem of their own: they only
   read. `Reads` gives for each what it needs, and a test runs the real
@@ -47,7 +47,7 @@ report counts them apart:
   it was, and its exit status says whether it worked. That is seen in those
   runs, not proved for all; what the command prints is tested elsewhere. What
   is proved is that no reading command is without a contract.
-- **762 have one only about the way there**: the command is reached with its
+- **738 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it.
 
