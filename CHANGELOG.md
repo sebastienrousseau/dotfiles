@@ -44,7 +44,6 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot ai` asks before it sends a command that starts an AI tool, such as `cd x && claude --resume`, to an agent as a paid prompt.
 - `claude`, `codex` and the other AI tools start from every shell where `dot ai` can start them. A shell without mise's tools on its `PATH` said `command not found`.
 - `dot ai` follows a terminal that turns from light to dark while it is open, also one that does not say so. The chosen thread had white text on a light block. Inside a tmux that is not ours it asks again a moment later, because that tmux may still tell the old colour.
-- In tmux 3.6, as on Ubuntu 26.04, `dot ai` and tmux no longer ask each other for the background without end when the terminal turns from light to dark. It took a lot of work of the computer, and the colours did not follow.
 - `dot ai` shows the tmux bar of the dotfiles at the bottom: session, folder and time.
 - tmux asks the terminal for its background when you come back to its window. Programs in it, `dot ai` too, kept the colours of before a change that the terminal did not report.
 - In an account where no dotfiles are set up, `dot doctor` and `dot doctor status` no longer call it a fault that their files are missing. `dot theme`, `dot config status`, `diff` and `export`, and the AI gateway name `dot config init` as the next step, and a missing program names the page that says how to get it.

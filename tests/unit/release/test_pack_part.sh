@@ -36,6 +36,8 @@ try() {
 test_start "only_a_part_is_packed"
 pack
 assert_equals "2" "$RC" "it asks for a part"
+pack ../fleet --from "$R"
+assert_equals "2" "$RC" "by its name, not by a path"
 pack fleet --form x
 assert_equals "2|pack-part.sh: unknown option: --form" "$RC|$OUT" "and for options that exist"
 pack theme --from "$R"
@@ -43,6 +45,8 @@ assert_contains "no part theme in" "$OUT" "one that is there"
 printf 'not an archive' >"$WORK/bad"
 try fleet "$WORK/none"
 assert_equals "2" "$RC" "only a file can be tried"
+try ../fleet "$WORK/bad"
+assert_contains "usage: try-part.sh" "$OUT" "under the name of a part"
 try fleet "$WORK/bad" --with x
 assert_equals "2|try-part.sh: unknown option: --with" "$RC|$OUT" "with options that exist"
 
@@ -67,13 +71,16 @@ if [[ "$(tar --version 2>/dev/null)" == *GNU* ]]; then
   assert_equals "yes" "$([[ -x "$WORK/out/dot-fleet" ]] && echo yes)" "a program stays one"
 
   test_start "a_packed_part_is_tried_in_a_dot_without_it"
-  try fleet "$A" --tests "$R"
+  try fleet "$A" --tests "$R" --dot "$REPO_ROOT"
   assert_equals "0" "$RC" "$OUT"
   assert_contains "try-part: fleet: 1 test files, 0 failed" "$OUT" "with its own test, and not one of two parts"
   printf 'echo plugins/fleet/; echo RESULTS:2:1:1\n' >"$R/tests/unit/fleet/test_own.sh"
   try fleet "$A" --tests "$R"
   assert_equals "1" "$RC" "a test that fails fails it"
   assert_contains "FAIL tests/unit/fleet/test_own.sh" "$OUT" "by its name"
+  printf 'echo plugins/fleet/; exit 3\n' >"$R/tests/unit/fleet/test_own.sh"
+  try fleet "$A" --tests "$R"
+  assert_equals "1" "$RC" "so does one that ends without a result"
   git_in "$R" rm -q -f tests/unit/fleet/test_own.sh
   try fleet "$A" --tests "$R"
   assert_contains "no test names this part alone" "$OUT" "nothing tried is no success"
@@ -84,6 +91,10 @@ if [[ "$(tar --version 2>/dev/null)" == *GNU* ]]; then
   pack fleet --from "$R" --output "$WORK/three"
   assert_contains "link is not a plain file" "$OUT" "a link"
   assert_equals "1|" "$RC|$(ls "$WORK/three" 2>/dev/null)" "makes no file"
+  git_in "$R" rm -q -f plugins/fleet/link
+  sed 's/^version = "/version = "./' "$REPO_ROOT/plugins/fleet/dot-plugin.toml" >"$R/plugins/fleet/dot-plugin.toml"
+  pack fleet --from "$R" --output "$WORK/three"
+  assert_contains "has no version X.Y.Z" "$OUT" "a version with a dot before it"
   : >"$R/plugins/fleet/dot-plugin.toml"
   pack fleet --from "$R"
   assert_contains "has no version X.Y.Z" "$OUT" "no version"

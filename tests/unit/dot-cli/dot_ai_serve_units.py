@@ -61,6 +61,23 @@ def mock_engine(tmp: Path, body: str) -> str:
     return str(path)
 
 
+class WhereThePolicyProgramIs(unittest.TestCase):
+    """As tests/unit/dot-cli/test_policy_program.sh, in the gateway itself."""
+
+    def test_a_package_has_it_when_the_home_does_not(self):
+        with tempfile.TemporaryDirectory() as top:
+            package = Path(top, "bin", "dot-policy")
+            package.parent.mkdir()
+            serve = load()
+            with mock.patch.dict(os.environ, {"HOME": top}):
+                os.environ.pop("DOT_POLICY_BIN", None)
+                own = os.path.join(top, ".local/bin/dot-policy")
+                self.assertEqual(serve.policy_program((str(package.parent),)), own)
+                package.write_text("#!/bin/sh\n")
+                package.chmod(0o755)
+                self.assertEqual(serve.policy_program((str(package.parent),)), str(package))
+
+
 class Token(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

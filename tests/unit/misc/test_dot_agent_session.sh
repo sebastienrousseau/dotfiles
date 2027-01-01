@@ -135,6 +135,7 @@ answer, home, program = sys.argv[1:]
 pid, fd = pty.fork()
 if pid == 0:
     env = {"HOME": home, "PATH": "/usr/bin:/bin", "TERM": "dumb"}
+    env.update({k: os.environ[k] for k in ("BASH_ENV", "PS4", "COV_TRACE_FILE", "COV_ROOT") if k in os.environ})
     os.execve("/bin/bash", ["bash", program, "far-agent", "--version", "--resume", "a b"], env)
 said, sent, end = b"", False, time.time() + 20
 while time.time() < end:

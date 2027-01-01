@@ -8,6 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/doctor-versions.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -21,7 +22,7 @@ OWN="${OWN#dot }"
 # versions SOURCE-VERSION [SOURCE]: what the doctor says.
 versions() {
   printf 'dotfiles_version = "%s"\n' "$1" >"$WORK/home/.dotfiles/defaults/.chezmoidata.toml"
-  env -i HOME="$WORK/home" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb NO_COLOR=1 \
+  env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb NO_COLOR=1 \
     FAKE_SOURCE="${2-$WORK/home/.dotfiles/defaults}" bash -c '
       set -euo pipefail
       source "$1/lib/dot/sdk.sh"

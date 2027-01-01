@@ -14,12 +14,14 @@ trap 'rm -rf "${WORK:?}"' EXIT
 
 # A dot whose version command prints what reaches the scripts of the parts.
 mkdir -p "$WORK/home"
+# A file: the bash 3.2 of macOS reads nothing from `source <(...)`.
+sed -n "/^_dot_renamed() {/,/^}/p; /^_dot_renamed [A-Z]/p" "$REPO_ROOT/bin/dot" >"$WORK/renamed.sh"
 # seen ASSIGNMENT...: the variables in question, as a script that dot starts has them.
 seen() {
   env -i HOME="$WORK/home" PATH="/usr/bin:/bin" "$@" bash -c '
     set -- --version
-    source <(sed -n "/^_dot_renamed() {/,/^}/p; /^_dot_renamed [A-Z]/p" "$0")
-    env | grep -E "^(DOT|DOTFILES)_(SECRET|SECRETS|FLEET|SECURITY)_" | LC_ALL=C sort' "$REPO_ROOT/bin/dot"
+    . "$0"
+    env | grep -E "^(DOT|DOTFILES)_(SECRET|SECRETS|FLEET|SECURITY)_" | LC_ALL=C sort' "$WORK/renamed.sh"
 }
 
 test_start "an_old_name_gives_its_value_to_the_new_one"

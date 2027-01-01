@@ -23,7 +23,8 @@ _rt_require_bash4() {
     "$newer" -c '((BASH_VERSINFO[0] >= 4))' 2>/dev/null && exec "$newer" "$0" "$@" # mutation: ignore bash < 4 only; CI runs bash 5, so this line never executes there
   done
   printf '%s\n' "Error: 'dot theme rebuild' needs bash >= 4 (macOS ships bash 3.2)." \
-    "       Install a newer bash and retry:  brew install bash" >&2
+    "       Install a newer bash and retry:  brew install bash" \
+    "Nothing was changed." >&2
   exit 1
 }
 _rt_require_bash4 "$@"

@@ -262,6 +262,12 @@ def changed_lines(root: Path, base: str) -> dict[str, set[int]]:
 # ---------------------------------------------------------------------------
 # Execution
 # ---------------------------------------------------------------------------
+COPY_GIT = (
+    "-c", "user.name=mutation", "-c", "user.email=mutation@example.invalid",
+    "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+)  # fmt: skip
+
+
 def copy_tree(root: Path, dest: Path) -> None:
     files = subprocess.run(
         [
@@ -290,7 +296,10 @@ def copy_tree(root: Path, dest: Path) -> None:
             os.symlink(os.readlink(src), dst)
         else:
             shutil.copy2(src, dst)
-    subprocess.run(["git", "init", "-q", str(dest)], check=False)
+    # With a commit, as a checkout has one: a test that clones its checkout or
+    # asks for its HEAD fails in an empty repository, and is dropped.
+    for words in (["init", "-q"], ["add", "-A", "-f"], ["commit", "-q", "-m", "copy"]):
+        subprocess.run(["git", "-C", str(dest), *COPY_GIT, *words], check=False)
 
 
 def kill_session(p: subprocess.Popen) -> None:

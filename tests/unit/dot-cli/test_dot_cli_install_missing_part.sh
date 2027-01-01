@@ -78,11 +78,25 @@ offer "$REPO_ROOT/plugins/top"
 run cli install fleet --yes
 assert_contains "does not hold this part" "$OUT" "another part"
 cp -R "$REPO_ROOT/plugins/fleet/." "$WORK/other"
+printf '[plugin]\nname = "fleed"\n' >"$WORK/other/dot-plugin.toml"
+offer "$WORK/other"
+run cli install fleet --yes
+assert_contains "does not hold this part" "$OUT" "one that calls itself something else"
+cp "$REPO_ROOT/plugins/fleet/dot-plugin.toml" "$WORK/other"
 ln -s /etc "$WORK/other/etc"
 offer "$WORK/other"
 run cli install fleet --yes
 assert_equals "1" "$RC" "one with a link out of it"
 nothing_left "neither is there"
+
+test_start "without_a_place_to_work_in_it_fails"
+rc=0
+(
+  SDK="$D/lib/dot" SCRIPT_DIR="$D/plugins/cli/libexec" PARTS_HOME="$WORK/no-such-folder"
+  source "$D/plugins/cli/libexec/part-fetch.sh"
+  part_fetch fleet "$sum  $URL"
+) 2>/dev/null || rc=$?
+assert_equals "1" "$rc" "it does not say that it is done"
 
 test_start "what_is_in_its_place_is_not_written_over"
 offer "$REPO_ROOT/plugins/fleet"
