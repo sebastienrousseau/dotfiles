@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 
 /// An agent that ignores each signal it can, and the end of its input.
 const STUBBORN: &str = r#"#!/bin/sh
+# Stands for the dot of the dotfiles as well.
 trap '' HUP INT TERM
 sleep 90 &
 echo "$!" > "$HOME/helper"
