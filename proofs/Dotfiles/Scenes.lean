@@ -132,7 +132,7 @@ def scenes : List Scene :=
     ["dot restore → dot doctor restore: (no option prints usage), --help / -h, unknown option (exit 1)"]⟩,
    ⟨"doctor restore", "", "a repository", 0, "Usage: dot doctor restore [OPTIONS]", "",
     ["dot restore → dot doctor restore: restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says"]⟩,
-   ⟨"", "doctor perf --ready", "", 0, "dot load benchmark (runs=5)", "",
+   ⟨"", "doctor perf --ready", "a quick zsh", 0, "avg: 12.5 ms", "zsh -i -c",
     ["dot load-bench → dot doctor perf --ready: (default, runs count)"]⟩,
    ⟨"", "doctor perf --ready --pty --help", "", 0, "dot doctor perf measure", "",
     ["dot load-bench-pty → dot doctor perf --ready --pty: (default)"]⟩,

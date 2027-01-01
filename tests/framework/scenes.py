@@ -36,6 +36,7 @@ dry_runs.GIVEN |= {
 dry_runs.ALSO |= {
     "an editor": {"an-editor": "exit 0"},
     "a reader": {"glow": "exit 0"},
+    "a quick zsh": {"zsh": "echo 12.5"},
     "the program for themes": {"dot-theme-sync": "exit 0"},
     "a drifted home": {"chezmoi": read_status.IN_STEP + """\n[ "$1" != status ] || echo ' M .zshrc'\n[ "$1" != diff ] || echo '+alias knit=purl'"""},
 }

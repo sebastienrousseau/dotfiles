@@ -68,7 +68,7 @@ doctor restore	--diff HEAD~1	a repository	0	+two	nothing	dot restore → dot doc
 doctor restore	--latest	a generation	0	Restoring from: backup_20260101_000000	backup_TIME_pre_rollback	dot restore → dot doctor restore: --latest / -L
 doctor restore			0	Usage: dot doctor restore [OPTIONS]	nothing	dot restore → dot doctor restore: (no option prints usage), --help / -h, unknown option (exit 1)
 doctor restore		a repository	0	Usage: dot doctor restore [OPTIONS]	nothing	dot restore → dot doctor restore: restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says
-	doctor perf --ready		0	dot load benchmark (runs=5)	nothing	dot load-bench → dot doctor perf --ready: (default, runs count)
+	doctor perf --ready	a quick zsh	0	avg: 12.5 ms	zsh -i -c	dot load-bench → dot doctor perf --ready: (default, runs count)
 	doctor perf --ready --pty --help		0	dot doctor perf measure	nothing	dot load-bench-pty → dot doctor perf --ready --pty: (default)
 	chaos		127	was removed; use 'dot doctor'	nothing	dot chaos (retired: exits 127 naming dot doctor): (refuses without --force)
 	chaos --force		127	was removed; use 'dot doctor'	nothing	dot chaos (retired: exits 127 naming dot doctor): --force (deletes its three targets, plants a broken symlink, spares the rest)

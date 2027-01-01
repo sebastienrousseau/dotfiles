@@ -162,8 +162,9 @@ def start_agent(home, folder, given):
     if not {"an agent", "a paused agent"} & set(given):
         return None
     (folder / "claude").unlink()
-    shutil.copy(shutil.which("sleep"), folder / "claude")
-    process = subprocess.Popen([folder / "claude", "90"], cwd=home)
+    # Not sleep: on Ubuntu that is one program for many, which goes by its name.
+    shutil.copy(shutil.which("bash"), folder / "claude")
+    process = subprocess.Popen([folder / "claude", "-c", "read -t 90 -r _"], cwd=home, stdin=subprocess.PIPE)
     time.sleep(0.2)
     return process
 
