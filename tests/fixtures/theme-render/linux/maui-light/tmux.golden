@@ -16,6 +16,9 @@ set -g history-limit 102400
 set -g set-clipboard on
 set -g escape-time 10
 set -g focus-events on
+# A terminal that turned light or dark without a word is asked for its ground
+# when you come back to it. Else tmux tells every program in it the old one.
+set-hook -g client-focus-in 'run-shell -b "printf \"\\033]11;?\\033\\\\\\\\\" >#{client_tty}"'
 set -g repeat-time 600
 # New panes inherit an explicit appearance signal even when OSC 11 cannot pass
 # through tmux. Gemini, Qwen, Claude, OpenCode, and other adaptive TUIs use it.

@@ -10,6 +10,8 @@ if [[ -o interactive ]]; then
     functions[$_dot_agent_cmd]="
       if (( \${+commands[dot-agent-session]} )); then
         dot-agent-session ${_dot_agent_cmd} \"\$@\"
+      elif [[ -x \"\$HOME/.local/bin/dot-agent-session\" ]]; then
+        \"\$HOME/.local/bin/dot-agent-session\" ${_dot_agent_cmd} \"\$@\"
       else
         command ${_dot_agent_cmd} \"\$@\"
       fi

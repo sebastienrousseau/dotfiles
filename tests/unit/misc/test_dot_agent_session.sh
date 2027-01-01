@@ -108,7 +108,7 @@ assert_equals "127" "$RC" "unknown binary exits 127"
 test_start "an_agent_outside_the_path_of_the_shell_is_found_where_dot_looks"
 # A Mac whose shell had no mise tools on PATH: dot ai could start Claude, and
 # the word claude could not.
-for folder in .local/share/mise/shims .local/bin .kimi-code/bin; do
+for folder in .local/share/mise/shims .local/bin .kimi-code/bin .claude/local .npm-global/bin; do
   far="$SANDBOX/far-home"
   mkdir -p "$far/$folder"
   printf '#!/bin/sh\necho "far agent: $*"\n' >"$far/$folder/far-agent"
@@ -118,8 +118,34 @@ for folder in .local/share/mise/shims .local/bin .kimi-code/bin; do
   assert_equals "0:far agent: --version" "$RC:$OUT" "found in $folder"
   rm -rf "${far:?}"
 done
+mkdir -p "$far/.local/bin"
+ln -s "$far/gone/2.1.358" "$far/.local/bin/far-agent"
+HOME="$far" run_helper "$SANDBOX/code/staticdatagen" far-agent
+assert_equals "127" "$RC" "a link to nothing does not start"
+assert_contains "far-agent leads to a program that is gone. To repair it: dot ai install far-agent" "$OUT" "and says what is wrong"
+rm -rf "${far:?}"
 run_helper "$SANDBOX/code/staticdatagen" missing-agent
 assert_contains "dot ai install missing-agent" "$OUT" "one that is nowhere: how to get it"
+
+test_start "the_word_works_where_local_bin_is_not_on_the_path"
+far="$SANDBOX/far-home"
+mkdir -p "$far/.local/bin"
+printf '#!/bin/sh\necho "session: $*"\n' >"$far/.local/bin/dot-agent-session"
+chmod +x "${far:?}/.local/bin/dot-agent-session"
+word() { # SHELL OPTION...: what `claude --version` says there
+  env -i HOME="$far" PATH=/usr/bin:/bin TERM=dumb "$@" 2>&1 | tail -n 1
+}
+assert_equals "session: claude --version" \
+  "$(word bash --norc -ic "source '$REPO_ROOT/defaults/dot_config/bash/46-agent-session.bash'; claude --version")" "bash"
+if command -v zsh >/dev/null 2>&1; then
+  assert_equals "session: claude --version" \
+    "$(word "$(command -v zsh)" -f -ic "source '$ZSH_FRAGMENT'; claude --version")" "zsh"
+fi
+if command -v fish >/dev/null 2>&1; then
+  assert_equals "session: claude --version" \
+    "$(word "$(command -v fish)" --no-config -i -c "source '$FISH_FRAGMENT'; claude --version")" "fish"
+fi
+rm -rf "${far:?}"
 
 test_start "cold_launch_outside_tmux_creates_repo_session_for_agy"
 MOCK_SERVER_UP=0 MOCK_SESSIONS="" MOCK_CONTINUUM="on" \
