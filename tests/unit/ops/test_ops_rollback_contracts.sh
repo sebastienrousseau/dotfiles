@@ -117,22 +117,18 @@ rb '' rollback-to 2 --force
 assert_equals "0" "$?" "exit 0"
 assert_equals "v1" "$(cat "$H/.bashrc")" "#2 is the older backup (newest first)"
 
-# ── AI hand-off ─────────────────────────────────────────────────────
-test_start "rollback_ai_handoff_off_by_default"
-reset_home
-backup 20260101_000000 v1
-rb '' rollback --force
-assert_equals "0" "$?" "exit 0"
-assert_file_not_exists "$WORK/dot.calls" "dot ai not called"
-
-test_start "rollback_ai_handoff_when_enabled"
-reset_home
-backup 20260101_000000 v1
-HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" \
-  XDG_RUNTIME_DIR="$WORK/run" PATH="$WORK/stubs:$PATH" DOTFILES_AI=1 \
-  bash "$ROLLBACK" rollback --force >"$WORK/out" 2>&1
-assert_equals "0" "$?" "exit 0"
-assert_file_contains "$WORK/dot.calls" "ai claude --style hardener System rollback was triggered from backup_20260101_000000." "prompt names the backup"
+# ── No AI is asked ──────────────────────────────────────────────────
+test_start "rollback_says_how_to_ask_an_ai_and_asks_none"
+for ai in 0 1; do
+  reset_home
+  backup 20260101_000000 v1
+  HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" \
+    XDG_RUNTIME_DIR="$WORK/run" PATH="$WORK/stubs:$PATH" DOTFILES_AI="$ai" \
+    bash "$ROLLBACK" rollback --force >"$WORK/out" 2>&1
+  assert_equals "0" "$?" "DOTFILES_AI=$ai: exit 0"
+  assert_file_not_exists "$WORK/dot.calls" "DOTFILES_AI=$ai: dot ai not called"
+done
+assert_file_contains "$WORK/out" "To ask an AI about it: dot ai ask" "it says how"
 
 # ── pruning keeps the newest ten ────────────────────────────────────
 test_start "clean_at_ten_backups_removes_nothing"
