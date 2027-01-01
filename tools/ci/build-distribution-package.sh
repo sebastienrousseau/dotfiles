@@ -80,7 +80,7 @@ build_nixpkgs() {
   PATH="$work/result/bin:$PATH" beside_graphviz
 }
 
-work="$(mktemp -d)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/distribution-package.XXXXXX")"
 trap 'rm -rf "${work:?}"' EXIT
 chmod 0755 "${work:?}"
 "build_$route"
