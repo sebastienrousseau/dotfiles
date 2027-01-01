@@ -21,6 +21,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The head of `dot` has the right version on a system image that has only the folders of `dot`. It said "unknown".
 - `dot config update --dry-run` makes no folder for a log that it does not write.
 - `dot ai` opens when a program named `dot` that is not ours does not answer: it has five seconds to say what it is.
 - `dot doctor status` counts a missing zsh as a hint in an account without dotfiles, where nothing needs it. It was a failure, so the command ended with 1 on a fresh Linux and with 0 on a Mac.

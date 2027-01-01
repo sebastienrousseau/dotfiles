@@ -260,7 +260,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `warn` | Print warning message |
 | `info` | Print info message |
 | `ui_logo_once` | Print the dot logo once per process for interactive sessions. |
-| `dotfiles_version` | print the version in package.json, else in the settings of the dotfiles (a package has no package.json), else $DOTFILES\_VERSION, else unknown. |
+| `dotfiles_version` | print the version in package.json, else in the settings of the dotfiles (a package has no package.json), else $DOTFILES\_VERSION, else that of the dot beside this library (an image has neither file), else unknown. |
 | `dot_command_summary` | dot\_command\_summary CMD: the command table's summary for CMD: the plugin's own `<domain> CMD` (bin/dot passes the domain as DOT\_DOMAIN), else a domain or full command spelled CMD; a generic line when the table has none. |
 | `dot_ui_command_banner` | dot\_ui\_command\_banner `<section>` [command] [args...] — print the logo and what the command does; nothing with --json. bin/dot says which command it is (DOT\_COMMAND); [command] is for a script run without it. |
 

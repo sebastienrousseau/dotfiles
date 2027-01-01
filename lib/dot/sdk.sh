@@ -364,7 +364,8 @@ _dot_version_in() {
 
 ## dotfiles_version — print the version in package.json, else in the settings
 ## of the dotfiles (a package has no package.json), else $DOTFILES_VERSION,
-## else unknown.
+## else that of the dot beside this library (an image has neither file), else
+## unknown.
 dotfiles_version() {
   local version="" REPLY
   _dot_find_source
@@ -372,8 +373,9 @@ dotfiles_version() {
     _dot_version_in "$REPLY/package.json" '^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([0-9][0-9.]*)"'
     _dot_version_in "$REPLY/defaults/.chezmoidata.toml" '^dotfiles_version[[:space:]]*=[[:space:]]*"([0-9][0-9.]*)"'
   fi
-  version="${version:-${DOTFILES_VERSION:-unknown}}"
-  printf "%s\n" "$version"
+  version="${version:-${DOTFILES_VERSION:-}}"
+  _dot_version_in "$_DOT_SDK_DIR/../../bin/dot" '^VERSION="([0-9][0-9.]*)"'
+  printf "%s\n" "${version:-unknown}"
 }
 
 # dot_command_summary CMD: the command table's summary for CMD: the plugin's
