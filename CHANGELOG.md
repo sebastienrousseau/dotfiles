@@ -50,6 +50,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - A yank in Neovim over SSH reaches the clipboard of the computer you sit at, outside tmux as well.
 - The session picker opens and ends the session you chose. Before, choosing one that had ended meanwhile could end another whose name began the same.
 - `tmks` ends your other tmux sessions and leaves those of AI agents running.
+- zsh draws the starship prompt that a system such as Beonux has set up. It showed the text of starship's command instead.
+- In a home that cannot be written, zsh and bash start without their errors, and with the prompt and the tools they have elsewhere.
 - In an account without a dotfiles source, as on a ready-made image, `dot apply` says that there is nothing to apply, and `dot doctor` advises neither `install.sh` nor a link that only the dotfiles make.
 - `dot doctor` on a Mac with a minimal setup no longer reports a failure for
   an Ollama that was never installed. It says how to install it.

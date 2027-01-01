@@ -57,7 +57,7 @@ bindkey -M viins "^N" down-line-or-beginning-search
 
 ZSH_COMPLETIONS_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/zsh/completions"
 if [[ ! -d "${ZSH_COMPLETIONS_DIR}" ]]; then
-  command mkdir -p "${ZSH_COMPLETIONS_DIR}"
+  command mkdir -p "${ZSH_COMPLETIONS_DIR}" 2>/dev/null
 fi
 if [[ -z ${fpath[(r)${ZSH_COMPLETIONS_DIR}]} ]]; then
   fpath=("${ZSH_COMPLETIONS_DIR}" "${fpath[@]}")
@@ -68,7 +68,7 @@ fi
 # fnm (Fast Node Manager)
 # Initialize early so Node + corepack use the expected version.
 if [[ "${DOTFILES_FAST:-0}" != "1" ]] && [[ "${DOTFILES_ULTRA_FAST:-0}" != "1" ]] && command -v fnm >/dev/null; then
-  if [[ ! -f "${ZSH_COMPLETIONS_DIR}/_fnm" ]]; then
+  if [[ -w "${ZSH_COMPLETIONS_DIR}" && ! -f "${ZSH_COMPLETIONS_DIR}/_fnm" ]]; then
     command fnm completions --shell zsh >| "${ZSH_COMPLETIONS_DIR}/_fnm"
   fi
   _lazy_load_fnm() {
@@ -86,7 +86,7 @@ fi
 {{- /* When node_manager = "mise", Node.js is handled by mise activate in dot_zshrc.tmpl */}}
 
 # Completions: generated on-demand on first interactive shell and cached
-if [[ "${DOTFILES_FAST:-0}" != "1" ]] && [[ "${DOTFILES_ULTRA_FAST:-0}" != "1" ]]; then
+if [[ "${DOTFILES_FAST:-0}" != "1" ]] && [[ "${DOTFILES_ULTRA_FAST:-0}" != "1" ]] && [[ -w "${ZSH_COMPLETIONS_DIR}" ]]; then
   [[ ! -f "${ZSH_COMPLETIONS_DIR}/_gh" ]] && command -v gh >/dev/null &&
     command gh completion -s zsh >| "${ZSH_COMPLETIONS_DIR}/_gh"
   [[ ! -f "${ZSH_COMPLETIONS_DIR}/_just" ]] && command -v just >/dev/null &&
@@ -155,7 +155,7 @@ _DOTFILES_ZCOMPDUMP="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/zcompdump-${ZSH_VERSI
 
 if [[ "${DOTFILES_ENABLE_COMPINIT}" == "1" ]] && [[ "${DOTFILES_FAST:-0}" != "1" ]] && [[ "${DOTFILES_ULTRA_FAST:-0}" != "1" ]]; then
   autoload -Uz compinit
-  [[ -d "${_DOTFILES_ZCOMPDUMP:h}" ]] || mkdir -p "${_DOTFILES_ZCOMPDUMP:h}"
+  [[ -d "${_DOTFILES_ZCOMPDUMP:h}" ]] || mkdir -p "${_DOTFILES_ZCOMPDUMP:h}" 2>/dev/null
 
   _deferred_compinit() {
     if [[ "${DOTFILES_DEFER_COMPINIT}" == "1" ]]; then

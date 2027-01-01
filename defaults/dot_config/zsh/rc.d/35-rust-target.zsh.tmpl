@@ -17,7 +17,7 @@
 # originate in zsh, while this fallback covers shells before mise activation.
 export DOT_BUILD_ROOT="${DOT_BUILD_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/dot/builds}"
 if [[ ! -d "$DOT_BUILD_ROOT" ]]; then
-  (umask 077 && command mkdir -p "$DOT_BUILD_ROOT")
+  (umask 077 && command mkdir -p "$DOT_BUILD_ROOT" 2>/dev/null)
 fi
 
 # Point the current project's ./target at $DOT_BUILD_ROOT/<name>.
