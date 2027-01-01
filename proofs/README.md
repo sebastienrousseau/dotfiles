@@ -38,7 +38,7 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **180 features have a theorem about a decision of their own**, such as which
+- **181 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
 - **90 commands have a contract** and no theorem of their own: they only
   read. `Reads` gives for each what it needs, and a test runs the real

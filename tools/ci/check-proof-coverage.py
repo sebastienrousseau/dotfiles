@@ -39,7 +39,7 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AREAS = (
-    "agent sandbox", "alias tiers", "configuration merge", "containment of paths", "downloads", "environment",
+    "agent sandbox", "ai tool lookup", "alias tiers", "configuration merge", "containment of paths", "downloads", "environment",
     "generations", "hooks", "installer", "lock", "log format", "log retention", "prompt", "provisioning",
     "rollback", "secret quoting", "theme engine", "version comparison",
 )

@@ -18,6 +18,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- A file on `PATH` that cannot be run no longer hides the AI tool of that name behind it. The word ended with `Permission denied`.
 - mise's tools, such as `node` and `codex`, are found in a shell without a prompt too: a script, an editor, `zsh -c`.
 - When an update of Claude Code was cut short and left its link to nothing, `claude` says so and how to repair it. It said `command not found`.
 - `claude`, `codex` and the other AI tools start from every shell where `dot ai` can start them. A shell without mise's tools on its `PATH` said `command not found`.

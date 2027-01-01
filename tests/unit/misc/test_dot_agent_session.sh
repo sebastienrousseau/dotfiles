@@ -126,6 +126,7 @@ assert_contains "far-agent leads to a program that is gone. To repair it: dot ai
 rm -rf "${far:?}"
 run_helper "$SANDBOX/code/staticdatagen" missing-agent
 assert_contains "dot ai install missing-agent" "$OUT" "one that is nowhere: how to get it"
+assert_contains "missing-agent: command not found" "$OUT" "and that it is not there, not that it broke"
 
 test_start "the_word_works_where_local_bin_is_not_on_the_path"
 far="$SANDBOX/far-home"

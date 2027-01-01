@@ -58,6 +58,7 @@ import Vectors.Caches
 import Vectors.Fonts
 import Vectors.Heal
 import Vectors.Reads
+import Vectors.Find
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -194,3 +195,4 @@ def main : IO Unit := do
   write "fonts-install" FontsVectors.rows
   write "heal-report" HealVectors.rows
   write "reads" ReadsVectors.rows
+  write "find" FindVectors.rows
