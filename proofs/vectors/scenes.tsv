@@ -77,16 +77,16 @@ fleet push			1	no hosts file at	nothing	dot teleport → dot fleet push: (no hos
 	smoke-test		127	was removed; use 'dot doctor'	nothing	dot smoke-test (retired: exits 127 naming dot doctor): (default)
 	top		0	D O T F I L E S	nothing	dot intelligence → dot top: (default)
 	ai		0	--- AI CLI Status ---	+ .cache/dotfiles/ai/status.tsv	dot ai: (default cockpit TUI)
-	ai hello	a stand-in agent	0	Executing claude with pattern: none an answer	bwrap	dot ai: "<prompt>" / <tool> "<prompt>" one-shot
+	ai hello	a stand-in agent	0	Executing claude with pattern: none an answer	[sandbox]	dot ai: "<prompt>" / <tool> "<prompt>" one-shot
 	ai dashboard		127	was removed; use 'dot ai'	nothing	dot ai: dashboard / dash (deprecated cockpit alias)
-ai run	hello		0	Executing claude with pattern: none an answer	bwrap	dot ai: every provider routed to ai.sh has a bridge row
+ai run	hello		0	Executing claude with pattern: none an answer	[sandbox]	dot ai: every provider routed to ai.sh has a bridge row
 	ai proxy		127	was removed; use 'dot ai gateway serve'	nothing	dot ai: proxy / local (names of `dot ai gateway serve` until 0.2.582)
 	ai cost		0	"given": "cost"	nothing	dot ai cost: (default, --since N)
 ai run			64	Usage: dot ai run	nothing	dot ai run: "<prompt>" (usage without prompt)
-ai run	codex hello		0	Executing codex with pattern: none an answer	bwrap	dot ai run: "<prompt>" one-shot on Claude
+ai run	codex hello		0	Executing codex with pattern: none an answer	[sandbox]	dot ai run: "<prompt>" one-shot on Claude
 	ai delegate hello		1	dot ai start --bg <agent> "<task>", then dot ai wait <name>	tmux new-session -d -s CLA-app	dot ai delegate: "<prompt>" [max-turns] [agent] [timeout]
 	ai delegate		64	✗ Usage dot ai start --bg <agent> "<task>"	nothing	dot ai delegate: retired: runs `dot ai start --bg` (usage without prompt)
-ai ask	'what is this'		0	Searching dotfiles context for: what is this	bwrap	dot ai ask: "<question>" RAG query
+ai ask	'what is this'		0	Searching dotfiles context for: what is this	[sandbox]	dot ai ask: "<question>" RAG query
 ai install	codex		0	✓ codex already installed	nothing	dot ai install: [tool]
 ai install			0	nothing installed — rerun with --yes	nothing	dot ai install: (no terminal, no --yes) asks first, so an unattended bulk install installs nothing
 ai install	codex --yes	no codex	0	✓ codex installed	mise use -g codex@	dot ai install: --yes / DOTFILES_YES=1 installs prerequisites and tools without asking
@@ -94,8 +94,8 @@ ai login			0	non-interactive shell; skipping login	nothing	dot ai login: (defaul
 ai install	--interactive		0	non-interactive shell; skipping login	nothing	dot ai-setup → dot ai install --interactive: guided AI tool setup
 ai run	claude		64	Usage: dot ai run	nothing	dot cl → dot ai run claude: (usage without prompt; deprecated bridge) ;; dot claude → dot ai run claude: alias of cl
 ai run	claude --pattern klingon hello		1	✗ Pattern not found klingon	nothing	dot cl → dot ai run claude: --style / --pattern / -p <name> (unknown pattern exits 1)
-ai run	claude hello		0	Executing claude with pattern: none an answer	bwrap	dot cl → dot ai run claude: "<prompt>" with an installed tool
-ai run	claude hello	DOT_AI_RAW=1	0	an answer	bwrap	dot cl → dot ai run claude: DOT_AI_RAW=1 suppresses the banner and metadata preamble
+ai run	claude hello		0	Executing claude with pattern: none an answer	[sandbox]	dot cl → dot ai run claude: "<prompt>" with an installed tool
+ai run	claude hello	DOT_AI_RAW=1	0	an answer	[sandbox]	dot cl → dot ai run claude: DOT_AI_RAW=1 suppresses the banner and metadata preamble
 ai run	codex		64	Usage: dot ai run	nothing	dot codex → dot ai run codex: (usage without prompt)
 ai run	copilot		64	Usage: dot ai run	nothing	dot copilot → dot ai run copilot: (usage without prompt)
 ai run	kimi		64	Usage: dot ai run	nothing	dot kimi → dot ai run kimi: (usage without prompt)
@@ -129,11 +129,16 @@ theme set			1	✗ Missing theme name	nothing	dot theme: set with no name: report
 	theme sync		0	✓ Sync	nothing	dot theme: sync
 	theme family	the program for themes	0		dot-theme-sync	dot theme: family
 	theme rebuild		1	Nothing was changed	nothing	dot theme: rebuild
-theme wallpaper set		wallpapers	0	✓ Applied wallpaper	gsettings set	dot wallpaper → dot theme wallpaper set: (default = sync)
-theme wallpaper set	sync	wallpapers	0	✓ Applied wallpaper	gsettings set	dot wallpaper → dot theme wallpaper set: sync
-theme wallpaper set	rotate --once --dark	wallpapers	0	Wallpaper applied (dark): hill-dark.jpg	gsettings set	dot wallpaper → dot theme wallpaper set: rotate (--interval, --once, --light, --dark)
-theme font install			1	✗ Not installed JetBrainsMono	+ .local/share/fonts	dot fonts → dot theme font install: (default = install)
-theme font install	JetBrainsMono		1	✗ Not installed JetBrainsMono	+ .local/share/fonts	dot fonts → dot theme font install: install [font]
+theme wallpaper set		wallpapers, on Linux	0	✓ Applied wallpaper	gsettings set	dot wallpaper → dot theme wallpaper set: (default = sync)
+theme wallpaper set		wallpapers, on a Mac	0	✓ Applied wallpaper	osascript -	dot wallpaper → dot theme wallpaper set: (default = sync)
+theme wallpaper set	sync	wallpapers, on Linux	0	✓ Applied wallpaper	gsettings set	dot wallpaper → dot theme wallpaper set: sync
+theme wallpaper set	sync	wallpapers, on a Mac	0	✓ Applied wallpaper	osascript -	dot wallpaper → dot theme wallpaper set: sync
+theme wallpaper set	rotate --once --dark	wallpapers, on Linux	0	Wallpaper applied (dark): hill-dark.jpg	gsettings set	dot wallpaper → dot theme wallpaper set: rotate (--interval, --once, --light, --dark)
+theme wallpaper set	rotate --once --dark	wallpapers, on a Mac	0	Wallpaper applied (dark): hill-dark.jpg	osascript -	dot wallpaper → dot theme wallpaper set: rotate (--interval, --once, --light, --dark)
+theme font install		on Linux	1	✗ Not installed JetBrainsMono	+ .local/share/fonts	dot fonts → dot theme font install: (default = install)
+theme font install		on a Mac	0	Nerd Fonts	brew install --cask font-iosevka-nerd-font	dot fonts → dot theme font install: (default = install)
+theme font install	JetBrainsMono	on Linux	1	✗ Not installed JetBrainsMono	+ .local/share/fonts	dot fonts → dot theme font install: install [font]
+theme font install	JetBrainsMono	on a Mac	0	Nerd Fonts	brew install --cask font-jetbrains-mono-nerd-font	dot fonts → dot theme font install: install [font]
 theme font install	patch ~/none.ttf		1	Font not found:	nothing	dot fonts → dot theme font install: patch <font-file> [output-dir]
 system settings apply			0	Re-run with DOTFILES_TUNING=1	nothing	dot tune → dot system settings apply: (default)
 secret init			1	age-keygen not found	nothing	dot secrets-init → dot secret init: (default; creates the age key)
@@ -160,7 +165,8 @@ security usb apply			1	Re-run DOTFILES_USB_SAFETY=1	nothing	dot usb-safety → d
 security policy show			0	No credential in a tracked file	nothing	dot policy → dot security policy show: (default; needs opa + gitleaks)
 system update			0	System packages not requested	chezmoi update	dot upgrade → dot system update: (default)
 system update	--yes		0	✓ System packages	chezmoi update	dot upgrade → dot system update: --yes / DOTFILES_YES=1 answers yes to installing mise and upgrading system packages
-system update	--yes	DOTFILES_FONTS=1	1	✗ Not installed JetBrainsMono FiraCode Iosevka	chezmoi update	dot upgrade → dot system update: DOTFILES_FONTS=1 adds the Nerd Font step to upgrade
+system update	--yes	DOTFILES_FONTS=1, on Linux	1	✗ Not installed JetBrainsMono FiraCode Iosevka	chezmoi update	dot upgrade → dot system update: DOTFILES_FONTS=1 adds the Nerd Font step to upgrade
+system update	--yes	DOTFILES_FONTS=1, on a Mac	0	✓ Nerd Fonts	brew install --cask font-iosevka-nerd-font	dot upgrade → dot system update: DOTFILES_FONTS=1 adds the Nerd Font step to upgrade
 shell update			0	✓ fzf Cached for zsh	.cache/bash/fzf-init.bash	dot cache-refresh → dot shell update: (default)
 shell update		XDG_CACHE_HOME=~/elsewhere	0	✓ fzf Cached for zsh	+ elsewhere/bash/fzf-init.bash	dot cache-refresh → dot shell update: XDG_CACHE_HOME receives the regenerated shell caches
 shell clean			0	Restart shell to regenerate	nothing	dot clean-cache → dot shell clean: (default)
@@ -249,17 +255,21 @@ config init	someone	DOTFILES_NONINTERACTIVE=1	1	nobody confirmed; pass --y	nothi
 	help --manual download pdf --offline		1	offline copy not found at	nothing	dot manual → dot help --manual: download <fmt> --offline
 	help --manual --offline		1	offline copy not found at	nothing	dot manual → dot help --manual: --offline with no offline copy (exit 1) / --local with no build (exit 1)
 	help --manual --help		0	use dot help --manual	nothing	dot manual → dot help --manual: --help / -h
-	help --manual html		1	use https://	+ .cache/dotfiles/manual/dotfiles.html	dot manual → dot help --manual: html / html-multi / pdf / epub / markdown (default open)
-	help --manual pdf	DOTFILES_MANUAL_URL=https://example.com/own	1	fetching https://example.com/own/dotfiles.pdf	+ .cache/dotfiles/manual/dotfiles.pdf	dot manual → dot help --manual: DOTFILES_MANUAL_URL / --url= override the download base
-	help --manual pdf	XDG_DATA_HOME=~/data	1	fetching https://	+ .cache/dotfiles/manual/dotfiles.pdf	dot manual → dot help --manual: XDG_DATA_HOME/dotfiles/manual holds the offline copy
+	help --manual html	on Linux	1	use https://	+ .cache/dotfiles/manual/dotfiles.html	dot manual → dot help --manual: html / html-multi / pdf / epub / markdown (default open)
+	help --manual html	DOT_OPENER=open, on a Mac	0	fetching https://	open 	dot manual → dot help --manual: html / html-multi / pdf / epub / markdown (default open)
+	help --manual pdf	DOTFILES_MANUAL_URL=https://example.com/own, on Linux	1	fetching https://example.com/own/dotfiles.pdf	+ .cache/dotfiles/manual/dotfiles.pdf	dot manual → dot help --manual: DOTFILES_MANUAL_URL / --url= override the download base
+	help --manual pdf	DOTFILES_MANUAL_URL=https://example.com/own, DOT_OPENER=open, on a Mac	0	fetching https://example.com/own/dotfiles.pdf	open 	dot manual → dot help --manual: DOTFILES_MANUAL_URL / --url= override the download base
+	help --manual pdf	XDG_DATA_HOME=~/data, on Linux	1	fetching https://	+ .cache/dotfiles/manual/dotfiles.pdf	dot manual → dot help --manual: XDG_DATA_HOME/dotfiles/manual holds the offline copy
+	help --manual pdf	XDG_DATA_HOME=~/data, DOT_OPENER=open, on a Mac	0	fetching https://	open 	dot manual → dot help --manual: XDG_DATA_HOME/dotfiles/manual holds the offline copy
 	help --manual text	PAGER=cat	1	fetching https://	+ .cache/dotfiles/manual/dotfiles.txt	dot manual → dot help --manual: PAGER receives the text manual
 	system schedule		0	maintenance off	nothing	dot system schedule: (default) list
-system schedule set	weekly		0	Maintenance: weekly	+ .config/systemd/user/dot-maintenance.timer	dot system schedule set: weekly / daily / off (bad word exits 1)
+system schedule set	weekly	on Linux	0	Maintenance: weekly	+ .config/systemd/user/dot-maintenance.timer	dot system schedule set: weekly / daily / off (bad word exits 1)
+system schedule set	weekly	on a Mac	0	Maintenance: weekly	+ Library/LaunchAgents/com.sebastienrousseau.dot-maintenance.plist	dot system schedule set: weekly / daily / off (bad word exits 1)
 system schedule run			0	ok shell caches ok log rotation	+ .local/state/dot/system/last-run	dot system schedule run: clears caches, rotates logs, records the exit code
 cli completion show	zsh		0	#compdef dot	nothing	dot completion → dot cli completion show: every dialect covers the command registry
 	ai tools install codex		0	✓ codex already installed	nothing	dot ai tools: install (old spelling of `dot ai install`)
-ai check			0	--- AI doctor ---	bwrap	dot ai check: (default)
-ai start	codex		0	an answer	bwrap	dot ai start: [tool]
+ai check			0	--- AI doctor ---	[sandbox]	dot ai check: (default)
+ai start	codex		0	an answer	[sandbox]	dot ai start: [tool]
 ai gateway serve	klingon		64	✗ Usage dot ai gateway serve [stop|status|logs|setup]	nothing	dot ai gateway serve: (default) start + fleet routing with the generated token; gateway refuses a missing token and a foreign Host; stop
 mcp check	--json		0	"status": "healthy"	nothing	dot mcp check: --json / -j, --strict / -s
 mcp list			0	--- MCP Registry ---	nothing	dot mcp list: dot_config/dotfiles/mcp-registry.json `servers` map

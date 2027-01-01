@@ -18,7 +18,6 @@ import sys
 
 import dry_runs
 import read_forms
-import read_only
 import read_status
 
 HOSTS = '[hosts.%s]\nssh = "%s"\n'
@@ -43,6 +42,8 @@ dry_runs.ALSO |= {
 
 
 def run_row(args, base, row):
+    if dry_runs.is_elsewhere(row[2]):
+        return row, "on the other system"
     command, words, given = row[0], shlex.split(row[1]), row[2].split(", ")
     phrase, change = row[4:6]
     code, said, made = dry_runs.run(args, base, command, words, given)
@@ -54,7 +55,7 @@ def run_row(args, base, row):
 
 def main():
     args = read_status.arguments()
-    args.entries = [*read_only.allowances(args.allow), ("*", ".local/state/dot/*/lock")]
+    args.entries = dry_runs.entries(args)
     base = read_status.base_of(args)
     read_forms.stand_ins(base)
     dry_runs.stand_ins(base)

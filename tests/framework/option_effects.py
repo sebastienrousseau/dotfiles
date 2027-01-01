@@ -17,7 +17,6 @@ import concurrent.futures
 import sys
 
 import dry_runs
-import read_only
 import read_status
 
 
@@ -37,7 +36,7 @@ def run_row(args, base, row):
 
 def main():
     args = read_status.arguments()
-    args.entries = [*read_only.allowances(args.allow), ("*", ".local/state/dot/*/lock")]
+    args.entries = dry_runs.entries(args)
     base = read_status.base_of(args)
     dry_runs.stand_ins(base)
     rows = [line.split("\t") for line in args.rows.read_text().splitlines()]

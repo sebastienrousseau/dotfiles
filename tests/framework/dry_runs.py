@@ -20,6 +20,7 @@ import io
 import json
 import os
 import pathlib
+import platform
 import re
 import select
 import shutil
@@ -33,13 +34,16 @@ import read_forms
 import read_only
 import read_status
 
+IS_MAC = platform.system() == "Darwin"
+# A sandbox goes by another program on each system, and a profile is long.
+IN_SANDBOX = """case " $* " in *%s*) echo "[sandbox]" ;; *) echo "[sandbox, no network]" ;; esac >>"$CALLS"\n"""
 # A stand-in says here what it was told. What only looks is not a change.
 CALLED = """printf '%s %s\\n' "$(basename "$0")" "$*" >>"$CALLS"\n"""
 LOOKS = re.compile(
     r"chezmoi (source-path|--version|status|diff|managed|data|execute-template|verify|dump)\b.*|"
     r"chezmoi .*--dry-run.*|mise (ls|prune --dry-run|--version|which|where|current|doctor|outdated)\b.*|"
     r"tmux (-V|list-|has-session|display|show).*|systemctl (show|is-active|is-enabled|cat|status|list).*|"
-    r"(ufw|resolvectl) status.*|systemctl --user is-.*|codex --version|gsettings get .*|curl (?!.* (-X|-d|--data)).*|ssh -[GQV].*|ssh-keygen -[Fl].*")
+    r"(ufw|resolvectl) status.*|systemctl --user is-.*|brew list .*|defaults read .*|launchctl print .*|codex --version|gsettings get .*|curl (?!.* (-X|-d|--data)).*|ssh -[GQV].*|ssh-keygen -[Fl].*")
 CHANGERS = "sudo ssh scp ufw systemctl resolvectl gsettings brew npm pip3 launchctl defaults socketfilterfw networksetup".split()
 SKILL = "---\nname: knit\ndescription: Knits. Use when asked to knit.\n---\nKnit.\n"
 # Each name: files of the home that it adds.
@@ -75,9 +79,25 @@ SERVES = """case "$*" in *own.tar.gz*) while [ "$1" != -o ]; do shift; done; cat
 def stand_ins(base):
     for name in CHANGERS:
         read_only.write_program(base / name, CALLED + "exit 0")
-    for name, body in (("chezmoi", read_status.IN_STEP), ("mise", "exit 0"), ("tmux", read_status.TMUX), ("bwrap", read_only.SANDBOX["bwrap"]),
-                       ("sandbox-exec", read_only.SANDBOX["sandbox-exec"]), ("ssh-keygen", ""), ("codex", "echo an answer"), ("curl", SERVES + read_status.CURL)):
+    for name, body in (("chezmoi", read_status.IN_STEP), ("mise", "exit 0"), ("tmux", read_status.TMUX), ("ssh-keygen", ""), ("codex", "echo an answer"), ("curl", SERVES + read_status.CURL)):
         read_only.write_program(base / name, CALLED + body)
+    read_only.write_program(base / "bwrap", """case " $* " in *" --unshare-net "*) echo "[sandbox, no network]" ;; *) echo "[sandbox]" ;; esac >>"$CALLS"\n"""
+                            + read_only.SANDBOX["bwrap"])
+    read_only.write_program(base / "sandbox-exec", IN_SANDBOX % '"(allow network"' + read_only.SANDBOX["sandbox-exec"])
+    for name in ("open", "osascript") if IS_MAC else ():
+        read_only.write_program(base / name, CALLED + "exit 0")
+
+
+def entries(args):
+    """What a row does not speak of: what the list allows, that a command waits
+    for its turn, and the folders a sandbox on macOS has to find there."""
+    return [*read_only.allowances(args.allow), ("*", ".local/state/dot/*/lock"),
+            *([("*", ".local/state/dot/ai/snapshots"), ("*", ".codex")] if IS_MAC else [])]
+
+
+def is_elsewhere(given):
+    """A row of the other system, which its own run replays."""
+    return ("on Linux" if IS_MAC else "on a Mac") in given.split(", ")
 
 
 def publish(home, version):
@@ -231,8 +251,7 @@ def run_row(args, base, row):
 
 def main():
     args = read_status.arguments()
-    # That a command waits for its turn is no change.
-    args.entries = [*read_only.allowances(args.allow), ("*", ".local/state/dot/*/lock")]
+    args.entries = entries(args)
     base = read_status.base_of(args)
     stand_ins(base)
     rows = [line.split("\t") for line in args.rows.read_text().splitlines()]

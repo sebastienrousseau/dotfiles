@@ -1,6 +1,6 @@
-agent mode run	@ plan -- true	--sandbox	a choice of no sandbox	bwrap	yes	no
-agent mode run	@ plan -- true	--no-sandbox		no bwrap	yes	no
-agent mode run	--sandbox @ plan -- true	--no-network		--unshare-net	yes	no
+agent mode run	@ plan -- true	--sandbox	a choice of no sandbox	[sandbox]	yes	no
+agent mode run	@ plan -- true	--no-sandbox		no [sandbox]	yes	no
+agent mode run	--sandbox @ plan -- true	--no-network		[sandbox, no network]	yes	no
 ai update		--check		mise latest codex	yes	no
 cli new	greet	--lang cobol		unsupported --lang cobol	yes	no
 cli new	greet	--dir ~/own		home/own is not a dotfiles checkout	yes	no
@@ -26,7 +26,7 @@ theme wallpaper set	rotate --once	--dark	wallpapers	hill-dark.jpg	yes	no
 ui run	@ -- false	--label Knitting		Knitting	yes	no
 ai start	--bg @ claude hello	--role review		-review	yes	no
 agent policy show		--no-network		no network open	yes	no
-ai check		--on box	a fleet	ssh	yes	no
+ai check		--on box	a fleet	me@box.example	yes	no
 ai wait	one	--timeout 7	herdr-core	still working after 7s	yes	no
 mcp check		--strict	MCP_POLICY_CONFIG=~/none.json	status 1	yes	no
 mcp check		--tools		its tools could not be read	yes	no

@@ -24,11 +24,11 @@ structure Case where
 
 def cases : List Case :=
   [{ command := "agent mode run", words := ["@", "plan", "--", "true"], option := ["--sandbox"],
-     given := ["a choice of no sandbox"], shows := "bwrap" },
+     given := ["a choice of no sandbox"], shows := "[sandbox]" },
    { command := "agent mode run", words := ["@", "plan", "--", "true"], option := ["--no-sandbox"],
-     shows := "no bwrap" },
+     shows := "no [sandbox]" },
    { command := "agent mode run", words := ["--sandbox", "@", "plan", "--", "true"], option := ["--no-network"],
-     shows := "--unshare-net" },
+     shows := "[sandbox, no network]" },
    { command := "ai update", option := ["--check"], shows := "mise latest codex" },
    { command := "cli new", words := ["greet"], option := ["--lang", "cobol"],
      shows := "unsupported --lang cobol" },
@@ -68,7 +68,7 @@ def cases : List Case :=
    { command := "ai start", words := ["--bg", "@", "claude", "hello"], option := ["--role", "review"],
      shows := "-review" },
    { command := "agent policy show", option := ["--no-network"], shows := "no network open" },
-   { command := "ai check", option := ["--on", "box"], given := ["a fleet"], shows := "ssh" },
+   { command := "ai check", option := ["--on", "box"], given := ["a fleet"], shows := "me@box.example" },
    { command := "ai wait", words := ["one"], option := ["--timeout", "7"],
      given := ["herdr-core"], shows := "still working after 7s" },
    { command := "mcp check", option := ["--strict"],
