@@ -14,6 +14,16 @@ _registry_default_url() {
   printf '%s\n' "https://doc.dotfiles.io/registry.json"
 }
 
+## _registry_get <url> <output> [max-time] — fetch it, or, when the default
+## registry does not answer, the same file of the repository it is made from.
+## Who sends it is not trusted either way: the signature and the SHA-256 are.
+_registry_get() {
+  local own="https://doc.dotfiles.io/registry"
+  _registry_curl "$@" && return 0
+  [[ "$1" == "$own"[./]* ]] || return 1
+  _registry_curl "https://raw.githubusercontent.com/sebastienrousseau/dotfiles/main/docs/registry${1#"$own"}" "${@:2}"
+}
+
 _registry_config_file() {
   printf '%s/dotfiles/registry.toml\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
 }
