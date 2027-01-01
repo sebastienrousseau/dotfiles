@@ -207,6 +207,8 @@ _doctor_ai_clis() {
   for cmd in "${AI_ROSTER_BINS[@]}"; do
     if check_cmd "$cmd"; then
       _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
+    elif [[ -L "$HOME/.local/bin/$cmd" && ! -e "$HOME/.local/bin/$cmd" ]]; then
+      _warn "$cmd" "its program is gone, an update or a cleaner removed it; to repair it: dot ai install $cmd"
     else
       ui_info "$cmd" "optional (not installed)"
     fi

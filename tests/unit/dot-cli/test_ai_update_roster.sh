@@ -233,6 +233,19 @@ out="$(lib 'rm -rf "$HOME/.local/bin"; todo=(); ai_update_todo all')"
 assert_contains "nothing installed to update" "$out" "an empty roster says so"
 assert_contains "rc=0" "$out" "and having nothing to do is no failure"
 
+test_start "a_program_that_a_cleaner_removed_is_named_and_repaired"
+DEAD='mkdir -p "$HOME/.local/bin"; ln -sfn "$HOME/gone/2.1.358" "$HOME/.local/bin/claude"; '
+assert_contains "its program is gone" "$(lib "$DEAD"'ai_why_missing claude cl')" "a dead link is no missing tool"
+assert_contains "dot ai install cl" "$(lib "$DEAD"'ai_why_missing claude cl')" "and the repair is one command"
+assert_contains "not installed: dot ai install codex" "$(lib "$DEAD"'ai_why_missing codex codex')" "one that was never here"
+# As the installer of Claude Code: it cannot write through a link to nothing.
+VENDOR='install_claude_native() { [[ ! -L "$HOME/.local/bin/claude" ]] || return 1
+  printf "#!/bin/sh\n" >"$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"; }; '
+out="$(lib "$DEAD$VENDOR"'ai_install_tool claude')"
+assert_contains "rc=0" "$out" "the dead link is out of the way of the installer"
+out="$(lib "$DEAD$VENDOR"'echo mine >"$HOME/real"; ln -sfn "$HOME/real" "$HOME/.local/bin/codex"; _ai_drop_dead_link codex; cat "$HOME/.local/bin/codex"')"
+assert_contains "mine" "$out" "a link that leads somewhere stays"
+
 test_start "update_each_reports_and_counts_failures"
 CMDS='source "$1/plugins/ai/libexec/ai/ai-commands.sh"; '
 out="$(lib "$CMDS"'ai_update_tool() { [[ "$1" != bad ]]; }; _ai_update_each good')"

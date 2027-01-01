@@ -258,7 +258,7 @@ _ai_tool_bin() {
 _ai_ensure_installed() {
   local tool="$1" tool_bin="$2" rc=0
   has_command "$tool_bin" && return 0
-  ui_warn "$tool" "not installed"
+  ui_warn "$tool" "$(ai_why_missing "$tool_bin" "$tool")"
   if ! ai_install_method "$tool_bin" >/dev/null; then
     ui_err "$tool" "no installer available for $tool_bin"
     exit 1

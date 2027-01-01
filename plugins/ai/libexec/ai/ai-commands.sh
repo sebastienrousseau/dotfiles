@@ -254,7 +254,7 @@ cmd_ai_chat() {
   shift
   bin="$(ai_roster_bin "$tool")" || bin="$tool"
   if ! has_command "$bin"; then
-    ui_err "$tool" "not installed: dot ai install $tool"
+    ui_err "$tool" "$(ai_why_missing "$bin" "$tool")"
     return 1
   fi
   dot_sandbox_prepare "$bin" || return

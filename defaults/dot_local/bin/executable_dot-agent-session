@@ -42,7 +42,7 @@ resolve_agent_bin() {
     }
     [[ ! -L "$folder/$1" || -e "$folder/$1" ]] || broken="$folder/$1"
   done
-  # An update of Claude Code that was cut short leaves its link to nothing.
+  # A cleaner or a cut update takes the program of Claude Code, not its link.
   [[ -z "$broken" ]] || {
     printf 'dot-agent-session: %s leads to a program that is gone. To repair it: dot ai install %s\n' "$broken" "$1" >&2
     return 127
