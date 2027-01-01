@@ -174,7 +174,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot drift` → `dot doctor drift show` | (default) | `test_fm_drift_renders_the_dashboard` | `run:drift` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot drift` → `dot doctor drift show` | --json / -j, --diff / -d | `test_fm_drift_json` | `run:drift-json` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot history` → `dot shell history list` | (default, reads $HISTFILE) | `test_fm_history_counts_the_commands` | `run:history` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot history` → `dot shell history list` | (no history file, exit 1) | `test_fm_history_missing` | `run:history` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
+| `dot history` → `dot shell history list` | (no history file: it says so, exit 0) | `test_fm_history_missing` | `run:history` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot history` → `dot shell history list` | HISTFILE selects the shell history analysed | `test_fm_env_histfile` | `run:history` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot benchmark` → `dot doctor perf measure` | (default, --detailed, --profile, --compare, --waterfall) | `test_fm_benchmark_times_a_shell` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot restore` → `dot doctor restore` | --list / -l | `test_fm_restore_list` | `run:restore-list` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
@@ -273,7 +273,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot aliases` → `dot shell alias show` | why <alias> | `test_fm_aliases_why` | `run:aliases-why` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias show` | why <unknown> (exit 1) | `test_fm_aliases_why_unknown` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias status` | stats (reads $HISTFILE) | `test_fm_aliases_stats` | `run:aliases-stats` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
-| `dot aliases` → `dot shell alias status` | stats (no history file, exit 1) | `test_fm_aliases_stats_missing` | `run:aliases-stats` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
+| `dot aliases` → `dot shell alias status` | stats (no history file: it says so, exit 0) | `test_fm_aliases_stats_missing` | `run:aliases-stats` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet --output / -o <path> | `test_fm_aliases_cheatsheet` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet --output - | `test_fm_aliases_cheatsheet_stdout` | `run:aliases-cheatsheet` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet (prints it; writes no file) | `test_fm_aliases_cheatsheet_default` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |

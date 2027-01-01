@@ -199,6 +199,9 @@ assert_equals "fleet/posture-check.v1 verified me@example.org" \
   "$(jq -r '[.schema, .verdict, .signer] | join(" ")' <<<"$OUT")" "the verdict as JSON"
 posture export
 assert_equals "fleet/signed-posture.v1" "$(jq -r .schema <<<"$OUT")" "without --output, the envelope is on stdout"
+posture export --output -
+assert_equals "fleet/signed-posture.v1" "$(jq -r .schema <<<"$OUT")" "and with --output -"
+assert_false "test -e '$WORK/-'" "which makes no file of that name"
 
 test_start "a_changed_report_is_rejected"
 jq '.report |= sub("laptop"; "server")' "$WORK/p.json" >"$WORK/q.json"

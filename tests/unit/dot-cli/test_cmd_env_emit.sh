@@ -104,6 +104,7 @@ deep_out="$(
   dot_env_emit --format=json --compact
   dot_env_emit --format ndjson
   dot_env_emit --output "$tmp/env.json"
+  (cd "$tmp" && dot_env_emit --output - >"$tmp/printed.json")
   dot_env_emit --output="$tmp/env-compact.json" --compact
   dot_env_emit --format yaml
   dot_env_emit --unknown
@@ -115,6 +116,11 @@ if [[ "$deep_out" == *"dot tool export"* ]] && [[ -f "$tmp/env.json" ]] && [[ -f
   _pass "env_emit_deep_branches"
 else
   _fail "env_emit_deep_branches" "expected help output and sandbox manifest files"
+fi
+if [[ ! -e "$tmp/-" && "$(jq -r .manifest_version "$tmp/printed.json")" == 1.0.0 ]]; then
+  _pass "output_dash_prints_and_makes_no_file"
+else
+  _fail "output_dash_prints_and_makes_no_file" "--output - made a file or printed no manifest"
 fi
 
 printf 'RESULTS:%d:%d:%d\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"

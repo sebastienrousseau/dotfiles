@@ -524,7 +524,7 @@ matrix: dot rollback → dot doctor rollback: git-reset --force stashes all chan
 matrix: dot drift → dot doctor drift show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot drift → dot doctor drift show: --json / -j, --diff / -d	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot history → dot shell history list: (default, reads $HISTFILE)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot history → dot shell history list: (no history file, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot history → dot shell history list: (no history file: it says so, exit 0)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot history → dot shell history list: HISTFILE selects the shell history analysed	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot restore → dot doctor restore: --list / -l	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -604,7 +604,7 @@ matrix: dot aliases → dot shell alias list: search <term> with no match (exit 
 matrix: dot aliases → dot shell alias show: why <alias>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias show: why <unknown> (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias status: stats (reads $HISTFILE)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias status: stats (no history file, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot aliases → dot shell alias status: stats (no history file: it says so, exit 0)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias export: cheatsheet --output / -o <path>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias export: cheatsheet --output -	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias status --tiers: tiers	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

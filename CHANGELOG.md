@@ -19,6 +19,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `--output -` prints to the terminal or the next program in `dot tool export`, `dot fleet posture export` and `dot ai gateway export`, as it did in `dot shell alias export`. They made a file named `-`.
 - An option without its value is refused before the command starts, for every command of `dot`. `dot ui select --prompt` never ended, and `dot fleet apply --host`, `dot secret cert new --ttl` and seven others stopped with `unbound variable`.
 - A file on `PATH` that cannot be run no longer hides the AI tool of that name behind it. The word ended with `Permission denied`.
 - mise's tools, such as `node` and `codex`, are found in a shell without a prompt too: a script, an editor, `zsh -c`.

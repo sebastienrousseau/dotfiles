@@ -222,7 +222,7 @@ posture_key() {
 }
 
 posture_export() {
-  local out="" program
+  local out="-" program
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --json | -j) shift ;; # it is JSON either way
@@ -241,7 +241,7 @@ posture_export() {
   [[ -s "$WORK/report.sig" ]] || posture_refuse "not signed: $(tail -n 1 "$WORK/err")"
   jq -n --rawfile report "$WORK/report" --rawfile signature "$WORK/report.sig" \
     '{schema: "fleet/signed-posture.v1", report: $report, signature: $signature}' >"$WORK/signed"
-  if [[ -z "$out" ]]; then
+  if [[ "$out" == - ]]; then
     cat "$WORK/signed"
     return
   fi
