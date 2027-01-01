@@ -2,6 +2,6 @@
 # they decide. tools/ci/check-proof-coverage.py refuses one more, so a new
 # feature comes with its proof; with one less, lower the number here.
 # v0.2.585 is to have 0 of each.
-option 72
+option 45
 matrix 287
 flag 0

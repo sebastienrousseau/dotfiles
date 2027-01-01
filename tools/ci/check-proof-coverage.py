@@ -54,7 +54,8 @@ ROUTING = ("Dotfiles.Dispatch.", "Dotfiles.Listing.", "Dotfiles.Flags.")
 CONTRACT = "Dotfiles.Reads."
 # What an option or a row of FEATURE-MATRIX.md makes of the answer of such a
 # command: proofs/vectors/forms.tsv has the forms, each given to the real one.
-FORM = "Dotfiles.Forms."
+# So has dry-runs.tsv what a command does with --dry-run and without.
+FORM = ("Dotfiles.Forms.", "Dotfiles.DryRuns.")
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 Line = collections.namedtuple("Line", "feature theorems vectors test")
 
@@ -169,7 +170,7 @@ def is_routing(theorem: str) -> bool:
 
 
 def decides(line: Line) -> bool:
-    return not all(is_routing(t) or t.startswith((CONTRACT, FORM)) for t in line.theorems)
+    return not all(is_routing(t) or t.startswith((CONTRACT, *FORM)) for t in line.theorems)
 
 
 def has_contract(line: Line) -> bool:
@@ -181,13 +182,16 @@ def has_form(line: Line) -> bool:
 
 
 def without_form(root: pathlib.Path, lines: list[Line]) -> list[str]:
-    """Options and matrix rows said to have a form, and that none of forms.tsv is about."""
-    path, told = root / "proofs/vectors/forms.tsv", set()
-    for row in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
-        cells = row.split("\t")
-        told |= {f"option: {cells[0]} {word}" for word in cells[1].split() if word.startswith("--")}
-        told |= {f"matrix: {name}" for name in cells[9].split("; ")}
-    return [f"{x.feature}: no row of forms.tsv is about it" for x in lines if has_form(x) and x.feature not in told]
+    """Options and matrix rows said to have a form, or a dry run, that no vector is about."""
+    told = set()
+    for name, options, stands in (("forms", (1,), 9), ("dry-runs", (1, 3), None)):
+        path = root / f"proofs/vectors/{name}.tsv"
+        for row in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+            cells = row.split("\t")
+            words = " ".join(cells[at] for at in options).split()
+            told |= {f"option: {cells[0]} {word}" for word in words if word.startswith("--")}
+            told |= {f"matrix: {row}" for row in cells[stands].split("; ")} if stands else set()
+    return [f"{x.feature}: no row of forms.tsv or dry-runs.tsv is about it" for x in lines if has_form(x) and x.feature not in told]
 
 
 def evidence(root: pathlib.Path, vectors: str, test: str) -> str | None:

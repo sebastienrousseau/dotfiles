@@ -309,17 +309,17 @@ option: config import --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Co
 option: doctor status --json	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.score_is_a_percentage,Dotfiles.Checks.full_score_means_all_passed,Dotfiles.Checks.a_repair_never_lowers_the_score	checks	tests/unit/proofs/test_checks_model.sh
 option: doctor status --fix	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor status --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --heal	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --heal	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.every_dry_run_is_tried	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: doctor check --score	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor check --json	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.all_are_counted	checks	tests/unit/proofs/test_checks_model.sh
 option: doctor check --ai	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor restore --list	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --latest	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --git	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor restore --latest	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.every_dry_run_is_tried	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: doctor restore --git	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.every_dry_run_is_tried	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: doctor restore --diff	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor restore --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: doctor rollback --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
-option: doctor rollback --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor rollback --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: doctor rollback --verbose	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor snapshot new --baseline	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor snapshot new --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -857,17 +857,17 @@ option: attest export --fleet-store	Dotfiles.Dispatch.declared_options_are_taken
 option: attest export --fleet-id	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: attest verify --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: attest verify --max-age	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
-option: cli install --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli install --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli install --yes	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.the_yes_is_for_the_real_run	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: cli install --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: cli hook status --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
-option: cli hook install --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli hook install --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli hook remove --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli hook remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook install --agent	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.every_dry_run_is_tried	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: cli hook install --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: cli hook remove --agent	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.every_dry_run_is_tried	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: cli hook remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: config sync --check	Dotfiles.Config.check_only_looks,Dotfiles.Dispatch.declared_options_are_taken	config-sync	tests/unit/proofs/test_config_model.sh
 option: config sync --pull	Dotfiles.Config.check_only_looks,Dotfiles.Config.sync_hands_on_every_word,Dotfiles.Dispatch.declared_options_are_taken	config-sync	tests/unit/proofs/test_config_model.sh
-option: config update --async	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config update --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config update --async	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.every_dry_run_is_tried	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: config update --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: config save --provider	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config save --edit	Dotfiles.Config.a_commit_is_agreed_to,Dotfiles.Dispatch.declared_options_are_taken	config-save	tests/unit/proofs/test_config_model.sh
 option: config init --dry-run	Dotfiles.Config.a_dry_run_runs_nothing,Dotfiles.Dispatch.declared_options_are_taken	config-init	tests/unit/proofs/test_config_model.sh
@@ -879,9 +879,9 @@ option: doctor check --audit	Dotfiles.Dispatch.declared_options_are_taken,Dotfil
 option: doctor check --smoke	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor check --drift	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor check --benchmark	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
-option: doctor check --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor fix --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: doctor check --force	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.the_yes_is_for_the_real_run	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: doctor fix --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: doctor fix --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: doctor score show --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor perf show --shell	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
@@ -899,7 +899,7 @@ option: fleet status --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfile
 option: fleet apply --host	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet apply --cmd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet apply --jobs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: fleet apply --verify-hosts	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: mcp list --json	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: secret export --shell	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -915,8 +915,8 @@ option: theme wallpaper set --interval	Dotfiles.Dispatch.declared_options_are_ta
 option: theme wallpaper set --once	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: theme wallpaper set --light	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: theme wallpaper set --dark	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool remove --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool remove --yes	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.the_yes_is_for_the_real_run	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: tool remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: tool export --format	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: tool export --output	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: tool export --pretty	Dotfiles.Dispatch.declared_options_are_taken,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
@@ -927,25 +927,25 @@ option: fleet push --agents	Dotfiles.Dispatch.command_runs_its_handler	dispatch	
 option: fleet push --host	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --cmd	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --jobs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet push --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet push --dry-run	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: fleet push --verify-hosts	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: secret show --raw	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.every_option_has_a_form	forms	tests/unit/proofs/test_forms_model.sh
 option: agent budget show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: agent suspend --all	Dotfiles.Incident.all_misses_no_agent,Dotfiles.Incident.this_command_goes_on,Dotfiles.Dispatch.command_runs_its_handler	incident-roots	tests/unit/proofs/test_incident_model.sh
-option: agent suspend --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: agent resume --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent suspend --dry-run	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: agent resume --dry-run	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 object: agent skill	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent skill check	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: agent skill install	Dotfiles.Context.another_skill_is_not_replaced,Dotfiles.Context.twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	skill-copies	tests/unit/proofs/test_modes_model.sh
 option: agent skill install --force	Dotfiles.Context.another_skill_is_not_replaced,Dotfiles.Context.twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	skill-copies	tests/unit/proofs/test_modes_model.sh
-option: agent skill install --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent skill install --dry-run	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 command: agent skill list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 option: agent skill list --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: agent skill check --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
-option: cli update --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli update --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli remove --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli remove --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli update --yes	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.the_yes_is_for_the_real_run	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: cli update --dry-run	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: cli remove --yes	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.the_yes_is_for_the_real_run	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
+option: cli remove --dry-run	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.DryRuns.a_dry_run_leaves_nothing	dry-runs	tests/unit/proofs/test_dry_runs_model.sh
 option: doctor snapshot list --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: doctor report show --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh
 option: secret status --json	Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Forms.json_is_json	forms	tests/unit/proofs/test_forms_model.sh

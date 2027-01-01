@@ -9,7 +9,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot cli install <part> --yes` installs a part of `dot` that is not on your computer. The dotfiles name the one file they accept, by its SHA-256, and the part is there whole or not at all.
 - `dot cli install` and `dot cli list --available` work when the site of the registry does not answer: they take the same file from the repository on GitHub, and check the same signature.
 - The nightly drift scan installs the dotfiles before it looks. It compared an empty home before, and reported every file.
-- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. 20 options are still open.
+- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. 17 options are still open.
+- Every command that offers `--dry-run` is run with it and without, in a home in which the real run has something to do: the preview changes no file, tells no other program to change anything, and pauses no agent.
 - A proof says what each feature flag brings on Linux and on macOS, and a test holds the real files to it. A new flag needs such a proof.
 
 ### Changed
@@ -20,6 +21,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot config update --dry-run` makes no folder for a log that it does not write.
+- `dot ai` opens when a program named `dot` that is not ours does not answer: it has five seconds to say what it is.
 - `dot doctor status` counts a missing zsh as a hint in an account without dotfiles, where nothing needs it. It was a failure, so the command ended with 1 on a fresh Linux and with 0 on a Mac.
 - `dot ai` does not take the `dot` of Graphviz for its own. It showed the help of Graphviz as the agent's answer where ours was missing or came later on `PATH`; now it says what is missing.
 - A click on "+ New" in `dot ai` goes to the box to write in, also from the search field.
