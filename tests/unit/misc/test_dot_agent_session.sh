@@ -105,6 +105,22 @@ assert_equals "2" "$RC" "missing agent exits 2"
 DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" missing-agent
 assert_equals "127" "$RC" "unknown binary exits 127"
 
+test_start "an_agent_outside_the_path_of_the_shell_is_found_where_dot_looks"
+# A Mac whose shell had no mise tools on PATH: dot ai could start Claude, and
+# the word claude could not.
+for folder in .local/share/mise/shims .local/bin .kimi-code/bin; do
+  far="$SANDBOX/far-home"
+  mkdir -p "$far/$folder"
+  printf '#!/bin/sh\necho "far agent: $*"\n' >"$far/$folder/far-agent"
+  chmod +x "${far:?}/$folder/far-agent"
+  HOME="$far" XDG_DATA_HOME="" MISE_DATA_DIR="" \
+    run_helper "$SANDBOX/code/staticdatagen" far-agent --version
+  assert_equals "0:far agent: --version" "$RC:$OUT" "found in $folder"
+  rm -rf "${far:?}"
+done
+run_helper "$SANDBOX/code/staticdatagen" missing-agent
+assert_contains "dot ai install missing-agent" "$OUT" "one that is nowhere: how to get it"
+
 test_start "cold_launch_outside_tmux_creates_repo_session_for_agy"
 MOCK_SERVER_UP=0 MOCK_SESSIONS="" MOCK_CONTINUUM="on" \
   DOT_AGENT_FORCE_TTY=1 TMUX="" \

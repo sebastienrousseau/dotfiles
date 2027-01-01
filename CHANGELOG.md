@@ -18,6 +18,9 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `claude`, `codex` and the other AI tools start from every shell where `dot ai` can start them. A shell without mise's tools on its `PATH` said `command not found`.
+- `dot ai` follows a terminal that turns from light to dark while it is open, also one that does not say so. The chosen thread had white text on a light block.
+- `dot ai` shows the tmux bar of the dotfiles at the bottom: session, folder and time.
 - In an account where no dotfiles are set up, `dot doctor` and `dot doctor status` no longer call it a fault that their files are missing. `dot theme`, `dot config status`, `diff` and `export`, and the AI gateway name `dot config init` as the next step, and a missing program names the page that says how to get it.
 - `dot-policy` and the `dot-ai` of a package are found in `/usr/local/bin` and `/usr/bin`. With an AI policy, every tool call of an agent was refused there.
 - `dot fleet status` shows the version when `dot` came as a package, and `dot agent card check` and `dot mcp check` find their cards there.
