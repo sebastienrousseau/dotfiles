@@ -70,6 +70,7 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         still: environment.variable("DOTFILES_NO_MOTION") == Some("1"),
         stays_in: crate::stay::stays_in(environment),
         folder,
+        board: crate::watch::Board::of(environment),
         now,
     }
 }

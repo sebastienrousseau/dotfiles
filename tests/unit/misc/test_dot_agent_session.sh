@@ -124,6 +124,68 @@ HOME="$far" run_helper "$SANDBOX/code/staticdatagen" far-agent
 assert_equals "127" "$RC" "a link to nothing does not start"
 assert_contains "far-agent leads to a program that is gone. To repair it: dot ai install far-agent" "$OUT" "and says what is wrong"
 rm -rf "${far:?}"
+
+# The whole way round, in a terminal: the program goes, the word is typed, the
+# person says yes, and what they asked for starts, with every word of it.
+test_start "a_program_that_was_removed_is_repaired_and_goes_on"
+typed() { # ANSWER: what the person sees who types the word, and answers
+  python3 -I - "$1" "$far" "$SESSION_BIN" <<'PY' 2>&1
+import os, pty, select, sys, time
+answer, home, program = sys.argv[1:]
+pid, fd = pty.fork()
+if pid == 0:
+    env = {"HOME": home, "PATH": "/usr/bin:/bin", "TERM": "dumb"}
+    os.execve("/bin/bash", ["bash", program, "far-agent", "--version", "--resume", "a b"], env)
+said, sent, end = b"", False, time.time() + 20
+while time.time() < end:
+    if not select.select([fd], [], [], 0.5)[0]:
+        continue
+    try:
+        part = os.read(fd, 4096)
+    except OSError:
+        break
+    if not part:
+        break
+    said += part
+    if b"[Y/n]" in said and not sent:
+        os.write(fd, answer.encode() + b"\n")
+        sent = True
+print(said.decode(errors="replace"), "rc=%d" % os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+PY
+}
+for layout in versions/2.1.358 versions/bundles/2.1.358/claude; do
+  mkdir -p "$far/.local/bin"
+  ln -sfn "$far/.local/share/claude/$layout" "$far/.local/bin/far-agent"
+  # A dot that installs as the vendor does, unless there is no network.
+  cat >"$far/.local/bin/dot" <<EOF
+#!/bin/sh
+[ "\$1" != --version ] || { echo "dot 0.2.584"; exit 0; }
+[ ! -e "$far/offline" ] || { echo "no network: nothing was installed"; exit 1; }
+[ "\$*" = "ai install far-agent" ] || exit 9
+mkdir -p "$far/.local/share/claude/$layout"; rmdir "$far/.local/share/claude/$layout"
+printf '#!/bin/sh\nfor w in "\$@"; do echo "word: \$w"; done\n' >"$far/.local/share/claude/$layout"
+chmod +x "$far/.local/share/claude/$layout"
+EOF
+  chmod +x "${far:?}/.local/bin/dot"
+  for round in 1 2; do
+    out="$(typed "")"
+    assert_contains "word: a b" "$out" "$layout, time $round: it is repaired, and every word arrives"
+    assert_contains "rc=0" "$out" "and it ends well"
+    rm -rf "${far:?}/.local/share/claude/versions"
+  done
+  out="$(typed n)"
+  assert_contains "rc=127" "$out" "a no is a no"
+  assert_false "[[ -e '$far/.local/share/claude/versions' ]]" "and nothing was installed"
+  touch "$far/offline"
+  out="$(typed y)"
+  assert_contains "no network: nothing was installed" "$out" "without a network it says so"
+  assert_contains "rc=127" "$out" "and stops"
+  printf '#!/bin/sh\n[ "$1" = --version ] || touch "%s/drawn"\necho "dot - graphviz version 14"\n' "$far" >"$far/.local/bin/dot"
+  assert_contains "rc=127" "$(typed y)" "a dot that is the one of Graphviz installs nothing"
+  assert_false "[[ -e '$far/drawn' ]]" "and is not asked to"
+  rm -rf "${far:?}"
+done
+
 run_helper "$SANDBOX/code/staticdatagen" missing-agent
 assert_contains "dot ai install missing-agent" "$OUT" "one that is nowhere: how to get it"
 assert_contains "missing-agent: command not found" "$OUT" "and that it is not there, not that it broke"

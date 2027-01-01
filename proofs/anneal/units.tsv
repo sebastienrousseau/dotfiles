@@ -4,4 +4,5 @@
 ai-decisions	defaults/dot_local/share/dot-ai/src/decide.rs
 ai-layout	defaults/dot_local/share/dot-ai/src/decide.rs
 ai-numbers	defaults/dot_local/share/dot-ai/src/decide.rs
+ai-state	defaults/dot_local/share/dot-ai/src/decide.rs
 ui	defaults/dot_local/share/dot-ui/src/decide.rs

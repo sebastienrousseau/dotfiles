@@ -13,9 +13,11 @@
 //! never starts it: without a listener, the state files alone carry the
 //! state.
 
+mod board;
 mod event;
 mod listener;
 
+pub use board::Board;
 pub use event::{Event, live_events};
 pub use listener::{Listener, Refusal};
 

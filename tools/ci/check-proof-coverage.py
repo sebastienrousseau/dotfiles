@@ -17,6 +17,9 @@ when a command has neither a theorem about what it decides nor, if it only
 reads, a contract that is replayed against the real command; and when Lean does not know a theorem,
 or it rests on `sorry` or on an axiom beyond Lean's own three.
 
+proofs/ROUTING.txt holds how many options, matrix rows and flags have a
+routing theorem only. The numbers only go down.
+
 proofs/OPEN.txt names the commands whose theorem is still to be written. It
 only shrinks: no release while it has a line.
 
@@ -210,9 +213,21 @@ def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> l
                  for f in sorted(needed - set(still_open))]
     problems += without_rows(root, lines)
     problems += [f"proofs/OPEN.txt: {f} is not open: take the line out" for f in still_open if f not in needed]
-    problems += wrong_routing(root, lines)
+    problems += wrong_routing(root, lines) + over_limit(root, lines)
     pairs = {(v, x.test): x.feature for x in lines for v in x.vectors}
     return problems + [f"{f}: {bad}" for (v, t), f in pairs.items() if (bad := evidence(root, v, t))]
+
+
+def over_limit(root: pathlib.Path, lines: list[Line]) -> list[str]:
+    """Kinds of feature with more, or fewer, routing lines than proofs/ROUTING.txt allows."""
+    path = root / "proofs/ROUTING.txt"
+    rows = path.read_text().splitlines() if path.is_file() else []
+    limits = dict.fromkeys(("option", "matrix", "flag"), 0)
+    limits |= {kind: int(number) for kind, number in (row.split() for row in rows if not row.startswith("#"))}
+    have = collections.Counter(x.feature.split(":")[0] for x in lines if not decides(x) and not has_contract(x))
+    return [f"{have[kind]} features of the kind {kind} have only a routing theorem, and proofs/ROUTING.txt says {limit}: "
+            + ("prove what the new one decides" if have[kind] > limit else "lower it")
+            for kind, limit in limits.items() if have[kind] != limit]
 
 
 def ask_lean(root: pathlib.Path, theorems: list[str]) -> list[str]:

@@ -45,10 +45,34 @@ resolve_agent_bin() {
   # A cleaner or a cut update takes the program of Claude Code, not its link.
   [[ -z "$broken" ]] || {
     printf 'dot-agent-session: %s leads to a program that is gone. To repair it: dot ai install %s\n' "$broken" "$1" >&2
-    return 127
+    return 3
   }
   printf 'dot-agent-session: %s: command not found (dot ai install %s)\n' "$1" "$1" >&2
   return 127
+}
+
+# repair_agent AGENT: a cleaner takes the program away again and again, so the
+# person at the terminal is offered the repair, and then what they asked for
+# starts. A script is not asked.
+repair_agent() {
+  local answer="" dot
+  [[ -t 0 && -t 2 ]] || return 127
+  # Graphviz has a program called dot as well.
+  dot="$HOME/.local/bin/dot"
+  [[ -x "$dot" ]] || dot="$(type -P dot)" && [[ "$("$dot" --version 2>/dev/null)" == "dot "[0-9]* ]] || return 127
+  printf 'Install %s again now, and go on? [Y/n] ' "$1" >&2
+  IFS= read -r answer || return 127
+  [[ "$answer" == "" || "$answer" == [yY]* ]] || return 127
+  "$dot" ai install "$1" >&2 || return 127
+}
+
+# find_agent AGENT: sets BIN, after a repair where its program is gone.
+find_agent() {
+  local rc=0
+  BIN="$(resolve_agent_bin "$1")" || rc=$?
+  [[ "$rc" -eq 3 ]] || return "$rc"
+  repair_agent "$1" || return 127
+  BIN="$(resolve_agent_bin "$1")" || return 127
 }
 
 # repo_slug NAME: the repository in at most 10 letters: as it is when it fits,
@@ -378,9 +402,10 @@ name_session() {
 
 # start_agent AGENT ARG...: run it in the session that the names give, or here.
 start_agent() {
-  local agent="$1" bin tmux_bin="${DOT_TMUX:-tmux}"
+  local agent="$1" bin BIN tmux_bin="${DOT_TMUX:-tmux}"
   shift
-  bin="$(resolve_agent_bin "$agent")" || return $?
+  find_agent "$agent" || return $?
+  bin="$BIN"
 
   if is_passthrough "$agent" "$@"; then
     exec ${VIA[@]+"${VIA[@]}"} "$bin" "$@"

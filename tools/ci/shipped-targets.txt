@@ -718,6 +718,7 @@
 .local/share/dot-ai/src/screen/rich.rs
 .local/share/dot-ai/src/screen/roster.rs
 .local/share/dot-ai/src/screen/sidebar.rs
+.local/share/dot-ai/src/screen/tells.rs
 .local/share/dot-ai/src/screen/tests.rs
 .local/share/dot-ai/src/screen/tests/approval.rs
 .local/share/dot-ai/src/screen/tests/asking.rs
@@ -756,6 +757,7 @@
 .local/share/dot-ai/src/undo/tests.rs
 .local/share/dot-ai/src/view.rs
 .local/share/dot-ai/src/watch.rs
+.local/share/dot-ai/src/watch/board.rs
 .local/share/dot-ai/src/watch/event.rs
 .local/share/dot-ai/src/watch/listener.rs
 .local/share/dot-ai/src/watch/tests.rs

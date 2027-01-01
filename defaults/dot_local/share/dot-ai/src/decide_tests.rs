@@ -291,3 +291,24 @@ fn the_bell_rings_for_a_question_or_an_end_nobody_saw() {
         assert!(!rings(before, after, true), "{before} {after}");
     }
 }
+
+#[test]
+fn the_others_are_told_of_a_question_and_of_an_agent_that_left() {
+    for is_loaded in [true, false] {
+        for state in [WORKING, ASKING, FAILED] {
+            assert_eq!(told(state, is_loaded), state);
+        }
+        for state in GONE..=u8::MAX {
+            assert_eq!(told(state, is_loaded), GONE);
+        }
+    }
+    assert_eq!((told(IDLE, true), told(IDLE, false)), (IDLE, GONE));
+}
+
+#[test]
+fn the_ground_is_asked_through_a_tmux_by_a_screen_with_colours() {
+    assert!(asks_around(true, false));
+    for (is_in_tmux, is_plain) in [(true, true), (false, false), (false, true)] {
+        assert!(!asks_around(is_in_tmux, is_plain));
+    }
+}

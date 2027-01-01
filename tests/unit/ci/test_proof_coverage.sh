@@ -28,6 +28,7 @@ product() {
   printf 'a\tb\n' >"$WORK/p/proofs/vectors/x.tsv"
   printf 'theme list\t\t%s\tyes\t%s\n' all yes 'no palette' no >"$WORK/p/proofs/vectors/reads.tsv"
   echo 'proof_replay x row' >"$WORK/p/$TEST"
+  printf '# A comment.\nmatrix 1\nflag 1\n' >"$WORK/p/proofs/ROUTING.txt"
   LINES="$WORK/p/proofs/FEATURES.tsv"
   {
     echo '# A comment.'
@@ -59,8 +60,8 @@ test_start "proof_coverage_passes_when_every_feature_has_a_line"
 product
 check --no-lean
 assert_equals "0" "$RC" "$OUT"
-assert_contains "22 of 22 features (100.0%)" "$OUT" "all of them are counted"
-assert_contains "18 have a theorem about a decision of their own" "$OUT" "and those with a theorem of their own"
+assert_contains "23 of 23 features (100.0%)" "$OUT" "all of them are counted"
+assert_contains "19 have a theorem about a decision of their own" "$OUT" "and those with a theorem of their own"
 assert_contains "1 have a contract that is replayed" "$OUT" "a command that reads has a contract"
 assert_contains "3 only about being routed" "$OUT" "apart from the others"
 assert_contains "of the commands, 0 have a theorem about what they decide, 1 a contract, 0 no code yet and 0 nothing" "$OUT" \
@@ -76,7 +77,21 @@ product
 echo '| `dot theme list` | --json | c | d | e | f | g |' >>"$WORK/p/docs/reference/FEATURE-MATRIX.md"
 refuses "a new row of the matrix" "no line for: matrix: dot theme list: --json"
 
+# A feature that is only reached is not proved: their number never grows.
+test_start "proof_coverage_fails_for_one_more_feature_that_is_only_routed"
+product
+echo 'zellij = false' >>"$WORK/p/defaults/.chezmoidata.toml"
+printf 'flag: zellij\tDotfiles.Dispatch.t\tx\t%s\n' "$TEST" >>"$LINES"
+refuses "a new flag with a routing line" "2 features of the kind flag have only a routing theorem, and proofs/ROUTING.txt says 1: prove what the new one decides"
+product
+sed -i.bak 's/^flag 1/flag 2/' "$WORK/p/proofs/ROUTING.txt"
+refuses "a limit that is too high" "1 features of the kind flag have only a routing theorem, and proofs/ROUTING.txt says 2: lower it"
+product
+rm "$WORK/p/proofs/ROUTING.txt"
+refuses "no list" "proofs/ROUTING.txt says 0"
+
 test_start "proof_coverage_writes_the_missing_routing_lines"
+product
 echo 'cmd|theme set|@theme set|read|Set' >>"$WORK/p/lib/dot/data/commands.txt"
 printf 'a\tb\n' >"$WORK/p/proofs/vectors/dispatch.tsv"
 echo 'proof_replay dispatch row' >"$WORK/p/tests/unit/proofs/test_dispatch_model.sh"
@@ -141,17 +156,18 @@ refuses "a command with a handler" "command: theme list: the table says Dotfiles
 product
 echo 'flag|theme list|json||' >>"$WORK/p/lib/dot/data/commands.txt"
 printf 'option: theme list --json\tDotfiles.Dispatch.declared_options_are_taken\tx\t%s\n' "$TEST" >>"$LINES"
+echo 'option 1' >>"$WORK/p/proofs/ROUTING.txt"
 check --no-lean
 assert_equals "0" "$RC" "an option may name the stronger theorem: $OUT"
 
 test_start "proof_coverage_fails_for_a_stale_figure"
 product
-printf '%s\n' '- **18 features have a theorem about a decision of their own**' \
+printf '%s\n' '- **19 features have a theorem about a decision of their own**' \
   '- **1 commands have a contract**' '- **3 have one only about the way there**' \
   >"$WORK/p/proofs/README.md"
 check --no-lean
 assert_equals "0" "$RC" "the counted figures: $OUT"
-printf '%s\n' '- **18 features have a theorem about a decision of their own**' \
+printf '%s\n' '- **19 features have a theorem about a decision of their own**' \
   '- **1 commands have a contract**' '- **2 have one only about the way there**' \
   >"$WORK/p/proofs/README.md"
 refuses "an old figure" 'proofs/README.md: says "**2 have one only", want "**3 have one only"'

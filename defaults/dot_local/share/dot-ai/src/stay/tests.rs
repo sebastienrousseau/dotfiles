@@ -36,11 +36,25 @@ fn a_window_starts_the_screen_or_shows_the_one_there_is() {
     let words = words(&start);
     assert_eq!(words[..5], ["-L", "dot-ai", "-u", "start-server", ";"]);
     let stays = format!("DOT_AI_STAYS={}", tmux.display());
-    let end = ["new-session", "-A", "-s", "dot-ai", "-c", "/w/harbor"];
+    let end = [
+        "new-session",
+        "-A",
+        "-s",
+        "dot-ai",
+        "-n",
+        "dot-ai",
+        "-c",
+        "/w/harbor",
+    ];
     let end = end.map(str::to_owned).into_iter();
     let end = end.chain(["env".into(), stays, "/p/dot-ai".into(), "-c".into()]);
     let end = end.chain([";", "unbind", "-aq", "-T", "root"].map(str::to_owned));
     assert!(words.ends_with(&end.collect::<Vec<_>>()), "{words:?}");
+    let bar = ["if", "-F", "#{@dot_bar}", "", "set -g status off", ";"];
+    assert!(
+        words.windows(bar.len()).any(|w| w == bar),
+        "the bar of the dotfiles stays, and no other"
+    );
     let gone: Vec<_> = start.get_envs().filter(|(_, v)| v.is_none()).collect();
     assert_eq!(gone.len(), 2, "one tmux in another is meant");
     let plain = window(&make(&[]), program, Ask::Here, here).unwrap();

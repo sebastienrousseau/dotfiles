@@ -430,3 +430,48 @@ fn a_watch_that_nobody_reads_ends_and_tells_the_desktop_before() {
     });
     wait_for(|| fs::exists(&told).unwrap());
 }
+
+#[test]
+fn what_a_screen_tells_is_read_like_the_record_of_a_hook() {
+    let folder = Folder::new();
+    fs::create_dir_all(folder.at("run/dot")).unwrap();
+    let listens = UnixDatagram::bind(folder.at("run/dot/agent-events.sock")).unwrap();
+    let environment = world(&folder, "");
+    let state = folder.at("state");
+    let board = Board::of(&environment);
+    let second = i64::try_from(NOW).unwrap() - 60;
+    let event = Event {
+        agent: "codex".into(),
+        session: "a-1".into(),
+        state: "blocked".into(),
+        event: "PermissionRequest".into(),
+        folder: "/work/\"shop\"".into(),
+        second,
+    };
+    board.tell(&event);
+    assert_eq!(live_events(&environment), std::slice::from_ref(&event));
+    let mut record = [0; 1024];
+    let length = listens.recv(&mut record).unwrap();
+    assert_eq!(Event::parse(&record[..length]), Some(event.clone()));
+    let file = state.join("dot/cli/agents/codex/a-1.json");
+    let mode = fs::metadata(&file).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600, "for this user alone");
+
+    Board::default().tell(&event);
+    assert!(!Path::new("codex").exists(), "without a folder, nowhere");
+    // No name of a file comes from what an agent says.
+    let out = Event {
+        session: "../out".into(),
+        ..event.clone()
+    };
+    board.tell(&out);
+    assert!(!state.join("dot/cli/agents/out.json").exists());
+    let gone = Event {
+        state: "gone".into(),
+        ..event
+    };
+    board.tell(&gone);
+    assert_eq!(live_events(&environment), []);
+    let files = fs::read_dir(file.parent().unwrap()).unwrap().count();
+    assert_eq!(files, 1, "nothing half written is left");
+}

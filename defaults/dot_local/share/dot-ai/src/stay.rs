@@ -17,11 +17,15 @@ const NAME: &str = "dot-ai";
 /// Tells the screen that it runs in that server.
 const STAYS: &str = "DOT_AI_STAYS";
 
-/// The server does nothing but to stay: no bar, no prefix key, and all
-/// that the terminal can do reaches the screen. An option that an older tmux
+/// The server does nothing but to stay: no prefix key, no line on top, and all
+/// that the terminal can do reaches the screen. The bar at the bottom is that of
+/// the dotfiles, whose settings say so with `@dot_bar`; another is not shown. An option that an older tmux
 /// does not know changes nothing.
-const SETTINGS: [&[&str]; 14] = [
-    &["set", "-gq", "status", "off"],
+const SETTINGS: [&[&str]; 16] = [
+    &["if", "-F", "#{@dot_bar}", "", "set -g status off"],
+    &["set", "-gq", "pane-border-status", "off"],
+    // The screen asks the terminal itself for its colours.
+    &["set", "-gq", "allow-passthrough", "on"],
     &["set", "-gq", "prefix", "None"],
     &["set", "-gq", "prefix2", "None"],
     &["set", "-gq", "mouse", "on"],
@@ -144,7 +148,7 @@ pub fn window(
     for setting in SETTINGS {
         tmux.args(setting).arg(";");
     }
-    tmux.args(["new-session", "-A", "-s", NAME, "-c"])
+    tmux.args(["new-session", "-A", "-s", NAME, "-n", NAME, "-c"])
         .arg(folder);
     tmux.arg("env").arg(format!("{STAYS}={own}")).arg(program);
     if !ask.word().is_empty() {

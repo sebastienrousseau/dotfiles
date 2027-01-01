@@ -1,0 +1,7 @@
+# How many features of a kind have a routing theorem only: nothing says yet what
+# they decide. tools/ci/check-proof-coverage.py refuses one more, so a new
+# feature comes with its proof; with one less, lower the number here.
+# v0.2.585 is to have 0 of each.
+option 180
+matrix 370
+flag 24

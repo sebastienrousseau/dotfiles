@@ -28,7 +28,8 @@ pub struct Theme {
     pub code: Style,
     /// Lines between the parts. They carry no meaning, so they may be faint.
     pub rule: Style,
-    /// The ground of what stands out: a message, a card, the composer.
+    /// The ground of what stands out, and the ink on it: a message, a card,
+    /// the composer.
     pub raised: Style,
     /// The colours of projects.
     projects: [Style; PROJECTS.len()],
@@ -60,6 +61,11 @@ impl Theme {
             None if dark => grounds.extend([(0, 0, 0), (0x1E, 0x1E, 0x2E), (0x28, 0x2A, 0x36)]),
             None => grounds.extend([(0xFF, 0xFF, 0xFF), (0xFD, 0xF6, 0xE3), (0xEF, 0xF1, 0xF5)]),
         }
+        // Text on a ground of ours has an ink of ours: the terminal's own may
+        // have changed with the desktop since the ground was chosen.
+        let ground = shade("RAISED");
+        let far = if dark { (255, 255, 255) } else { (0, 0, 0) };
+        let on_ground = readable(value(&part, "FG").unwrap_or(far), &[ground], dark);
         let color = |(r, g, b): Rgb| Color::Rgb(r, g, b);
         let ink = |key| Style::new().foreground(color(readable(shade(key), &grounds, dark)));
         Self {
@@ -72,7 +78,9 @@ impl Theme {
             warning: ink("WARNING"),
             bad: ink("ERROR"),
             code: ink("ACCENT"),
-            raised: Style::new().background(color(shade("RAISED"))),
+            raised: Style::new()
+                .background(color(ground))
+                .foreground(color(on_ground)),
             projects: PROJECTS.map(|key| ink(key).bold(true)),
         }
     }
@@ -227,7 +235,7 @@ mod tests {
             [of(0xB4, 0xB4, 0xCE), of(0x4A, 0x40, 0x3A)]
         );
         let ground = Style::new().background(Color::Rgb(0xFF, 0xFF, 0xFF));
-        assert_eq!(light.raised, ground);
+        assert_eq!(light.raised, ground.foreground(Color::Rgb(0, 0, 0)));
         // A palette that names its kind late is still one palette.
         assert_eq!(
             Theme::new(true, "ACCENT=#f1f2f3\nMODE=dark").accent,
@@ -282,6 +290,37 @@ mod tests {
         let theme = theme.replace("RAISED=#808080", "RAISED=#dce5ea");
         let found = worst(&Theme::new(false, &theme), (0xE9, 0xF4, 0xFA));
         assert!((7.0..8.0).contains(&found), "{found}");
+    }
+
+    #[test]
+    fn text_on_raised_ground_does_not_take_the_ink_of_the_terminal() {
+        // The terminal may have turned dark since, and its ink white.
+        for (dark, palette) in [(true, ""), (false, ""), (true, BEONUX), (false, BEONUX)] {
+            let theme = Theme::new(dark, palette);
+            for style in [theme.text, theme.strong] {
+                let painted = style.inherit(theme.raised).paint("x");
+                assert!(painted.contains("38;2;"), "no ink of ours: {painted:?}");
+            }
+        }
+        let faint = Theme::new(false, "MODE=light\nFG=#eeeeee\nRAISED=#ffffff");
+        assert!(
+            worst_of(faint.raised) >= 7.0,
+            "an ink too faint is made darker"
+        );
+    }
+
+    /// The contrast of the ink and the ground of one style.
+    fn worst_of(style: Style) -> f64 {
+        let painted = style.paint("x");
+        let numbers: Vec<u8> = painted
+            .split(|c: char| !c.is_ascii_digit())
+            .filter_map(|n| n.parse().ok())
+            .collect();
+        let after = |kind: u8| {
+            let at = numbers.windows(2).position(|w| w == [kind, 2]).unwrap() + 2;
+            (numbers[at], numbers[at + 1], numbers[at + 2])
+        };
+        contrast(after(38), after(48))
     }
 
     #[test]
