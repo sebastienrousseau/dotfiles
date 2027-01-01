@@ -238,6 +238,8 @@ DEAD='mkdir -p "$HOME/.local/bin"; ln -sfn "$HOME/gone/2.1.358" "$HOME/.local/bi
 assert_contains "its program is gone" "$(lib "$DEAD"'ai_why_missing claude cl')" "a dead link is no missing tool"
 assert_contains "dot ai install cl" "$(lib "$DEAD"'ai_why_missing claude cl')" "and the repair is one command"
 assert_contains "not installed: dot ai install codex" "$(lib "$DEAD"'ai_why_missing codex codex')" "one that was never here"
+BUNDLE="${DEAD/gone\/2.1.358/.local/share/claude/versions/bundles/2.1.358/claude}"
+assert_contains "its program is gone" "$(lib "$BUNDLE"'ai_why_missing claude claude')" "nor one into the folder of bundles"
 # As the installer of Claude Code: it cannot write through a link to nothing.
 VENDOR='install_claude_native() { [[ ! -L "$HOME/.local/bin/claude" ]] || return 1
   printf "#!/bin/sh\n" >"$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"; }; '

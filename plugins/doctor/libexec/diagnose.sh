@@ -49,6 +49,8 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ai-roster.sh" # AI_ROSTER_BINS
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/probe.sh" # dot_probe
 # shellcheck source=../../../lib/dot/generations.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh" # dot_gen_pending
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh" # dot_chezmoi_tree
 # shellcheck source=diagnose/toolchain.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/diagnose/toolchain.sh" # the toolchain sections
@@ -597,6 +599,7 @@ _doctor_main() {
   _doctor_environment
   _doctor_path_shadow
   _doctor_login_bash
+  _doctor_source_version
   _doctor_platform
   _doctor_os_specific_detection
   _doctor_state

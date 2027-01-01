@@ -21,6 +21,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - A file on `PATH` that cannot be run no longer hides the AI tool of that name behind it. The word ended with `Permission denied`.
 - mise's tools, such as `node` and `codex`, are found in a shell without a prompt too: a script, an editor, `zsh -c`.
 - When a cleaner such as CleanMyMac has removed the program of Claude Code, `claude`, `dot ai` and `dot doctor` say so and name the repair, and `dot ai install claude` works again. They said `command not found` or `not installed`.
+- `dot doctor` warns when `dot` and the source of your files have different versions.
+- `dot ai status`, the bar of tmux and the notification know of an agent in `dot ai` that waits for you.
 - `dot ai` asks before it sends a command that starts an AI tool, such as `cd x && claude --resume`, to an agent as a paid prompt.
 - `claude`, `codex` and the other AI tools start from every shell where `dot ai` can start them. A shell without mise's tools on its `PATH` said `command not found`.
 - `dot ai` follows a terminal that turns from light to dark while it is open, also one that does not say so. The chosen thread had white text on a light block.
