@@ -207,7 +207,7 @@ for running the repo itself (see [`../../tools/README.md`](https://github.com/se
 | `tests/integration/`                      | End-to-end install and apply flows                                                         |
 | `tests/regression/`                       | Guardrail tests for previously-broken behaviours                                           |
 | `benches/`                                | `benchmark_runner.sh` and friends                                                          |
-| `tests/benchmark.sh`, `tests/test-aliases.sh`, `tests/test-docker.sh` | Top-level entrypoints                                              |
+| `tests/test-aliases.sh`, `tests/test-docker.sh` | Top-level entrypoints                                              |
 | `tests/Dockerfile.sandbox`, `tests/Dockerfile.test` | Fresh-Ubuntu sandbox images for integration tests                               |
 
 Tests execute shell source files directly: **do not** use Go template

@@ -31,7 +31,7 @@ TMP="$DOTFILES_COV_TMPDIR"
 mkdir -p "$TMP/du-home"
 
 # A restricted PATH for the runs below. `--benchmark` hands control to
-# tests/benchmark.sh, whose fallback loop starts ten interactive shells
+# benchmark.sh, whose fallback loop starts ten interactive shells
 # and whose fast path runs hyperfine; neither belongs in a unit test, and
 # on a busy runner they are unbounded. Leaving every shell and hyperfine
 # out of PATH makes that target fail fast and identically everywhere,
@@ -112,7 +112,7 @@ _targets=0
 while IFS= read -r _target; do
   [[ -n "$_target" ]] || continue
   _targets=$((_targets + 1))
-  [[ -f "$REPO_ROOT/$_target" ]] || _missing="$_missing $_target"
+  [[ -f "${DU_FILE%/*}/$_target" ]] || _missing="$_missing $_target"
 done < <(sed -n 's/^[[:space:]]*--[a-z]*[^)]*)[[:space:]]*target="\([^"]*\)".*/\1/p' "$DU_FILE")
 if [[ "$_targets" -ge 6 && -z "$_missing" ]]; then
   ((TESTS_PASSED++)) || true
@@ -145,7 +145,7 @@ _run_du -H -s -m -d -b -j -A -a
 _du_expect_out "short_flag_arms_are_visited" "Chezmoi installed"
 
 # =======================================================================
-# 4. A second resolvable target. `--benchmark` picks tests/benchmark.sh,
+# 4. A second resolvable target. `--benchmark` picks benchmark.sh,
 #    which is the cheapest of the six and needs no fixture.
 #
 #    The assertion is on the banner the target prints, not on the exit
@@ -156,7 +156,7 @@ _du_expect_out "short_flag_arms_are_visited" "Chezmoi installed"
 # =======================================================================
 _run_du --benchmark
 test_start "benchmark_flag_execs_its_target"
-if [[ "$DU_OUT" == *"Total Startup Benchmark"* ]] &&
+if [[ "$DU_OUT" == *"Shell Performance Benchmark"* ]] &&
   [[ "$DU_OUT" != *"Script not found"* ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (target rc=$DU_RC)"

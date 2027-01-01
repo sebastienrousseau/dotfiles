@@ -299,6 +299,7 @@ does not exist.
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
 | `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |
+| `install-routes.yml` | Part ${{ matrix.part }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | reusable | — |
 | `install-routes.yml` | Install routes / Homebrew | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / upgrade, ${{ matrix.way }} on ${{ matrix.os }} | `bash tools/ci/drill-upgrade.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
@@ -329,7 +330,6 @@ does not exist.
 | `npm-publish.yml` | publish-gpr | none: publishes on release | unrestricted | — |
 | `pages.yml` | Build site (ssg + Opensource) | `make docs` | unrestricted | — |
 | `pages.yml` | Deploy to Pages | none: deploys to GitHub Pages | unrestricted | — |
-| `part-check.yml` | ${{ matrix.part }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | reusable | — |
 | `perf-baseline.yml` | Perf / Baseline | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
 | `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
 | `policy-bundle-release.yml` | Package Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |

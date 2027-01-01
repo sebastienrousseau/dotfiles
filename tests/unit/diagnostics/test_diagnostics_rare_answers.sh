@@ -22,7 +22,7 @@ RC=0
 OUT="$(NO_COLOR=1 "$BASH" "$WORK/part/plugins/doctor/libexec/doctor-unified.sh" --benchmark 2>&1)" || RC=$?
 assert_equals "1" "$RC" "it fails"
 assert_contains "Script not found" "$OUT" "and says why"
-assert_contains "tests/benchmark.sh" "$OUT" "with the file"
+assert_contains "benchmark.sh" "$OUT" "with the file"
 
 test_start "json_has_no_headings"
 with_functions plugins/doctor/libexec/health.sh _health_title 'JSON_OUTPUT=true UI_ENABLED=0; _health_title ui_header bold plain; JSON_OUTPUT=false; _health_title ui_header bold plain'
