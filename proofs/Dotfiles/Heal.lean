@@ -5,7 +5,7 @@
 
 /-!
 What `dot doctor fix` may say it has repaired. Consent has when it may start;
-here is what follows. The code is scripts/ops/heal.sh and the heal-*.sh
+here is what follows. The code is plugins/doctor/libexec/heal.sh and the heal-*.sh
 beside it: missing tools, drift of the dotfiles, broken links, missing files
 and missing folders, one after the other.
 -/

@@ -26,7 +26,7 @@ SH
 chmod +x "$WORK/shadow/dot"
 out="$(HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" XDG_DATA_HOME="$WORK/home/.local/share" \
   XDG_STATE_HOME="$WORK/home/.local/state" PATH="$WORK/shadow:$PATH" NO_COLOR=1 \
-  bash "$REPO_ROOT/scripts/diagnostics/doctor.sh" --json 2>/dev/null || true)"
+  bash "$REPO_ROOT/plugins/doctor/libexec/diagnose.sh" --json 2>/dev/null || true)"
 python3 - "$SCHEMA" "$out" <<'PY'
 import json, sys
 schema = json.load(open(sys.argv[1]))
@@ -48,7 +48,7 @@ cat >"$MISE_DOT_DIR/dot" <<'SH'
 echo "dot 0.2.570"
 SH
 chmod +x "$MISE_DOT_DIR/dot"
-mise_out="$(HOME="$WORK/mise-home" XDG_DATA_HOME="$WORK/mise-home/.local/share" PATH="$MISE_DOT_DIR:/usr/bin:/bin" bash "$REPO_ROOT/scripts/diagnostics/doctor.sh" --json 2>/dev/null || true)"
+mise_out="$(HOME="$WORK/mise-home" XDG_DATA_HOME="$WORK/mise-home/.local/share" PATH="$MISE_DOT_DIR:/usr/bin:/bin" bash "$REPO_ROOT/plugins/doctor/libexec/diagnose.sh" --json 2>/dev/null || true)"
 python3 - "$mise_out" <<'PY'
 import json, sys
 doc = json.loads(sys.argv[1])

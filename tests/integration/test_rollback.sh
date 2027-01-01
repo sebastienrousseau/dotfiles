@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2030,SC2031
-# Integration tests for scripts/ops/rollback.sh
+# Integration tests for plugins/doctor/libexec/rollback.sh
 # Tests backup creation, restore, cleanup, and path traversal protection
 # SC2030/SC2031: subshell env overrides (HOME, XDG_*) are intentional
 
@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
-ROLLBACK_SCRIPT="$REPO_ROOT/scripts/ops/rollback.sh"
+ROLLBACK_SCRIPT="$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
 
 # ── Script existence and structure ──────────────────────────────
 

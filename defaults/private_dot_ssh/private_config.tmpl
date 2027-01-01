@@ -21,6 +21,9 @@ Host *
   ControlPersist 10m
   ControlPath ~/.ssh/cm/%r@%h:%p
 {{- end }}
+  # Few servers know xterm-ghostty or xterm-kitty, and tmux, vim and less do
+  # not open there. Every one knows this name, which both terminals follow.
+  SetEnv TERM=xterm-256color
   ServerAliveInterval 60
   ServerAliveCountMax 3
   HashKnownHosts yes

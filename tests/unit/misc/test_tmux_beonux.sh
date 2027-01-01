@@ -136,6 +136,7 @@ assert_contains "select-pane -L" "$(inner list-keys -T prefix h)" "and there the
 
 test_start "a_window_has_the_name_of_its_program"
 inner new-window -d -t work:9
+soon '$' inner capture-pane -p -t work:9 >/dev/null # a shell that still starts can lose what is typed
 inner send-keys -t work:9 'sleep 60' Enter
 assert_contains "sleep" "$(soon sleep inner list-windows -t work -F '#{window_name}')" "not the one of the shell"
 assert_contains "nnn" "$(inner list-windows -t work -F '#{window_name}')" "a name that a person gave stays"

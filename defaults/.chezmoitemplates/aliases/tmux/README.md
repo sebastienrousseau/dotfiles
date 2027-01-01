@@ -15,7 +15,7 @@ These aliases are defined in `tmux.aliases.sh`. Loaded by the lazy alias layer `
 | `tm` | function | Run `tmux` with any arguments; with no server running, start a session and attach. |
 | `tma` | `tmux attach-session` | Attach to last session. |
 | `tmat` | `tmux attach-session -t` | Attach to specific session. |
-| `tmks` | `tmux kill-session -a` | Kill all sessions except current. |
+| `tmks` | function | Kill your other sessions. AI agents keep theirs. |
 | `tmka` | `tmux kill-server` | Kill all sessions (server) |
 | `tml` | `tmux list-sessions` | List all sessions. |
 | `tmn` | `tmux new-session` | New unnamed session. |

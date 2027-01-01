@@ -27,7 +27,9 @@ source "${DOT_SDK:-$_AI_INSTALL_DIR/../../../../lib/dot}/ai-roster.sh"
 # [data.ai_tools] override in ~/.config/chezmoi/chezmoi.toml counts here as
 # it does in the templates. Without chezmoi (or with a fixture file set in
 # _AI_PINS_FILE) they read defaults/.chezmoidata.toml directly.
-_AI_PINS_DEFAULT="${_AI_INSTALL_DIR}/../../../../defaults/.chezmoidata.toml"
+# shellcheck source=../../../../lib/dot/sdk.sh
+source "${DOT_SDK:-$_AI_INSTALL_DIR/../../../../lib/dot}/sdk.sh"
+_AI_PINS_DEFAULT="$(resolve_chezmoi_source_dir)/.chezmoidata.toml"
 _AI_PINS_FILE="$_AI_PINS_DEFAULT"
 
 # _ai_pins_from_chezmoi: "<package><TAB><version>" per [ai_tools] entry as
@@ -71,7 +73,7 @@ ai_pinned_spec() {
   local version
   version="$(_ai_pinned_version "$1")"
   if [[ -z "$version" ]]; then
-    ui_warn "$1" "no pinned version in [ai_tools] (defaults/.chezmoidata.toml)"
+    ui_warn "$1" "no pinned version in [ai_tools] (defaults/.chezmoidata.toml)" >&2
     return 1
   fi
   printf '%s@%s\n' "$1" "$version"

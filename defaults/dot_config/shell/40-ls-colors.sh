@@ -14,7 +14,12 @@ _dircolors_cached_eval() {
   shift
   # $2 is ~/.config/dircolors, if any: the colours of an older one are stale.
   if [ ! -s "$_dircolors_cache" ] || [ "${2:-}" -nt "$_dircolors_cache" ]; then
-    mkdir -p "$(dirname "$_dircolors_cache")"
+    mkdir -p "${_dircolors_cache%/*}" 2>/dev/null
+    # A read-only home keeps nothing: ask in every shell.
+    if [ ! -w "${_dircolors_cache%/*}" ]; then
+      eval "$("$cmd" "$@" 2>/dev/null)"
+      return
+    fi
     # `>|`: the safety layer has set noclobber.
     "$cmd" "$@" >|"$_dircolors_cache" 2>/dev/null
   fi

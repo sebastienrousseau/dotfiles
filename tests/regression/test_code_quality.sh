@@ -17,8 +17,8 @@ source "$SCRIPT_DIR/../framework/assertions.sh"
 CHANGED_SCRIPTS=(
   plugins/ai/libexec/ai.sh
   scripts/ops/chezmoi-apply.sh
-  scripts/ops/prewarm.sh
-  scripts/ops/ai-setup.sh
+  plugins/shell/libexec/prewarm.sh
+  plugins/ai/libexec/ai-setup.sh
   scripts/uninstall.sh
   .chezmoitemplates/aliases/ai/ai.aliases.sh
   .chezmoitemplates/aliases/default/default.aliases.sh
@@ -229,8 +229,8 @@ assert_equals "0" "$failures" "scripts must have at least 3% comment lines"
 STANDALONE_SCRIPTS=(
   plugins/ai/libexec/ai.sh
   scripts/ops/chezmoi-apply.sh
-  scripts/ops/prewarm.sh
-  scripts/ops/ai-setup.sh
+  plugins/shell/libexec/prewarm.sh
+  plugins/ai/libexec/ai-setup.sh
   scripts/uninstall.sh
   install.sh
 )

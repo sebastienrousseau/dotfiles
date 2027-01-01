@@ -48,7 +48,7 @@ helper_compiler() (
 
 prepare_dot_helpers() {
   local name src PATH="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims:$PATH"
-  for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
+  for name in dot-ui dot-ai dot-mcp dot-policy; do
     src="$HOME/.local/share/$name"
     [[ (-f "$src/main.go" || -f "$src/Cargo.toml") && ! -x "$HOME/.local/bin/$name" ]] || continue
     # shellcheck disable=SC1090

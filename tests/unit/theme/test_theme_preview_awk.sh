@@ -17,7 +17,7 @@ trap 'rm -rf "$TMPHOME"' EXIT
 
 # Minimal themes.toml with the shape the preview awk expects.
 THEMES_FILE="$TMPHOME/themes.toml"
-cat > "$THEMES_FILE" <<'EOF'
+cat >"$THEMES_FILE" <<'EOF'
 [themes.Solar-dark]
 mode = "dark"
 family = "Solar"
@@ -49,14 +49,14 @@ c15 = "#ffffff"
 accent = "#2ecc71"
 EOF
 
-# The preview program lives in scripts/theme/switch/preview.awk and the
+# The preview program lives in plugins/theme/libexec/switch/preview.awk and the
 # picker runs it with `awk -f`; this runs the same file. A copy drifts
 # silently in both directions: on 2026-09-19 the shipped program used gawk's
 # three-argument match(), which macOS awk rejects outright, and this file's
 # copy had the same bug, so the test "agreed" with the code while the preview
 # was dead on macOS for every user.
 _render_preview() {
-  awk -v F="$1" -v M="$2" -f "$REPO_ROOT/scripts/theme/switch/preview.awk" "$3"
+  awk -v F="$1" -v M="$2" -f "$REPO_ROOT/plugins/theme/libexec/switch/preview.awk" "$3"
 }
 
 # ---------------------------------------------------------------------------
@@ -117,7 +117,7 @@ fi
 test_start "preview_emits_ansi_reset_after_each_swatch"
 resets=$(grep -oE "$esc\[0m" <<<"$out" | wc -l)
 # 3 fixed swatches (accent, bg, fg) + 16 palette colours = 19+
-if (( resets >= 19 )); then
+if ((resets >= 19)); then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s (%d resets)\n' "$CURRENT_TEST" "$resets"
 else
@@ -154,7 +154,7 @@ fi
 test_start "preview_palette_has_two_rows"
 # Count palette rows: lines starting with "  " followed by escape (swatch)
 palette_rows=$(printf '%s\n' "$out" | grep -c "^  $esc\[48;2;")
-if (( palette_rows == 2 )); then
+if ((palette_rows == 2)); then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else

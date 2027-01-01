@@ -141,7 +141,7 @@ hostile="$SF_TMP/my.proj \$(id);x"
 mkdir -p "$hostile"
 env HOME="$SF_TMP/home" PATH="$SF_TMP/bin:$PATH" SF_TMP_SESSION="$SF_TMP/session" TMUX= \
   bash "$REPO_ROOT/defaults/dot_local/bin/executable_tmux-sessionizer" "$hostile" >/dev/null 2>&1 || true
-assert_equals "my_projidx" "$(cat "$SF_TMP/session" 2>/dev/null)" "session name is sanitised"
+assert_equals "MASTER-my-proj-x" "$(cat "$SF_TMP/session" 2>/dev/null)" "session name is sanitised"
 
 # The world-writable chmod shortcuts ship disabled.
 test_start "permission_aliases_omit_666_and_777"
@@ -164,7 +164,7 @@ echo "age1testrecipient"
 STUB
 chmod +x "$SF_TMP/bin/age-keygen"
 for _ in 1 2; do
-  env HOME="$AGE_HOME" PATH="$SF_TMP/bin:$PATH" bash "$REPO_ROOT/scripts/secrets/age-init.sh" >/dev/null 2>&1 || true
+  env HOME="$AGE_HOME" PATH="$SF_TMP/bin:$PATH" bash "$REPO_ROOT/plugins/secret/libexec/age-init.sh" >/dev/null 2>&1 || true
 done
 age_parsed="$(
   PATH="/usr/bin:/bin:$PATH" python3 - "$AGE_HOME/.config/chezmoi/chezmoi.toml" "$AGE_HOME/.config/chezmoi/key.txt" 2>&1 <<'TOMLCHECK'

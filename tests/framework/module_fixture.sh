@@ -46,23 +46,19 @@ dot_fixture_new() {
   local base="${TMPDIR:-/tmp}"
   local root="${base%/}/dot-cov-fixtures/$name"
   rm -rf "$root"
-  # scripts/dot/commands and scripts/dot/data are REAL directories holding
+  # scripts/dot/commands is a REAL directory holding
   # per-file symlinks, not one symlink to the whole tree. A module that
   # builds a path by appending `..` to its own directory — cmd_learn does,
   # probing `<module dir>/../../../defaults/dot_local/bin` — has that `..`
   # resolved by the kernel, not lexically, so a symlinked scripts/dot would
   # walk out of the fixture and back into the checkout.
-  mkdir -p "$root/scripts/dot/commands" "$root/scripts/dot/data" "$root/bin"
+  mkdir -p "$root/scripts/dot/commands" "$root/bin"
   ln -s "$REPO_ROOT/lib" "$root/lib"
   ln -s "$REPO_ROOT/scripts/lib" "$root/scripts/lib"
   local f
   for f in "$REPO_ROOT"/scripts/dot/commands/*; do
     [[ -e "$f" ]] || continue
     ln -s "$f" "$root/scripts/dot/commands/${f##*/}"
-  done
-  for f in "$REPO_ROOT"/scripts/dot/data/*; do
-    [[ -e "$f" ]] || continue
-    ln -s "$f" "$root/scripts/dot/data/${f##*/}"
   done
   # A plugin's libexec/ holds the modules that left scripts/dot/commands
   # (P2.1), mirrored the same way and for the same reason.

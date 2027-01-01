@@ -531,7 +531,7 @@ _agent_mode_delegate() {
 # dot agent card check
 _agent_mode_conformance() {
   dot_agent_session_log "conformance" "$(_agent_current_profile)" "ok"
-  run_script "scripts/diagnostics/a2a-conformance.sh" "A2A conformance script" "$@"
+  run_own_script "a2a-conformance.sh" "A2A conformance script" "$@"
 }
 
 _agent_mode_dispatch_ext() {

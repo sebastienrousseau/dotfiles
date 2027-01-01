@@ -978,7 +978,7 @@ old name: ai proxy	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/un
 old name: ai local	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai list: (status table, cached probes)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai tools: install (old spelling of `dot ai install`)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai list: DOTFILES_AI_STATUS_TTL / DOTFILES_AI_PROBE_JOBS control the probe cache	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot ai list: DOT_AI_STATUS_TTL / DOT_AI_PROBE_JOBS control the probe cache	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai check: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai delegate: retired: runs `dot ai start --bg` (usage without prompt)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai start: [tool]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -1015,3 +1015,21 @@ option: ai open --continue	Dotfiles.Dispatch.command_runs_its_handler	dispatch	t
 option: ai open --resume	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 flag: dot_ai	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 option: ai open --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai start --role	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --live	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --costs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --unwired	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --broken	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: shell alias list --tsv	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+object: top record	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+object: top report	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: top record start	Dotfiles.Top.only_a_program_that_knows_the_word_runs,Dotfiles.Top.without_the_program_it_says_what_to_install,Dotfiles.Top.an_unknown_word_reaches_no_program,Dotfiles.Dispatch.command_runs_its_handler	top	tests/unit/proofs/test_top_model.sh
+command: top report show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+option: top report show --by	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: top report show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: top report show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: top record show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+option: top record show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: top record show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot cli remove: <part> (preview) / --yes (switches a part of dot off)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot cli install: <part> --yes (switches a part of dot on again)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

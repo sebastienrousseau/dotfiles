@@ -1,0 +1,52 @@
+{{#extends "base"}}
+{{#block "main"}}
+{{#if docs_nav}}
+<!--
+  Documentation page: breadcrumbs, the article, its maintenance line and
+  previous/next links, then the section menu. The menu follows the copy in
+  the DOM (content first) and the grid places it in the left column on wide
+  screens. Rendered when the page sets
+  docs_nav; other pages keep the single-column article below.
+-->
+<div class="section">
+  <div class="container docs-layout">
+    <article class="docs-article prose stack">
+      {{#if crumb_label}}<nav class="crumbs" aria-label="{{#if label_breadcrumb}}{{label_breadcrumb}}{{else}}Breadcrumb{{/if}}"><ol><li><a href="{{locale_path}}">{{#if label_home}}{{label_home}}{{else}}Home{{/if}}</a></li>{{#if crumb_section_label}}<li><a href="{{locale_path}}{{crumb_section_href}}">{{crumb_section_label}}</a></li>{{/if}}<li><span aria-current="page">{{crumb_label}}</span></li></ol></nav>{{/if}}
+      <p class="eyebrow">{{eyebrow}}</p>
+      <h1>{{headline}}</h1>
+      <p class="lead">{{lead}}</p>
+      {{!content}}
+      <div class="docs-meta">
+        <span>{{#if label_last_updated}}{{label_last_updated}}{{else}}Last updated{{/if}} <time datetime="{{date}}">{{#if date_label}}{{date_label}}{{else}}{{date}}{{/if}}</time></span>
+        {{#if edit_url}}<a href="{{edit_url}}">{{#if label_edit_page}}{{label_edit_page}}{{else}}Edit this page{{/if}}</a>{{/if}}
+        {{#if issue_url}}<a href="{{issue_url}}">{{#if label_report_problem}}{{label_report_problem}}{{else}}Report a problem with this page{{/if}}</a>{{/if}}
+      </div>
+      {{#if pager}}<nav class="pager" aria-label="{{#if label_pager}}{{label_pager}}{{else}}Previous and next pages{{/if}}">
+        {{#if prev_href}}<a class="pager-link" href="{{locale_path}}{{prev_href}}" rel="prev"><span class="pager-dir">{{#if label_prev}}{{label_prev}}{{else}}Previous{{/if}}</span> <span class="pager-title">{{prev_label}}</span></a>{{/if}}
+        {{#if next_href}}<a class="pager-link pager-next" href="{{locale_path}}{{next_href}}" rel="next"><span class="pager-dir">{{#if label_next}}{{label_next}}{{else}}Next{{/if}}</span> <span class="pager-title">{{next_label}}</span></a>{{/if}}
+      </nav>{{/if}}
+    </article>
+    <nav class="docs-nav" aria-label="{{#if label_documentation}}{{label_documentation}}{{else}}Documentation{{/if}}">
+      <p class="docs-nav-title">{{#if label_documentation}}{{label_documentation}}{{else}}Documentation{{/if}}</p>
+      <ul>
+        <li><a href="{{locale_path}}{{#if slug_getting_started}}{{slug_getting_started}}{{else}}getting-started/{{/if}}" {{#if nav_docs}}aria-current="page"{{/if}}>{{#if label_getting_started}}{{label_getting_started}}{{else}}Getting started{{/if}}</a></li>
+        <li><a href="{{locale_path}}{{#if slug_documentation}}{{slug_documentation}}{{else}}documentation/{{/if}}" {{#if nav_reference}}aria-current="page"{{/if}}>{{#if label_command_reference}}{{label_command_reference}}{{else}}Command reference{{/if}}</a></li>
+        <li><a href="{{locale_path}}{{#if slug_migration}}{{slug_migration}}{{else}}migration/{{/if}}" {{#if nav_migration}}aria-current="page"{{/if}}>{{migration_label}}</a></li>
+        <li><a href="{{locale_path}}{{#if slug_security}}{{slug_security}}{{else}}security/{{/if}}" {{#if nav_security}}aria-current="page"{{/if}}>{{#if label_verifying}}{{label_verifying}}{{else}}Verifying releases{{/if}}</a></li>
+        <li><a href="{{api_url}}">{{#if label_api_reference}}{{label_api_reference}}{{else}}API reference{{/if}}</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+{{else}}
+<article class="section">
+  <div class="container prose stack">
+    {{#if crumb_label}}<nav class="crumbs" aria-label="{{#if label_breadcrumb}}{{label_breadcrumb}}{{else}}Breadcrumb{{/if}}"><ol><li><a href="{{locale_path}}">{{#if label_home}}{{label_home}}{{else}}Home{{/if}}</a></li>{{#if crumb_section_label}}<li><a href="{{locale_path}}{{crumb_section_href}}">{{crumb_section_label}}</a></li>{{/if}}<li><span aria-current="page">{{crumb_label}}</span></li></ol></nav>{{/if}}
+    <p class="eyebrow">{{eyebrow}}</p>
+    <h1>{{headline}}</h1>
+    <p class="lead">{{lead}}</p>
+    {{!content}}
+  </div>
+</article>
+{{/if}}
+{{/block}}

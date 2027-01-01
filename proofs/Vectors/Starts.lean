@@ -16,7 +16,7 @@ def box : Option Bool → String | none => "-" | some true => "on" | some false 
 
 def heads : List (List String) :=
   [[], ["--bg"], ["--sandbox"], ["--no-sandbox"], ["--no-network"], ["--name", "n"], ["--name"], ["--name", "--bg"],
-   ["--cwd", "d"], ["--cwd", "--sandbox"], ["--name", "--no-network"], ["--name", "", "--bg"], ["-x"], ["--sandbox", "--bg"],
+   ["--cwd", "d"], ["--cwd", "--sandbox"], ["--bg", "--role", "review"], ["--role", "boss2"], ["--role"], ["--role", "--bg"], ["--name", "--no-network"], ["--name", "", "--bg"], ["-x"], ["--sandbox", "--bg"],
    ["--no-sandbox", "--sandbox"], ["--sandbox", "--no-sandbox"], ["--bg", "--name", "n", "--cwd", "d", "--sandbox", "--no-network"]]
 
 def tails : List (List String) :=
@@ -24,14 +24,14 @@ def tails : List (List String) :=
    ["codex", "", "--no-sandbox"], ["", "codex"]]
 
 /-- the words; whether it starts in a terminal of its own; and in one: its
-name, folder, sandbox, network, agent and task -/
+name, role, folder, sandbox, network, agent and task -/
 def starts : Rows :=
   heads.flatMap fun h => tails.map fun t =>
     let words := h ++ t
     [text words, flag (wantsBg words)] ++ match background words with
       | some (o, agent, task) =>
         if agent = "" then ["usage"]
-        else [o.name.getD "", o.cwd.getD "", box o.box, flag o.net, agent, text task]
+        else [o.name.getD "", o.role.getD "", o.cwd.getD "", box o.box, flag o.net, agent, text task]
       | none => ["usage"]
 
 def prompts : List (List String) :=

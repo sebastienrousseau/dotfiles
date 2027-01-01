@@ -102,31 +102,35 @@ _dot_help_all() {
   _dot_help_hidden_note
 }
 
-# _dot_domain_section DOMAIN: the table from the domain's record to the next
-# domain's, in _SECTION. The table has all of a domain's commands there, and
-# reading only those lines costs a third less than reading every line.
-_dot_domain_section() {
-  # Bytes will do: in UTF-8 bash converts the whole table for each cut.
-  local LC_ALL=C before
+# _dot_table_section TYPE KEY NEXT: that record and the ones right after it that
+# start with the pattern NEXT, in _SECTION, which is empty when there is none. A regex:
+# bash cuts at a pattern in quadratic time, so the last domain cost the most.
+_dot_table_section() {
   _dot_table_load
-  before=${_DOT_TABLE%%$'\n'"dom|$1|"*}
-  _SECTION=${_DOT_TABLE:${#before}+1}
-  _SECTION=${_SECTION%%$'\n'"dom|"*}
+  # Bytes will do: in UTF-8 bash converts the whole table for each search.
+  local LC_ALL=C nl=$'\n' re
+  re="$nl($1\\|$2\\|[^$nl]*($nl($3)\\|[^$nl]*)*)"
+  _SECTION=""
+  [[ ! $_DOT_TABLE =~ $re ]] || _SECTION="${BASH_REMATCH[1]}"
 }
 
 # _dot_domain_help PREFIX: a domain's (or an object's) commands; a domain
 # that has none is run by its name alone.
 _dot_domain_help() {
-  local rec key a b c
+  local rec key a b c alone=""
   _DOT_HIDDEN=0
-  _dot_domain_section "${1%% *}"
+  _dot_table_section dom "${1%% *}" "obj|cmd"
   while IFS='|' read -r rec key a b c; do
     case "$rec" in
-      dom | obj) [[ "$key" == "$1" ]] && printf 'dot %s · %s\n\n' "$key" "$c" ;;
+      dom | obj)
+        [[ "$rec|$a" != "dom|tui" ]] || alone="opens its screen."
+        [[ "$key" == "$1" ]] && printf 'dot %s · %s\n\n' "$key" "$c"
+        ;;
       cmd) [[ "$key" != "$1 "* ]] || _dot_help_planned_line "$key" "$a" "$c" ;;
     esac
   done <<<"$_SECTION"
-  [[ "$_SECTION" == *$'\n'"cmd|$1 "* ]] || printf "  'dot %s' alone runs it; it has no other command.\n" "$1"
+  [[ "$_SECTION" == *$'\n'"cmd|$1 "* ]] || alone="runs it; it has no other command."
+  [[ -z "$alone" || "$1" == *" "* ]] || printf "\n  'dot %s' alone %s\n" "$1" "$alone"
   _dot_help_entry_words "$1"
   _dot_help_hidden_note
   return 0
@@ -146,15 +150,14 @@ _dot_help_entry_words() {
 }
 
 # _dot_command_flags SPELLING: a line for each of its flags, which are together
-# in the table. Reading on from the first costs a tenth of reading every line.
+# in the table.
 _dot_command_flags() {
-  local LC_ALL=C before rest rec key a b c d
-  before=${_DOT_TABLE%%$'\n'"flag|$1|"*}
-  rest=${_DOT_TABLE:${#before}+1}
-  while IFS='|' read -r rec key a b c d; do
-    [[ "$rec" == flag && "$key" == "$1" ]] || return 0
+  local a b c d
+  _dot_table_section flag "$1" "flag\\|$1"
+  [[ -n "$_SECTION" ]] || return 0
+  while IFS='|' read -r _ _ a b c d; do
     printf '  --%-27s %s\n' "$a${b:+, -$b}${c:+ <$c>}" "$d"
-  done <<<"$rest"
+  done <<<"$_SECTION"
 }
 
 # _dot_command_help SPELLING: one command: its usage line, when the manifest
@@ -197,14 +200,31 @@ _dot_help_spelling() {
   return 1
 }
 
+# _dot_help_part_off TERM: say so when it is a part that is switched off.
+_dot_help_part_off() {
+  [[ "${_DOT_PARTS_OFF:-}" == *" $1 "* ]] || return 1
+  printf "dot %s is switched off; 'dot cli install %s --yes' brings it back\n" "$1" "$1"
+}
+
+# _dot_help_found KIND KEY B C: the line of one record that was found.
+_dot_help_found() {
+  case "$1" in
+    cmd*) printf '  dot %-28s %s\n' "$2" "$4" ;;
+    "alias shortcut") printf '  dot %-28s short for dot %s\n' "$2" "$3" ;;
+    "alias removed") printf '  dot %-28s removed; use dot %s\n' "$2" "$3" ;;
+    *) printf '  dot %-28s now dot %s%s\n' "$2" "$3" "${4:+, until $4}" ;;
+  esac
+}
+
 # _dot_help_search TERM: commands whose spelling or summary contains TERM,
 # and old names that do, with their new spelling (they still run until
 # their release); false when nothing matches.
 _dot_help_search() {
   local rec key a b c found=1 restore
+  _dot_table_load
+  ! _dot_help_part_off "$1" || return 0
   restore="$(shopt -p nocasematch)"
   shopt -s nocasematch
-  _dot_table_load
   while IFS='|' read -r rec key a b c; do
     case "$rec" in
       run | leg) break ;; # no names from here on
@@ -213,12 +233,7 @@ _dot_help_search() {
       *) continue ;;
     esac
     found=0
-    case "$rec $a" in
-      cmd*) printf '  dot %-28s %s\n' "$key" "$c" ;;
-      "alias shortcut") printf '  dot %-28s short for dot %s\n' "$key" "$b" ;;
-      "alias removed") printf '  dot %-28s removed; use dot %s\n' "$key" "$b" ;;
-      *) printf '  dot %-28s now dot %s%s\n' "$key" "$b" "${c:+, until $c}" ;;
-    esac
+    _dot_help_found "$rec $a" "$key" "$b" "$c"
   done <<<"$_DOT_TABLE"
   eval "$restore"
   return "$found"

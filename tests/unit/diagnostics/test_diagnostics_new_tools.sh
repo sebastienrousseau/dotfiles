@@ -9,11 +9,11 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 SCRIPTS=(
-  "$REPO_ROOT/scripts/diagnostics/scorecard.sh"
-  "$REPO_ROOT/scripts/diagnostics/perf.sh"
-  "$REPO_ROOT/scripts/diagnostics/conflicts.sh"
-  "$REPO_ROOT/scripts/diagnostics/version-locks.sh"
-  "$REPO_ROOT/scripts/diagnostics/snapshot.sh"
+  "$REPO_ROOT/plugins/doctor/libexec/scorecard.sh"
+  "$REPO_ROOT/plugins/doctor/libexec/perf.sh"
+  "$REPO_ROOT/plugins/doctor/libexec/conflicts.sh"
+  "$REPO_ROOT/plugins/tool/libexec/version-locks.sh"
+  "$REPO_ROOT/plugins/doctor/libexec/snapshot.sh"
   "$REPO_ROOT/scripts/ops/setup.sh"
 )
 

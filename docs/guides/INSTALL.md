@@ -36,8 +36,8 @@ Copy these three lines into one terminal window:
 
 ```bash
 installer_dir="$(mktemp -d)"
-curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.582/dotfiles-install-0.2.582.sh
-echo "907b2b2b721b2483b9f57d6e944e2eeb9b8a7dd88034dcb98205be3e65c2d435  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c -
+curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.583/dotfiles-install-0.2.583.sh
+echo "c760c3c38a2745095a0b0bf28b256280aac9677c721aab43cf06c81d92fdec8a  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c -
 ```
 
 The last line prints `OK`. If it prints `FAILED`, stop: the file is not the one
@@ -209,13 +209,16 @@ cd ~/.dotfiles
 `dot config uninstall` removes the checkout, chezmoi's config, state and cache,
 and the dotfiles caches and logs, but keeps your age key in
 `~/.config/chezmoi` and names it. The files it applied stay.
+
 A checkout (`~/.dotfiles` or `~/.local/share/chezmoi`) also stays when it
 holds work that may be nowhere else: changed, new or ignored files, commits
 on no remote (also those only a tag or git's reflog still holds), stashes, or
 anything git cannot check, in the checkout itself or in a submodule, also one
 that is switched off. So does a command in `~/.local/bin` that is no
 longer as dot wrote it. The command names what it found and
-says how to delete the folder by hand. To remove things by hand instead, note
+says how to delete the folder by hand.
+
+To remove things by hand instead, note
 that `chezmoi purge` deletes `~/.config/chezmoi`, the age key with it: copy
 the key somewhere safe first if you still need to decrypt secrets
 encrypted to it.

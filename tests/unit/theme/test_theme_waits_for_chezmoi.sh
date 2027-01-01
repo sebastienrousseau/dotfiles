@@ -30,7 +30,7 @@ waiting() {
   : >"$WORK/calls"
   out="$(env -u CHEZMOI PATH="$WORK/bin:$PATH" HOME="$WORK/home" CALLS="$WORK/calls" BUSY=0 FAULT='' "$@" \
     "$BASH" -c 'set -euo pipefail; source "$1"; _theme_chezmoi_waiting status "a b"' _ \
-    "$REPO_ROOT/lib/dot/theme-render.sh" 2>"$WORK/err")" || rc=$?
+    "$REPO_ROOT/plugins/theme/libexec/sync/render.sh" 2>"$WORK/err")" || rc=$?
   printf '%s|%s|%s|%s' "$rc" "$out" "$(cut -c1-34 "$WORK/err")" "$(wc -l <"$WORK/calls" | tr -d ' ')"
 }
 locked="chezmoi: timeout obtaining persist"

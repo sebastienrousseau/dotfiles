@@ -35,8 +35,8 @@ esac
 SH
 chmod +x "${DOTFILES_COV_TMPDIR:?}/drift-bin/chezmoi"
 
-for caller in scripts/diagnostics/doctor.sh scripts/diagnostics/health.sh scripts/diagnostics/scorecard.sh \
-  scripts/diagnostics/drift-dashboard.sh "bin/dot fleet status" "bin/dot fleet drift"; do
+for caller in plugins/doctor/libexec/diagnose.sh plugins/doctor/libexec/health.sh plugins/doctor/libexec/scorecard.sh \
+  plugins/doctor/libexec/drift-dashboard.sh "bin/dot fleet status" "bin/dot fleet drift"; do
   test_start "drift_caller_excludes_always_$(tr -c 'a-z0-9\n' '_' <<<"${caller##*/}")"
   read -r -a words <<<"$caller"
   : >"$CALLS"

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# Contributor: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+# Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+pkgname=dotfiles-cli
+pkgver=0.0.0
+pkgrel=0
+pkgdesc="Declarative dotfiles CLI for macOS, Linux, WSL, and PowerShell"
+url="https://github.com/sebastienrousseau/dotfiles"
+arch="noarch"
+license="Apache-2.0 OR MIT"
+depends="bash chezmoi coreutils curl findutils gawk git grep jq python3 sed"
+subpackages="
+	$pkgname-doc
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+source="https://github.com/sebastienrousseau/dotfiles/releases/download/v$pkgver/dot-$pkgver.tar.gz"
+builddir="$srcdir/dot-$pkgver"
+
+check() {
+	make smoke
+}
+
+package() {
+	# graphviz has /usr/bin/dot
+	make install COMMAND=dot-cli PREFIX=/usr DESTDIR="$pkgdir"
+}
+
+sha512sums="
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000  dot-0.0.0.tar.gz
+"

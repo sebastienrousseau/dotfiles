@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Branch-driving tests for scripts/diagnostics/doctor.sh.
+# Branch-driving tests for plugins/doctor/libexec/diagnose.sh.
 #
 # doctor.sh is a single top-to-bottom report with ~60 independent
 # probes. Each scenario below builds a private HOME + a private bin dir
@@ -24,7 +24,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # the runner while the captured text stays clean.
 exec 21>&2
 
-DOCTOR_FILE="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR_FILE="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
@@ -416,8 +416,8 @@ _expect "s2_linux_wsl_platform" \
   "1920x1080" "3 (dpkg)" "Windows Desktop (WSL)" "Windows Terminal" \
   "3 hours, 2 minutes" "[OK] WSL bridge" "[OK] WSL filesystem"
 _expect "s2_tool_resolution" \
-  "[OK] starship" "/usr/bin/starship (system)" "[WARN] fish" "[OK] zsh" \
-  "[WARN] nu" "[OK] bat" "(batcat)" "[FAIL] chezmoi" "[OK] nix optional (not installed)" "[FAIL] sops" \
+  "[OK] starship" "/usr/bin/starship (system)" "[OK] fish optional (not installed)" "[OK] zsh" \
+  "[OK] nu optional (not installed)" "[OK] bat" "(batcat)" "[FAIL] chezmoi" "[OK] nix optional (not installed)" "[FAIL] sops" \
   "[OK] pueue daemon" "not running; silent-run starts it" "[INFO] claude optional (not installed)"
 _expect "s2_environment_and_state" \
   "[WARN] XDG_CONFIG_HOME" "[WARN] XDG_DATA_HOME" "not absolute: relative/data" \
@@ -525,7 +525,7 @@ _expect "s3_linux_alt_platform" \
 _expect "s3_alt_tool_paths" \
   "[OK] starship" "(mise)" "[OK] nu" "[OK] pueue daemon" "not running; silent-run starts it" \
   "[FAIL] dot" "not found in PATH" "[OK] state layout" "[OK] agent hooks" "wired (codex)" "[OK] audit bypass" "no recent entries" \
-  "[FAIL] history_filter" "no history_filter block" "[WARN] antigravity" \
+  "[FAIL] history_filter" "no history_filter block" "[OK] antigravity optional (not installed)" \
   "[FAIL] fish_plugins" "[WARN] portability" "2 hardcoded paths" \
   "[OK] shell caches" "[WARN] startup latency" "caches already fresh"
 _expect_absent "s3_no_wsl" "(WSL)"
@@ -629,9 +629,9 @@ test_start "s5_unknown_os_exit_1"
 assert_equals 1 "$DOC_RC" "missing core tools exit 1"
 _expect "s5_unknown_os_fallback" \
   "FreeBSD 6.1.0" "Host: unknown" "CPU: x86_64 (?)" "Packages: n/a" \
-  "DE: n/a" "[FAIL] zsh" "[WARN] fish" "[FAIL] starship" "[WARN] nu" \
+  "DE: n/a" "[FAIL] zsh" "[OK] fish optional (not installed)" "[FAIL] starship" "[OK] nu optional (not installed)" \
   "[FAIL] rg" "[OK] nix" "optional (not installed)" "[FAIL] age" "[INFO] claude optional (not installed)" \
-  "[FAIL] chezmoi" "[FAIL] .zshrc" "[FAIL] dot" "[WARN] antigravity" \
+  "[FAIL] chezmoi" "[FAIL] .zshrc" "[FAIL] dot" "[OK] antigravity optional (not installed)" \
   "[FAIL] fish_plugins" \
   "[OK] symlinks" "[WARN] portability" "[OK] shell caches" "[OK] PATH length" \
   "[WARN] hyperfine" "[WARN] agent hooks" "jq is needed to check them" \

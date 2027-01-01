@@ -63,11 +63,11 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot attest show` | The workstation attestation |
 | `dot attest export` | Write attestation evidence |
 | `dot attest verify` | Verify evidence |
-| `dot cli list` | Installed plugins |
+| `dot cli list` | Installed plugins, and the parts that are off |
 | `dot cli show` | One plugin in detail |
-| `dot cli install` | Install a plugin |
+| `dot cli install` | Install a plugin, or switch a part of dot on |
 | `dot cli update` | Update one installed plugin, or all of them |
-| `dot cli remove` | Remove a plugin dot installed |
+| `dot cli remove` | Remove a plugin dot installed, or switch a part off |
 | `dot cli verify` | Check installed plugins against what was published |
 | `dot cli new` | Create a plugin that runs, in a checkout |
 | `dot cli completion show` | Print a completion script |
@@ -192,7 +192,9 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot tool set` | Pin a toolchain version |
 | `dot tool export` | Print the tool environment |
 | `dot tool new` | Create a project from a template |
-| `dot top` | What the machine and its agents are doing |
+| `dot top record start` | Record until ctrl+c; keeps 30 days |
+| `dot top record show` | Go through the recordings on the same screen |
+| `dot top report show` | What each agent did and took, from the recordings |
 | `dot ui show` | The primitives on offer |
 | `dot ui select` | Pick one of the lines on standard input |
 | `dot ui run` | Run a command behind one line; show its output if it fails |

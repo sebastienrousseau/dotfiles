@@ -10,7 +10,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-VERIFY_FILE="$REPO_ROOT/scripts/diagnostics/verify.sh"
+VERIFY_FILE="$REPO_ROOT/plugins/doctor/libexec/verify.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

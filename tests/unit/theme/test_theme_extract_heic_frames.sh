@@ -7,7 +7,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-SCRIPT_FILE="$REPO_ROOT/scripts/theme/extract-heic-frames.sh"
+SCRIPT_FILE="$REPO_ROOT/plugins/theme/libexec/extract-heic-frames.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

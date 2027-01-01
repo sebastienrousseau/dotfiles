@@ -320,7 +320,7 @@ cmd_fleet_enforce() {
 # gets the old `dot teleport` push; otherwise every fleet host (apply).
 cmd_fleet_push() {
   if [[ "${1:-}" == *@* ]]; then
-    run_script "scripts/ops/teleport.sh" "Teleport script" "$@"
+    run_own_script "teleport.sh" "Teleport script" "$@"
   else
     cmd_fleet_apply "$@"
   fi

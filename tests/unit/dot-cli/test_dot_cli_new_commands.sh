@@ -8,8 +8,8 @@
 # --check, env, profile and keys sign-check.
 #
 # Every command runs through bin/dot. bin/dot, lib/dot/, scripts/dot/ and
-# scripts/diagnostics/doctor-unified.sh are copied into a sandbox source
-# tree, and the leaf scripts they hand off to (scripts/diagnostics/*.sh,
+# plugins/doctor/libexec/doctor-unified.sh are copied into a sandbox source
+# tree, and the leaf scripts they hand off to (plugins/doctor/libexec/*.sh,
 # scripts/ops/*.sh) are replaced there by stubs that record how they were
 # called — so routing is observed without applying, healing or snapshotting
 # anything. `profile set` writes the sandbox HOME's chezmoi.toml,
@@ -35,7 +35,7 @@ CALLS="$WORK/calls"
 OUT="$WORK/out"
 ERR="$WORK/err"
 mkdir -p "$SANDBOX_HOME/.config" "$SANDBOX_HOME/.cache" "$SANDBOX_HOME/.local/share" \
-  "$SANDBOX_HOME/.local/state" "$SRC/bin" "$SRC/lib" "$SRC/scripts/diagnostics" \
+  "$SANDBOX_HOME/.local/state" "$SRC/bin" "$SRC/lib" \
   "$SRC/scripts/ops" "$SRC/defaults" "$STUBS"
 
 echo "Testing restructured CLI commands..."
@@ -45,13 +45,12 @@ trace_copy "$REPO_ROOT/bin/dot" "$SRC/bin/dot"
 trace_copy "$REPO_ROOT/lib/dot" "$SRC/lib/dot"
 trace_copy "$REPO_ROOT/scripts/dot" "$SRC/scripts/dot"
 trace_copy "$REPO_ROOT/plugins" "$SRC/plugins"
-trace_copy "$REPO_ROOT/scripts/diagnostics/doctor-unified.sh" "$SRC/scripts/diagnostics/doctor-unified.sh"
 trace_copy "$REPO_ROOT/.chezmoiroot" "$SRC/.chezmoiroot"
 trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$SRC/defaults/.chezmoidata.toml"
 
-for leaf in scripts/diagnostics/verify.sh scripts/diagnostics/scorecard.sh \
-  scripts/diagnostics/snapshot.sh scripts/diagnostics/doctor.sh \
-  scripts/diagnostics/health.sh scripts/ops/heal.sh scripts/ops/chezmoi-apply.sh \
+for leaf in plugins/doctor/libexec/verify.sh plugins/doctor/libexec/scorecard.sh \
+  plugins/doctor/libexec/snapshot.sh plugins/doctor/libexec/diagnose.sh \
+  plugins/doctor/libexec/health.sh plugins/doctor/libexec/heal.sh scripts/ops/chezmoi-apply.sh \
   scripts/ops/chezmoi-update.sh scripts/ops/chezmoi-diff.sh; do
   cat >"$SRC/$leaf" <<EOF
 #!/usr/bin/env bash
@@ -111,26 +110,26 @@ command env -i HOME="$SANDBOX_HOME" PATH="$STUBS:/usr/bin:/bin" NO_COLOR=1 \
   DOTFILES_SHOW_LOGO=0 "$REAL_BASH" "$SRC/scripts/dot/commands/diagnostics.sh" verify -s \
   </dev/null >"$OUT" 2>"$ERR"
 assert_equals "0" "$?" "diagnostics verify exits 0"
-assert_contains "ran scripts/diagnostics/verify.sh -s" "$(out)" "verify hands off to verify.sh with its flags"
+assert_contains "ran plugins/doctor/libexec/verify.sh -s" "$(out)" "verify hands off to verify.sh with its flags"
 
 test_start "dot_cli_routes_scorecard_and_score"
 dot doctor score show --json
 assert_equals "0" "$?" "dot doctor score show exits 0"
-assert_contains "ran scripts/diagnostics/scorecard.sh --json" "$(out)" "scorecard runs scorecard.sh"
+assert_contains "ran plugins/doctor/libexec/scorecard.sh --json" "$(out)" "scorecard runs scorecard.sh"
 dot doctor score -j
-assert_contains "ran scripts/diagnostics/scorecard.sh -j" "$(out)" "score is an alias of scorecard"
+assert_contains "ran plugins/doctor/libexec/scorecard.sh -j" "$(out)" "score is an alias of scorecard"
 STUB_RC=3 dot doctor score
 assert_equals "3" "$?" "the scorecard exit status is dot's exit status"
 
 test_start "dot_cli_routes_snapshot"
 dot doctor snapshot new -b
 assert_equals "0" "$?" "dot doctor snapshot new exits 0"
-assert_contains "ran scripts/diagnostics/snapshot.sh -b" "$(out)" "snapshot runs snapshot.sh"
+assert_contains "ran plugins/doctor/libexec/snapshot.sh -b" "$(out)" "snapshot runs snapshot.sh"
 
 test_start "dot_cli_routes_heal"
 dot doctor fix --dry-run
 assert_equals "0" "$?" "dot doctor fix exits 0"
-assert_contains "ran scripts/ops/heal.sh --dry-run" "$(out)" "heal runs heal.sh"
+assert_contains "ran plugins/doctor/libexec/heal.sh --dry-run" "$(out)" "heal runs heal.sh"
 
 # `dot update` is the shortcut for `dot system update` (ADR-020); the
 # dotfiles-only update it used to be is `dot config update`.
@@ -170,13 +169,13 @@ rm -f "$STUBS/uname"
 test_start "dot_cli_doctor_dispatches_unified"
 dot doctor
 assert_equals "0" "$?" "dot doctor exits 0"
-assert_contains "ran scripts/diagnostics/doctor.sh" "$(out)" "a bare doctor runs doctor.sh"
+assert_contains "ran plugins/doctor/libexec/diagnose.sh" "$(out)" "a bare doctor runs doctor.sh"
 dot doctor --score -j
-assert_contains "ran scripts/diagnostics/scorecard.sh -j" "$(out)" "doctor --score is mapped by doctor-unified.sh"
+assert_contains "ran plugins/doctor/libexec/scorecard.sh -j" "$(out)" "doctor --score is mapped by doctor-unified.sh"
 dot doctor -H
-assert_contains "ran scripts/ops/heal.sh" "$(out)" "doctor -H heals"
+assert_contains "ran plugins/doctor/libexec/heal.sh" "$(out)" "doctor -H heals"
 dot doctor --audit
-assert_contains "ran scripts/diagnostics/health.sh" "$(out)" "doctor --audit runs the health dashboard"
+assert_contains "ran plugins/doctor/libexec/health.sh" "$(out)" "doctor --audit runs the health dashboard"
 
 # --- Wave 3: sync with flags ------------------------------------------------
 

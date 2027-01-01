@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # unit	program
-ai-decisions	defaults/dot_local/share/dot-ai-tui/src/decide.rs
-ai-layout	defaults/dot_local/share/dot-ai-tui/src/decide.rs
-ai-numbers	defaults/dot_local/share/dot-ai-tui/src/decide.rs
+ai-decisions	defaults/dot_local/share/dot-ai/src/decide.rs
+ai-layout	defaults/dot_local/share/dot-ai/src/decide.rs
+ai-numbers	defaults/dot_local/share/dot-ai/src/decide.rs
 ui	defaults/dot_local/share/dot-ui/src/decide.rs

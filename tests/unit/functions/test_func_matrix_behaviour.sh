@@ -63,10 +63,10 @@ for sh in "${shells[@]}"; do
   assert_equals "rc=1" "$(run_matrix "$sh" native --zz)" "an unknown option is refused"
 
   test_start "fallback_${sh}_color"
-  assert_contains $'\033[38;5;196m' "$(run_matrix "$sh" fallback --color red)" "the drop has the color"
+  assert_contains $'\033[31m' "$(run_matrix "$sh" fallback --color red)" "the drop has the color"
 
   test_start "fallback_${sh}_default"
-  assert_contains $'\033[38;5;46m' "$(run_matrix "$sh" fallback --color teal)" "an unknown color is green"
+  assert_contains $'\033[32m' "$(run_matrix "$sh" fallback --color teal)" "an unknown color is green"
 done
 
 # The shell draws from 0 to 63 for 32 letters; the rest are no letter.

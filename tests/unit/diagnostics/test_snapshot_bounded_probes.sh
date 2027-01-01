@@ -26,7 +26,7 @@ test_start "snapshot_bounds_a_tool_that_never_answers"
 start=$SECONDS
 run_with_timeout 40 env PATH="$WORK/bin:/usr/bin:/bin" HOME="$WORK/home" \
   XDG_STATE_HOME="$WORK/home/.local/state" NO_COLOR=1 \
-  bash "$REPO_ROOT/scripts/diagnostics/snapshot.sh" -b >"$WORK/out" 2>&1
+  bash "$REPO_ROOT/plugins/doctor/libexec/snapshot.sh" -b >"$WORK/out" 2>&1
 rc=$?
 elapsed=$((SECONDS - start))
 assert_equals "0" "$rc" "the snapshot completes (${elapsed}s)"

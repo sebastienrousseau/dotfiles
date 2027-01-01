@@ -41,7 +41,7 @@ on:
       - 'defaults/.chezmoitemplates/**'
       - 'defaults/dot_config/shell/**'
       - 'defaults/dot_*'
-      - 'scripts/diagnostics/perf.sh'
+      - 'plugins/doctor/libexec/perf.sh'
       - 'benches/zsh-bench.sh'
       - 'tools/ci/perf-*'
       - 'bin/dot'
@@ -142,7 +142,7 @@ jobs:
       - name: Measure current perf
         run: |
           set -euo pipefail
-          bash scripts/diagnostics/perf.sh --json --no-baseline-check > /tmp/perf-current.json
+          bash plugins/doctor/libexec/perf.sh --json --no-baseline-check > /tmp/perf-current.json
           echo "Current measurement:"
           cat /tmp/perf-current.json
 
@@ -243,7 +243,7 @@ jobs:
           # invoke it that way to keep the format stable. PR and push events
           # are measure-only — baseline is only updated by schedule/dispatch
           # so per-PR runner variance never rewrites the reference (#1526).
-          bash scripts/diagnostics/perf.sh --baseline >/dev/null
+          bash plugins/doctor/libexec/perf.sh --baseline >/dev/null
           cp "$HOME/.cache/dotfiles/perf-baseline.json" /tmp/perf-baseline.json
 
       - name: Upload new baseline artifact
@@ -322,14 +322,14 @@ jobs:
             --cmd "bash bin/dot --version" --max-ms 10 --rounds 3 | tee "$RUNNER_TEMP/version.json"
 
       # Each shell against the target `dot doctor perf show` holds it to
-      # (scripts/diagnostics/perf.sh). Every median goes to the log and to the
+      # (plugins/doctor/libexec/perf.sh). Every median goes to the log and to the
       # run's summary, in time or not. The last row is PowerShell without our
       # profile, for comparison only. A shell that is not installed fails the step.
       - name: Shell starts
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
-          targets="$(bash scripts/diagnostics/perf.sh --json --no-baseline-check --runs 1)"
+          targets="$(bash plugins/doctor/libexec/perf.sh --json --no-baseline-check --runs 1)"
           failed=0
           row() { echo "| $1 | $2 | $3 | $4 |" | tee -a "$GITHUB_STEP_SUMMARY"; }
           # median <command> <target> <rounds>: time it and print its row.

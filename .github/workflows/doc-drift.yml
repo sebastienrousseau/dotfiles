@@ -219,13 +219,13 @@ jobs:
           out="$RUNNER_TEMP/man1"
           bash tools/docs/generate-manpage.sh --output "$out/dot.1"
           domains=$(grep -c '^dom|' lib/dot/data/commands.txt)
-          pages=$(find "$out" -name '*.1' | wc -l)
+          pages=$(find "$out" -name '*.1*' | wc -l)
           if [ "$pages" -ne $((domains + 1)) ]; then
             echo "::error::$pages pages for $domains domains; want dot.1 and one per domain"
             exit 1
           fi
           fail=0
-          for page in "$out"/*.1; do
+          for page in "$out"/*.1*; do
             warn=$(groff -man -ww -z "$page" 2>&1)
             if [ -n "$warn" ]; then
               echo "::error::$(basename "$page"): $warn"

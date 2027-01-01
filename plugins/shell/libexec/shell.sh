@@ -38,19 +38,19 @@ cmd_clean_cache() {
 }
 
 cmd_history() {
-  run_script "scripts/diagnostics/history-analysis.sh" "History analysis script" "$@"
+  run_own_script "history-analysis.sh" "History analysis script" "$@"
 }
 
 cmd_prewarm() {
   local src_dir
   _shell_clear_caches || return 1
   src_dir="$(resolve_source_dir)"
-  if [[ -z "$src_dir" || ! -f "$src_dir/scripts/ops/prewarm.sh" ]]; then
+  if [[ -z "$src_dir" || ! -f "$src_dir/plugins/shell/libexec/prewarm.sh" ]]; then
     ui_info "Cache" "Cleared. Each shell writes its own again at its next start"
     return 0
   fi
   ui_info "Cache" "Cleared. Regenerating..."
-  bash "$src_dir/scripts/ops/prewarm.sh"
+  bash "$src_dir/plugins/shell/libexec/prewarm.sh"
 }
 
 # The subcommands, each run by cmd_<name> (cache-refresh is prewarm's old

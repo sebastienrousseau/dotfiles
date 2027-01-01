@@ -8,7 +8,7 @@
 # exports anything when .chezmoidata.toml actually carries a
 # [secrets.policy] table, which the checkout's does not in the shape the
 # loader reads. And cmd_secrets_init only reaches its own age-key logic when
-# scripts/secrets/age-init.sh is absent, which from the checkout it never is.
+# plugins/secret/libexec/age-init.sh is absent, which from the checkout it never is.
 #
 # Both are driven here against a fixture source tree. The PATH deliberately
 # excludes `security`, `pass` and `age`, so the provider resolves to "none"
@@ -69,6 +69,7 @@ rm -f "$HOST_CFG"
 
 # ── 2. secrets-init without the age-init helper ────────────────────────────
 test_start "secrets_init_reports_an_existing_key"
+rm -f "$FX/plugins/secret/libexec/age-init.sh" # a link to the real one
 mkdir -p "$FX/home/.config/chezmoi"
 printf 'AGE-SECRET-KEY-FIXTURE\n' >"$FX/home/.config/chezmoi/key.txt"
 secrets_run secrets-init

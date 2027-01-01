@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Direct behavioural coverage for lib/dot/theme-transaction.sh: lock
+# Direct behavioural coverage for plugins/theme/libexec/sync/transaction.sh: lock
 # contention and reclamation, begin/snapshot failure clean-up, restore
 # integrity failures, journal escaping, pruning and the exit guard. Faults
 # are injected by shadowing commands with shell functions in subshells.
@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-LIB="$REPO_ROOT/lib/dot/theme-transaction.sh"
+LIB="$REPO_ROOT/plugins/theme/libexec/sync/transaction.sh"
 TMP_BASE="${TMPDIR:-/tmp}"
 WORK="$(mktemp -d "${TMP_BASE%/}/theme-txn-cov.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

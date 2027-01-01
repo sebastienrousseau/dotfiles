@@ -6,11 +6,11 @@
 # sandbox fixtures and stubs so nothing on the host is tuned, warmed,
 # deployed or committed:
 #
-#   scripts/diagnostics/version-locks.sh   — pin summary from a source tree
-#   scripts/tuning/linux.sh                — opt-in sysctl tuning
-#   scripts/ops/prewarm.sh                 — shell-init cache warming
-#   scripts/ops/teleport.sh                — ephemeral remote deploy
-#   scripts/ops/ai-setup.sh                — AI CLI authentication sweep
+#   plugins/tool/libexec/version-locks.sh   — pin summary from a source tree
+#   plugins/system/libexec/tuning/linux.sh                — opt-in sysctl tuning
+#   plugins/shell/libexec/prewarm.sh                 — shell-init cache warming
+#   plugins/fleet/libexec/teleport.sh                — ephemeral remote deploy
+#   plugins/ai/libexec/ai-setup.sh                — AI CLI authentication sweep
 #   lib/dot/bento.sh                       — the intelligence card
 #   scripts/ci/check-copyright-headers.sh  — compat shim for the moved script
 set -uo pipefail
@@ -20,11 +20,11 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-LOCKS="$REPO_ROOT/scripts/diagnostics/version-locks.sh"
-TUNING="$REPO_ROOT/scripts/tuning/linux.sh"
-PREWARM="$REPO_ROOT/scripts/ops/prewarm.sh"
-TELEPORT="$REPO_ROOT/scripts/ops/teleport.sh"
-AI_SETUP="$REPO_ROOT/scripts/ops/ai-setup.sh"
+LOCKS="$REPO_ROOT/plugins/tool/libexec/version-locks.sh"
+TUNING="$REPO_ROOT/plugins/system/libexec/tuning/linux.sh"
+PREWARM="$REPO_ROOT/plugins/shell/libexec/prewarm.sh"
+TELEPORT="$REPO_ROOT/plugins/fleet/libexec/teleport.sh"
+AI_SETUP="$REPO_ROOT/plugins/ai/libexec/ai-setup.sh"
 BENTO="$REPO_ROOT/lib/dot/bento.sh"
 COPYRIGHT_SHIM="$REPO_ROOT/scripts/ci/check-copyright-headers.sh"
 REAL_BASH="$(command -v bash)"

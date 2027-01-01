@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # dot-agent-session — run interactive portfolio AI agents (AGENTS.md 10.1 & 10.2)
-# inside a tmux session named after the active git repository (or cwd).
+# inside a tmux session named CODE-repository, or CODE-repository-role: the
+# code says which AI tool (CLA-dotfiles, OAI-dotfiles-review). Outside a
+# repository the folder gives the name. What changes is never in the name but
+# in the session's options: @dot_agent_bin, @dot_repo and @dot_role.
+# --role ROLE names a second session of the same tool in the repository.
 # --via WORD... -- comes before the agent and goes before its command: dot ai
 # start gives the words of its sandbox.
 
@@ -10,11 +14,16 @@ set -euo pipefail
 
 SESSION_DIR=""
 SESSION_NAME=""
+PLAIN_NAME=""
+ROLE=""
+ROLES="boss human orch plan arch ui code edit test review debug perf sec data api ops release monitor docs eval search shell"
+# roster: codes
+AGENT_CODES=" claude:CLA codex:OAI copilot:COP goose:GOO crush:CRU amp:AMP cn:CNT kimi:KIM perplexity:PPX agy:AGY ollama:OLM opencode:OPC aider:AID autohand:AUT qwen:QWN kiro-cli:AMZ grok:GRK devin:DEV cursor-agent:CUR windsurf:WND cline:CLN kilo:KIL hermes:HER openclaw:OCW gemini:GEM llama-cli:LCP llama-server:LCP vllm:VLM lms:LMS mlx_lm.chat:MLX mlx_lm.server:MLX "
 EXTRA_FLAGS=()
 VIA=()
 
 usage() {
-  printf 'Usage: dot-agent-session [--via WORD... --] <agent> [args...]\n'
+  printf 'Usage: dot-agent-session [--role ROLE] [--via WORD... --] <agent> [args...]\n'
 }
 
 resolve_agent_bin() {
@@ -24,20 +33,78 @@ resolve_agent_bin() {
   }
 }
 
+# repo_slug NAME: the repository in at most 10 letters: as it is when it fits,
+# else the beginning and up to five letters of its last word (docs/SESSIONS.md).
+repo_slug() {
+  local name tail
+  name="$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cs 'a-z0-9' '-')"
+  name="${name#-}" name="${name%-}"
+  if [[ ${#name} -gt 10 && "$name" == *-* ]]; then
+    tail="${name##*-}" tail="${tail:0:5}" name="${name%-*}"
+    name="${name:0:$((9 - ${#tail}))}"
+    name="${name%-}-$tail"
+  fi
+  name="${name:0:10}"
+  printf '%s' "${name:-workspace}"
+}
+
 compute_repo_session() {
   local raw
   SESSION_DIR="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$1")"
   raw="$(basename "$SESSION_DIR")"
   raw="${raw#.}"
   SESSION_NAME="$(printf '%s' "$raw" | tr '.:' '__' | tr -cd '[:alnum:]_-' | head -c 32)"
-  [[ -n "$SESSION_NAME" ]] || SESSION_NAME="workspace"
+  PLAIN_NAME="${SESSION_NAME:-workspace}"
+  SESSION_NAME="$(agent_code "$2")$(repo_slug "$raw")${ROLE:+-$ROLE}"
+}
+
+# agent_code AGENT: "CLA-" for claude; nothing for a tool without a code.
+agent_code() {
+  local rest="${AGENT_CODES#* "$1":}"
+  [[ "$rest" == "$AGENT_CODES" ]] || printf '%s-' "${rest%% *}"
+}
+
+# keep_older_name TMUX AGENT: a session from before the codes, named after the
+# repository alone, that runs this agent is joined, not doubled.
+keep_older_name() {
+  local tmux_bin="$1" running
+  [[ -z "$ROLE" ]] && ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null || return 0
+  running="$("$tmux_bin" list-panes -s -t "=$PLAIN_NAME:" -F '#{pane_current_command}' 2>/dev/null)" || return 0
+  ! grep -qxF -e "$2" <<<"$running" || SESSION_NAME="$PLAIN_NAME"
+}
+
+# skip_other_repository TMUX: two long names can be shortened to the same one.
+# The session of another repository is not joined: CLA-iso200-mcp-2.
+skip_other_repository() {
+  local base="$SESSION_NAME" n=1 repo
+  while repo="$("$1" show-option -t "=$SESSION_NAME:" -qv @dot_repo 2>/dev/null)" &&
+    [[ -n "$repo" && "$repo" != "$SESSION_DIR" && $n -lt 9 ]]; do
+    n=$((n + 1))
+    SESSION_NAME="$base-$n"
+  done
+}
+
+# mark_session TMUX AGENT: what the names must not be read for.
+mark_session() {
+  "$1" set-option -t "=$SESSION_NAME:" @dot_agent_bin "$2"
+  "$1" set-option -t "=$SESSION_NAME:" @dot_repo "$SESSION_DIR"
+  [[ -z "$ROLE" ]] || "$1" set-option -t "=$SESSION_NAME:" @dot_role "$ROLE"
+}
+
+# take_role ROLE: one of ROLES; 2 when it is not.
+take_role() {
+  [[ -n "$1" && " $ROLES " == *" $1 "* ]] || {
+    printf 'dot-agent-session: a role is one of: %s\n' "$ROLES" >&2
+    return 2
+  }
+  ROLE="$1"
 }
 
 has_non_interactive_flag() {
   local arg
   for arg in "$@"; do
     case "$arg" in
-      -h | --help | -v | -V | --version | -p | --print | --prompt | --bg | --background)
+      -h | --help | -v | -V | --version | -p | --print | --prompt | --message | --list-models | --bg | --background)
         return 0
         ;;
     esac
@@ -45,8 +112,24 @@ has_non_interactive_flag() {
   return 1
 }
 
+# opens_no_screen AGENT WORD: for a tool whose commands are not listed below.
+# With a first word it is asked for something; these are the ones that talk.
+opens_no_screen() {
+  case "$1:${2:-}" in
+    ollama:) return 0 ;;
+    *: | *:-* | ollama:run | goose:session | kiro-cli:chat) return 1 ;;
+  esac
+}
+
 is_non_tui_subcommand() {
   local agent="$1" sub="${2:-}"
+  case "$agent" in
+    agy | claude | codex | gemini) ;;
+    *)
+      opens_no_screen "$agent" "$sub"
+      return
+      ;;
+  esac
   [[ -n "$sub" && "$sub" != -* ]] || return 1
   case "$agent:$sub" in
     agy:acp | agy:agent | agy:agents | agy:changelog | agy:conversations | agy:help | agy:info | agy:install | agy:mcp | agy:mic-serve | agy:models | agy:plugin | agy:plugins | agy:remote-control | agy:update | agy:usage)
@@ -128,6 +211,13 @@ wait_for_continuum_restore() {
   done
 }
 
+# known_terminal: over SSH the name of a new terminal (xterm-ghostty) may be
+# unknown here, and tmux would not open. All of them understand this one.
+known_terminal() {
+  command -v infocmp >/dev/null 2>&1 || return 0
+  infocmp "${TERM:-dumb}" >/dev/null 2>&1 || export TERM=xterm-256color
+}
+
 attach_or_switch() {
   local tmux_bin="$1" target="=$2:"
   if [[ -n "${TMUX:-}" ]]; then
@@ -138,18 +228,20 @@ attach_or_switch() {
 
 # A crash can end the agent and leave its session, and tmux-resurrect brings
 # sessions back without theirs. Idle: every pane is a shell that waits at its
-# prompt, with no job stopped by Ctrl-Z.
+# prompt, with no job stopped by Ctrl-Z. The sh of then_a_shell has no prompt:
+# it shares its place in the foreground with the agent.
 session_is_idle() {
   local tmux_bin="$1" panes procs pid cmd
   panes="$("$tmux_bin" list-panes -s -t "=$SESSION_NAME:" -F '#{pane_pid} #{pane_current_command}' 2>/dev/null)" || return 1
   procs="$(ps -A -o pid= -o ppid= -o tpgid= -o stat= 2>/dev/null)" || return 1
   [[ -n "$panes" ]] || return 1
   while read -r pid cmd; do
-    [[ "${cmd#-}" =~ ^(sh|bash|dash|fish|ksh|zsh)$ ]] || return 1
-    awk -v shell="$pid" '
+    [[ "${cmd#-}" =~ ^(sh|bash|dash|fish|ksh|zsh|nu|pwsh)$ ]] || return 1
+    awk -v shell="$pid" -v name="${cmd#-}" '
       $1 == shell && $3 == shell { waits = 1 }
       $2 == shell && $4 ~ /^T/ { stopped = 1 }
-      END { exit !(waits && !stopped) }' <<<"$procs" || return 1
+      $2 == shell && $4 ~ /[+]/ && name ~ /^(sh|dash|bash)$/ { runs = 1 }
+      END { exit !(waits && !stopped && !runs) }' <<<"$procs" || return 1
   done <<<"$panes"
 }
 
@@ -159,7 +251,45 @@ start_in_idle_session() {
   local tmux_bin="$1"
   shift
   [[ ${#VIA[@]} -gt 0 ]] || "$tmux_bin" set-option -u -t "=$SESSION_NAME:" @dot_sandbox
+  if ! reads_typed_words "$tmux_bin"; then
+    "$tmux_bin" respawn-pane -k -t "=$SESSION_NAME:" -c "${SESSION_DIR//[#]/##}" sh -c "$(then_a_shell "$@")"
+    return
+  fi
   "$tmux_bin" send-keys -t "=$SESSION_NAME:" C-u "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd "$@")" C-m
+}
+
+# reads_typed_words TMUX: whether the shell that tmux opens takes "cd X && Y"
+# typed at its prompt. Nushell has no &&, and PowerShell drops what is typed
+# before it is ready.
+reads_typed_words() {
+  local shell
+  shell="$("$1" show-options -gqv default-shell 2>/dev/null)" || shell=""
+  shell="${shell:-${SHELL:-sh}}"
+  [[ ! "${shell##*/}" =~ ^(nu|pwsh|xonsh|elvish)$ ]]
+}
+
+# then_a_shell WORD...: for sh -c: the words in the repository, and then the
+# shell, as when they had been typed.
+then_a_shell() {
+  printf '%s; exec "${SHELL:-sh}"' "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd "$@")"
+}
+
+# open_session TMUX WORD...: a new session that runs the words.
+open_session() {
+  local tmux_bin="$1" bin="$2"
+  shift 2
+  # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+  # A tmux server whose own cwd was deleted ignores -c, so cd explicitly too.
+  local new=(new-session -d -s "$SESSION_NAME" -c "${SESSION_DIR//[#]/##}")
+  if reads_typed_words "$tmux_bin"; then
+    "$tmux_bin" "${new[@]}"
+  else
+    "$tmux_bin" "${new[@]}" sh -c "$(then_a_shell "$@")"
+  fi
+  mark_session "$tmux_bin" "${bin##*/}"
+  [[ ${#VIA[@]} -eq 0 ]] || "$tmux_bin" set-option -t "=$SESSION_NAME:" @dot_sandbox on
+  reads_typed_words "$tmux_bin" || return 0
+  "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd "$@")" C-m
 }
 
 ensure_repo_session() {
@@ -167,11 +297,7 @@ ensure_repo_session() {
   shift 2
   "$tmux_bin" list-sessions >/dev/null 2>&1 || server_up=0
   if ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null; then
-    # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
-    # A tmux server whose own cwd was deleted ignores -c, so cd explicitly too.
-    "$tmux_bin" new-session -d -s "$SESSION_NAME" -c "${SESSION_DIR//[#]/##}"
-    [[ ${#VIA[@]} -eq 0 ]] || "$tmux_bin" set-option -t "=$SESSION_NAME:" @dot_sandbox on
-    "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
+    open_session "$tmux_bin" "$bin" ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@"
   elif session_is_idle "$tmux_bin"; then
     start_in_idle_session "$tmux_bin" ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@"
   fi
@@ -222,6 +348,18 @@ main() {
       ;;
   esac
 
+  start_agent "$@"
+}
+
+# name_session TMUX AGENT: sets SESSION_NAME and SESSION_DIR.
+name_session() {
+  compute_repo_session "$PWD" "$2"
+  skip_other_repository "$1"
+  keep_older_name "$1" "$2"
+}
+
+# start_agent AGENT ARG...: run it in the session that the names give, or here.
+start_agent() {
   local agent="$1" bin tmux_bin="${DOT_TMUX:-tmux}"
   shift
   bin="$(resolve_agent_bin "$agent")" || return $?
@@ -230,7 +368,8 @@ main() {
     exec ${VIA[@]+"${VIA[@]}"} "$bin" "$@"
   fi
 
-  compute_repo_session "$PWD"
+  known_terminal
+  name_session "$tmux_bin" "$agent"
   agent_default_flags "$agent" "$SESSION_NAME" "$@"
 
   if in_target_tmux_session "$tmux_bin" || is_other_session "$tmux_bin"; then
@@ -241,4 +380,8 @@ main() {
   attach_or_switch "$tmux_bin" "$SESSION_NAME"
 }
 
+if [[ "${1:-}" == --role ]]; then
+  take_role "${2:-}" || exit
+  shift 2
+fi
 main "$@"

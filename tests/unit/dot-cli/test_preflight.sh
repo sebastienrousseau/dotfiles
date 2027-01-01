@@ -48,6 +48,7 @@ lib() {
     ai_pinned_spec() { printf "%s@1.0.0\n" "$1"; }
     ai_pin_bumps() { :; }
     source "$1/plugins/ai/libexec/ai/ai-provision.sh"
+    set +e
     eval "$2"' _ "$REPO_ROOT" "$1" 2>&1)"
   RC=$?
 }

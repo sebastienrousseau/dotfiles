@@ -136,7 +136,7 @@ If something's slow or broken:
 2. **Smoke test**:
 
    ```bash
-   bash scripts/diagnostics/smoke-test.sh
+   bash plugins/doctor/libexec/smoke-test.sh
    ```
 
 3. **Scorecard**:
@@ -161,7 +161,7 @@ If something's slow or broken:
 6. **Post-merge verification**:
 
    ```bash
-   bash scripts/diagnostics/verify.sh
+   bash plugins/doctor/libexec/verify.sh
    ```
 
    Runs the doctor, status and diff checks and exits non-zero on issues.
@@ -171,7 +171,7 @@ If something's slow or broken:
    ```bash
    dot shell alias list
    dot shell alias show dps
-   DOTFILES_ALIAS_POLICY=strict bash ~/.dotfiles/scripts/diagnostics/alias-governance.sh
+   DOTFILES_ALIAS_POLICY=strict bash ~/.dotfiles/plugins/shell/libexec/alias-governance.sh
    ```
 
 8. **Verbose mode**:

@@ -1,0 +1,48 @@
+{{#extends "base"}}
+{{#block "main"}}
+<!-- The front page of the documentation, in the parts of the Opensource
+     theme's home page. Every word is a field in docs/index.md. -->
+<section class="os-hero" aria-labelledby="hero-heading">
+  <div class="container os-hero-copy">
+    <h1 id="hero-heading">{{headline}}</h1>
+    <p class="os-hero-lead">{{lead}}</p>
+    <div class="os-hero-actions">
+      <a class="btn os-btn-download" href="{{locale_path}}{{cta_primary_href}}">{{cta_primary}}</a>
+      <a class="btn os-btn-ghost" href="{{locale_path}}{{cta_secondary_href}}">{{cta_secondary}}</a>
+    </div>
+  </div>
+</section>
+
+<section class="os-band" aria-labelledby="start-heading">
+  <div class="container">
+    <header class="os-head"><h2 id="start-heading">{{start_h}}</h2><p class="lead">{{start_lead}}</p></header>
+    <figure class="os-panel os-panel-term">
+      <figcaption class="os-panel-bar"><span class="os-dots" aria-hidden="true"><span></span><span></span><span></span></span> {{snippet_caption}}</figcaption>
+      <pre tabindex="0"><code>{{snippet_code}}</code></pre>
+    </figure>
+  </div>
+</section>
+
+<section class="os-band os-band-soft" aria-labelledby="features-heading">
+  <div class="container">
+    <header class="os-head"><h2 id="features-heading">{{features_h}}</h2><p class="lead">{{features_lead}}</p></header>
+    <ul class="os-docs" role="list">
+      <li><a href="{{locale_path}}{{f1_href}}"><span class="os-doc-title">{{f1_h}}</span><span class="os-doc-text">{{f1_body}}</span></a></li>
+      <li><a href="{{locale_path}}{{f2_href}}"><span class="os-doc-title">{{f2_h}}</span><span class="os-doc-text">{{f2_body}}</span></a></li>
+      <li><a href="{{locale_path}}{{f3_href}}"><span class="os-doc-title">{{f3_h}}</span><span class="os-doc-text">{{f3_body}}</span></a></li>
+      <li><a href="{{locale_path}}{{f4_href}}"><span class="os-doc-title">{{f4_h}}</span><span class="os-doc-text">{{f4_body}}</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="os-band" aria-labelledby="proof-heading">
+  <div class="container">
+    <header class="os-head"><h2 id="proof-heading">{{proof_h}}</h2><p class="lead">{{proof_lead}}</p></header>
+    <ul class="os-docs" role="list">
+      <li><a href="{{locale_path}}{{proof_1_href}}"><span class="os-doc-title">{{proof_1_t}}</span><span class="os-doc-text">{{proof_1_d}}</span></a></li>
+      <li><a href="{{locale_path}}{{proof_2_href}}"><span class="os-doc-title">{{proof_2_t}}</span><span class="os-doc-text">{{proof_2_d}}</span></a></li>
+      <li><a href="{{locale_path}}{{proof_3_href}}"><span class="os-doc-title">{{proof_3_t}}</span><span class="os-doc-text">{{proof_3_d}}</span></a></li>
+    </ul>
+  </div>
+</section>
+{{/block}}

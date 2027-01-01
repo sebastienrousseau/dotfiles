@@ -23,7 +23,7 @@ AI="$REPO_ROOT/plugins/ai/libexec/ai.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/ai-probe.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 export HOME="$WORK/home" XDG_CACHE_HOME="$WORK/home/.cache" TMPDIR="$WORK/tmp"
-export DOTFILES_SHOW_LOGO=0 DOTFILES_AI_PROBE_JOBS=2 NO_COLOR=1
+export DOTFILES_SHOW_LOGO=0 DOT_AI_PROBE_JOBS=2 NO_COLOR=1
 mkdir -p "$HOME" "$TMPDIR" "$WORK/bin" "$WORK/cwd"
 
 cat >"$WORK/bin/crush" <<'SHIM'

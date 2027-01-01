@@ -180,7 +180,7 @@ _sbx_git() {
 
 # _sbx_undo: make the folder with the copies that undo in dot ai keeps. It is
 # hidden, and one that is made later would not be.
-_sbx_undo() { (umask 077 && _sbx_make "$(_sbx_path .local/state/dot-ai/snapshots)") 2>/dev/null || true; }
+_sbx_undo() { (umask 077 && _sbx_make "$(_sbx_path .local/state/dot/ai/snapshots)") 2>/dev/null || true; }
 
 # _sbx_state: the agent's own directories, and the one its hooks report to
 # (dot ai wait and dot ai status read it).

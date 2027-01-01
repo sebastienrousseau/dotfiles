@@ -4,8 +4,8 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Behavioural tests for the two age helper scripts:
 #
-#   scripts/secrets/create-secrets-file.sh  seed an encrypted secrets file
-#   scripts/secrets/encrypt-ssh-key.sh      encrypt an SSH key with age
+#   plugins/secret/libexec/create-secrets-file.sh  seed an encrypted secrets file
+#   plugins/secret/libexec/encrypt-ssh-key.sh      encrypt an SSH key with age
 #
 # `age` and `age-keygen` are PATH-shadowed stubs that record their arguments
 # and write a marker instead of real ciphertext, so no key material is
@@ -18,8 +18,8 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-CREATE="$REPO_ROOT/scripts/secrets/create-secrets-file.sh"
-ENCRYPT="$REPO_ROOT/scripts/secrets/encrypt-ssh-key.sh"
+CREATE="$REPO_ROOT/plugins/secret/libexec/create-secrets-file.sh"
+ENCRYPT="$REPO_ROOT/plugins/secret/libexec/encrypt-ssh-key.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
 trap cov_teardown_sandbox EXIT
@@ -29,8 +29,8 @@ WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"
 
 test_start "helper_scripts_exist"
-assert_file_exists "$CREATE" "scripts/secrets/create-secrets-file.sh must exist"
-assert_file_exists "$ENCRYPT" "scripts/secrets/encrypt-ssh-key.sh must exist"
+assert_file_exists "$CREATE" "plugins/secret/libexec/create-secrets-file.sh must exist"
+assert_file_exists "$ENCRYPT" "plugins/secret/libexec/encrypt-ssh-key.sh must exist"
 
 _pass() {
   ((TESTS_PASSED++)) || true

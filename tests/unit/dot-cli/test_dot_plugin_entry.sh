@@ -23,8 +23,8 @@ mkdir -p "$WORK/bin" "$WORK/home"
 cat >"$WORK/bin/bash" <<EOF
 #!$REAL_BASH
 case "\${1:-}" in
-  */scripts/theme/*|*/scripts/fonts/*)
-    printf 'ran %s %s\n' "\${1##*/scripts/}" "\${*:2}"
+  */plugins/theme/libexec/*)
+    printf 'ran %s %s\n' "\${1##*/libexec/}" "\${*:2}"
     exit "\${DISPATCH_RC:-0}" ;;
 esac
 exec "$REAL_BASH" "\$@"
@@ -66,17 +66,17 @@ assert_equals "@theme wallpaper set|3" "$(resolve theme wallpaper set rotate)" "
 assert_equals "|0" "$(RESOLVE_IN="$WORK/planned" resolve theme font list)" "a planned command has no route"
 
 test_start "declared_spellings_run_the_entry"
-assert_equals "ran theme/switch.sh current" "$(ran theme show)" "dot theme show is the current theme"
-assert_equals "ran theme/switch.sh list" "$(ran theme list)" "dot theme list"
-assert_equals "ran theme/switch.sh set dracula" "$(ran theme set dracula)" "dot theme set keeps its argument"
-assert_equals "ran theme/wallpaper-rotate.sh --once" "$(ran theme wallpaper set rotate --once)" "dot theme wallpaper set rotate"
+assert_equals "ran switch.sh current" "$(ran theme show)" "dot theme show is the current theme"
+assert_equals "ran switch.sh list" "$(ran theme list)" "dot theme list"
+assert_equals "ran switch.sh set dracula" "$(ran theme set dracula)" "dot theme set keeps its argument"
+assert_equals "ran wallpaper-rotate.sh --once" "$(ran theme wallpaper set rotate --once)" "dot theme wallpaper set rotate"
 assert_equals "ran fonts/patch-fonts.sh My.ttf" "$(ran theme font install patch My.ttf)" "dot theme font install patch"
 
 test_start "other_words_reach_the_entry"
-assert_equals "ran theme/switch.sh " "$(ran theme)" "dot theme alone opens the picker"
-assert_equals "ran theme/switch.sh toggle" "$(ran theme toggle)" "an undeclared word goes to the switcher"
-assert_equals "ran theme/switch.sh dracula" "$(ran theme dracula)" "a theme name switches to it"
-assert_equals "ran theme/switch.sh font" "$(DOT_BIN="$PLANNED" ran theme font)" "an object with no built default goes to the entry"
+assert_equals "ran switch.sh " "$(ran theme)" "dot theme alone opens the picker"
+assert_equals "ran switch.sh toggle" "$(ran theme toggle)" "an undeclared word goes to the switcher"
+assert_equals "ran switch.sh dracula" "$(ran theme dracula)" "a theme name switches to it"
+assert_equals "ran switch.sh font" "$(DOT_BIN="$PLANNED" ran theme font)" "an object with no built default goes to the entry"
 
 test_start "the_entry_status_is_the_command_status"
 DISPATCH_RC=3 dot theme set nope

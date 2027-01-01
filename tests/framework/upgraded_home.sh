@@ -31,12 +31,12 @@ _uh_release() {
 # pins of its time. A script of it that runs says so.
 _uh_old_checkout() {
   local git=(git -C "$1" -c user.name=Test -c user.email=test@example.invalid -c commit.gpgsign=false -c tag.gpgsign=false)
-  mkdir -p "$1/bin" "$1/defaults/dot_config/mise/conf.d" "$1/lib/dot" "$1/scripts/diagnostics"
+  mkdir -p "$1/bin" "$1/defaults/dot_config/mise/conf.d" "$1/lib/dot" "$1/plugins/doctor/libexec"
   printf 'defaults\n' >"$1/.chezmoiroot"
   printf 'old notes\n' >"$1/README.md"
   printf '[tools]\n"node" = "20.0.0"\n"aqua:charmbracelet/crush" = "0.1.0"\n' >"$1/defaults/dot_config/mise/conf.d/00-dotfiles.toml"
   printf 'dotfiles_version = "0.2.500"\n\n[ai_tools]\n"aqua:charmbracelet/crush" = "0.1.0"\n' >"$1/defaults/.chezmoidata.toml"
-  printf '#!/bin/sh\necho "OLD CHECKOUT RAN: $0"\n' | tee "$1/bin/dot" "$1/lib/dot/ui.sh" "$1/install.sh" >"$1/scripts/diagnostics/doctor.sh"
+  printf '#!/bin/sh\necho "OLD CHECKOUT RAN: $0"\n' | tee "$1/bin/dot" "$1/lib/dot/ui.sh" "$1/install.sh" >"$1/plugins/doctor/libexec/diagnose.sh"
   chmod +x "$1/bin/dot" "$1/install.sh"
   git init -q "$1"
   "${git[@]}" add -A

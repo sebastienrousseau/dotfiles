@@ -36,7 +36,7 @@ cd "$SRC/dotfiles/fuzz"
 # Harness inventory (keep in sync with docs/security/FUZZING.md):
 #   FuzzValidateName / FuzzInitURLResolver - ports of the shell helpers
 # The terminal programs are Rust: tests/any_input.rs of dot-ui, and fuzz/ of
-# dot-ai-tui, which rust-helpers.yml runs.
+# dot-ai, which rust-helpers.yml runs.
 
 go get github.com/AdamKorcz/go-118-fuzz-build/testing@v0.0.0-20250520111509-a70c2aa677fa
 

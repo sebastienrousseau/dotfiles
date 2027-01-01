@@ -83,4 +83,43 @@ for file in dot_bashrc dot_config/fzf/fzf.zsh; do
   assert_equals 1 "$(grep -cF -- "--color=$words" "$REPO_ROOT/defaults/$file")" "$file"
 done
 
+COPY="$(mktemp -d)"
+trap 'rm -rf "${COPY:?}"' EXIT
+
+test_start "the_manual_can_be_read_in_light_and_dark"
+low="$(python3 -B - "$REPO_ROOT" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "lib/dot"))
+from colour import maths
+
+css = (root / "tools/docs/manual/style.css").read_text()
+own = (root / "tools/docs/manual/colours.css").read_text()
+at = css.index("prefers-color-scheme: dark")
+colours = {}
+half = own.index("prefers-color-scheme: dark")
+for mode, part in (("light", css[:at] + own[:half]), ("dark", css[at:] + own[half:])):
+    colours |= dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b", part))
+    grounds = [k for k in colours if re.search("bg", k)]
+    inks = [k for k in colours if not re.search("bg|border|divider|brand-text", k)]
+    pairs = [(i, g) for i in inks for g in grounds] + [("--brand-text", "--brand"), ("--brand-text", "--brand-hover")]
+    for ink, ground in pairs:
+        got = maths.contrast(maths.hex_rgb(colours[ink]), maths.hex_rgb(colours[ground]))
+        if got < 7:
+            print(f"{mode}: {ink} on {ground} is at {got:.2f}")
+print(len(pairs) > 40)
+PY
+)"
+assert_equals "True" "$low" "each text on each ground, and the words on a button"
+
+test_start "a_beonux_is_told_to_dot_ui"
+mkdir "${COPY:?}/has"
+printf '#!/bin/sh\n' >"${COPY:?}/has/beonux-assist"
+chmod +x "${COPY:?}/has/beonux-assist"
+told() { PATH="$1:/usr/bin:/bin" HOME="$COPY" XDG_CONFIG_HOME="" bash -c 'source "$1/lib/dot/ui.sh" && _ui_export_theme_colors; echo "${DOT_UI_BEONUX:-}"' _ "$REPO_ROOT"; }
+assert_equals "|1" "$(told "$COPY/none")|$(told "$COPY/has")" "where its assistant is installed, and only there"
+
 print_summary

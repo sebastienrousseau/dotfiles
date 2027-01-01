@@ -24,7 +24,7 @@ EOF
 ask() {
   : >"$WORK/asked"
   env -i HOME="$SANDBOX_HOME" WORK="$WORK" PATH="$STUBS:$WORK/base" DOTFILES_DIR="$REPO_ROOT" NO_COLOR=1 \
-    "$BASH" "$REPO_ROOT/defaults/dot_local/bin/executable_dot-ai" "$@" >"$WORK/out" 2>&1
+    "$BASH" "$REPO_ROOT/plugins/ai/libexec/ask.sh" "$@" >"$WORK/out" 2>&1
   sed -n 's/^User Question: //p' "$WORK/asked"
 }
 

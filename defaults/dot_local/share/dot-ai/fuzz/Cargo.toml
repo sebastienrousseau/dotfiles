@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+
+[package]
+name = "dot-ai-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0 OR MIT"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.dot-ai]
+path = ".."
+
+[[bin]]
+name = "fuzz_cost_index"
+path = "fuzz_targets/fuzz_cost_index.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_transcript"
+path = "fuzz_targets/fuzz_transcript.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_event"
+path = "fuzz_targets/fuzz_event.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

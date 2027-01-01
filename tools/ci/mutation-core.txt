@@ -1,18 +1,18 @@
 # Core scripts for the nightly mutation run (.github/workflows/mutation-nightly.yml).
 # The plan's 10/10 bar is a behavioural mutation score of 90% or more on these.
 # One repo-relative path per line; lines starting with # are ignored.
-scripts/ops/rollback.sh
+plugins/doctor/libexec/rollback.sh
 install.sh
 lib/dot/utils.sh
 bin/dot
-scripts/diagnostics/health.sh
+plugins/doctor/libexec/health.sh
 lib/dot/log.sh
 plugins/cli/libexec/registry.sh
 scripts/version-sync.sh
 plugins/secret/libexec/secret/secrets_provider.sh
 lib/dot/verified-download.sh
-scripts/diagnostics/doctor.sh
-scripts/theme/switch.sh
+plugins/doctor/libexec/diagnose.sh
+plugins/theme/libexec/switch.sh
 plugins/fleet/libexec/fleet.sh
 plugins/config/libexec/config.sh
 plugins/secret/libexec/secrets.sh

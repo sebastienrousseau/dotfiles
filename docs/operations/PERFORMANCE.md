@@ -20,7 +20,7 @@ lifecycle, and the regression-alert pipeline. Managed under
 
 `dot doctor perf show` measures every installed shell and flags any whose median
 exceeds its target. The numbers come from
-[`scripts/diagnostics/perf.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/scripts/diagnostics/perf.sh) —
+[`plugins/doctor/libexec/perf.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/plugins/doctor/libexec/perf.sh) —
 warm-up + 3 runs by default.
 
 ## The baseline
@@ -141,7 +141,7 @@ developer's box and aren't synced.
 ## Adjusting the budget
 
 Per-shell targets live in
-[`scripts/diagnostics/perf.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/scripts/diagnostics/perf.sh)
+[`plugins/doctor/libexec/perf.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/plugins/doctor/libexec/perf.sh)
 under `shell_target_for()`. Bumping a target should always come with:
 
 - A commit-message rationale explaining why slower is acceptable
@@ -151,7 +151,7 @@ under `shell_target_for()`. Bumping a target should always come with:
 
 ## References
 
-- [`scripts/diagnostics/perf.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/scripts/diagnostics/perf.sh)
+- [`plugins/doctor/libexec/perf.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/plugins/doctor/libexec/perf.sh)
 - [`tests/unit/diagnostics/test_perf_percentiles.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/tests/unit/diagnostics/test_perf_percentiles.sh) — percentile math contract
 - [`.github/workflows/perf-baseline.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/perf-baseline.yml)
 - ADR-002 (Shell Performance Optimization)

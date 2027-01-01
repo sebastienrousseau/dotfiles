@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# scripts/diagnostics/doctor.sh: the lazy-load exemption for fnm/nvm/sdkman
+# plugins/doctor/libexec/diagnose.sh: the lazy-load exemption for fnm/nvm/sdkman
 # in the "uncached slow-init tools" probe. An fnm whose init is referenced
 # from the zsh config but that has no lazy-load stub and no cache file must
 # be reported as uncached; the same tool behind a lazy-load stub must not.
@@ -17,7 +17,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-DOCTOR="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 WORK="$(mktemp -d -t doctor-cov.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 

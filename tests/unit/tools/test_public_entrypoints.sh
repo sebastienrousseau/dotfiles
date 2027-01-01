@@ -34,7 +34,7 @@ _bin_path() {
 
 for name in \
   ai-update antigravity b64 dot-bootstrap dot-load-benchmark dot-load-benchmark-pty epoch git-ai-commit \
-  git-ai-diff hashsum jsonv jwt kill-port lorem myip tour yamlv start-niri dot-ai ai_core; do
+  git-ai-diff hashsum jsonv jwt kill-port lorem myip tour yamlv start-niri ai_core; do
   path="$(_bin_path "$name")"
   assert_file_exists "$path" "bin_${name//-/_}_exists"
   case "$name" in

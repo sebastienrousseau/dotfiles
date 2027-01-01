@@ -56,7 +56,7 @@ color13 {{ $t.term.c13 }}
 color14 {{ $t.term.c14 }}
 color15 {{ $t.term.c15 }}
 {{- /* The text half of the xterm-256 grey ramp (244-255 dark, 232-243
-       light), held at 7:1 on bg by scripts/theme/aaa.py. Apps choose these
+       light), held at 7:1 on bg by plugins/theme/libexec/aaa.py. Apps choose these
        slots themselves, so the 16 themed colours alone cannot guarantee
        AAA. Skipped for a catalog generated before the keys existed. */}}
 {{- $greyBase := ternary 244 232 (eq $t.mode "dark") }}

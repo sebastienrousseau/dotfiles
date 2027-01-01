@@ -34,8 +34,8 @@ chezmoi() {
 _ok() { :; }
 _skip() { :; }
 _err() { printf '%s: %s\n' "$1" "$2" >&2; }
-source "$REPO_ROOT/lib/dot/theme-plan.sh"
-source "$REPO_ROOT/lib/dot/theme-render.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/plan.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/render.sh"
 
 # switch THEME: record it, as dot-theme-sync does, and render.
 switch() {

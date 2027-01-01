@@ -19,8 +19,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
-ATTEST="$REPO_ROOT/scripts/diagnostics/workstation-attestation.sh"
-CHEATSHEET_REL="scripts/diagnostics/aliases-cheatsheet.sh"
+ATTEST="$REPO_ROOT/plugins/attest/libexec/workstation-attestation.sh"
+CHEATSHEET_REL="plugins/shell/libexec/aliases-cheatsheet.sh"
 
 WORK="$(mktemp -d -t attest.XXXXXX)"
 cov_setup_sandbox
@@ -72,7 +72,7 @@ assert_equals "0" "$AT_RC" "an environment-supplied fleet store should exit 0"
 FX="${TMPDIR:-/tmp}"
 FX="${FX%/}/dot-cov-fixtures/cheatsheet-no-manifest"
 rm -rf "$FX"
-mkdir -p "$FX/scripts/diagnostics"
+mkdir -p "$FX/plugins/shell/libexec"
 ln -s "$REPO_ROOT/lib" "$FX/lib"
 ln -s "$REPO_ROOT/$CHEATSHEET_REL" "$FX/$CHEATSHEET_REL"
 

@@ -32,6 +32,23 @@ assert_contains "all verified" "$OUT" "says it checked"
 assert_contains "Not undone: installed packages and tools, what run_ scripts" "$OUT" "and what it does not undo"
 assert_contains "the next apply brings the same change back" "$OUT" "the source is still the new one"
 
+test_start "a_rollback_asks_no_ai"
+# It did, unasked, and Claude was paid for it.
+new_home
+run "$APPLY"
+mkdir -p "$WORK/paid"
+printf '#!/bin/sh\necho "$*" >>"%s/asked"\n' "$WORK/paid" >"$WORK/paid/dot"
+chmod +x "${WORK:?}/paid/dot"
+EXTRA=(DOTFILES_AI=1 PATH="$WORK/paid:$PATH")
+run "$ROLLBACK" --force
+EXTRA=()
+assert_equals "0" "$RC" "it is done"
+assert_file_not_exists "$WORK/paid/asked" "and dot ai is not started"
+assert_contains "To ask an AI about it: dot ai ask" "$OUT" "it says how to ask"
+run "$APPLY"
+run "$ROLLBACK" --force
+assert_not_contains "To ask an AI" "$OUT" "but not where the AI tools are off"
+
 test_start "backups_are_private"
 assert_equals "700" "$(mode_of "$B")" "the backup directory is 0700"
 assert_equals "" "$(find "$B" -type d ! -perm 700)" "and every directory in it"

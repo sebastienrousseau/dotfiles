@@ -262,6 +262,9 @@ jobs:
       # and once in the repository (section 18 of the owner's standard).
       - name: Names say what they mean
         run: python3 tools/ci/check-names.py
+      # One word gives a part all its names (ADR-027).
+      - name: Each part has one word for all its names
+        run: python3 tools/ci/check-part-names.py
       # Every standard a page names has evidence that still exists
       # (docs/security/claims.toml).
       - name: Claims have their evidence
@@ -269,6 +272,9 @@ jobs:
       # Here and not in Doc Drift, whose path filter would not see a file go.
       - name: This repository has the files docs/family-files.toml says
         run: python3 tools/release/check-family-files.py --offline
+      # Which files an apply installs of dot-ai, dot-ui, dot-mcp and dot-policy.
+      - name: The list of the programs is whole
+        run: python3 tools/release/pin-programs.py
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no
@@ -399,7 +405,8 @@ jobs:
     runs-on: ubuntu-latest
     # The 60-mutant cap bounds the work, not the time: on #1405 the capped
     # sample ran 25, 28, 27 and once over 30 minutes, the old limit.
-    timeout-minutes: 45
+    # On #1588, with 508 related tests, 34 of the 60 took 45 minutes.
+    timeout-minutes: 90
     if: github.event_name == 'pull_request'
     steps:
       - name: Harden runner (audit mode)
@@ -463,7 +470,7 @@ jobs:
           retention-days: 14
 
   # ----------------------------------------------------------------------------
-  # scripts/security/enforce-policies.sh. This job lives here, not in
+  # plugins/security/libexec/enforce-policies.sh. This job lives here, not in
   # security-enhanced.yml, because Merge Gate is the only required check that
   # aggregates jobs, and it aggregates only this workflow. A copy in
   # security-enhanced.yml ran but could not block a merge: branch protection
@@ -527,7 +534,7 @@ jobs:
           # script tolerates absent tools so a contributor without opa still
           # gets the other checks; CI provisions all three, so here a skip
           # means provisioning broke and must fail loudly.
-          DOTFILES_POLICY_STRICT=1 ./scripts/security/enforce-policies.sh
+          DOTFILES_POLICY_STRICT=1 ./plugins/security/libexec/enforce-policies.sh
 
       - name: Upload security report
         if: always()

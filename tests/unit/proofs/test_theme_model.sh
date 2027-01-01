@@ -3,8 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 # proofs/Dotfiles/Theme.lean says which text can be read on which background,
-# and what a theme switch that fails leaves behind. Here aaa.py measures, and
-# theme-transaction.sh undoes.
+# and what a theme switch that fails leaves behind. Here the colour library measures, and
+# sync/transaction.sh undoes.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,15 +19,15 @@ export XDG_STATE_HOME="$WORK/state" XDG_CACHE_HOME="$WORK/cache" NO_COLOR=1 DOTF
 mkdir -p "$HOME"
 
 contrast_rows() {
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$1" <<'PY'
+  PYTHONPATH="$REPO_ROOT/lib/dot" python3 - "$1" <<'PY'
 import sys
 
-import aaa
+from colour import maths
 
 for line in open(sys.argv[1]):
     text, back = line.split("\t")[:2]
     one, other = (tuple(int(v) for v in c.split()) for c in (text, back))
-    print(text, back, "yes" if aaa._passes(one, [other], None) else "no", sep="\t")
+    print(text, back, "yes" if maths.passes(one, [other], None) else "no", sep="\t")
 PY
 }
 test_start "a_text_can_be_read_where_the_model_says"
@@ -37,14 +37,14 @@ proof_differences theme-contrast "$WORK/contrast"
 # What the theorems take for granted: the walk has 200 steps, and no surface
 # of a theme lies between the luminances 0.1 and 0.3.
 catalogue() {
-  PYTHONPATH="$REPO_ROOT/scripts/theme" python3 - "$REPO_ROOT/defaults/.theme-manifest/themes.toml" <<'PY'
+  PYTHONPATH="$REPO_ROOT/lib/dot" python3 - "$REPO_ROOT/defaults/.theme-manifest/themes.toml" <<'PY'
 import sys
 import tomllib
 
-import aaa
+from colour import maths
 
 themes = {n: t for n, t in tomllib.load(open(sys.argv[1], "rb"))["themes"].items() if "term" in t}
-tried, passes = 0, aaa._passes
+tried, passes = 0, maths.passes
 
 
 def counted(*args):
@@ -53,22 +53,22 @@ def counted(*args):
     return passes(*args)
 
 
-aaa._passes = counted
+maths.passes = counted
 between, most, changed, unread = [], 0, 0, 0
 for name, theme in themes.items():
     term, ui = theme["term"], theme["ui"]
     groups = [[term["bg"]], [term["sel_bg"]], [term["cursor"]], [term["bg"], ui["panel"], ui["border"]]]
     for surfaces in groups:
-        light = [aaa.luminance(aaa.hex_rgb(s)) for s in surfaces]
+        light = [maths.luminance(maths.hex_rgb(s)) for s in surfaces]
         if max(light) > 0.1 and min(light) < 0.3:
             between.append(name)
         for colour in (term["fg"], "#808080", term["bg"], "#ff0000", "#ffffff", "#000000"):
             tried = 0
-            result = aaa.legible(colour, surfaces)
+            result = maths.legible(colour, surfaces)
             most = max(most, tried)
-            backs = [aaa.hex_rgb(s) for s in surfaces]
-            unread += not passes(aaa.hex_rgb(result), backs, None)
-            changed += passes(aaa.hex_rgb(colour), backs, None) and result != colour
+            backs = [maths.hex_rgb(s) for s in surfaces]
+            unread += not passes(maths.hex_rgb(result), backs, None)
+            changed += passes(maths.hex_rgb(colour), backs, None) and result != colour
 print(f"{len(themes) > 0} between={between} within={most <= 202} unread={unread} changed={changed}")
 PY
 }
@@ -76,7 +76,7 @@ test_start "legible_does_what_the_theorems_say_on_every_theme"
 assert_equals "True between=[] within=True unread=0 changed=0" "$(catalogue 2>&1)" \
   "every result can be read, a readable colour stays, in 202 tries"
 
-source "$REPO_ROOT/lib/dot/theme-transaction.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/transaction.sh"
 FILES="$WORK/files"
 # put N ENTRY: what the row says is at path N; entry N: what is there.
 put() {

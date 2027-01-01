@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# The compiled helpers (dot-ui and dot-ai-tui, which are Rust; dot-mcp and
+# The compiled helpers (dot-ui and dot-ai, which are Rust; dot-mcp and
 # dot-policy, which are Go) from the release's signed archive, so an apply
 # compiles nothing (P1.16). Sourced by the go-build-command template,
 # install/provision/run_onchange_27-go-tools.sh and
@@ -181,4 +181,44 @@ dot_install_prebuilt_go_helper() (
     rm -f "${tmp:?}"
     return 1
   fi
+)
+
+# _dot_program_pin <name>: "<sha256>  <address>" of the archive of that program
+# for this computer in programs.sha256. Fails without a word when it has none.
+_dot_program_pin() {
+  local pins="${BASH_SOURCE[0]%/*}/programs.sha256" platform
+  [[ -r "$pins" && "$(<"$pins")" == *"/$1-"* ]] || return 1
+  platform="$(_dot_helper_platform)" || return 1
+  awk -v name="$1" -v end="-$platform.tar.gz" '
+    length($1) == 64 && $2 ~ /^https:/ {
+      file = $2; sub(/.*\//, "", file)
+      at = length(file) - length(end)
+      if (index(file, name "-") == 1 && substr(file, at + 1) == end &&
+          substr(file, length(name) + 2, at - length(name) - 1) ~ /^[0-9.]+$/) { print; found = 1; exit }
+    }
+    END { exit !found }' "$pins"
+}
+
+# _dot_fetch_pinned <pin> <file>: that archive, when it has that digest.
+_dot_fetch_pinned() {
+  local url="${1##* }"
+  _dot_fetch "$url" "$2" 2>/dev/null ||
+    _dot_no_release_binary "$url could not be downloaded" || return 1
+  _dot_asset_verified "$2" "${1%% *}" 104857600 "$url" "${url##*/}"
+}
+
+# dot_install_pinned_program <name> <destination>: install the program from the
+# release of its own repository. Status 2, without a word or a download, when
+# this release of the dotfiles names no file of it; 1, with the reason, when the
+# file is not that one. What was installed before then stays.
+dot_install_pinned_program() (
+  pin="$(_dot_program_pin "$1")" || exit 2
+  url="${pin##* }"
+  umask 077
+  mkdir -p "$(dirname "$2")" && work="$(mktemp -d "$2.XXXXXX")" || exit 1
+  trap 'rm -rf "${work:?}"' EXIT
+  _dot_fetch_pinned "$pin" "$work/archive" || exit 1
+  tar -xzOf "$work/archive" "$1" >"$work/program" 2>/dev/null ||
+    _dot_no_release_binary "${url##*/} has no $1" || exit 1
+  chmod 0755 "$work/program" && mv -f "$work/program" "$2"
 )

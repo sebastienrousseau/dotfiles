@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-"""Prepare and finalise the web manual built by ssg with the Lucid theme.
+"""Prepare and finalise the web manual built by ssg with the Opensource theme.
 
 ssg's template engine substitutes `{{field}}` values from front matter and
 has no loops, so everything that depends on the manual's structure — the
@@ -31,17 +31,21 @@ from __future__ import annotations
 import html
 import json
 import re
-import subprocess
 import sys
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import page_meta  # noqa: E402  (its folder comes first)
+
 REPO_URL = "https://github.com/sebastienrousseau/dotfiles"
 DOCS_URL = "https://doc.dotfiles.io/"
 AUTHOR_NAME = "Sebastien Rousseau"
 AUTHOR_URL = "https://sebastienrousseau.com/"
+AUTHOR_ABOUT = f"{AUTHOR_URL}about/"
+HOW_WE_WRITE = "/how-these-pages-are-made/"
 COPYRIGHT_LICENCE = "Licensed under Apache-2.0 OR MIT."
 
 # ── slugs ────────────────────────────────────────────────────────────────
@@ -265,10 +269,20 @@ def side_nav(order: list[Page], current: Page, base: str) -> str:
             f"<li>{link(base + p.url, p.headline if p.url else 'Overview', p is current)}</li>"
             for p in members
         )
-        parts.append(
-            f'<p class="side-h">{html.escape(name)}</p><ul class="side-list">{items}</ul>'
-        )
+        shown = " open" if current in members else ""
+        parts.append(f"<details{shown}><summary>{html.escape(name)}</summary><ul>{items}</ul></details>")
     return "".join(parts)
+
+
+def contents(p: Page) -> str:
+    """The headings of a page, closed; nothing for a page of one part."""
+    if len(p.toc) < 2:
+        return ""
+    items = "".join(f'<li><a href="#{anchor_id}">{html.escape(text)}</a></li>' for text, anchor_id in p.toc)
+    return (
+        '<details class="faq-item docs-contents"><summary>On this page</summary>'
+        f'<div class="faq-answer"><ul>{items}</ul></div></details>'
+    )
 
 
 def pager(prev: Page | None, nxt: Page | None, base: str) -> str:
@@ -282,30 +296,16 @@ def pager(prev: Page | None, nxt: Page | None, base: str) -> str:
         out.append(
             f'<a class="pager-link {cls}" href="{html.escape(base + p.url)}">'
             f'<span class="pager-dir">{label}</span>'
-            f'<span class="pager-name">{html.escape(p.headline)}</span></a>'
+            f'<span class="pager-title">{html.escape(p.headline)}</span></a>'
         )
     return "".join(out)
-
-
-def last_changed(path: Path) -> str:
-    try:
-        out = subprocess.run(
-            ["git", "log", "-1", "--format=%cs", "--", str(path)],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=path.parent,
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        out = ""
-    return out or date.today().isoformat()
 
 
 MANUAL = {
     "kind": "manual",
     "name": ".dotfiles Manual",
     "title_suffix": " — .dotfiles Manual",
-    "home_title": ".dotfiles Manual",
+    "home_title": "The .dotfiles Manual: concepts, tutorials, reference",
     "nav_home": "Manual",
     "label_docs_nav": "Manual chapters",
     "eyebrow": "Manual",
@@ -337,47 +337,89 @@ def dotfiles_version(repo_root: Path) -> str:
     return ""
 
 
+# The top bar and the footer of the theme, with our words and addresses. It has
+# room for five links and four columns. The theme puts "/" before a `slug_`, so
+# one that starts with "/" names another site: "//dotfiles.io/privacy/".
+CHROME = {
+    "locale_path": "/",
+    "label_features": "Install",
+    "slug_features": "guides/INSTALL/",
+    "label_docs": "Reference",
+    "slug_getting_started": "reference/UTILS/",
+    "label_community": "Manual",
+    "slug_contribute": "manual/",
+    "nav_extra_label": "Changelog",
+    "nav_extra_url": f"{REPO_URL}/blob/main/CHANGELOG.md",
+    "label_faq": "Security",
+    "slug_faqs": "security/SECURITY/",
+    "nav_install_label": "Get .dotfiles",
+    "nav_install_href": "guides/INSTALL/",
+    "nav_repo_label": ".dotfiles source code",
+    "footer_tagline": "One configuration for macOS, Linux, WSL and PowerShell, signed and in every shell.",
+    "label_getting_started": "Every command",
+    "label_command_reference": "Commands and options",
+    "slug_documentation": "reference/UTILS/",
+    "label_changelog": "Overview",
+    "slug_changelog": "overview/",
+    "label_about": "Architecture",
+    "slug_about": "ARCHITECTURE/",
+    "package_label": "Releases",
+    "package_url": f"{REPO_URL}/releases",
+    "migration_label": "Themes",
+    "slug_migration": "reference/THEMES/",
+    "label_api_reference": "dotfiles.io",
+    "api_url": "https://dotfiles.io/",
+    "label_contributing": "The manual",
+    "repo_label": "Source code",
+    "label_contact": "Help",
+    "slug_contact": "guides/TROUBLESHOOTING/",
+    "licence_href": "manual/05-appendices/E-license/",
+    "slug_security": "security/SECURITY/",
+    "slug_terms": "manual/05-appendices/E-license/",
+    "label_terms": "Licence",
+    "slug_privacy": "/dotfiles.io/privacy/",
+    "slug_accessibility": "/dotfiles.io/accessibility/",
+    "slug_made_with": "/static-site-generator.com/",
+    "app_id": "software",
+    "app_name": ".dotfiles",
+    "app_description": "Signed, local-first dotfiles with one command for macOS, Linux, WSL and PowerShell.",
+    "app_os": "macOS, Linux, Windows",
+    "app_language": "Shell",
+    "app_license": '["https://spdx.org/licenses/Apache-2.0", "https://spdx.org/licenses/MIT"]',
+}
+
+
 def shared_fields(profile: dict, base: str, root: str, year: str) -> dict:
     """Front matter every page carries: labels, header links, footer."""
-    cur = {k: "" for k in ("cur_install", "cur_reference", "cur_manual")}
-    if profile["current"]:
-        cur[f"cur_{profile['current']}"] = ' aria-current="true"'
     return {
+        **CHROME,
         "author": AUTHOR_NAME,
         "language": "en-GB",
         "name": profile["name"],
+        "brand_name": profile["name"],
         "base_path": base,
+        "site_path": base,
+        "site_url": f"{DOCS_URL.rstrip('/')}{base}",
         "root": root,
         "form_origin": "",
-        "docs_url": DOCS_URL,
         "repo_url": REPO_URL,
-        "nav_docs": "Docs",
-        "nav_install": "Install",
-        "nav_reference": "Reference",
-        "nav_manual": "Manual",
-        "nav_repo": "GitHub",
         "nav_home": profile["nav_home"],
-        "label_skip": "Skip to main content",
-        "label_menu": "Menu",
-        "label_nav": "Main",
+        "nav_community": "true" if profile["current"] == "manual" else "",
+        "favicon_url": f"{base}assets/logo.svg",
         "label_docs_nav": profile["label_docs_nav"],
         "label_crumbs": "Breadcrumb",
         "label_pager": "Page",
-        "label_toc": "On this page",
-        "label_theme": "Theme",
-        "label_theme_system": "System",
-        "label_theme_light": "Light",
-        "label_theme_dark": "Dark",
-        "footer_note": "Chezmoi-managed dotfiles for macOS, Linux, WSL and PowerShell — signed, attested and multi-shell.",
         "copyright": f"© 2015–{year} {AUTHOR_NAME}. {COPYRIGHT_LICENCE}",
         # The footer prints the parts apart so it can link the author's
         # name to the author's own site (rel="author"); the feeds keep
         # the plain line.
-        "copyright_years": f"© 2015–{year}",
+        "copyright_year": f"2015–{year}",
+        "copyright_holder": AUTHOR_NAME,
+        "copyright_url": AUTHOR_URL,
         "author_name": AUTHOR_NAME,
         "author_url": AUTHOR_URL,
-        "copyright_licence": COPYRIGHT_LICENCE,
-        **cur,
+        "author_same_as": REPO_URL.rsplit("/", 1)[0],
+        "licence_note": COPYRIGHT_LICENCE,
     }
 
 
@@ -388,6 +430,8 @@ def write_content(dest: Path, fm: dict, body: str) -> None:
     dest.write_text(f"---\n{front}---\n\n{body}", encoding="utf-8")
 
 
+# A page with this many questions as headings is a list of questions.
+FEWEST_QUESTIONS = 3
 INDEX_NAMES = ("README.md", "index.md")
 
 
@@ -422,24 +466,43 @@ def load_page(p: Page) -> bool:
     return bool(p.headline)
 
 
-def describe(p: Page, profile: dict) -> str:
-    description = strip_inline(p.lead) or f"{p.headline} — {profile['describe']}."
-    if len(description) > 160:
-        description = description[:157].rsplit(" ", 1)[0] + "…"
-    return description
-
-
 def crumb_group(order: list[Page], p: Page, base: str) -> str:
     """The group crumb links to the section's first page: a link is also
-    what Lucid aligns (a bare span sat off the crumb baseline)."""
+    what the theme aligns (a bare span sat off the crumb baseline)."""
     if not p.group:
         return ""
     first = next(q for q in order if q.group == p.group)
     return f"<li>{link(base + first.url, p.group)}</li>"
 
 
+def way_to(order: list[Page], p: Page, base: str, profile: dict) -> list[tuple[str, str]]:
+    """The names and addresses from the home page to this one, as the crumbs."""
+    home = DOCS_URL.rstrip("/") + base
+    trail = [(profile["nav_home"], home)]
+    first = next((q for q in order if p.group and q.group == p.group), p)
+    if p.group and first is not p:
+        trail.append((p.group, home + first.url))
+    return [*trail, (p.headline, home + p.url)] if p.url else trail
+
+
+def told(order: list[Page], p: Page, base: str, profile: dict, day: tuple[str, str]) -> dict:
+    """What readers and search engines are told about the page."""
+    about = page_meta.description(p.headline, p.lead, p.body, [text for text, _ in p.toc], profile["describe"])
+    asked = page_meta.questions(p.body)
+    site = DOCS_URL.rstrip("/") + base
+    return {
+        "title": page_meta.title(p.headline, profile["title_suffix"]) if p.url else profile["home_title"],
+        "description": about,
+        "date": day[0],
+        "byline": page_meta.byline(AUTHOR_NAME, AUTHOR_ABOUT, HOW_WE_WRITE, day),
+        "structured": page_meta.structured(
+            site + p.url, p.headline, about, day, way_to(order, p, base, profile), asked if len(asked) >= FEWEST_QUESTIONS else [], f"{site}#author"
+        ),
+    }
+
+
 def page_fields(
-    order: list[Page], i: int, base: str, profile: dict, version: str, common: dict
+    order: list[Page], i: int, base: str, profile: dict, version: str, common: dict, repo_root: Path, days: dict
 ) -> dict:
     """The front matter of the i-th page."""
     p = order[i]
@@ -447,21 +510,19 @@ def page_fields(
     nxt = order[i + 1] if i + 1 < len(order) else None
     return {
         "layout": "doc",
-        "title": f"{p.headline}{profile['title_suffix']}" if p.url else profile["home_title"],
-        "description": describe(p, profile),
         "headline": p.headline,
         "headline_id": slug(p.headline),
         "lead": strip_inline(p.lead),
         "eyebrow": p.group or (profile["eyebrow"] + (f" · v{version}" if version else "")),
-        "date": last_changed(p.src),
         "changefreq": "weekly",
         **common,
         "side_nav": side_nav(order, p, base),
         "crumb_group": crumb_group(order, p, base),
         "pager": pager(prev, nxt, base),
-        "toc_items": "".join(
-            f'<li><a href="#{anchor_id}">{html.escape(text)}</a></li>' for text, anchor_id in p.toc
-        ),
+        **told(order, p, base, profile, page_meta.dates_of(days, p.src.relative_to(repo_root).as_posix())),
+        "toc": contents(p),
+        "edit_url": f"{REPO_URL}/edit/main/{p.src.relative_to(repo_root).as_posix()}",
+        "issue_url": f"{REPO_URL}/issues/new",
     }
 
 
@@ -491,10 +552,12 @@ def build_pages(
     pages = {p.rel: p for p in order}
     content_out.mkdir(parents=True, exist_ok=True)
     common = shared_fields(profile, base, root, str(date.today().year))
+    days = page_meta.dates(repo_root)
     for i, p in enumerate(order):
         body = rewrite_links(p, pages, base, src_root, repo_root, elsewhere)
-        fm = page_fields(order, i, base, profile, version, common)
-        write_content(content_out / content_file(p), fm, body)
+        fm = page_fields(order, i, base, profile, version, common, repo_root, days)
+        # ssg cannot read a front matter that holds JSON, so it goes with the text.
+        write_content(content_out / content_file(p), fm, f"{body}\n{fm.pop('structured')}\n")
     print(f"{profile['kind']}: prepared {len(order)} pages in {content_out}")
     return 0
 
@@ -531,9 +594,9 @@ def prepare_site(docs_root: Path, content_out: Path) -> int:
         return 1
     year = str(date.today().year)
     fm = {
-        "layout": "index",
+        "layout": "docs-home",
         "title": SITE["home_title"],
-        "date": last_changed(landing),
+        "date": page_meta.dates_of(page_meta.dates(repo_root), "docs/index.md")[0],
         "changefreq": "weekly",
         **shared_fields(SITE, "/", "/", year),
     }
@@ -555,7 +618,7 @@ def prepare_site(docs_root: Path, content_out: Path) -> int:
 HEADING = re.compile(r"<(h[2-4])([^>]*)>(.*?)</\1>", re.DOTALL)
 ID_ATTR = re.compile(r'\bid\s*=\s*"([^"]*)"')
 PROSE = re.compile(
-    r'(<div class="prose">)(.*?)(</div>\s*<nav class="pager")', re.DOTALL
+    r'(<div class="docs-body">)(.*?)(</div>\s*<div class="docs-meta">)', re.DOTALL
 )
 HREF = re.compile(r'\bhref="([^"]*)"')
 
@@ -594,7 +657,7 @@ def link_problem(site: Path, base: str, href: str, ids: set[str]) -> str | None:
     if href.startswith("#"):
         dangling = href[1:] and href[1:] not in ids
         return f"dangling fragment {href}" if dangling else None
-    if not href.startswith(base):
+    if href.startswith("//") or not href.startswith(base):
         return None
     path, _, frag = href[len(base) :].partition("#")
     path = path.split("?", 1)[0]
@@ -622,8 +685,8 @@ def finalize(site: Path, base: str) -> int:
     # ssg injects a code-highlighting stylesheet: 0.0.63 links it as
     # "/highlight.css", 0.0.69 by its fingerprinted name (either way the link
     # ignores a sub-path base such as /manual/). Its colours follow prefers-color-scheme, not
-    # Lucid's theme toggle, so with the OS dark and the page light it paints
-    # a dark block under Lucid's dark text: unreadable. Lucid styles code
+    # the theme's toggle, so with the OS dark and the page light it paints
+    # a dark block under dark text: unreadable. The theme styles code
     # blocks itself, with AAA-checked tokens that follow the toggle, so the
     # injected sheet is dropped rather than re-linked.
     for css in site.glob("highlight*.css"):

@@ -82,11 +82,11 @@ assert_contains "no modules installed" "$OUT" "it says why"
 
 # Each stand-in fails at one step of an install.
 test_start "an_install_that_fails_does_not_say_installed"
-module tool dot_local/bin/executable_dot-tool=one
-publish tool=1.0.0
+module gadget dot_local/bin/executable_dot-gadget=one
+publish gadget=1.0.0
 # install_fails MESSAGE
 install_fails() {
-  sandbox_dot cli install tool --yes
+  sandbox_dot cli install gadget --yes
   assert_equals "1" "$RC" "$1: exit 1"
   assert_not_contains "Installed" "$OUT" "$1: and it does not say otherwise"
 }
@@ -111,26 +111,26 @@ sandbox_unstub cp
 rm -rf "${SANDBOX_HOME:?}/.local" "${SANDBOX_HOME:?}/.cache"
 
 test_start "update_goes_to_the_new_version"
-module tool dot_local/bin/executable_dot-tool=one dot_config/tool.conf=one dot_local/share/tool/old=one
-publish tool=1.0.0
-sandbox_dot cli install tool --yes
+module gadget dot_local/bin/executable_dot-gadget=one dot_config/gadget.conf=one dot_local/share/gadget/old=one
+publish gadget=1.0.0
+sandbox_dot cli install gadget --yes
 assert_equals "0" "$RC" "1.0.0 is installed"
 sandbox_dot cli update --yes
 assert_contains "v1.0.0 is the newest" "$OUT" "nothing newer"
 assert_not_contains "no modules installed" "$OUT" "but a module there is"
-module tool dot_local/bin/executable_dot-tool=two dot_config/tool.conf=two dot_local/share/tool/new=two
-publish tool=1.1.0
+module gadget dot_local/bin/executable_dot-gadget=two dot_config/gadget.conf=two dot_local/share/gadget/new=two
+publish gadget=1.1.0
 before="$(state)"
-sandbox_dot cli update tool
+sandbox_dot cli update gadget
 assert_equals "0" "$RC" "a preview is exit 0"
 assert_contains "Preview only" "$OUT" "it says so"
-assert_contains "share/tool/old" "$OUT" "it names the file that goes"
+assert_contains "share/gadget/old" "$OUT" "it names the file that goes"
 assert_equals "$before" "$(state)" "and changes nothing"
 
 # Every way to fail leaves HOME, the record and the proof byte for byte.
 # fails MESSAGE TEXT
 fails() {
-  sandbox_dot cli update tool --yes
+  sandbox_dot cli update gadget --yes
   assert_equals "1" "$RC" "$1: exit 1"
   assert_contains "$2" "$OUT$ERR" "$1: says so"
   assert_equals "$before" "$(state)" "$1: the old version is whole"
@@ -152,13 +152,13 @@ cp "$STUBS/chezmoi" "$WORK/chezmoi"
 sandbox_stub chezmoi <<'EOF'
 kill -TERM "$PPID" # the update, as a session that ends does
 EOF
-sandbox_dot cli update tool --yes
+sandbox_dot cli update gadget --yes
 assert_not_equals "0" "$RC" "an update that is stopped is no success"
 assert_contains "is back as it was" "$OUT$ERR" "it is undone"
 assert_equals "$before" "$(state)" "all of it"
 cp "$WORK/chezmoi" "$STUBS/chezmoi"
 sandbox_stub mv <<'EOF'
-case "$1" in */.tool.new) exit 1 ;; esac
+case "$1" in */.gadget.new) exit 1 ;; esac
 exec "$WORK/base/mv" "$@"
 EOF
 fails "the last step, the new record, fails" "is back as it was"
@@ -172,50 +172,50 @@ rm -rf "${SANDBOX_HOME:?}/.cache"
 fails "a module the index dropped" "module not found"
 cp "$WORK/good" "$INDEX"
 rm -rf "${SANDBOX_HOME:?}/.cache"
-mkdir -p "$SANDBOX_HOME/.local/share/tool"
-echo mine >"$SANDBOX_HOME/.local/share/tool/new"
+mkdir -p "$SANDBOX_HOME/.local/share/gadget"
+echo mine >"$SANDBOX_HOME/.local/share/gadget/new"
 before="$(state)"
 fails "a file of yours in the way" "a file you already have"
-rm -f "${SANDBOX_HOME:?}/.local/share/tool/new"
-echo changed >"$SANDBOX_HOME/.local/bin/dot-tool"
+rm -f "${SANDBOX_HOME:?}/.local/share/gadget/new"
+echo changed >"$SANDBOX_HOME/.local/bin/dot-gadget"
 before="$(state)"
 fails "a program that changed" "changed or missing"
 assert_contains "puts the module's files back" "$OUT$ERR" "and how to mend it"
-echo one >"$SANDBOX_HOME/.local/bin/dot-tool"
-printf x >>"$MODULES/tool/proof/module.tar.gz"
+echo one >"$SANDBOX_HOME/.local/bin/dot-gadget"
+printf x >>"$MODULES/gadget/proof/module.tar.gz"
 before="$(state)"
 fails "a proof that does not hold" "not the one the signed index names"
 
 test_start "update_applies"
-module tool dot_local/bin/executable_dot-tool=one dot_config/tool.conf=one dot_local/share/tool/old=one
-publish tool=1.0.0
-sandbox_dot cli install tool --yes
-echo mine >"$SANDBOX_HOME/.config/tool.conf"
-module tool dot_local/bin/executable_dot-tool=two dot_config/tool.conf=two dot_local/share/tool/new=two
-publish tool=1.1.0
+module gadget dot_local/bin/executable_dot-gadget=one dot_config/gadget.conf=one dot_local/share/gadget/old=one
+publish gadget=1.0.0
+sandbox_dot cli install gadget --yes
+echo mine >"$SANDBOX_HOME/.config/gadget.conf"
+module gadget dot_local/bin/executable_dot-gadget=two dot_config/gadget.conf=two dot_local/share/gadget/new=two
+publish gadget=1.1.0
 sandbox_dot cli update --yes
 assert_equals "0" "$RC" "every module is updated"
 assert_contains "from v1.0.0 to v1.1.0" "$OUT" "it says what it did"
 assert_not_contains "could not delete" "$OUT$ERR" "and of nothing left over"
 assert_equals "two two mine 1.1.0" \
-  "$(cat "$SANDBOX_HOME/.local/bin/dot-tool") $(cat "$SANDBOX_HOME/.local/share/tool/new") $(cat "$SANDBOX_HOME/.config/tool.conf") $(installed tool)" \
+  "$(cat "$SANDBOX_HOME/.local/bin/dot-gadget") $(cat "$SANDBOX_HOME/.local/share/gadget/new") $(cat "$SANDBOX_HOME/.config/gadget.conf") $(installed gadget)" \
   "new files, the edited configuration kept, the new record"
-assert_file_not_exists "$SANDBOX_HOME/.local/share/tool/old" "the dropped file is gone"
-assert_equals "tool" "$(ls -A "$MODULES")" "no working folder is left"
-publish tool=1.0.0
-sandbox_dot cli update tool --yes
+assert_file_not_exists "$SANDBOX_HOME/.local/share/gadget/old" "the dropped file is gone"
+assert_equals "gadget" "$(ls -A "$MODULES")" "no working folder is left"
+publish gadget=1.0.0
+sandbox_dot cli update gadget --yes
 assert_contains "is newer than the registry's v1.0.0" "$OUT" "never back to an older version"
-assert_equals "1.1.0" "$(installed tool)" "still 1.1.0"
-publish tool=1.1.0-rc1
-sandbox_dot cli update tool --yes
-assert_equals "1.1.0" "$(installed tool)" "nor to the release candidate before it"
+assert_equals "1.1.0" "$(installed gadget)" "still 1.1.0"
+publish gadget=1.1.0-rc1
+sandbox_dot cli update gadget --yes
+assert_equals "1.1.0" "$(installed gadget)" "nor to the release candidate before it"
 
 # A disk that fills, or a file that cannot be written, at any one step: the
 # Nth call of one command fails. Until no call is left to fail, HOME is
 # either the old version, whole, with exit 1, or the new one with exit 0.
 test_start "an_update_that_fails_at_any_step_is_undone"
-module tool dot_local/bin/executable_dot-tool=three dot_config/tool.conf=three dot_local/share/tool/newer=three
-publish tool=1.2.0
+module gadget dot_local/bin/executable_dot-gadget=three dot_config/gadget.conf=three dot_local/share/gadget/newer=three
+publish gadget=1.2.0
 before="$(state)"
 undone=0 wrong=""
 cp -R "$SANDBOX_HOME" "$WORK/home.before"
@@ -230,10 +230,10 @@ if [ "\$left" -gt 0 ]; then
 fi
 exec "\$WORK/base/$command" "\$@"
 EOF
-    sandbox_dot cli update tool --yes
+    sandbox_dot cli update gadget --yes
     left="$(cat "$WORK/left")"
     if [[ "$RC" == 0 ]]; then
-      [[ "$(installed tool) $(cat "$SANDBOX_HOME/.local/bin/dot-tool") $(ls "$SANDBOX_HOME/.local/share/tool") $(ls "$MODULES/tool/proof" | paste -sd' ' -)" == "1.2.0 three newer index.json module.tar.gz url" ]] ||
+      [[ "$(installed gadget) $(cat "$SANDBOX_HOME/.local/bin/dot-gadget") $(ls "$SANDBOX_HOME/.local/share/gadget") $(ls "$MODULES/gadget/proof" | paste -sd' ' -)" == "1.2.0 three newer index.json module.tar.gz url" ]] ||
         wrong+="$command $nth: exit 0 without the new version or its proof"$'\n'
     else
       undone=$((undone + 1))
@@ -254,52 +254,52 @@ cp "$STUBS/chezmoi" "$WORK/chezmoi"
 sandbox_stub chezmoi </dev/null
 fails "chezmoi says it is done and wrote nothing" "is back as it was"
 cp "$WORK/chezmoi" "$STUBS/chezmoi"
-sandbox_dot cli update tool
-assert_contains "Kept as you edited it" "$(grep -F "$SANDBOX_HOME/.config/tool.conf" <<<"$OUT")" "a preview names the file that is kept"
+sandbox_dot cli update gadget
+assert_contains "Kept as you edited it" "$(grep -F "$SANDBOX_HOME/.config/gadget.conf" <<<"$OUT")" "a preview names the file that is kept"
 
 test_start "remove"
-module other dot_local/share/tool/new=two dot_local/share/other=two
-publish tool=1.1.0 other=1.0.0
+module other dot_local/share/gadget/new=two dot_local/share/other=two
+publish gadget=1.1.0 other=1.0.0
 sandbox_dot cli install other --yes
 before="$(state)"
-sandbox_dot cli remove tool
+sandbox_dot cli remove gadget
 assert_equals "0" "$RC" "a preview is exit 0"
 assert_contains "Preview only" "$OUT" "it says so"
 assert_equals "$before" "$(state)" "and changes nothing"
-sandbox_dot cli remove tool --yes --dry-run
+sandbox_dot cli remove gadget --yes --dry-run
 assert_equals "$before" "$(state)" "--dry-run after --yes is a preview"
 sandbox_stub rm <<'EOF'
-case "$*" in *dot-tool*) exit 1 ;; esac
+case "$*" in *dot-gadget*) exit 1 ;; esac
 exec "$WORK/base/rm" "$@"
 EOF
-sandbox_dot cli remove tool --yes
+sandbox_dot cli remove gadget --yes
 sandbox_unstub rm
 assert_equals "1" "$RC" "a file that cannot be deleted is a failure"
-assert_contains "could not remove ~/.local/bin/dot-tool" "$ERR" "which names it"
+assert_contains "could not remove ~/.local/bin/dot-gadget" "$ERR" "which names it"
 assert_equals "$before" "$(state)" "and stops there"
-cp -R "$MODULES/tool" "$MODULES/.tool.old" # an update could not delete it
-sandbox_dot cli remove tool --yes
+cp -R "$MODULES/gadget" "$MODULES/.gadget.old" # an update could not delete it
+sandbox_dot cli remove gadget --yes
 assert_equals "0" "$RC" "removed"
 assert_contains "Removed" "$OUT" "and it says so"
-assert_file_not_exists "$SANDBOX_HOME/.local/bin/dot-tool" "the program is gone"
-assert_equals "mine" "$(cat "$SANDBOX_HOME/.config/tool.conf")" "an edited file stays"
+assert_file_not_exists "$SANDBOX_HOME/.local/bin/dot-gadget" "the program is gone"
+assert_equals "mine" "$(cat "$SANDBOX_HOME/.config/gadget.conf")" "an edited file stays"
 assert_contains "not what the module installed" "$OUT" "and is named"
-assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/tool/new")" "a file another module has stays"
+assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/gadget/new")" "a file another module has stays"
 assert_equals "other" "$(ls -A "$MODULES")" "the record is gone, a left-over copy too, the other's is not"
 
 # What another module has is asked of its record. One that cannot be read, or
 # one an update was killed over, is no "no".
 test_start "remove_keeps_what_another_module_may_have"
-module tool dot_local/bin/executable_dot-tool=two dot_config/tool.conf=two dot_local/share/tool/new=two
-publish tool=1.1.0 other=1.0.0
-shared() { # shared WHAT: install tool and other, let WHAT happen to other, remove tool
-  rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/tool" "${SANDBOX_HOME:?}/.config/tool.conf"
-  sandbox_dot cli install tool --yes
+module gadget dot_local/bin/executable_dot-gadget=two dot_config/gadget.conf=two dot_local/share/gadget/new=two
+publish gadget=1.1.0 other=1.0.0
+shared() { # shared WHAT: install gadget and other, let WHAT happen to other, remove gadget
+  rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/gadget" "${SANDBOX_HOME:?}/.config/gadget.conf"
+  sandbox_dot cli install gadget --yes
   sandbox_dot cli install other --yes
   "$1"
-  sandbox_dot cli remove tool --yes
+  sandbox_dot cli remove gadget --yes
   assert_equals "0" "$RC" "$1: removed"
-  assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/tool/new" 2>&1)" "$1: the file they share stays"
+  assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/gadget/new" 2>&1)" "$1: the file they share stays"
   assert_contains "another module has it too" "$OUT" "$1: and it says why"
 }
 a_damaged_record() { echo '{"name":' >"$MODULES/other/installed.json"; }
@@ -309,23 +309,23 @@ an_update_killed_half_way() { mv "$MODULES/other" "$MODULES/.other.old"; }
 for what in a_damaged_record an_empty_record a_record_without_files an_update_killed_half_way; do shared "$what"; done
 
 test_start "a_link_you_put_in_place_of_a_file_is_yours"
-rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/tool"
-sandbox_dot cli install tool --yes
+rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/gadget"
+sandbox_dot cli install gadget --yes
 mkdir -p "$SANDBOX_HOME/mine"
-mv "$SANDBOX_HOME/.config/tool.conf" "$SANDBOX_HOME/mine/tool.conf"
-ln -s ../mine/tool.conf "$SANDBOX_HOME/.config/tool.conf"
-module tool dot_local/bin/executable_dot-tool=four dot_config/tool.conf=four dot_local/share/tool/new=two
-publish tool=1.3.0 other=1.0.0
-sandbox_dot cli update tool --yes
-assert_equals "0|../mine/tool.conf|two" "$RC|$(readlink "$SANDBOX_HOME/.config/tool.conf")|$(cat "$SANDBOX_HOME/mine/tool.conf")" "an update leaves it, though its content is the module's"
-sandbox_dot cli remove tool --yes
-assert_equals "../mine/tool.conf" "$(readlink "$SANDBOX_HOME/.config/tool.conf")" "and so does a removal"
-rm -rf "${SANDBOX_HOME:?}/.config/tool.conf" "${SANDBOX_HOME:?}/.local/share/tool"
+mv "$SANDBOX_HOME/.config/gadget.conf" "$SANDBOX_HOME/mine/gadget.conf"
+ln -s ../mine/gadget.conf "$SANDBOX_HOME/.config/gadget.conf"
+module gadget dot_local/bin/executable_dot-gadget=four dot_config/gadget.conf=four dot_local/share/gadget/new=two
+publish gadget=1.3.0 other=1.0.0
+sandbox_dot cli update gadget --yes
+assert_equals "0|../mine/gadget.conf|two" "$RC|$(readlink "$SANDBOX_HOME/.config/gadget.conf")|$(cat "$SANDBOX_HOME/mine/gadget.conf")" "an update leaves it, though its content is the module's"
+sandbox_dot cli remove gadget --yes
+assert_equals "../mine/gadget.conf" "$(readlink "$SANDBOX_HOME/.config/gadget.conf")" "and so does a removal"
+rm -rf "${SANDBOX_HOME:?}/.config/gadget.conf" "${SANDBOX_HOME:?}/.local/share/gadget"
 
 test_start "remove_only_what_dot_installed"
 mkdir -p "$MODULES/stranger"
 before="$(state)"
-for name in tool stranger; do
+for name in gadget stranger; do
   sandbox_dot cli remove "$name" --yes
   assert_equals "1" "$RC" "$name: exit 1"
   assert_contains "not installed by dot" "$ERR" "$name: says so"

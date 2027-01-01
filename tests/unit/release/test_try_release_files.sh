@@ -81,7 +81,7 @@ archive() {
   rm -rf "${WORK:?}/helpers"
   mkdir "$WORK/helpers"
   for file in LICENSE-APACHE LICENSE-MIT THIRD-PARTY-LICENSES.txt; do echo terms >"$WORK/helpers/$file"; done
-  for file in dot-ai-tui dot-mcp dot-policy dot-ui; do
+  for file in dot-ai dot-mcp dot-policy dot-ui; do
     printf '#!/usr/bin/env bash\n[[ "$1" == --version ]] && echo "%s %s"\n' "$file" "$version" >"$WORK/helpers/$file$suffix"
   done
   chmod +x "${WORK:?}"/helpers/dot-*
@@ -94,7 +94,7 @@ test_start "helpers_that_run_pass"
 archive linux-amd64 "" 9.8.7
 try linux-amd64
 assert_equals "0" "$RC" "all four report the version: $OUT"
-archive windows-amd64 .exe 9.8.7 dot-ui.exe dot-ai-tui.exe
+archive windows-amd64 .exe 9.8.7 dot-ui.exe dot-ai.exe
 try windows-amd64
 assert_equals "0" "$RC" "with .exe on Windows, which gets two: $OUT"
 

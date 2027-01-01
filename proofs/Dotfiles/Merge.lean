@@ -6,7 +6,7 @@
 /-!
 # Settings laid over settings
 
-`merge` of `scripts/theme/sync-ai-cli-themes.py`, which puts the theme into
+`merge` of `plugins/theme/libexec/sync-ai-cli-themes.py`, which puts the theme into
 the settings files of AI tools that are the user's own.
 -/
 

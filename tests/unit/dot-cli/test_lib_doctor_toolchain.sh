@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for lib/dot/doctor-toolchain.sh.
+# Unit tests for plugins/doctor/libexec/diagnose/toolchain.sh.
 # Achieves full branch coverage of _toolchain_provisioned, _missing,
 # _doctor_core_shells, _doctor_modern_cli_tools, and _doctor_infrastructure.
 # shellcheck disable=SC1090,SC1091,SC2034
@@ -32,10 +32,10 @@ check_cmd() {
 }
 command_path() { printf '%s/bin/%s' "$WORK" "$1"; }
 
-source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/toolchain.sh"
 
 test_start "doctor_toolchain_resource_guard_is_idempotent"
-source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
+source "$REPO_ROOT/plugins/doctor/libexec/diagnose/toolchain.sh"
 assert_equals 0 $? "re-sourcing returns 0"
 
 test_start "tools_mise_did_not_install_are_a_finding"
@@ -53,6 +53,23 @@ pins() {
 assert_equals "FAIL:mise tools:not installed: bat, fd. Install them: cd ~ && mise install" "$(pins "bat, fd" 0)" "they are named"
 assert_equals "" "$(pins "" 0)" "none is no finding"
 assert_equals "" "$(pins "bat" 1)" "and neither is a mise that gave no answer"
+
+# From here on chezmoi names $SOURCE, which is there unless a test says so.
+SOURCE="$WORK"
+chezmoi() { [[ "$1" != source-path ]] || printf '%s\n' "$SOURCE"; }
+
+test_start "an_account_without_a_source_gets_no_advice_to_run_install_sh"
+: >"$EVENTS"
+rm -rf "${XDG_STATE_HOME:?}"
+SOURCE="$WORK/not-there" _READY_MADE=""
+_missing "starship"
+(
+  _toolchain_installing() { return 1; }
+  dot_mise_missing() { printf 'bat'; }
+  FAKE_PRESENT=mise _doctor_mise_pins
+)
+SOURCE="$WORK" _READY_MADE=""
+assert_equals $'OK:starship:not part of this system\nOK:mise tools:not part of this system: bat' "$(cat "$EVENTS")" "what is missing is named, as no fault"
 
 test_start "doctor_toolchain_missing_warns_before_provision_and_fails_after"
 : >"$EVENTS"
@@ -133,7 +150,7 @@ FAKE_PRESENT="zsh starship nu"
 _doctor_core_shells
 out="$(cat "$EVENTS")"
 assert_contains "OK:zsh:" "$out" "reports present zsh"
-assert_contains "WARN:fish:optional" "$out" "fish is optional"
+assert_contains "OK:fish:optional (not installed)" "$out" "fish is optional"
 assert_contains "OK:starship:" "$out" "reports present starship"
 assert_contains "OK:nu:" "$out" "reports present nu"
 
@@ -147,7 +164,7 @@ assert_contains "OK:nu:" "$out" "nushell fallback reports nu"
 : >"$EVENTS"
 FAKE_PRESENT=""
 _doctor_core_shells
-assert_contains "WARN:nu:optional" "$(cat "$EVENTS")" "missing nu warns optional"
+assert_contains "OK:nu:optional (not installed)" "$(cat "$EVENTS")" "a missing nu is no fault"
 
 test_start "doctor_modern_cli_tools_all_branches"
 : >"$EVENTS"

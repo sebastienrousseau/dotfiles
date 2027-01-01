@@ -41,12 +41,43 @@ posture_refuse() {
   exit 2
 }
 
-# posture_ask ARGS...: `dot ARGS...`'s JSON on one line, or null when it
-# printed none. Its exit code is ignored: dot doctor exits 1 with a report.
+# posture_wait: the seconds that one check gets, in REPLY.
+posture_wait() {
+  REPLY="${DOT_FLEET_CHECK_TIMEOUT:-300}"
+  [[ "$REPLY" =~ ^[1-9][0-9]{0,4}$ ]] || REPLY=300
+}
+
+# posture_run FILE ARGS...: `dot ARGS...`, its output in FILE, for at most
+# posture_wait seconds: then it ends, with all that it started, and the status
+# is 124. FILE and not a pipe: what outlives the end would keep a pipe open.
+# In a group of its own (set -m), so that the whole group can be ended.
+posture_run() (
+  local REPLY
+  posture_wait
+  set -m
+  bash "$POSTURE_DOT" "${@:2}" >"$1" 2>/dev/null </dev/null &
+  local pid=$! end=$((SECONDS + REPLY)) rc=0
+  set +m
+  while kill -0 "$pid" 2>/dev/null; do
+    if ((SECONDS >= end)); then
+      kill -TERM -- "-$pid" 2>/dev/null || true
+      sleep 1
+      kill -KILL -- "-$pid" 2>/dev/null || true
+      exit 124
+    fi
+    sleep 0.1
+  done
+  wait "$pid" || rc=$?
+  exit "$rc"
+) 2>/dev/null
+
+# posture_ask FILE ARGS...: `dot ARGS...`'s JSON on one line in FILE, or null
+# when it printed none in time. Its exit code is ignored: dot doctor exits 1
+# with a report.
 posture_ask() {
-  local out
-  out="$(bash "$POSTURE_DOT" "$@" 2>/dev/null </dev/null)" || true
-  jq -ce 'select(type == "object")' <<<"$out" 2>/dev/null || echo null
+  local rc=0
+  posture_run "$1.raw" "${@:2}" || rc=$?
+  { ((rc != 124)) && jq -ce 'select(type == "object")' "$1.raw" 2>/dev/null || echo null; } >"$1"
 }
 
 # posture_git ARGS...: the user's own git configuration, from the home, so
@@ -74,10 +105,10 @@ posture_signing() {
 posture_policy() {
   if [[ ! -x "${DOT_POLICY_BIN:-$HOME/.local/bin/dot-policy}" ]]; then
     echo unknown
-  elif bash "$POSTURE_DOT" ai policy check >/dev/null 2>&1 </dev/null; then
-    echo valid
   else
-    echo invalid
+    local rc=0
+    posture_run /dev/null ai policy check || rc=$?
+    case "$rc" in 0) echo valid ;; 124) echo unknown ;; *) echo invalid ;; esac
   fi
 }
 
@@ -104,7 +135,7 @@ def agents(f): if $inventory == null then ["unknown", "dot ai inventory gave no 
    else ["pass", "wired into each agent that takes them"] end) as $hooks
 | agents(if $inventory.policy.sha256 == null then ["fail", "no AI policy file"]
    else {valid: ["pass", "the policy file is valid"], invalid: ["fail", "dot ai policy check rejects the file"]}[$policy]
-     // ["unknown", "dot-policy is not built"] end) as $rules
+     // ["unknown", "dot-policy is not built, or gave no answer"] end) as $rules
 | {schema: "fleet/posture.v1", generated_at: $time,
    node: (($status // {}) | {node_id: (.node_id // $host), namespace: (.namespace // null), version: (.version // null),
      os: (.os // null), kernel: (.kernel // null), last_apply: (if (.last_apply // "") == "" then null else .last_apply end)}),
@@ -120,9 +151,9 @@ JQ
 # check that wrote nothing is null, as one that printed nothing.
 posture_report() {
   local name
-  posture_ask fleet status --json >"$WORK/ask-status" &
-  posture_ask doctor --json >"$WORK/ask-doctor" &
-  posture_ask ai inventory show --json >"$WORK/ask-inventory" &
+  posture_ask "$WORK/ask-status" fleet status --json &
+  posture_ask "$WORK/ask-doctor" doctor --json &
+  posture_ask "$WORK/ask-inventory" ai inventory show --json &
   posture_policy >"$WORK/ask-policy" &
   wait
   for name in status doctor inventory; do

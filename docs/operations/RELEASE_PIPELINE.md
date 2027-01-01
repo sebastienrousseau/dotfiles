@@ -12,6 +12,11 @@ Pushing a tag does not create a GitHub Release. The maintainer cuts a
 release in four steps:
 
 ```sh
+# 0. Release the programs first: a signed tag vX.Y.Z in dot-ai, dot-ui, dot-mcp
+#    and dot-policy makes a draft in each. Read the four and make them public.
+#    Then name their files here, and commit that before the tag of dotfiles.
+python3 tools/release/pin-programs.py --version X.Y.Z
+
 # 1. Signed annotated tag, pushed (scripts/ops/release.sh does both)
 git tag -s vX.Y.Z -m "dotfiles vX.Y.Z"
 git push origin vX.Y.Z
@@ -23,7 +28,8 @@ tools/release/publish-release.sh vX.Y.Z NOTES.md
 tools/release/publish-release.sh --publish vX.Y.Z
 
 # 4. Release dot-top and dotfiles.github.io at the same version (ADR-021),
-#    then check that they and the install command on dotfiles.io are there.
+#    then check that every member and the install command on dotfiles.io are
+#    there.
 python3 tools/release/check-family.py --version X.Y.Z
 ```
 

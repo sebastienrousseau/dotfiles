@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # run_onchange_after_36-dot-manpages.sh.tmpl
 # Generates dot(1) and one dot-<domain>(1) per domain into
-# ~/.local/share/man/man1 from the checkout's command table, so `man dot`
-# and `man dot-<domain>` work. The pages are build products and are not
+# ~/.local/share/man/man1 from the checkout's command table, and there the
+# page of each program that an apply installs, so `man dot` and
+# `man dot-<domain>` work. The pages are build products and are not
 # committed (WP-B3.1); this is how a chezmoi install gets them. man finds
 # ~/.local/share/man through ~/.local/bin on PATH.
 {{- if ne .chezmoi.os "windows" }}
@@ -14,6 +15,9 @@ set -euo pipefail
 # this script and chezmoi runs it again.
 {{- range list "lib/dot/data/commands.txt" "schemas/cli/flags.json" "tools/docs/man/dot.1.in" "tools/docs/gen_manpages.py" }}
 # {{ . }}: {{ include (joinPath $tree .) | sha256sum }}
+{{- end }}
+{{- range joinPath .chezmoi.sourceDir "dot_local/share/dot-*/man/dot-*.1" | glob }}
+# {{ base . }}: {{ include . | sha256sum }}
 {{- end }}
 # version: {{ .dotfiles_version }}
 # Without python3 the script skips (exit 0) and chezmoi records it as run;
@@ -31,15 +35,21 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 python3 "$DOTFILES_DIR/tools/docs/gen_manpages.py" --root "$DOTFILES_DIR" --outdir "$tmp"
+# The programs' own pages, from where the apply put them, with the stamp that
+# tells this project's pages from others.
+for page in "$HOME"/.local/share/dot-*/man/dot-*.1; do
+  [[ -f "$page" ]] || continue
+  sed 's/"[^"]*@VERSION@"/"dotfiles v{{ .dotfiles_version }}"/' "$page" >"$tmp/${page##*/}"
+done
 
 mkdir -p "$MAN_DIR"
 # Replace the pages this project wrote before (a domain may be gone), and
 # the old `.so` stub; leave any other dot-*.1 alone.
-for page in "$MAN_DIR"/dot.1 "$MAN_DIR"/dot-*.1; do
+for page in "$MAN_DIR"/dot.1 "$MAN_DIR"/dot-*.1 "$MAN_DIR"/dot-*.1dot; do
   [[ -f "$page" ]] || continue
   if [[ "${page##*/}" == dot.1 ]] || grep -q '"dotfiles v' "$page"; then
     rm -f "$page"
   fi
 done
-mv "$tmp"/*.1 "$MAN_DIR"/
+mv "$tmp"/dot* "$MAN_DIR"/
 {{- end }}

@@ -44,7 +44,7 @@ _emit_results() {
 }
 trap _emit_results EXIT
 
-SCRIPT="$REPO_ROOT/scripts/security/enforce-policies.sh"
+SCRIPT="$REPO_ROOT/plugins/security/libexec/enforce-policies.sh"
 
 test_start "enforce_policies_script_exists"
 assert_file_exists "$SCRIPT" "the policy enforcement script should exist"
@@ -73,9 +73,9 @@ run_scenario() {
   local dir
   dir="$(mktemp -d "$WORKDIR/r.XXXXXX")"
 
-  mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$dir/config" \
+  mkdir -p "$dir/plugins/security/libexec" "$dir/lib/dot" "$dir/config" \
     "$dir/.github/security-policies"
-  cp "$SCRIPT" "$REPO_ROOT"/scripts/security/policy-{checks,files}.sh "$dir/scripts/security/"
+  cp "$SCRIPT" "$REPO_ROOT"/plugins/security/libexec/policy-{checks,files}.sh "$dir/plugins/security/libexec/"
   cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   [[ -f "$REPO_ROOT/config/gitleaks.toml" ]] &&
     trace_copy "$REPO_ROOT/config/gitleaks.toml" "$dir/config/"
@@ -99,7 +99,7 @@ run_scenario() {
   [[ "$mode" != ro ]] || chmod -R a-w "$dir"
   RUN_RC=0
   RUN_OUT="$(cd "$dir" && NO_COLOR=1 XDG_STATE_HOME="$WORKDIR/state" "${BASH:-bash}" \
-    ./scripts/security/enforce-policies.sh 2>&1)" || RUN_RC=$?
+    ./plugins/security/libexec/enforce-policies.sh 2>&1)" || RUN_RC=$?
   RUN_REPORT_IN_ROOT=0
   [[ ! -f "$dir/security-report.md" ]] || RUN_REPORT_IN_ROOT=1
   chmod -R u+w "$dir"

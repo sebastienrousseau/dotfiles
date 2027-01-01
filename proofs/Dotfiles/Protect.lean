@@ -6,8 +6,8 @@
 /-!
 # What an apply may say it has set
 
-`scripts/security/confirm.sh` for `dot security firewall|telemetry|dns|lock|usb
-apply`, and `scripts/tuning/linux.sh` for `dot system settings apply`. A
+`plugins/security/libexec/confirm.sh` for `dot security firewall|telemetry|dns|lock|usb
+apply`, and `plugins/system/libexec/tuning/linux.sh` for `dot system settings apply`. A
 change of the system is a list of commands; what each one did is a hypothesis,
 and so is what the machine answers when it is asked afterwards.
 -/

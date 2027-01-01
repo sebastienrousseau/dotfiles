@@ -111,7 +111,10 @@ else
 fi
 
 _SHELL_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
-[[ -d "$_SHELL_CACHE" ]] || mkdir -p "$_SHELL_CACHE"
+[[ -d "$_SHELL_CACHE" ]] || mkdir -p "$_SHELL_CACHE" 2>/dev/null
+# In a read-only home starship says before every prompt that it cannot log.
+[[ -w "$_SHELL_CACHE" || -n "${STARSHIP_CACHE:-}" || -z "${XDG_RUNTIME_DIR:-}" ]] ||
+  export STARSHIP_CACHE="$XDG_RUNTIME_DIR/starship"
 
 # Append a timing event to ${XDG_STATE_HOME:-~/.local/state}/dot/shell/eval-timings.jsonl.
 # Read by `dot doctor perf show --by-tool` to attribute startup time per tool.
@@ -364,6 +367,11 @@ _cached_eval_impl() {
     source "$cache"
     return
   fi
+  # Nothing can be kept, as in a read-only home: ask the tool in every shell.
+  if [[ ! -w "$_SHELL_CACHE" ]]; then
+    eval "$("$@" 2>/dev/null)"
+    return
+  fi
 
   local init_output rc
   init_output=$(_cached_eval_generate "$@")
@@ -591,6 +599,9 @@ typeset -ga _dotfiles_running=()
 (( ${+functions[__zoxide_z]} )) && _dotfiles_running+=(zoxide)
 (( ${+functions[_mise_hook]} )) && _dotfiles_running+=(mise)
 (( ${+functions[_atuin_preexec]} )) && _dotfiles_running+=(atuin)
+# /etc/zsh/zprofile reads /etc/profile with `emulate sh -c`, after which zsh
+# takes back the option starship has set: its prompt would be the text of a command.
+(( ${_dotfiles_running[(Ie)starship]} )) && setopt promptsubst
 
 # Starship prompt (eager — must survive cache clears for consistent UI)
 if [[ "$DOTFILES_ARTIFACT_MODE" != "1" ]] && (( ! ${_dotfiles_running[(Ie)starship]} )) && (( ${+commands[starship]} )); then
@@ -889,6 +900,10 @@ _dotfiles_hydrate_on_idle() {
   local fd=$1 log="$_SHELL_CACHE/hydrate.$$.log"
   zle -F "$fd"
   exec {fd}<&-
+  if [[ ! -w "$_SHELL_CACHE" ]]; then
+    _dotfiles_deferred_hydration
+    return
+  fi
   { _dotfiles_deferred_hydration } >|"$log" 2>&1
   if [[ -s "$log" ]]; then
     zle -I

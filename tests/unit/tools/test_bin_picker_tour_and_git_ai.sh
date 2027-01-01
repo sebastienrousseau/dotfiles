@@ -32,9 +32,9 @@ run_tool() {
 # --- tmux-sessionizer: sessions, then zoxide, then the other projects ---
 test_sessionizer_lists_open_sessions_first() {
   mkdir -p "$WORK/src"/{open,my.app,plain}
-  stub tmux 'case "$1 $2" in
-    "list-sessions -F") echo "open|2w|attached" ;;
-    "has-session -t=open") ;;
+  stub tmux 'case "$*" in
+    "list-sessions -F"*) echo "open|2w|attached" ;;
+    "has-session -t =open:") ;;
     *) exit 1 ;;
   esac'
   stub zoxide 'printf "%s\n" "$WORK/src/my.app" "$WORK/src/open" /gone'
@@ -43,7 +43,7 @@ test_sessionizer_lists_open_sessions_first() {
   TMUX_SESSIONIZER_DIRS="$WORK/src" run_tool executable_tmux-sessionizer >/dev/null
   assert_equals "0" "$?" "leaving the picker is not an error"
   assert_equals $'●\topen\t2w attached\n◆\tmy_app\t'"$WORK"$'/src/my.app\n○\tplain\t'"$WORK/src/plain" \
-    "$(sed $'s/\033\\[[0-9;]*m//g' "$WORK/list")" \
+    "$(sed $'s/\033\\[[0-9;]*m//g' "$WORK/list" | tr -s ' ' | sed $'s/\t /\t/')" \
     "each project once, under the first group that has it"
 }
 

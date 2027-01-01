@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# dot-ai-log hands a run to dot-ai-tui where it can and writes it down itself
+# dot-ai-log hands a run to dot-ai where it can and writes it down itself
 # where it cannot, with the old JSON lines moved in once. ollama/bench.py turns
 # the answers of Ollama into speeds; a stand-in answers, no model is asked.
 set -uo pipefail
@@ -19,7 +19,7 @@ fi
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/run-log.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/home/.local/bin" "$WORK/home/.local/share" "$WORK/bin"
-TUI="$WORK/home/.local/bin/dot-ai-tui"
+TUI="$WORK/home/.local/bin/dot-ai"
 # logs ARG...: sets OUT and RC.
 logs() {
   RC=0
@@ -36,7 +36,7 @@ logs claude dot 0 1.5
 assert_equals "1" "$RC" "too few words are a mistake"
 assert_contains "Usage: dot-ai-log <provider> <project> <exit_code>" "$OUT" "and the words are named"
 printf '#!%s\necho "$*"\n' "$BASH" >"$TUI"
-chmod +x "${WORK:?}/home/.local/bin/dot-ai-tui"
+chmod +x "${WORK:?}/home/.local/bin/dot-ai"
 logs claude dot 0 1.5 40 2026-01-01T00:00:00Z
 assert_equals "0|--log-event claude dot 0 1.5 40 2026-01-01T00:00:00Z" "$RC|$OUT" "with all its words"
 assert_file_not_exists "$WORK/home/.local/share/dotfiles-ai.db" "and is written by that alone"
@@ -55,6 +55,19 @@ codex|dot|default|7|1.5|0" "$RC|$(rows)" "it is written here, after the old ones
 rm "${TUI:?}"
 logs claude dot 0 2 1 2026-01-02T00:00:00Z
 assert_equals "3|claude|dot|default|0|2.0|0" "$(rows | wc -l | tr -d ' ')|$(rows | tail -n 1)" "and the old ones move once"
+
+test_start "the_script_that_was_named_dot_ai_is_never_started"
+# Up to 0.2.582 it asked Claude whatever words it got, that run was logged too,
+# and so on without end: a rollback brings it back.
+printf '#!%s\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"%s/asked"\n' "$BASH" "$WORK" >"$TUI"
+chmod +x "${WORK:?}/home/.local/bin/dot-ai"
+logs claude dot 0 2 1 2026-01-03T00:00:00Z
+assert_equals "0|4" "$RC|$(rows | wc -l | tr -d ' ')" "the run is written here"
+printf '#!%s\necho "old name: $*"\n' "$BASH" >"$TUI-tui"
+chmod +x "${WORK:?}/home/.local/bin/dot-ai-tui"
+logs claude dot 0 2 1 2026-01-03T00:00:00Z
+assert_equals "old name: --log-event claude dot 0 2 1 2026-01-03T00:00:00Z" "$OUT" "or by the program under its old name"
+assert_file_not_exists "$WORK/asked" "and nobody was asked"
 
 test_start "the_benchmark_turns_answers_into_speeds"
 cat >"$WORK/ask.py" <<'PY'

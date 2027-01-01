@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # PRIVACY.md's table of what is kept and for how long (D22, P2.5), against
-# scripts/tools/log-rotate.sh, which `dot system clean --logs`, the
+# plugins/system/libexec/log-rotate.sh, which `dot system clean --logs`, the
 # maintenance job and `dot config apply` (test_chezmoi_apply_phases.sh) run. Each store is written where its
 # own writer puts it: the cleaner once pruned two folders nothing writes to,
 # and its test wrote there too, while the gateway's usage log grew forever.
@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$REPO_ROOT/tests/framework/assertions.sh"
 
-ROTATE="$REPO_ROOT/scripts/tools/log-rotate.sh"
+ROTATE="$REPO_ROOT/plugins/system/libexec/log-rotate.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/log-retention.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 export HOME="$WORK/home"

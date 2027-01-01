@@ -4,8 +4,8 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Behavioural tests for two opt-in system tools:
 #
-#   scripts/security/usb-safety.sh   disable removable-media automount
-#   scripts/fonts/patch-fonts.sh     patch a font with Nerd Font glyphs
+#   plugins/security/libexec/usb-safety.sh   disable removable-media automount
+#   plugins/theme/libexec/fonts/patch-fonts.sh     patch a font with Nerd Font glyphs
 #
 # usb-safety only acts when DOTFILES_USB_SAFETY=1, and its one mutation
 # (gsettings) is PATH-shadowed here; patch-fonts shells out to fontforge,
@@ -19,8 +19,8 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-USB="$REPO_ROOT/scripts/security/usb-safety.sh"
-PATCH="$REPO_ROOT/scripts/fonts/patch-fonts.sh"
+USB="$REPO_ROOT/plugins/security/libexec/usb-safety.sh"
+PATCH="$REPO_ROOT/plugins/theme/libexec/fonts/patch-fonts.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 REAL_UNAME="$(command -v uname)"
 
@@ -31,8 +31,8 @@ WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"
 
 test_start "scripts_exist"
-assert_file_exists "$USB" "scripts/security/usb-safety.sh must exist"
-assert_file_exists "$PATCH" "scripts/fonts/patch-fonts.sh must exist"
+assert_file_exists "$USB" "plugins/security/libexec/usb-safety.sh must exist"
+assert_file_exists "$PATCH" "plugins/theme/libexec/fonts/patch-fonts.sh must exist"
 
 CALLS="$WORK/calls"
 : >"$CALLS"

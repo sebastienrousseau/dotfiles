@@ -77,7 +77,7 @@ for t in bash tr printf echo git awk sed grep cut wc head tail cat mkdir rm dirn
   p="$(command -v "$t" 2>/dev/null || true)"
   [[ -n "$p" ]] && ln -sf "$p" "$WORK/min-bin/$t"
 done
-rec_out="$(HOME="$WORK/empty-home" PATH="$WORK/min-bin" bash "$REPO_ROOT/scripts/diagnostics/security-score.sh" 2>&1 || true)"
+rec_out="$(HOME="$WORK/empty-home" PATH="$WORK/min-bin" bash "$REPO_ROOT/plugins/security/libexec/security-score.sh" 2>&1 || true)"
 assert_contains "Install age" "$rec_out" "recommends age when absent"
 assert_contains "Install SOPS" "$rec_out" "recommends SOPS when absent"
 assert_contains "Generate ED25519" "$rec_out" "recommends ED25519 key when absent"
@@ -87,7 +87,7 @@ rc=0
 HOME="$WORK/empty-home" PATH="$WORK/min-bin" bash -c '
   ISSUES_FOUND=0; FIXES_APPLIED=0; DRY_RUN=0; CHEZMOI_APPLIED=0
   log_dry() { :; }; persist_log() { :; }; _pkg_install() { return 1; }
-  source "'"$REPO_ROOT"'/scripts/ops/heal-system.sh"
+  source "'"$REPO_ROOT"'/plugins/doctor/libexec/heal-system.sh"
   heal_missing_critical_files
 ' >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "heal_missing_critical_files returns 1 without chezmoi"
@@ -99,7 +99,7 @@ chmod +x "$WORK/heal-bin/chezmoi"
 HOME="$WORK/empty-home" PATH="$WORK/heal-bin" bash -c '
   ISSUES_FOUND=0; FIXES_APPLIED=0; DRY_RUN=1; CHEZMOI_APPLIED=0
   log_dry() { :; }; persist_log() { :; }; _pkg_install() { return 0; }
-  source "'"$REPO_ROOT"'/scripts/ops/heal-system.sh"
+  source "'"$REPO_ROOT"'/plugins/doctor/libexec/heal-system.sh"
   heal_missing_critical_files
 ' >/dev/null 2>&1
 assert_equals 0 $? "heal_missing_critical_files returns 0 in DRY_RUN=1"
@@ -108,7 +108,7 @@ rc=0
 HOME="$WORK/empty-home" PATH="$WORK/heal-bin" bash -c '
   ISSUES_FOUND=0; FIXES_APPLIED=0; DRY_RUN=0; CHEZMOI_APPLIED=0
   log_dry() { :; }; persist_log() { :; }; _pkg_install() { return 1; }
-  source "'"$REPO_ROOT"'/scripts/ops/heal-system.sh"
+  source "'"$REPO_ROOT"'/plugins/doctor/libexec/heal-system.sh"
   heal_missing_critical_files
 ' >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "heal_missing_critical_files returns 1 when apply fails"

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Behaviour tests for scripts/diagnostics/a2a-conformance.sh. The
+# Behaviour tests for plugins/agent/libexec/a2a-conformance.sh. The
 # script honours $REPO_ROOT, so every case builds a throwaway agent-card
 # tree and asserts the exact issue it should raise: a healthy tree, each
 # missing document, the specVersion / skills / authentication / signing
@@ -23,7 +23,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 export BASH_XTRACEFD=21
 
-A2A="$REPO_ROOT/scripts/diagnostics/a2a-conformance.sh"
+A2A="$REPO_ROOT/plugins/agent/libexec/a2a-conformance.sh"
 BASH_BIN="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT

@@ -6,7 +6,7 @@
 /-!
 # What the checks add up to
 
-`check` and `print_summary` of `scripts/diagnostics/health.sh`, the counters
+`check` and `print_summary` of `plugins/doctor/libexec/health.sh`, the counters
 and the exit status of `doctor.sh`, and `add_points`, `print_summary` and
 `grade_of` of `security-score.sh`.
 -/

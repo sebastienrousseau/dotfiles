@@ -2,11 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Which dotfiles tree a script outside the command line reads its data from.
-# Sourced by scripts/theme/{switch,wallpaper-sync,rebuild-themes}.sh; inherits
+# Sourced by plugins/theme/libexec/{switch,wallpaper-sync,rebuild-themes}.sh; inherits
 # set -euo pipefail. Bash 3.2 compatible; defines functions only.
 
 [[ -n "${_DOT_SOURCE_TREE_LOADED:-}" ]] && return 0
 _DOT_SOURCE_TREE_LOADED=1
+# The settings that came with this very library, for a script that must work
+# in a damaged tree and so loads no more than this file.
+# shellcheck disable=SC2034 # plugins/doctor/libexec/health.sh reads it
+_DOT_SOURCE_DATA="${BASH_SOURCE[0]%/*}/../../defaults/.chezmoidata.toml"
 
 ## dot_source_is_mise <path> — succeed when <path> (a dotfiles tree, or chezmoi's
 ## source path) lies in mise's install of the dotfiles.
@@ -59,6 +63,15 @@ dot_chezmoi_tree() {
   [[ ! -f "${dir%/*}/.chezmoiroot" ]] || dir="${dir%/*}"
   [[ "$dir" == /* && -d "$dir" ]] || return 1
   (cd "$dir" && pwd -P)
+}
+
+## dot_home_without_source — Whether chezmoi names a source that is not there:
+## nobody set up dotfiles in this account. An image with ready-made files is so.
+## Exit: 1 when the source is there, or chezmoi gives no answer.
+dot_home_without_source() {
+  local dir
+  dir="$(chezmoi source-path 2>/dev/null)" || return 1
+  [[ "$dir" == /* && ! -d "$dir" ]]
 }
 
 ## dot_applied_tree — Print the dotfiles tree to read what is applied from.

@@ -29,6 +29,7 @@ import Dotfiles.Setup
 import Dotfiles.SetupState
 import Dotfiles.Table
 import Dotfiles.Theme
+import Dotfiles.Top
 import Dotfiles.Version
 import Dotfiles.Source
 import Dotfiles.Profile

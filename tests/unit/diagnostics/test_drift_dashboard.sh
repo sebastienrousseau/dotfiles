@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Unit tests for scripts/diagnostics/drift-dashboard.sh — the
+# Unit tests for plugins/doctor/libexec/drift-dashboard.sh — the
 # consolidated drift surface that powers `dot doctor drift show` and the nightly
 # drift-detection workflow.
 #
@@ -17,7 +17,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 # shellcheck source=../../framework/assertions.sh
 source "$REPO_ROOT/tests/framework/assertions.sh"
 
-DASH="$REPO_ROOT/scripts/diagnostics/drift-dashboard.sh"
+DASH="$REPO_ROOT/plugins/doctor/libexec/drift-dashboard.sh"
 
 # -----------------------------------------------------------------------------
 # Structural

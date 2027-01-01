@@ -1,10 +1,10 @@
-	claude-1
-web	claude-1
-claude-1	claude-2
-claude-2	claude-1
-claude-1 claude-2	claude-3
-claude-3 claude-1 claude-2	claude-4
-claude-1 claude-10	claude-2
-claude-10 claude	claude-1
-xclaude-1	claude-1
-claude-1 claude-2 claude-3 claude-4 claude-5 claude-6 claude-7 claude-8 claude-9 claude-10 claude-11 claude-12	claude-13
+	claude
+web	claude
+claude	claude-2
+claude-2	claude
+claude claude-2	claude-3
+claude-3 claude claude-2	claude-4
+claude claude-10	claude-2
+claude-10 claude-1	claude
+xclaude	claude
+claude claude-2 claude-3 claude-4 claude-5 claude-6 claude-7 claude-8 claude-9 claude-10 claude-11 claude-12	claude-13

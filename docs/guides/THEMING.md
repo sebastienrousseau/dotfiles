@@ -28,7 +28,7 @@ Foot, iTerm2, Warp, tmux, and provider TUIs.
 
 `rebuild-themes.sh` runs discovery, extraction and assembly, and writes your themes to `~/.local/share/dotfiles/themes.toml`. That file is yours: an update of dot does not touch it, and a theme of yours wins over a shipped one of the same name. To go back to the shipped themes, delete it. Each theme is cached in `~/.cache/dotfiles/themes/` and made again only when its image changes.
 
-The shipped set is `defaults/.theme-manifest/themes.toml`. Maintainers make it with `bash scripts/theme/rebuild-themes.sh --shipped`.
+The shipped set is `defaults/.theme-manifest/themes.toml`. Maintainers make it with `bash plugins/theme/libexec/rebuild-themes.sh --shipped`.
 
 The `theme`, `theme_family` and `theme_mode` keys control the active theme. `defaults/.chezmoidata.toml` holds the fresh-install defaults; a theme switch writes the machine's choice to `~/.config/chezmoi/chezmoi.toml`, which takes precedence. Templates load the shipped themes and yours, and resolve the active theme like this:
 
@@ -65,6 +65,29 @@ BG=#0f1f21
 `DOT_PALETTE`, `THEME` and `MODE` (`dark` or `light`) are always present; a
 colour is `#rrggbb` and absent when the theme has none. Readers parse the
 lines rather than sourcing the file, and ignore keys they do not know.
+
+## The Colours of dot Itself
+
+`dot-ui`, `dot ai` and `dot top` follow the same rules everywhere, in light and in dark:
+
+- **Your theme comes first.** Its colours come from `palette.env`, when the terminal is of the same kind, light or dark.
+- **A Beonux without a theme of yours** shows the colours of its own design system, Dusk and Porcelain.
+- **Any other terminal** gets Apple's system colours, as its [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color) list them. Where one does not reach 7:1, its hue stays and only its lightness moves. `dot top` has just two colours, for warnings and alarms, and takes the terminal's own there and over SSH.
+- **Text is at 7:1 or more** (WCAG 2.2 AAA), and the borders of the built-in colours are at 3:1.
+- **One colour has one meaning.** Accent, success, warning and error look clearly different from each other and from the colours of projects.
+- **No file has a colour of its own.** tmux, the shells, the prompt, the editors, `dot ai` and the scripts take colours from your theme or from the 16 of the terminal, which the theme sets. `make check-colours` fails on any other.
+- **Colour is never alone.** A state is also a word or a sign, so it is there with `NO_COLOR`, too.
+
+### Change a Colour
+
+The values are in one file, `lib/dot/colour/colours.toml`, separate from the themes. To change one, edit it there and run:
+
+```bash
+make colours         # check it, then write it into every program
+make check-colours   # only check
+```
+
+If a text would be below 7:1, or two meanings would look alike, the command names it and writes nothing. It makes `src/colours` of `dot-ui` and `dot ai`, the bars of tmux, and the accent of the websites and the manual. Wallpaper themes take Apple's colours from the same file: rebuild them with `dot theme rebuild`.
 
 ## Switching Themes
 
@@ -167,7 +190,7 @@ Each theme switch touches these applications:
 | **DMS** | `sed -i` on settings.json + IPC | Stock theme mapped to accent family, dark/light mode |
 | **Neovim** | `--remote-expr` Lua eval over socket | Colorscheme, style variant, background mode |
 | **VS Code** | `chezmoi apply` on `settings.json` | `workbench.colorTheme` value |
-| **dot UI** | `chezmoi apply` on `~/.config/dotfiles/palette.env` | Accent, status, panel and border colours of `dot` pickers, tables and step views |
+| **`dot ui`** | `chezmoi apply` on `~/.config/dotfiles/palette.env` | Accent, status, panel and border colours of `dot` pickers, tables and step views |
 | **Alacritty** | `chezmoi apply` | Full color block regeneration |
 | **Kitty** | `chezmoi apply` | Full color block regeneration |
 | **WezTerm** | `chezmoi apply` | Color scheme in Lua config |
@@ -295,7 +318,15 @@ Tmux reloads via `source-file`. If TPM plugins override colors, run:
 tmux source-file ~/.config/tmux/tmux.conf
 ```
 
-Each session hashes its name onto one of ten Apple system colours, collision probing keeps the active sessions visually distinct, and renaming a session updates its colour. Every bar block carries a white label, so its colour is Apple's Increased contrast (light) value, the deep variant Apple defines for white text (deepened further where white is under 7:1 on it, at any font size; see `.chezmoidata/apple.toml`). The frame is fixed: the top bar (tmux's pane border line) shows the current window in white on black from the left edge and the CPU, memory, and battery indicators on Apple cyan. The bottom bar is transparent between two badges: on the left a mode badge (the session on its colour, `PREFIX` while the prefix is armed, `COPY` in copy mode), on the right the time on the same cyan; the other windows, the live agent sessions (`3 agents · 1 blocked`, the ones `dot ai status` lists; nothing when none run) and the directory sit between them in the theme's text colour. Cyan, and teal beside it, are never session colours. Nothing appears in both bars, and no element depends on the window width, so a half-screen window shows exactly what a full-screen one does. The indicators come from one lightweight status helper on macOS, Linux/Arch, WSL, and Windows. Set `@dot_status_show_path`, `@dot_status_show_system` or `@dot_status_show_agents` to `off` before reloading tmux to hide that module.
+Each session hashes its name onto one of ten Apple system colours, collision probing keeps the active sessions visually distinct, and renaming a session updates its colour. Every bar block carries a white label, so its colour is Apple's Increased contrast (light) value, the deep variant Apple defines for white text (deepened further where white is under 7:1 on it, at any font size; see `.chezmoidata/apple.toml`).
+
+The frame is fixed: the top bar (tmux's pane border line) shows the current window in white on black from the left edge and the CPU, memory, and battery indicators on Apple cyan.
+
+The bottom bar is transparent between two badges: on the left a mode badge (the session on its colour, `PREFIX` while the prefix is armed, `COPY` in copy mode), on the right the time on the same cyan; the other windows, the live agent sessions (`3 agents · 1 blocked`, the ones `dot ai status` lists; nothing when none run) and the directory sit between them in the theme's text colour. Cyan, and teal beside it, are never session colours.
+
+Nothing appears in both bars, and no element depends on the window width, so a half-screen window shows exactly what a full-screen one does. The indicators come from one lightweight status helper on macOS, Linux/Arch, WSL, and Windows.
+
+Set `@dot_status_show_path`, `@dot_status_show_system` or `@dot_status_show_agents` to `off` before reloading tmux to hide that module.
 
 AI provider TUIs receive the same mode and palette through the most native interface each exposes. `COLORFGBG` is injected into new shells and tmux panes for provider-neutral detection. `dot-theme-sync` also preserves and updates installed provider configs for Codex, Claude, Gemini, Antigravity (`agy`), Qwen, and OpenCode; Aider reads generated mode and color environment variables. Restart an already-running provider TUI after a theme change because most cache their appearance at startup.
 

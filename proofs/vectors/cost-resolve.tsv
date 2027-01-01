@@ -43,9 +43,9 @@ theme zz --x	7
 tool	5
 toolq	5
 tool zz --x	9
-top	3
+top	4
 topq	5
-top zz --x	5
+top zz --x	7
 ui	10
 uiq	5
 ui zz --x	6
@@ -196,6 +196,12 @@ theme wallpaper zz --x	8
 theme font	15
 theme fontq	7
 theme font zz --x	8
+top record	15
+top recordq	7
+top record zz --x	8
+top report	15
+top reportq	7
+top report zz --x	8
 ui table	15
 ui tableq	6
 ui table zz --x	8
@@ -739,6 +745,15 @@ tool export zz --x	10
 tool new	9
 tool newq	9
 tool new zz --x	10
+top record start	9
+top record startq	8
+top record start zz --x	10
+top record show	9
+top record showq	8
+top record show zz --x	10
+top report show	9
+top report showq	8
+top report show zz --x	10
 ui show	7
 ui showq	6
 ui show zz --x	8

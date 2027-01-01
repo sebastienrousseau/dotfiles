@@ -8,7 +8,7 @@
 # which runs chezmoi-apply.sh ($APPLY) or rollback.sh ($ROLLBACK) in it.
 
 APPLY="$REPO_ROOT/scripts/ops/chezmoi-apply.sh"
-ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh"
+ROLLBACK="$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
 REAL_BASH="$(command -v bash)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-gen.XXXXXX")"
 trap 'chmod -R u+rwx "${WORK:?}"; rm -rf "${WORK:?}"' EXIT

@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-SCRIPT_FILE="$REPO_ROOT/bin/dot-theme-sync"
+SCRIPT_FILE="$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 
 # Isolate any file writes the sourced script might do at load time.
 TMPHOME="$(mktemp -d)"
@@ -29,7 +29,7 @@ mkdir -p "$TMPHOME/Pictures/Wallpapers" "$TMPHOME/dotfiles/.chezmoidata" "$TMPHO
 # Point resolve_source_dir at our fake tree so the script loads cleanly.
 export CHEZMOI_SOURCE_DIR="$TMPHOME/dotfiles"
 # Seed the readonly THEMES_FILE with a real file the resolver tests can use.
-cat > "$TMPHOME/dotfiles/.theme-manifest/themes.toml" <<'EOF'
+cat >"$TMPHOME/dotfiles/.theme-manifest/themes.toml" <<'EOF'
 [themes.Solar-dark]
 mode = "dark"
 family = "Solar"
@@ -152,20 +152,24 @@ assert_equals "Bibata-Modern-Classic" "$_actual"
 # ---------------------------------------------------------------------------
 
 test_start "wallpaper_for_light_prefers_light"
-WP_LIGHT="/tmp/light.png"; WP_DARK="/tmp/dark.png"
+WP_LIGHT="/tmp/light.png"
+WP_DARK="/tmp/dark.png"
 assert_equals "/tmp/light.png" "$(_wallpaper_for_mode light)"
 
 test_start "wallpaper_for_dark_prefers_dark"
-WP_LIGHT="/tmp/light.png"; WP_DARK="/tmp/dark.png"
+WP_LIGHT="/tmp/light.png"
+WP_DARK="/tmp/dark.png"
 assert_equals "/tmp/dark.png" "$(_wallpaper_for_mode dark)"
 
 test_start "wallpaper_dark_falls_back_to_light"
-WP_LIGHT="/tmp/light.png"; WP_DARK=""
+WP_LIGHT="/tmp/light.png"
+WP_DARK=""
 assert_equals "/tmp/light.png" "$(_wallpaper_for_mode dark)" \
   "dark mode falls back to light when no dark variant"
 
 test_start "wallpaper_light_falls_back_to_dark"
-WP_LIGHT=""; WP_DARK="/tmp/dark.png"
+WP_LIGHT=""
+WP_DARK="/tmp/dark.png"
 assert_equals "/tmp/dark.png" "$(_wallpaper_for_mode light)" \
   "light mode falls back to dark when no light variant"
 
@@ -191,7 +195,7 @@ assert_equals "2" "$MACOS_ACCENT"
 # Case B: no paired PNGs, wallpaper field exists on disk -> use it for both.
 rm "$TMPHOME/Pictures/Wallpapers/Solar-0.png" "$TMPHOME/Pictures/Wallpapers/Solar-1.png"
 touch "$TMPHOME/fallback.jpg"
-cat >> "$THEMES_FILE" <<EOF
+cat >>"$THEMES_FILE" <<EOF
 
 [themes.Fallback-dark]
 mode = "dark"
@@ -199,7 +203,7 @@ family = "Fallback"
 wallpaper = "$TMPHOME/fallback.jpg"
 macos_accent = 5
 EOF
-unset TH_FAMILY  # force _load_theme_fields to re-run
+unset TH_FAMILY # force _load_theme_fields to re-run
 DOTFILES_WALLPAPER_DIR="$TMPHOME/Pictures/Wallpapers" _resolve_theme_wallpapers "Fallback-dark"
 
 test_start "resolver_falls_back_to_wallpaper_light"
@@ -283,22 +287,22 @@ assert_equals "Sonoma-dark" "$(head -1 "$_hist")" "most recent prev on top"
 assert_equals "Miami-dark" "$(sed -n '2p' "$_hist")" "older prev falls to position 2"
 
 test_start "history_dedupes_when_revisiting"
-_record_theme_history "Firewatch-dark" "Miami-dark"     # Miami already in the tail
+_record_theme_history "Firewatch-dark" "Miami-dark" # Miami already in the tail
 assert_equals "Firewatch-dark" "$(head -1 "$_hist")"
 # Miami should appear once, not twice
 _miami_count="$(grep -c '^Miami-dark$' "$_hist")"
 assert_equals "1" "$_miami_count" "duplicate previous is deduped"
 
 test_start "history_skips_no_op_apply"
-_before="$(wc -l < "$_hist")"
-_record_theme_history "Miami-dark" "Miami-dark"   # idempotent, should not touch history
-_after="$(wc -l < "$_hist")"
+_before="$(wc -l <"$_hist")"
+_record_theme_history "Miami-dark" "Miami-dark" # idempotent, should not touch history
+_after="$(wc -l <"$_hist")"
 assert_equals "$_before" "$_after" "prev==new writes nothing"
 
 test_start "history_skips_when_prev_empty"
-_before="$(wc -l < "$_hist")"
+_before="$(wc -l <"$_hist")"
 _record_theme_history "" "Foo-dark"
-_after="$(wc -l < "$_hist")"
+_after="$(wc -l <"$_hist")"
 assert_equals "$_before" "$_after" "empty prev writes nothing"
 
 # ---------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# The --json and --fix modes of scripts/diagnostics/health.sh.
+# The --json and --fix modes of plugins/doctor/libexec/health.sh.
 #
 # JSON mode makes every header and section a no-op, and the auto-remediation
 # block only reports anything when heal.sh is missing — a state the checkout
@@ -15,7 +15,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-HEALTH="$REPO_ROOT/scripts/diagnostics/health.sh"
+HEALTH="$REPO_ROOT/plugins/doctor/libexec/health.sh"
 
 cov_setup_sandbox
 trap cov_teardown_sandbox EXIT
@@ -40,16 +40,16 @@ assert_false "[[ \"\$HJ_OUT\" == *'Dotfiles Health'* ]]" \
 FX="${TMPDIR:-/tmp}"
 FX="${FX%/}/dot-cov-fixtures/health-modes"
 rm -rf "$FX"
-mkdir -p "$FX/scripts/diagnostics"
+mkdir -p "$FX/plugins/doctor/libexec"
 ln -s "$REPO_ROOT/lib" "$FX/lib"
 ln -s "$REPO_ROOT/defaults" "$FX/defaults"
-ln -s "$HEALTH" "$FX/scripts/diagnostics/health.sh"
+ln -s "$HEALTH" "$FX/plugins/doctor/libexec/health.sh"
 
 test_start "health_fix_reports_a_missing_heal_script"
 HF_RC=0
 HF_OUT="$(
   cd "$FX" &&
-    NO_COLOR=1 "${BASH:-bash}" scripts/diagnostics/health.sh --fix 2>&1 </dev/null
+    NO_COLOR=1 "${BASH:-bash}" plugins/doctor/libexec/health.sh --fix 2>&1 </dev/null
 )" || HF_RC=$?
 assert_contains "heal.sh not found" "$HF_OUT" \
   "a missing heal.sh should be reported rather than silently skipped"

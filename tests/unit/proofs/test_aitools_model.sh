@@ -176,8 +176,8 @@ assert_equals 0 "$?" "Perplexity's own update says so too"
 # --- login -------------------------------------------------------------------
 # ai-setup.sh beside a roster of two tools; both sign in with "BIN login".
 TREE="$WORK/tree"
-mkdir -p "$TREE/scripts/ops" "$TREE/lib"
-trace_copy "$REPO_ROOT/scripts/ops/ai-setup.sh" "$TREE/scripts/ops/"
+mkdir -p "$TREE/plugins/ai/libexec" "$TREE/lib"
+trace_copy "$REPO_ROOT/plugins/ai/libexec/ai-setup.sh" "$TREE/plugins/ai/libexec/"
 trace_copy "$REPO_ROOT/lib/dot" "$TREE/lib/dot"
 login_row() {
   local rc=0 i bin state logins="" out ready names=()
@@ -200,11 +200,11 @@ login_row() {
   [[ "$2" == no ]] || names=(t0 t1)
   if [[ "$3" == yes ]]; then
     # A terminal is not to be had in a test: what it decides is asked once.
-    sed 's/! -t 0/! -e \/dev\/null/' "$REPO_ROOT/scripts/ops/ai-setup.sh" >"$TREE/scripts/ops/ai-setup.sh"
+    sed 's/! -t 0/! -e \/dev\/null/' "$REPO_ROOT/plugins/ai/libexec/ai-setup.sh" >"$TREE/plugins/ai/libexec/ai-setup.sh"
   else
-    trace_copy "$REPO_ROOT/scripts/ops/ai-setup.sh" "$TREE/scripts/ops/ai-setup.sh"
+    trace_copy "$REPO_ROOT/plugins/ai/libexec/ai-setup.sh" "$TREE/plugins/ai/libexec/ai-setup.sh"
   fi
-  out="$(PATH="$WORK/bin:$PATH" bash "$TREE/scripts/ops/ai-setup.sh" ${names[@]+"${names[@]}"} 2>&1 </dev/null)" || rc=$?
+  out="$(DOT_SDK="$TREE/lib/dot" PATH="$WORK/bin:$PATH" bash "$TREE/plugins/ai/libexec/ai-setup.sh" ${names[@]+"${names[@]}"} 2>&1 </dev/null)" || rc=$?
   ready="$(sed -n 's/.*[^0-9]\([0-9]*\) of [12] tools ready.*/\1/p' <<<"$out")"
   printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "${ready:-0}" "$rc"
 }

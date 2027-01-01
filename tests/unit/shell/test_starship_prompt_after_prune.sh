@@ -198,7 +198,7 @@ fi
 prewarm() {
   env -i ${BASH_ENV:+BASH_ENV="$BASH_ENV"} ${PS4:+PS4="$PS4"} ${COV_TRACE_FILE:+COV_TRACE_FILE="$COV_TRACE_FILE"} ${COV_ROOT:+COV_ROOT="$COV_ROOT"} \
     HOME="$H" PATH="$M/shims:$M/bin:/usr/bin:/bin" XDG_RUNTIME_DIR="$SANDBOX" TERM=dumb \
-    bash "$REPO_ROOT/scripts/ops/prewarm.sh" >/dev/null 2>&1 </dev/null
+    bash "$REPO_ROOT/plugins/shell/libexec/prewarm.sh" >/dev/null 2>&1 </dev/null
 }
 test_start "prewarm_names_a_path_that_stays"
 start_over

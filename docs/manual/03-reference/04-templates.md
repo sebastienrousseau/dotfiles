@@ -13,7 +13,7 @@ Flat top-level keys (values as shipped, before any `chezmoi.toml` override):
 
 | Variable | Type | Example |
 |:---|:---|:---|
-| `.dotfiles_version` | string | `"0.2.582"` |
+| `.dotfiles_version` | string | `"0.2.583"` |
 | `.theme` | string | `"maui-dark"` |
 | `.theme_family` | string | `"maui"` |
 | `.theme_mode` | string | `"auto"` |
@@ -126,7 +126,7 @@ Named partials, included with `template` or `includeTemplate`:
 Available partials:
 
 - `theme-name`: resolve the active theme name, with the `fallback-dark` fallback
-- `go-build-command`: the step shared by the `run_onchange_24` to `27-build-*` scripts (dot-ui, dot-ai-tui, dot-mcp, dot-policy): install the release's signed binary, else compile the source, in Go or Rust
+- `go-build-command`: the step shared by the `run_onchange_24` to `27-build-*` scripts (dot-ui, dot-ai, dot-mcp, dot-policy): install the release's signed binary, else compile the source, in Go or Rust
 - `helper-source-hashes`: the comment lines that make chezmoi run those scripts again when a source changes, or when a compiler or a checker of signatures was installed
 - `desktop/shell-theme.dconf.tmpl`: GNOME Shell theme settings
 

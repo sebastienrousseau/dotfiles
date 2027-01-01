@@ -26,7 +26,7 @@ fails the build above the budget on every push and PR touching
 | Local macOS (MacBook Neo), bash 5.3 | — | **23-24 ms** (2026-12-18) |
 
 **Interactive shell startup** — `dot doctor perf show` (backed by
-`scripts/diagnostics/perf.sh`, `hyperfine`-style warm-up plus three
+`plugins/doctor/libexec/perf.sh`, `hyperfine`-style warm-up plus three
 runs, median) measures every installed shell against a per-shell
 target, compares with a recorded baseline in
 `~/.cache/dotfiles/perf-baseline.json`, and flags any shell more

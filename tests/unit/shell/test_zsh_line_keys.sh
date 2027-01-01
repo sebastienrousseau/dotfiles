@@ -21,7 +21,8 @@ fi
 
 W="$(mktemp -d)"
 trap 'rm -rf "${W:?}"' EXIT
-mkdir -p "$W/home" "$W/zdot"
+mkdir -p "$W/home" "$W/zdot" "$W/pick"
+touch "$W/pick/pick1" "$W/pick/pick2" "$W/pick/pick3"
 
 # render <profile>: the options of zsh with that profile.
 render() {
@@ -91,6 +92,8 @@ for how in "laptop|" "laptop|bindkey -e" "beonux|bindkey -e" "beonux|bindkey -v"
   assert_equals ": abc" "$(line "$profile" "$mode" 'ab|\x1b[H|: |\x1b[F|c')" "Home goes to the start, End to the end"
   test_start "home_and_end_of_other_terminals_$name"
   assert_equals ": abc" "$(line "$profile" "$mode" 'ab|\x1bOH|: |\x1bOF|c')" "the codes that some terminals send"
+  test_start "shift_tab_$name"
+  assert_equals ": pick1x" "$(line "$profile" "$mode; cd '$W/pick'; setopt menu_complete" ': p|\t|\t|\x1b[Z|x')" "back to the completion before, and typing goes on"
   test_start "delete_$name"
   assert_equals ": b" "$(line "$profile" "$mode" 'x: b|\x1b[H|\x1b[3~')" "Delete takes the letter under the cursor"
 done

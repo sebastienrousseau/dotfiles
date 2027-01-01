@@ -22,9 +22,9 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SRC="$WORK/src"
 mkdir -p "$SRC/.chezmoitemplates" "$SRC/dot_local/share" "$WORK/cz" "$WORK/nogo" "$WORK/withgo" "$WORK/withcargo"
-cp "$REPO_ROOT"/defaults/.chezmoitemplates/{go-build-command,helper-source-hashes} "$SRC/.chezmoitemplates/"
+cp "$REPO_ROOT"/defaults/.chezmoitemplates/{dot-ai-on,go-build-command,helper-source-hashes} "$SRC/.chezmoitemplates/"
 cp "$REPO_ROOT"/defaults/run_onchange_2[4-7]-build-*.sh.tmpl "$SRC/"
-for app in dot-ui dot-ai-tui dot-mcp dot-policy; do
+for app in dot-ui dot-ai dot-mcp dot-policy; do
   cp -R "$REPO_ROOT/defaults/dot_local/share/$app" "$SRC/dot_local/share/"
 done
 printf '[data]\ndotfiles_version = "7.7.7"\n[data.features]\ndot_ai = true\n' >"$WORK/cz/chezmoi.toml"
@@ -56,8 +56,8 @@ mkdir -p "$WORK/cz/.cargo/bin"
 assert_not_equals "$without" "$(render "$UI" "$WORK/nogo")" "nor does it have to be on PATH: rustup's folder will do"
 rm -r "${WORK:?}/cz/.cargo"
 
-test_start "the_dot_ai_tui_script_changes_once_cargo_is_installed"
-TUI=run_onchange_25-build-dot-ai-tui.sh.tmpl
+test_start "the_dot_ai_script_changes_once_cargo_is_installed"
+TUI=run_onchange_25-build-dot-ai.sh.tmpl
 without="$(render "$TUI" "$WORK/nogo")"
 assert_not_equals "$without" "$(render "$TUI" "$WORK/withcargo:$WORK/nogo")" "cargo changes it"
 assert_equals "$without" "$(render "$TUI" "$WORK/withgo:$WORK/nogo")" "and Go does not"
@@ -70,7 +70,7 @@ for tmpl in run_onchange_26-build-dot-mcp.sh.tmpl run_onchange_27-build-dot-poli
   assert_not_equals "$without" "$with" "installing go changes the rendered script"
 done
 
-test_start "dot_ai_tui_reruns_when_opted_in"
+test_start "dot_ai_reruns_when_opted_in"
 off="$(render "$TUI" "$WORK/withcargo:$WORK/nogo")"
 on="$(render "$TUI" "$WORK/withcargo:$WORK/nogo" DOTFILES_AI=1)"
 assert_not_equals "$off" "$on" "setting DOTFILES_AI=1 changes the rendered script"

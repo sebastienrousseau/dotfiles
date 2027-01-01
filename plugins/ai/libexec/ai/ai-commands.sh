@@ -14,6 +14,8 @@ _AI_COMMANDS_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_AI_COMMANDS_DIR" == /* ]] || _AI_COMMANDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ai-provision.sh disable=SC1091
 source "$_AI_COMMANDS_DIR/ai-provision.sh"
+# shellcheck source=program.sh disable=SC1091
+source "$_AI_COMMANDS_DIR/program.sh"
 # shellcheck source=../../../../lib/dot/agent-sandbox.sh
 source "${DOT_SDK:-$_AI_COMMANDS_DIR/../../../../lib/dot}/agent-sandbox.sh"
 
@@ -76,7 +78,7 @@ _ai_invoke_provider() {
   return "$rc"
 }
 
-# _ai_cockpit [-c|-r|--json]: open the screen of threads (dot-ai-tui), at the latest
+# _ai_cockpit [-c|-r|--json]: open the screen of threads (dot-ai), at the latest
 # thread of this folder (-c) or at the list (-r), when it is built and we're
 # on a TTY; otherwise the plain roster (CI, pipes, --plain, or before the
 # binary is built).
@@ -85,8 +87,9 @@ _ai_cockpit() {
     cmd_ai_agent_status --json
     return
   fi
-  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
-    exec dot-ai-tui "$@"
+  local program
+  if [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]] && program="$(ai_program)"; then
+    exec "$program" "$@"
   fi
   cmd_ai_status
 }
@@ -209,11 +212,28 @@ _ai_wants_bg() {
   while [[ "${1:-}" == -* ]]; do
     case "$1" in
       --bg) return 0 ;;
-      --name | --cwd) [[ $# -ge 2 ]] && shift 2 || return 1 ;;
+      --name | --role | --cwd) [[ $# -ge 2 ]] && shift 2 || return 1 ;;
       *) shift ;;
     esac
   done
   return 1
+}
+
+# _ai_chat_opts WORD...: the options before the tool: AI_RT_OPT_ROLE, the
+# sandbox, and AI_RT_SHIFT, how many words they were; 1 on a bad role.
+_ai_chat_opts() {
+  AI_RT_OPT_ROLE="" AI_RT_SHIFT=0
+  while :; do
+    if [[ "${1:-}" == --role ]]; then
+      _ai_rt_opt "${@:1:2}" || return 1
+      shift
+      AI_RT_SHIFT=$((AI_RT_SHIFT + 1))
+    elif ! dot_sandbox_flag "${1:-}"; then
+      return 0
+    fi
+    shift
+    AI_RT_SHIFT=$((AI_RT_SHIFT + 1))
+  done
 }
 
 # cmd_ai_chat [tool] — open an interactive session with a tool. With no
@@ -224,7 +244,8 @@ cmd_ai_chat() {
     cmd_ai_start_bg "$@"
     return
   fi
-  while dot_sandbox_flag "${1:-}"; do shift; done
+  _ai_chat_opts "$@" || _ai_rt_usage "dot ai start [--role ROLE] <agent> [args...]" || return
+  shift "$AI_RT_SHIFT"
   if [[ $# -eq 0 ]]; then
     cmd_ai_status
     return
@@ -240,36 +261,47 @@ cmd_ai_chat() {
   _ai_chat_exec "$bin" "$@"
 }
 
+# _ai_chat_words BIN: set AI_CHAT_WORDS to what the tool needs before the
+# words of the person to open a chat, and AI_CHAT_PROMPT to what its screen
+# shows when it is ready, for one that has no hook to say so. Ollama alone
+# opens a menu.
+_ai_chat_words() {
+  AI_CHAT_WORDS=() AI_CHAT_PROMPT=""
+  [[ "${1##*/}" == ollama ]] || return 0
+  AI_CHAT_WORDS=(run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}")
+  # shellcheck disable=SC2034 # runtime.sh reads it
+  AI_CHAT_PROMPT=">>> "
+}
+
 # _ai_chat_exec <bin> [args…]: become the tool's session, in the sandbox
 # dot_sandbox_prepare set, if any.
 _ai_chat_exec() {
   local bin="$1"
   shift
-  [[ "$bin" != ollama ]] || set -- run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
-  case "$bin" in
-    agy | claude | codex | gemini)
-      # The one that came with this dot: what dot config apply put on PATH may
-      # be older, and not know --via.
-      local session_helper="$_AI_COMMANDS_DIR/../../../../defaults/dot_local/bin/executable_dot-agent-session"
-      [[ -x "$session_helper" ]] || session_helper="$(command -v dot-agent-session 2>/dev/null)" || true
-      if [[ -x "$session_helper" ]]; then
-        [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || exec "$session_helper" --via "${DOT_SANDBOX[@]}" "$bin" "$@"
-        exec "$session_helper" "$bin" "$@"
-      fi
-      ;;
-  esac
+  _ai_chat_words "$bin"
+  set -- ${AI_CHAT_WORDS[@]+"${AI_CHAT_WORDS[@]}"} "$@"
+  # The one that came with this dot: what dot config apply put on PATH may
+  # be older, and not know --via.
+  local session_helper
+  session_helper="$(resolve_chezmoi_source_dir)/dot_local/bin/executable_dot-agent-session"
+  [[ -x "$session_helper" ]] || session_helper="$(command -v dot-agent-session 2>/dev/null)" || true
+  if [[ -x "$session_helper" ]]; then
+    [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || set -- --via "${DOT_SANDBOX[@]}" "$bin" "$@"
+    [[ ${#DOT_SANDBOX[@]} -gt 0 ]] || set -- "$bin" "$@"
+    exec "$session_helper" ${AI_RT_OPT_ROLE:+--role "$AI_RT_OPT_ROLE"} "$@"
+  fi
   exec ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$bin" "$@"
 }
 
 # cmd_ai_setup [tool…] — authenticate / initialize AI CLIs (dot ai login).
 cmd_ai_setup() {
-  run_script "scripts/ops/ai-setup.sh" "AI setup script" "$@"
+  exec bash "$_AI_COMMANDS_DIR/../ai-setup.sh" "$@"
 }
 
 # cmd_ai_query <question…> — RAG query over the dotfiles repo (dot ai ask).
 cmd_ai_query() {
   [[ -n "${1:-}" ]] || dot_usage_error "missing question" "dot ai ask \"<question>\""
-  run_script "dot_local/bin/executable_dot-ai" "AI RAG script" "$@"
+  exec bash "$_AI_COMMANDS_DIR/../ask.sh" "$@"
 }
 
 # cmd_ai_install [all|native|<tool>] [--yes] — install missing roster tools,
@@ -332,14 +364,15 @@ _ai_install_todo() {
 
 # cmd_ai_cost [args…] — dot ai cost show: what agent sessions cost, read from
 # their transcripts, the gateway's usage log and the run log, in the cockpit
-# binary (dot-ai-tui cost). --by agent|host|day|model|session, --session ID,
+# binary (dot-ai cost). --by agent|host|day|model|session, --session ID,
 # --days N (--since N), --json (ai/cost-report.v1).
 cmd_ai_cost() {
-  if ! has_command dot-ai-tui; then
-    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 dot apply installs it" >&2
+  local program
+  if ! program="$(ai_program)"; then
+    ui_err "dot ai cost" "needs the cockpit binary dot-ai: DOTFILES_AI=1 dot apply installs it" >&2
     return 1
   fi
-  dot-ai-tui cost "$@"
+  "$program" cost "$@"
 }
 
 # cmd_ai_corral [status|sync|doctor|mcp|args…] — workspace & multi-forge repo plane.
@@ -377,7 +410,7 @@ cmd_ai_mcp() {
   shift || true
   case "$sub" in
     doctor)
-      run_script "scripts/diagnostics/mcp-doctor.sh" "MCP doctor" "$@"
+      dot_ask mcp doctor "$@"
       ;;
     graph)
       if has_command passmcp-graph; then
@@ -427,7 +460,7 @@ cmd_ai_draft() {
 # agent's hook writes (dot cli hook install wires them); no watcher needed.
 # With the cockpit binary, the table has each session's cost.
 cmd_ai_agent_status() {
-  local hook="${BASH_SOURCE[0]%/*}/../../../cli/libexec/hook.sh" costs rc=0
+  local costs program rc=0
   if [[ " $* " == *" --watch "* ]]; then
     ai_status_watch "$@"
     return
@@ -436,13 +469,13 @@ cmd_ai_agent_status() {
     ai_status_fleet "$@"
     return
   fi
-  if [[ " $* " == *" --json "* ]] || ! has_command dot-ai-tui; then
-    bash "$hook" --status --live "$@"
+  if [[ " $* " == *" --json "* ]] || ! program="$(ai_program)"; then
+    dot_ask cli hook status --live "$@"
     return
   fi
   costs="$(mktemp "${TMPDIR:-/tmp}/dot-ai-costs.XXXXXX")" || return 1
-  dot-ai-tui cost --by session --tsv >"$costs" 2>/dev/null || :
-  bash "$hook" --status --live --costs "$costs" "$@" || rc=$?
+  "$program" cost --by session --tsv >"$costs" 2>/dev/null || :
+  dot_ask cli hook status --live --costs "$costs" "$@" || rc=$?
   rm -f "$costs"
   return "$rc"
 }

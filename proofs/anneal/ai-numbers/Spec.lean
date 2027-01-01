@@ -10,7 +10,7 @@ public import Init.Core
 @[expose] public section
 
 /-! What must hold of the numbers of `dot ai`
-(`defaults/dot_local/share/dot-ai-tui/src/decide.rs`), whatever they are given.
+(`defaults/dot_local/share/dot-ai/src/decide.rs`), whatever they are given.
 
 A claim says what may and may not come out; it does not repeat the code. -/
 

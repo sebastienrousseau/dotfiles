@@ -35,7 +35,8 @@ rm -r "$H/.local/share/chezmoi"
 assert_exit_code 1 "tree '$WORK/checkout'"
 
 test_start "the_theme_scripts_of_a_mise_install_read_its_themes"
-trace_copy "$REPO_ROOT/scripts/theme" "$INSTALL/scripts/theme"
+mkdir -p "$INSTALL/plugins/theme"
+trace_copy "$REPO_ROOT/plugins/theme/libexec" "$INSTALL/plugins/theme/libexec"
 trace_copy "$REPO_ROOT/lib" "$INSTALL/"
 trace_copy "$REPO_ROOT/bin" "$INSTALL/"
 trace_copy "$REPO_ROOT/.chezmoiroot" "$INSTALL/"
@@ -46,7 +47,7 @@ for d in "$INSTALL" "$H/.dotfiles"; do
 done
 printf '[themes.installed-dark]\n[themes.installed-light]\n' >"$INSTALL/defaults/.theme-manifest/themes.toml"
 printf '[themes.outdated-dark]\n[themes.outdated-light]\n' >"$H/.dotfiles/defaults/.theme-manifest/themes.toml"
-out="$(env -u DOTFILES_DIR -u CHEZMOI_SOURCE_DIR HOME="$H" NO_COLOR=1 bash "$INSTALL/scripts/theme/switch.sh" list </dev/null 2>&1)"
+out="$(env -u DOTFILES_DIR -u CHEZMOI_SOURCE_DIR HOME="$H" NO_COLOR=1 bash "$INSTALL/plugins/theme/libexec/switch.sh" list </dev/null 2>&1)"
 assert_contains "installed" "$out" "dot theme list has the installed themes"
 assert_false "[[ \"\$out\" == *outdated* ]]" "and none of the old checkout's"
 

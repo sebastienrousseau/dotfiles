@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2034 # SANDBOX_ENV is cli_sandbox.sh's
 # `dot system show` (plugins/system/libexec/system/host.sh) and `dot system
-# settings show` (scripts/tuning/show.sh), on fixtures of /proc, /sys and
+# settings show` (plugins/system/libexec/tuning/show.sh), on fixtures of /proc, /sys and
 # /etc and stubs of the macOS tools.
 set -uo pipefail
 

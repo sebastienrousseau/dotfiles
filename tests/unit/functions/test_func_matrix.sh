@@ -109,16 +109,16 @@ export FRAMES=60
 while IFS='|' read -r options code pause; do
   # shellcheck disable=SC2086
   on_tty "$WORK/stubs:$WORK/host" "x" $options
-  assert_contains $'\e['"38;5;$code" "$OUT" "matrix $options draws in its colour"
+  assert_contains $'\e['"$code" "$OUT" "matrix $options draws in its colour"
   assert_contains "<cursor back>" "$OUT" "and gives the cursor back"
   assert_equals "$pause" "$(head -n 1 "$WORK/sleeps")" "at its speed"
 done <<'EOF'
-|46m|0.04
---color purple --slow|55m|0.08
---color red --fast|196m|0.02
---color blue|33m|0.04
---color white|15m|0.04
---color yellow|226m|0.04
+|32m|0.04
+--color purple --slow|35m|0.08
+--color red --fast|31m|0.02
+--color blue|34m|0.04
+--color white|37m|0.04
+--color yellow|33m|0.04
 --rainbow||0.04
 EOF
 
@@ -129,7 +129,7 @@ test_start "matrix_moves_each_drop_down"
 # column and row.
 drawn() {
   bash -c 'source "$1"; _matrix_draw "<c>" "$2"' _ "$FUNC_FILE" "$1" |
-    LC_ALL=C sed $'s/\033\\[38;5;[0-9]*m/<rainbow>/g; s/\033\\[\\([0-9;]*\\)H/\\\n\\1/g' |
+    LC_ALL=C sed $'s/\033\\[3[1-6]m/<rainbow>/g; s/\033\\[\\([0-9;]*\\)H/\\\n\\1/g' |
     LC_ALL=C sed -n 's/^\([0-9;]*\)<\(.*\)>.*/\1 \2/p' | sort -t ';' -k 2n -k 1n | tr '\n' ','
 }
 assert_equals "1;5 c,1;6 c,1;7 c,2;5 c,2;6 c," "$(printf '3 9 5 2\n3 9 6 2\n3 9 7 2\n3 9 8 2\n' | drawn 0 | tr ',' '\n' | sort | tr '\n' ',')" \
@@ -167,7 +167,7 @@ def type_line(line):
 type_line('. "%s"; modes="$(stty -g)"; echo rea""dy' % function)
 wait_for(b"ready")
 type_line("matrix")
-print("draws" if wait_for(b"38;5;46m") else "draws nothing")
+print("draws" if wait_for(b"\x1b[32m") else "draws nothing")
 seen = b""
 os.write(fd, keys.encode().decode("unicode_escape").encode())
 print("cursor back" if wait_for(b"<cursor back>") else "still drawing")

@@ -29,5 +29,5 @@ All operational state stays on your machine, under `$XDG_STATE_HOME/dot` (`~/.lo
 
 ## Transcripts and Secrets
 
-- `dot-ai-tui` reads local agent transcripts on disk solely to report cost and sessions, and keeps your threads in `~/.local/state/dot-ai`. It sends nothing itself: the agents you talk to contact their own services.
+- `dot-ai` reads local agent transcripts on disk solely to report cost and sessions, and keeps your threads in `~/.local/state/dot/ai`. It sends nothing itself: the agents you talk to contact their own services.
 - Secrets managed through `dot secret` are encrypted locally (macOS Keychain, `pass`, or `age`) and redacted from `dot` logs and shell history filters.

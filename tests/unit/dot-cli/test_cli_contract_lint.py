@@ -274,6 +274,11 @@ class Entries(Fixture):
 
     @needs_jsonschema
     def test_only_a_fallback_entry_may_declare_no_command(self):
+        path = self.manifest("top")
+        text = path.read_text()
+        rest = text[text.index("[[aliases]]"):]
+        head = text[:text.index("[[objects]]")].replace("[entry]", "commands = []\n\n[entry]")
+        path.write_text(head + rest)
         self.edit("top", "fallback = true\n", "")
         self.assert_refused("top: schema: commands")
 

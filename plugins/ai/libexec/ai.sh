@@ -33,6 +33,8 @@ source "$SCRIPT_DIR/ai/status.sh"
 source "$SCRIPT_DIR/ai/doctor.sh"
 # shellcheck source=../../../lib/dot/fleet-hosts.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/fleet-hosts.sh"
+# shellcheck source-path=SCRIPTDIR source=ai/program.sh
+source "$SCRIPT_DIR/ai/program.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/fleet.sh
 source "$SCRIPT_DIR/ai/fleet.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/pattern-file.sh
@@ -42,7 +44,7 @@ source "$SCRIPT_DIR/ai/pattern-file.sh"
 
 PATTERN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai/patterns"
 AI_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/ai"
-AI_STATUS_TTL="${DOTFILES_AI_STATUS_TTL:-300}"
+AI_STATUS_TTL="${DOT_AI_STATUS_TTL:-${DOTFILES_AI_STATUS_TTL:-300}}"
 AI_STATUS_CACHE_FILE="${AI_CACHE_DIR}/status.tsv"
 
 # Fallback to source tree if patterns don't exist in config (common in CI).
@@ -106,15 +108,15 @@ _ai_refresh_status_cache() {
   local total=${#ai_entries[@]}
   ui_spinner_start "Probing $total AI tools (cached for ${AI_STATUS_TTL}s)"
 
-  local jobs="${DOTFILES_AI_PROBE_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
+  local jobs="${DOT_AI_PROBE_JOBS:-${DOTFILES_AI_PROBE_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}}"
   local probe_dir
   probe_dir="$(mktemp -d)"
 
   local i=0
-  local entry category role name bin desc
+  local entry category name bin desc
   local indexed=()
   for entry in "${ai_entries[@]}"; do
-    IFS="|" read -r category role name bin desc <<<"$entry"
+    IFS="|" read -r category _ name bin desc <<<"$entry"
     indexed+=("$i|$bin")
     i=$((i + 1))
   done
@@ -164,22 +166,11 @@ cmd_ai_status() {
     _ai_refresh_status_cache "${ai_clis[@]}"
   fi
 
-  local -a installed=() missing=()
+  local installed=0 missing=0
   _ai_status_rows "${ai_clis[@]}"
-  # Offer to install missing providers via mise
-  _ai_offer_install
-
   echo ""
-  if [ ${#installed[@]} -eq 0 ]; then
-    ui_warn "No AI CLIs installed"
-  elif [[ ! -t 0 || ! -t 1 || "${DOTFILES_NONINTERACTIVE:-0}" == "1" || "${DOTFILES_NO_TUI:-0}" == "1" ||
-    "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
-    return 0
-  elif has_command gum; then
-    _ai_launch_menu
-  else
-    ui_info "Tip" "Install gum for interactive launcher: mise use -g gum"
-  fi
+  ((installed > 0)) || ui_warn "No AI CLIs installed"
+  ((missing == 0)) || ui_info "To add one" "dot ai install NAME"
 }
 
 # cmd_ai_setup / cmd_ai_query / cmd_ai_install live in plugins/ai/libexec/ai/ai-commands.sh.

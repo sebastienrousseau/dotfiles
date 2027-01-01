@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Every colour of the dot programs is edited here, and only here. Then run
+# `make colours`: it checks what can be read, and writes the files that the
+# programs and tmux take. `make check-colours` changes nothing.
+#
+# A theme of the person comes before all of this (dot theme set).
+
+# What must hold, as WCAG 2.2 counts it. `apart` is the least distance (CIELAB)
+# between two colours that mean something; below 15 they pass for the same.
+[limits]
+edge = 3.0
+apart = 15.0
+
+# The grounds that text is measured on where a program does not know the
+# terminal's own: plain, Catppuccin, and Solarized or Dracula.
+[grounds]
+dark = ["#000000", "#1e1e2e", "#282a36"]
+light = ["#ffffff", "#eff1f5", "#fdf6e3"]
+
+# Apple's system colours, from its Human Interface Guidelines (system colour
+# table, update of 9 June 2025), with its values for increased contrast:
+# https://developer.apple.com/design/human-interface-guidelines/color
+[system]
+red    = { light = "#ff383c", dark = "#ff4245", light_contrast = "#e9152d", dark_contrast = "#ff6165" }
+orange = { light = "#ff8d28", dark = "#ff9230", light_contrast = "#c55300", dark_contrast = "#ffa056" }
+yellow = { light = "#ffcc00", dark = "#ffd600", light_contrast = "#a16a00", dark_contrast = "#fedf43" }
+green  = { light = "#34c759", dark = "#30d158", light_contrast = "#008932", dark_contrast = "#4ad968" }
+mint   = { light = "#00c8b3", dark = "#00dac3", light_contrast = "#008575", dark_contrast = "#54dfcb" }
+teal   = { light = "#00c3d0", dark = "#00d2e0", light_contrast = "#008198", dark_contrast = "#3bddec" }
+cyan   = { light = "#00c0e8", dark = "#3cd3fe", light_contrast = "#007eae", dark_contrast = "#6dd9ff" }
+blue   = { light = "#0088ff", dark = "#0091ff", light_contrast = "#1e6ef4", dark_contrast = "#5cb8ff" }
+indigo = { light = "#6155f5", dark = "#6d7cff", light_contrast = "#564ade", dark_contrast = "#a7aaff" }
+purple = { light = "#cb30e0", dark = "#db34f2", light_contrast = "#b02fc2", dark_contrast = "#ea8dff" }
+pink   = { light = "#ff2d55", dark = "#ff375f", light_contrast = "#e7124d", dark_contrast = "#ff8ac4" }
+brown  = { light = "#ac7f5e", dark = "#b78a66", light_contrast = "#956d51", dark_contrast = "#dba679" }
+
+# Which system colour has which meaning, where no theme is set and the
+# computer is no Beonux. Each is moved in lightness until text is at 7:1.
+[roles]
+ACCENT = "indigo"
+SUCCESS = "green"
+WARNING = "yellow"
+ERROR = "red"
+INFO = "blue"
+# To tell projects apart: none of the hues that say how something went.
+PROJECT1 = "cyan"
+PROJECT2 = "purple"
+PROJECT3 = "brown"
+
+# Quiet text, and the ground of a raised card.
+[quiet]
+dark = "#a0a0bc"
+light = "#5a5a75"
+
+[raised]
+dark = "#2a2a36"
+light = "#eceaf4"
+
+# The bars of tmux: labels in white, on Apple's values for increased contrast.
+# `colour` is for the blocks at the right, so no session has it.
+[bar]
+label = "#ffffff"
+colour = "cyan"
+alert = "pink"
+activity = "orange"
+frame = ["#000000", "#ffffff"]
+
+# A Beonux: Dusk and Porcelain, from the tokens of its design system
+# (/usr/share/beonux/theme/tokens.json). They are its own values, so nothing
+# moves them: they are only checked. ACCENT and QUIET go one step further than
+# in its windows, because here they are also text on RAISED. The projects have
+# the hues of its icons, moved in lightness to 7:1.
+[beonux.dark]
+BG       = "#0D0D18"
+ACCENT   = "#ACB2FF"
+SUCCESS  = "#5AD08F"
+WARNING  = "#F2B451"
+ERROR    = "#FF8D80"
+INFO     = "#B4B4CE"
+PROJECT1 = "#45B9CF"
+PROJECT2 = "#FF81B4"
+PROJECT3 = "#BA98FF"
+QUIET    = "#B4B4CE"
+EDGE     = "#7E80A8"
+RAISED   = "#1D1E33"
+
+[beonux.light]
+BG       = "#F2ECE3"
+ACCENT   = "#3E429A"
+SUCCESS  = "#175933"
+WARNING  = "#724300"
+ERROR    = "#961F17"
+INFO     = "#4A403A"
+PROJECT1 = "#005669"
+PROJECT2 = "#9A0C53"
+PROJECT3 = "#4135C1"
+QUIET    = "#4A403A"
+EDGE     = "#85776B"
+RAISED   = "#FFFFFF"
+
+# The websites and the manual: a Beonux, too. ACCENT, QUIET, BG and
+# RAISED are those above; `edge` is the border of a control, at 4.5:1; these are the surfaces and inks of a page beside them,
+# from the same tokens. `stage` is the dark ground of the top bar and the hero,
+# the same in light and in dark.
+[web.dark]
+band = "#16172A"
+sunken = "#1F2036"
+rule = "#2F3150"
+edge = "#8688B0"
+ink = "#F1F0F8"
+ink_soft = "#D2D2E2"
+
+[web.light]
+band = "#E9E2D7"
+sunken = "#E9E2D7"
+rule = "#D8CEC0"
+edge = "#6E6155"
+ink = "#2A2320"
+ink_soft = "#3A322D"
+
+[web.stage]
+deep = "#080810"
+line = "#4A4C70"

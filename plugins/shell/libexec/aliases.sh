@@ -9,20 +9,12 @@ set -euo pipefail
 # Guard: only define functions, do not execute on source
 # These functions are sourced by tools.sh for dispatch.
 
-alias_manifest_path() {
-  local src_dir
-  src_dir="$(require_source_dir)"
-  printf "%s\n" "$src_dir/scripts/diagnostics/aliases-manifest.sh"
-}
-
+# emit_alias_manifest: every alias as name, value, file and line, by tabs.
 emit_alias_manifest() {
-  local manifest
-  manifest="$(alias_manifest_path)"
-  if [[ ! -x "$manifest" ]]; then
-    die "Alias manifest script not found: $manifest"
-  fi
-  # Its folder too: it looks in the default ones only.
-  bash "$manifest" "${manifest%/scripts/diagnostics/*}"
+  local src_dir manifest="${BASH_SOURCE[0]%/*}/aliases-manifest.sh"
+  [[ -f "$manifest" ]] || die "Alias manifest script not found: $manifest"
+  src_dir="$(require_source_dir)" || return 1
+  bash "$manifest" "$src_dir"
 }
 
 alias_tier_enabled() {
@@ -78,7 +70,7 @@ _aliases_search() {
 _aliases_why_deprecation() {
   local alias_name="$1" src_dir deprecations_file _a replacement remove_in note
   src_dir="$(require_source_dir)"
-  deprecations_file="$src_dir/scripts/dot/data/alias-deprecations.tsv"
+  deprecations_file="$src_dir/plugins/shell/data/alias-deprecations.tsv"
   [[ -f "$deprecations_file" ]] || return 0
   deprecation="$(awk -F'\t' -v a="$alias_name" 'BEGIN{IGNORECASE=0} $1 !~ /^#/ && $1==a {print $0; exit}' "$deprecations_file")"
   [[ -n "$deprecation" ]] || return 0
@@ -158,11 +150,11 @@ _aliases_cheatsheet() {
     esac
   done
   if [[ "$out" == "-" ]]; then
-    bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh"
+    bash "$src_dir/plugins/shell/libexec/aliases-cheatsheet.sh"
   else
     ui_header "Alias Cheatsheet"
     mkdir -p "$(dirname "$out")"
-    bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh" >"$out"
+    bash "$src_dir/plugins/shell/libexec/aliases-cheatsheet.sh" >"$out"
     ui_ok "Generated" "$out"
   fi
 }
@@ -206,6 +198,16 @@ _aliases_tiers() {
   _aliases_tier "$buckets" svn "svn bucket"
 }
 
+# _aliases_listed [--tsv|TERM]: all of them, for a person or for a program, or
+# those that a term finds.
+_aliases_listed() {
+  case "${1:-}" in
+    "") _aliases_list ;;
+    --tsv) emit_alias_manifest ;;
+    *) _aliases_search "$@" ;;
+  esac
+}
+
 cmd_aliases() {
   local subcommand="${1:-list}"
   shift || true
@@ -213,7 +215,7 @@ cmd_aliases() {
   # `list <term>` and `stats --tiers` are how `dot shell alias list` and
   # `dot shell alias status` reach search and tiers (ADR-020).
   case "$subcommand" in
-    list) if [[ $# -gt 0 ]]; then _aliases_search "$@"; else _aliases_list; fi ;;
+    list) _aliases_listed "$@" ;;
     search) _aliases_search "$@" ;;
     why) _aliases_why "$@" ;;
     stats) if [[ "${1:-}" == --tiers ]]; then _aliases_tiers; else _aliases_stats; fi ;;

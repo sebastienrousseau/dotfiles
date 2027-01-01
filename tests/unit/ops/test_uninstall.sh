@@ -23,14 +23,14 @@ trap 'rm -rf "$WORK"' EXIT
 MANAGED=(
   .dotfiles/README.md .config/chezmoi/chezmoi.toml .config/chezmoi/chezmoistate.boltdb
   .local/share/chezmoi/README.md .cache/chezmoi/x
-  .local/bin/dot .local/bin/dot-ai .local/bin/dot-theme-sync .local/bin/tour
+  .local/bin/dot .local/bin/dot-theme-sync .local/bin/tour
   .local/bin/ai_core .local/bin/ai-update .local/bin/antigravity
   .local/bin/git-ai-commit .local/bin/git-ai-diff
   .cache/dotfiles/x .cache/zsh/x .cache/bash/x
   .local/state/dotfiles/x .local/state/dot/cli/x .local/share/dotfiles.log
   .local/share/zsh/completions/_dot .local/share/bash-completion/completions/dot
   .config/fish/completions/dot.fish .local/share/dot/completions/dot.ps1
-  .local/share/man/man1/dot.1 .local/share/man/man1/dot-doctor.1
+  .local/share/man/man1/dot.1 .local/share/man/man1/dot-doctor.1dot
   .zshrc.zwc .config/zsh/.zshrc.zwc .config/zsh/rc.d/10-env.zsh.zwc .config/shell/aliases.sh.zwc
 )
 # nushell's completions.nu stays: config.nu sources it, and nushell does not
@@ -75,7 +75,7 @@ fresh_home() {
   checkout "$home/.local/share/chezmoi"
   # A generated domain page carries the project's version stamp.
   printf '.TH DOT-DOCTOR 1 "2026-12-02" "dotfiles v0.2.562" "User Commands"\n' \
-    >"$home/.local/share/man/man1/dot-doctor.1"
+    >"$home/.local/share/man/man1/dot-doctor.1dot"
   printf '%s\n' "$home"
 }
 

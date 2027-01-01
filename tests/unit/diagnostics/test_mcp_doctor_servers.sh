@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 # Behavioural coverage for the *per-server* policy checks in
-# scripts/diagnostics/mcp-doctor.sh: launcher allowlist, filesystem scope,
+# plugins/mcp/libexec/mcp-doctor.sh: launcher allowlist, filesystem scope,
 # risky args, forbidden default servers, transport trust, HTTPS/OAuth
 # requirements, auth-profile compatibility, env placeholders, required
 # tokens, npx pinning, package-lock and registry conformance.
@@ -18,7 +18,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-DOCTOR="$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
+DOCTOR="$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

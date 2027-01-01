@@ -10,7 +10,7 @@
 #   * defaults/dot_config/git/allowed_signers.tmpl is rendered and every
 #     entry is parsed by ssh-keygen.
 #   * tools/release/package-policy-bundles.sh builds a bundle in a sandbox.
-#   * scripts/diagnostics/mcp-doctor.sh enforces the shipped MCP policy,
+#   * plugins/mcp/libexec/mcp-doctor.sh enforces the shipped MCP policy,
 #     package lock and pins against the shipped config and tampered copies.
 #
 #   * the summary and scan steps of the security workflows run with stand-ins;
@@ -227,7 +227,7 @@ MCP_CONFIG_SHIPPED="$REPO_ROOT/defaults/dot_config/claude/mcp_servers.json"
 MCP_POLICY_SHIPPED="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-policy.json"
 mcp_doctor() { # <config> [policy]
   sandboxed MCP_CONFIG="$1" MCP_POLICY_CONFIG="${2:-$MCP_POLICY_SHIPPED}" \
-    "$REAL_BASH" "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict >"$LOG" 2>&1
+    "$REAL_BASH" "$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh" --strict >"$LOG" 2>&1
 }
 
 test_start "mcp_shipped_config_passes_the_strict_policy"

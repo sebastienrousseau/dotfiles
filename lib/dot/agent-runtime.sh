@@ -63,13 +63,14 @@ dot_rt_backend() {
 }
 
 # dot_rt_name_rule: what dot_rt_name_ok asks, for whoever refuses a name.
-dot_rt_name_rule() { printf 'a name is 1 to 32 of a-z 0-9 - _, and does not start with -'; }
+dot_rt_name_rule() { printf 'a name is 1 to 48 of A-Z a-z 0-9 - _, and does not start with -'; }
 
-# dot_rt_name_ok NAME: hc's rule, 1-32 of a-z 0-9 - _, which tmux takes too;
+# dot_rt_name_ok NAME: 1-48 of A-Z a-z 0-9 - _, which tmux takes as it is
+# (herdr-core takes no capitals: dot_rt_agent_name gives it small letters);
 # but one that starts with - is an option to whoever is given it.
 dot_rt_name_ok() {
   local LC_ALL=C # elsewhere [a-z] has é in it
-  [[ "$1" =~ ^[a-z0-9_][a-z0-9_-]{0,31}$ ]]
+  [[ "$1" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,47}$ ]]
 }
 
 # _dot_rt_one NAME: whether tmux can take "=NAME:" for one session: without a
@@ -95,14 +96,58 @@ dot_rt_live() {
 # dot_rt_names BACKEND: the same, and none when the runtime did not say.
 dot_rt_names() { dot_rt_live "$1" || true; }
 
-# dot_rt_free_name BACKEND BASE: BASE-1, BASE-2, ... the first not in use.
+# dot_rt_repo_slug NAME: the repository in at most 10 letters: as it is when it fits,
+# else the beginning and up to five letters of its last word (docs/SESSIONS.md).
+dot_rt_repo_slug() {
+  local name tail
+  name="$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cs 'a-z0-9' '-')"
+  name="${name#-}" name="${name%-}"
+  if [[ ${#name} -gt 10 && "$name" == *-* ]]; then
+    tail="${name##*-}" tail="${tail:0:5}" name="${name%-*}"
+    name="${name:0:$((9 - ${#tail}))}"
+    name="${name%-}-$tail"
+  fi
+  name="${name:0:10}"
+  printf '%s' "${name:-workspace}"
+}
+
+# dot_rt_agent_name BACKEND CODE DIR [ROLE]: CODE-repository[-role], the name of
+# an agent's session (docs/SESSIONS.md); outside a repository the folder gives it.
+dot_rt_agent_name() {
+  local dir name
+  dir="$(git -C "${3:-.}" rev-parse --show-toplevel 2>/dev/null)" || dir="$(cd "${3:-.}" && pwd)" || dir=""
+  name="$2-$(dot_rt_repo_slug "${dir##*/}")${4:+-$4}"
+  [[ "$1" != hc ]] || name="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+  printf '%s' "$name"
+}
+
+# dot_rt_free_name BACKEND BASE: BASE, BASE-2, BASE-3, ... the first not in use.
 dot_rt_free_name() {
-  local names n=1
+  local names n=1 name="$2"
   names=$'\n'"$(dot_rt_names "$1")"$'\n'
-  while [[ "$names" == *$'\n'"$2-$n"$'\n'* ]]; do
+  while [[ "$names" == *$'\n'"$name"$'\n'* ]]; do
     n=$((n + 1))
+    name="$2-$n"
   done
-  printf '%s-%d' "$2" "$n"
+  printf '%s' "$name"
+}
+
+# The roles of an agent, as a session's name ends (docs/SESSIONS.md).
+_DOT_RT_ROLES="boss human orch plan arch ui code edit test review debug perf sec data api ops release monitor docs eval search shell"
+
+# dot_rt_role_ok ROLE: whether it is one of them.
+dot_rt_role_ok() { [[ "$1" =~ ^[a-z]+$ && " $_DOT_RT_ROLES " == *" $1 "* ]]; }
+
+# _dot_rt_mark_agent NAME DIR: that tmux session NAME holds an agent, in
+# which repository (a name may stand for two), as what (_DOT_RT_ROLE), and
+# whether in the sandbox (_DOT_RT_SANDBOX=on): docs/SESSIONS.md.
+_dot_rt_mark_agent() {
+  local dir
+  _dot_rt_tmux set-option -q -t "=$1:" @dot_agent 1
+  [[ -z "${_DOT_RT_ROLE:-}" ]] || _dot_rt_tmux set-option -q -t "=$1:" @dot_role "$_DOT_RT_ROLE"
+  [[ "${_DOT_RT_SANDBOX:-}" != on ]] || _dot_rt_tmux set-option -q -t "=$1:" @dot_sandbox on
+  dir="$(git -C "$2" rev-parse --show-toplevel 2>/dev/null)" || dir="$(cd "$2" && pwd)" || return 0
+  _dot_rt_tmux set-option -q -t "=$1:" @dot_repo "$dir"
 }
 
 # dot_rt_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when
@@ -120,7 +165,7 @@ dot_rt_start() {
     # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
     _dot_rt_tmux new-session -d -s "$name" ${cwd:+-c "${cwd//[#]/##}"} "$@" || return
     _dot_rt_mark "$name" ge "$since"
-    [[ "$kind" != agent ]] || _dot_rt_tmux set-option -q -t "=$name:" @dot_agent 1
+    [[ "$kind" != agent ]] || _dot_rt_mark_agent "$name" "${cwd:-.}"
   fi
 }
 
@@ -247,10 +292,11 @@ _dot_rt_tmux_wait() {
   done
 }
 
-# dot_rt_ready BACKEND NAME TIMEOUT: wait up to TIMEOUT seconds for the
+# dot_rt_ready BACKEND NAME TIMEOUT [PROMPT]: wait up to TIMEOUT seconds for the
 # agent in NAME to report its first state, so text sent next is not typed
 # into a program still starting; 1 when it never did (send anyway: an
-# agent without hooks never reports).
+# agent without hooks never reports). In tmux such an agent is ready as soon
+# as a line of its screen begins with PROMPT.
 dot_rt_ready() {
   local deadline=$((SECONDS + $3))
   if [[ "$1" == hc ]]; then
@@ -260,9 +306,18 @@ dot_rt_ready() {
   while :; do
     _dot_rt_session_state "$2"
     [[ "$RT_STATE" == running ]] || return 0
+    ! _dot_rt_shows "$2" "${4:-}" || return 0
     ((SECONDS < deadline)) || return 1
     sleep "${DOT_RT_POLL:-1}"
   done
+}
+
+# _dot_rt_shows NAME TEXT: whether a line on the screen of NAME begins so.
+_dot_rt_shows() {
+  local screen
+  [[ -n "$2" ]] || return 1
+  screen=$'\n'"$(_dot_rt_tmux capture-pane -p -t "=$1:" 2>/dev/null)"
+  [[ "$screen" == *$'\n'"$2"* ]]
 }
 
 # _dot_rt_tmux_agents: the sessions dot started an agent in.

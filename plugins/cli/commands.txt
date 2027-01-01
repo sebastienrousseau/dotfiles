@@ -7,11 +7,11 @@ dom|cli|list||plugins, updates, completions
 obj|cli completion|show||shell completion scripts
 obj|cli registry|show||the plugin registry
 obj|cli hook|status||agent hook events (agent-event.v1)
-cmd|cli list|@cli list|read|Installed plugins
+cmd|cli list|@cli list|read|Installed plugins, and the parts that are off
 cmd|cli show|@cli show|read|One plugin in detail
-cmd|cli install|@cli install|write|Install a plugin
+cmd|cli install|@cli install|write|Install a plugin, or switch a part of dot on
 cmd|cli update|@cli update|write|Update one installed plugin, or all of them
-cmd|cli remove|@cli remove|write|Remove a plugin dot installed
+cmd|cli remove|@cli remove|write|Remove a plugin dot installed, or switch a part off
 cmd|cli verify|@cli verify|read|Check installed plugins against what was published
 cmd|cli new|@cli new|write|Create a plugin that runs, in a checkout
 cmd|cli completion show|@cli completion show|read|Print a completion script
@@ -43,6 +43,10 @@ usage|cli new|<name> [--lang bash|go|rust] [--dir <checkout>]
 usage|cli completion show|<bash|zsh|fish|nu|pwsh>
 usage|cli registry set|<url>
 flag|cli hook status|json|||Print the sessions as cli/agent-event.v1
+flag|cli hook status|live|||Only the sessions of the last 24 hours
+flag|cli hook status|costs||file|Add what each session cost, from this table
+flag|cli hook status|unwired|||Name the agents that do not report to dot yet
+flag|cli hook status|broken|||Name the agents whose hook calls a dot that is gone
 usage|cli hook run|[--agent <id>] [<payload>]
 pass|cli hook run|options||
 pass|cli hook check|options||

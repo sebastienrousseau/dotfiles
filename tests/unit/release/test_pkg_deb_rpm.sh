@@ -50,13 +50,15 @@ test_start "build_deb_stage_only_produces_valid_fhs_and_control"
 mkdir -p "$WORK/src"
 cp "$REPO_ROOT/LICENSE-MIT" "$WORK/src/"
 cat >"$WORK/src/Makefile" <<'EOF'
+COMMAND ?= dot
+BASHCOMPDIR ?= $(PREFIX)/share/bash-completion/completions
 install:
 	mkdir -p "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(BASHCOMPDIR)" "$(DESTDIR)$(PREFIX)/share/man/man1"
-	printf '#!/usr/bin/env bash\necho 0.2.570\n' >"$(DESTDIR)$(PREFIX)/bin/dot"
-	chmod 0755 "$(DESTDIR)$(PREFIX)/bin/dot"
-	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/dot.1"
-	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/dot-ai.1"
-	echo complete >"$(DESTDIR)$(BASHCOMPDIR)/dot"
+	printf '#!/usr/bin/env bash\necho 0.2.570\n' >"$(DESTDIR)$(PREFIX)/bin/$(COMMAND)"
+	chmod 0755 "$(DESTDIR)$(PREFIX)/bin/$(COMMAND)"
+	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/$(COMMAND).1"
+	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/dot-ai.1dot"
+	echo complete >"$(DESTDIR)$(BASHCOMPDIR)/$(COMMAND)"
 	cp LICENSE-MIT "$(DESTDIR)$(DOCDIR)/"
 	echo changes >"$(DESTDIR)$(DOCDIR)/CHANGELOG.md"
 EOF
@@ -77,7 +79,7 @@ assert_equals " -- Sebastien Rousseau <sebastienrousseau@users.noreply.github.co
   "$(gzip -dc "$doc/changelog.gz" | tail -n 1)" "dated by the commit, not the build"
 assert_equals "$(sed -n '/^Permission is hereby/,$p' "$REPO_ROOT/LICENSE-MIT")" \
   "$(sed -n '/^License: Expat$/,$p' "$doc/copyright" | sed '1d; s/^ \.$//; s/^ //')" "and the whole of the MIT licence"
-assert_equals "dot-ai.1.gz dot.1.gz" "$(LC_ALL=C ls "$staged/usr/share/man/man1" | paste -sd' ' -)" "man pages are compressed"
+assert_equals "dot-ai.1dot.gz dot.1.gz" "$(LC_ALL=C ls "$staged/usr/share/man/man1" | paste -sd' ' -)" "man pages are compressed"
 assert_equals "/etc/bash_completion.d/dot" "$(cat "$staged/DEBIAN/conffiles")" "an edit to the file in /etc outlives an upgrade"
 assert_true '[[ -f "$staged/etc/bash_completion.d/dot" ]]' "which the package has"
 size="$(sed -n 's/^Installed-Size: //p' "$staged/DEBIAN/control")"
@@ -88,7 +90,8 @@ debian="$(SOURCE_DATE_EPOCH=1700000000 bash "$REPO_ROOT/pkg/deb/build-deb.sh" --
 assert_equals "$WORK/source/debian" "$debian" "the folder is named"
 assert_equals "changelog control copyright rules source watch" "$(LC_ALL=C ls "$debian" | paste -sd' ' -)" "with what Debian asks for"
 assert_equals "dotfiles-cli (0.2.570-1) unstable; urgency=medium" "$(head -n 1 "$debian/changelog")" "a revision of the package"
-assert_equals "$(sed -n '/^Recommends/,$p' "$staged/DEBIAN/control")" "$(sed -n '/^Recommends/,$p' "$debian/control")" "it needs what our own package needs"
+assert_equals "$(sed -n '/^Recommends/,$p' "$staged/DEBIAN/control")" "$(sed -n '/^Recommends/,/^ Dual-licensed/p' "$debian/control")" "it needs what our own package needs"
+assert_contains "The command is dot-cli, since graphviz has dot." "$(cat "$debian/control")" "and says how the command is called"
 assert_contains 'git (>= 2.34), ${misc:Depends}' "$(cat "$debian/control")" "the helper's needs are left to the helper"
 # make reads the rules; dh and dpkg, which a Mac or an Arch does not have, are
 # stand-ins, and the install is the archive's own.
@@ -100,7 +103,7 @@ cp -R "$WORK/src/." "$debian" "$WORK/build/" 2>/dev/null
 assert_equals "dh binary" "$(cd "$WORK/build" && PATH="$WORK/debhelper:$PATH" make -s -f debian/rules binary)" "every target goes to dh"
 assert_exit_code 0 "cd '$WORK/build' && PATH='$WORK/debhelper:$PATH' make -s -f debian/rules override_dh_auto_install"
 assert_equals "" "$(find "$WORK/build/debian/dotfiles-cli" -name 'LICENSE-*')" "Debian has the licences already"
-assert_dir_exists "$WORK/build/debian/dotfiles-cli/etc/bash_completion.d" "the completion is out of the way of Debian's own"
+assert_file_exists "$WORK/build/debian/dotfiles-cli/usr/share/bash-completion/completions/dot-cli" "the completion is beside that of Graphviz"
 
 test_start "a_distribution_gets_a_spec_that_names_the_release"
 : >"$WORK/dot-0.2.570.tar.gz"

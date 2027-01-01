@@ -34,7 +34,7 @@ if command -v chezmoi >/dev/null 2>&1; then
       --destination "$tmp/cm-home" managed 2>/dev/null | sort
   }
   # The bundle takes a checkout's tracked files only, so a git-ignored file
-  # in the source (a local `go build` of dot-ui or dot-ai-tui) is not part
+  # in the source (a local `go build` of dot-ui or dot-ai) is not part
   # of what the checkout ships: leave its target out of the comparison.
   ignored_targets() {
     git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 || return 0
@@ -131,7 +131,7 @@ rc=0
 HOME="$entry_home" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 DOTFILES_SHOW_LOGO=0 \
   "$entry_root/usr/local/bin/dot" fleet policy show </dev/null >"$entry_home/out" 2>&1 || rc=$?
 assert_equals "0" "$rc" "dot fleet policy show finds agent-profiles.json from a make install"
-# dot doctor times shell startup with scripts/diagnostics/../../benches/bench.sh.
+# dot doctor times shell startup with plugins/doctor/libexec/../../../benches/bench.sh.
 # Without benches/ in the install, bash exits 127 and doctor reported
 # "nothing measured (hyperfine or jq failed)" on every packaged install.
 # With no hyperfine on PATH the bench runs and exits 2: nothing measured.
@@ -141,7 +141,7 @@ test_start "stage_ships_the_startup_bench"
 # only bash before its tool check, so bash runs by absolute path.
 rc=0
 no_tools="$(mktemp -d -t dot-stage-path.XXXXXX)"
-PATH="$no_tools" "$BASH" "$entry_root/usr/local/lib/dotfiles/scripts/diagnostics/../../benches/bench.sh" \
+PATH="$no_tools" "$BASH" "$entry_root/usr/local/lib/dotfiles/plugins/doctor/libexec/../../../benches/bench.sh" \
   </dev/null >/dev/null 2>&1 || rc=$?
 assert_equals "2" "$rc" "doctor's startup bench runs from a make install"
 rm -rf "$entry_home" "$entry_root" "$no_tools"

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091
-# scripts/security/ssh-cert.sh against stub ssh-keygen and step commands:
+# plugins/secret/libexec/ssh-cert.sh against stub ssh-keygen and step commands:
 # issue signs with step-ca when a CA URL is set, else with the local CA key,
 # and explains the choice when there is neither; status tells a valid
 # certificate from an expired one; revoke tells the CA and deletes the file.
@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-CERT_SCRIPT="$REPO_ROOT/scripts/security/ssh-cert.sh"
+CERT_SCRIPT="$REPO_ROOT/plugins/secret/libexec/ssh-cert.sh"
 WORK="$(mktemp -d -t dot-ssh-cert.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 SSH="$WORK/home/.ssh"

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural coverage for scripts/diagnostics/perf.sh: the per-tool timing
+# Behavioural coverage for plugins/doctor/libexec/perf.sh: the per-tool timing
 # reader (--by-tool / --reset), the measurement + scoring path (kept to a
 # single shell and a single run so the suite stays fast), the JSON report,
 # and baseline write / compare / regression reporting.
@@ -16,7 +16,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
+PERF="$REPO_ROOT/plugins/doctor/libexec/perf.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

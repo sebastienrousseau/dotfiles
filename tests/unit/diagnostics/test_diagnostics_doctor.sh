@@ -10,7 +10,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-DOCTOR_FILE="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR_FILE="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
@@ -33,7 +33,7 @@ shell_coverage() {
     _warn() { echo "WARN $1: $2"; }
     cache_base="$HOME/.cache"
     source "$1"
-    _doctor_perf_shell_coverage' _ "$REPO_ROOT/scripts/diagnostics/doctor/performance.sh" 2>&1
+    _doctor_perf_shell_coverage' _ "$REPO_ROOT/plugins/doctor/libexec/diagnose/performance.sh" 2>&1
 }
 test_start "doctor_recognizes_powershell_cached_init"
 printf 'Get-DotfilesCachedInit starship\n' >"$PS_TMP/home/.config/powershell/Microsoft.PowerShell_profile.ps1"

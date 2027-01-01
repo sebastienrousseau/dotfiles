@@ -3,10 +3,10 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016
 # Behavioural tests for the three heal.sh component libraries:
-#   scripts/ops/heal-chezmoi.sh  create_pre_heal_backup, heal_chezmoi_drift
-#   scripts/ops/heal-system.sh   heal_broken_symlinks, heal_missing_critical_files,
+#   plugins/doctor/libexec/heal-chezmoi.sh  create_pre_heal_backup, heal_chezmoi_drift
+#   plugins/doctor/libexec/heal-system.sh   heal_broken_symlinks, heal_missing_critical_files,
 #                                heal_missing_xdg_dirs
-#   scripts/ops/heal-tools.sh    detect_pkg_manager, install_package,
+#   plugins/doctor/libexec/heal-tools.sh    detect_pkg_manager, install_package,
 #                                _mise_tool_specs, _install_with_mise, _do_install
 #
 # Each case sources the libraries the way heal.sh does (ui.sh, utils.sh, the
@@ -33,9 +33,9 @@ FIXTURE_ROOT="$WORK/fixture-repo"
 MANIFEST="$REPO_ROOT/security/remote-installers.sha256"
 
 test_start "heal_components_exist"
-assert_file_exists "$REPO_ROOT/scripts/ops/heal-chezmoi.sh" "heal-chezmoi.sh exists"
-assert_file_exists "$REPO_ROOT/scripts/ops/heal-system.sh" "heal-system.sh exists"
-assert_file_exists "$REPO_ROOT/scripts/ops/heal-tools.sh" "heal-tools.sh exists"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/heal-chezmoi.sh" "heal-chezmoi.sh exists"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/heal-system.sh" "heal-system.sh exists"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/heal-tools.sh" "heal-tools.sh exists"
 
 # Core utilities only: host package managers, mise and chezmoi stay invisible.
 mkdir -p "$TOOLS" "$STUBS"
@@ -104,9 +104,9 @@ heal() {
       log_step() { ui_section "$*"; }
       log_dry() { printf "DRY: %s\n" "$*"; }
       persist_log() { mkdir -p "${HEAL_LOG%/*}"; printf "%s\n" "$*" >>"$HEAL_LOG"; }
-      source "$1/scripts/ops/heal-tools.sh"
-      source "$1/scripts/ops/heal-system.sh"
-      source "$1/scripts/ops/heal-chezmoi.sh"
+      source "$1/plugins/doctor/libexec/heal-tools.sh"
+      source "$1/plugins/doctor/libexec/heal-system.sh"
+      source "$1/plugins/doctor/libexec/heal-chezmoi.sh"
       rc=0
       eval "$3" || rc=$?
       printf "ISSUES=%s FIXES=%s\n" "$ISSUES_FOUND" "$FIXES_APPLIED"
@@ -137,8 +137,8 @@ exit 0'
 # ===========================================================================
 test_start "create_pre_heal_backup_runs_rollback"
 reset_home
-mkdir -p "$FIXTURE_ROOT/scripts/ops"
-printf '#!/usr/bin/env bash\nprintf "rollback %%s\\n" "$*" >>"%s"\n' "$CALLS" >"$FIXTURE_ROOT/scripts/ops/rollback.sh"
+mkdir -p "$FIXTURE_ROOT/plugins/doctor/libexec"
+printf '#!/usr/bin/env bash\nprintf "rollback %%s\\n" "$*" >>"%s"\n' "$CALLS" >"$FIXTURE_ROOT/plugins/doctor/libexec/rollback.sh"
 heal create_pre_heal_backup
 assert_equals "0" "$?" "the rollback-backed backup succeeds"
 assert_contains "rollback backup pre_heal" "$(calls)" "rollback.sh takes the backup"

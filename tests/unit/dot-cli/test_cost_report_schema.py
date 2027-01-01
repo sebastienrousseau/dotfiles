@@ -4,7 +4,7 @@
 """What `dot ai cost show --json` prints is ai/cost-report.v1.
 
 The cockpit's own tests keep its report for a fixed set of transcripts in
-defaults/dot_local/share/dot-ai-tui/tests/data/cost-report.json (and fail when
+defaults/dot_local/share/dot-ai/tests/data/cost-report.json (and fail when
 it is stale); this validates that report against
 schemas/cli/ai-cost-report.v1.schema.json, and checks the schema refuses
 what the report must never carry.
@@ -19,7 +19,7 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = json.loads((ROOT / "schemas/cli/ai-cost-report.v1.schema.json").read_text())
-REPORT = json.loads((ROOT / "defaults/dot_local/share/dot-ai-tui/tests/data/cost-report.json").read_text())
+REPORT = json.loads((ROOT / "defaults/dot_local/share/dot-ai/tests/data/cost-report.json").read_text())
 VALIDATOR = Draft202012Validator(SCHEMA)
 
 

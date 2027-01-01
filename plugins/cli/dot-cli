@@ -18,6 +18,15 @@ cli_registry() {
   exec bash "$_CLI_DIR/libexec/registry.sh" registry "$@"
 }
 
+# cli_hook_status OPTION...: what each session last said, or the agents whose
+# hook is missing (--unwired) or calls a dot that is gone (--broken).
+cli_hook_status() {
+  case "${1:-}" in
+    --unwired | --broken) exec bash "$_CLI_DIR/libexec/hook-install.sh" "${1#--}" "${@:2}" ;;
+  esac
+  exec bash "$_CLI_DIR/libexec/hook.sh" --status "$@"
+}
+
 # cli_object OBJECT VERB ARGS... — completion and registry spellings, and
 # `list --available`, which lists the registry rather than what is installed.
 cli_object() {
@@ -28,13 +37,27 @@ cli_object() {
     "registry set") cli_registry set-url "${@:3}" ;;
     "hook run") exec bash "$_CLI_DIR/libexec/hook.sh" "${@:3}" ;;
     "hook check") exec bash "$_CLI_DIR/libexec/hook-check.sh" "${@:3}" ;;
-    "hook status") exec bash "$_CLI_DIR/libexec/hook.sh" --status "${@:3}" ;;
+    "hook status") cli_hook_status "${@:3}" ;;
     "hook install") exec bash "$_CLI_DIR/libexec/hook-install.sh" install "${@:3}" ;;
     "hook remove") exec bash "$_CLI_DIR/libexec/hook-install.sh" remove "${@:3}" ;;
   esac
 }
 
+# cli_part install|remove ARGS...: a part that comes with dot is switched on or
+# off. Any other name is a module of the registry, and so is one of a part when
+# such a module is installed: it must stay possible to remove it.
+cli_part() {
+  local arg
+  for arg in "${@:2}"; do
+    [[ "$arg" != -* ]] || continue
+    [[ "$arg" =~ ^[a-z]+$ && -f "$_CLI_DIR/../$arg/dot-plugin.toml" ]] || return 0
+    [[ ! -e "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/modules/$arg/installed.json" ]] || return 0
+    exec bash "$_CLI_DIR/libexec/parts.sh" "$@"
+  done
+}
+
 cli_object "$@"
+case "${1:-}" in install | remove) cli_part "$@" ;; esac
 case "${1:-}" in
   list) cli_registry installed "${@:2}" ;;
   show) cli_registry info "${@:2}" ;;

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# lib/dot/theme-nvim.sh: dot-theme-sync addresses only Neovim servers this
+# plugins/theme/libexec/sync/nvim.sh: dot-theme-sync addresses only Neovim servers this
 # user owns, and never splices a theme value into Lua unless it is a plain
 # name. Real UNIX sockets are bound under a sandbox runtime dir and TMPDIR.
 # shellcheck disable=SC1090,SC1091,SC2016,SC2034
@@ -24,7 +24,7 @@ bind "$WORK/tmp/nvimXYZ/0"
 bind "$WORK/tmp/nvim.other/def/nvim.300.0"
 : >"$RUN/nvim.400.0"
 
-source "$REPO_ROOT/lib/dot/theme-nvim.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/nvim.sh"
 
 test_start "nvim_sockets_lists_owned_linux_and_macos_servers"
 assert_equals "$RUN/nvim.100.0"$'\n'"$WORK/tmp/nvim.fixture/abc123/nvim.200.0" \
@@ -54,7 +54,7 @@ assert_equals "$RUN/nvim.100.0" "$(_theme_own_nvim_sockets "$RUN")" "a socket we
 test_start "nvim_sockets_owned_by_someone_else_are_skipped"
 _theme_nvim_owns() { [[ "$1" != "$RUN/nvim.100.0" && -O "$1" ]]; }
 assert_equals "$MAC/nvim.200.0" "$(_theme_own_nvim_sockets "$RUN")" "a foreign socket in our dir is skipped"
-source "$REPO_ROOT/lib/dot/theme-nvim.sh"
+source "$REPO_ROOT/plugins/theme/libexec/sync/nvim.sh"
 
 test_start "nvim_owns_checks_the_real_owner"
 assert_true "_theme_nvim_owns '$RUN'" "our directory"

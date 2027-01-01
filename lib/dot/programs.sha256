@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# The programs that have a repository of their own, and which file of each this
+# release installs: the SHA-256, two spaces, the address. One line for each
+# system. install-go-helper.sh installs a file only when it has this digest.
+# A program that is not here comes from the release of the dotfiles.
+1e8f323f182007602f44a7396b9304eaa4acfffcb68bbfcbe08b7ce0376b7ee3  https://github.com/sebastienrousseau/dot-ai/releases/download/v0.2.583/dot-ai-0.2.583-darwin-amd64.tar.gz
+f54023e2268b2a14f0f7115bf5cf7cd9cc60d3b7fc61a8d1580e5cef2c8e25a2  https://github.com/sebastienrousseau/dot-ai/releases/download/v0.2.583/dot-ai-0.2.583-darwin-arm64.tar.gz
+584a0a551ad0ef85d1d0fbf1fb97658cbb4b3b9375cb2f7b6ee2ea11d0a42fc7  https://github.com/sebastienrousseau/dot-ai/releases/download/v0.2.583/dot-ai-0.2.583-linux-amd64.tar.gz
+8fd34b353e5d09b734bf60094d8103fdd35b22607db5d05eceb4f33a21f8aae0  https://github.com/sebastienrousseau/dot-ai/releases/download/v0.2.583/dot-ai-0.2.583-linux-arm64.tar.gz
+08dc6adef31e9508f3e9aac620d7902d981cf529118c63900bf382ac8b771a9d  https://github.com/sebastienrousseau/dot-mcp/releases/download/v0.2.583/dot-mcp-0.2.583-darwin-amd64.tar.gz
+96ced1679a61bfaab85aa7250b2b6fb0cf82387a1d9974c0c2835f4d8d6c73ac  https://github.com/sebastienrousseau/dot-mcp/releases/download/v0.2.583/dot-mcp-0.2.583-darwin-arm64.tar.gz
+c5ea5bd05ad5d682806f95a3b5867236570bda6bafaa11ea284ccd354eca4f80  https://github.com/sebastienrousseau/dot-mcp/releases/download/v0.2.583/dot-mcp-0.2.583-linux-amd64.tar.gz
+dd9bb4b73c8db5062c527eb46b0f43f56847d7cafded8a5648c0f9dc082fc1d3  https://github.com/sebastienrousseau/dot-mcp/releases/download/v0.2.583/dot-mcp-0.2.583-linux-arm64.tar.gz
+e233eb419bb4a3dc27d69f3d8abd6d86b0488adf709f16bcec86de05614a841f  https://github.com/sebastienrousseau/dot-policy/releases/download/v0.2.583/dot-policy-0.2.583-darwin-amd64.tar.gz
+b9ace9abab09e548be3df6ac997bb5fdba1c262793f35384c9d04e0789b6536a  https://github.com/sebastienrousseau/dot-policy/releases/download/v0.2.583/dot-policy-0.2.583-darwin-arm64.tar.gz
+bfdd0d85e393ddaaa361d5b77bc197c88126bd58bd2f1c8a3b2b1ec9d5af126e  https://github.com/sebastienrousseau/dot-policy/releases/download/v0.2.583/dot-policy-0.2.583-linux-amd64.tar.gz
+5221635a9abb27cb0c7b4acab92b8e58de1c7df3b8868961acffb247c4c5fbca  https://github.com/sebastienrousseau/dot-policy/releases/download/v0.2.583/dot-policy-0.2.583-linux-arm64.tar.gz
+19cb3b4e2e3d6b3fda165d744156927f8fa4b4d59c65a0f1da90056f4dd90c58  https://github.com/sebastienrousseau/dot-ui/releases/download/v0.2.583/dot-ui-0.2.583-darwin-amd64.tar.gz
+0f86cfced65156f848db322a596f7fe2d49d42e1265bc8b480e71a96286ee302  https://github.com/sebastienrousseau/dot-ui/releases/download/v0.2.583/dot-ui-0.2.583-darwin-arm64.tar.gz
+4ad20821a83a2a96f85d8e3443c2d2b6788e3a836da5383f1cbbdf6ca876d0f5  https://github.com/sebastienrousseau/dot-ui/releases/download/v0.2.583/dot-ui-0.2.583-linux-amd64.tar.gz
+92608acf918189ee2eb0304f8a565b92a70df51f1aba63baa997a91e7acab7bc  https://github.com/sebastienrousseau/dot-ui/releases/download/v0.2.583/dot-ui-0.2.583-linux-arm64.tar.gz

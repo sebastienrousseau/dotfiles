@@ -5,7 +5,7 @@ a new mutation engine. The legacy theme path remains authoritative at runtime.
 
 ## Rendered configuration baselines
 
-Run `python3 scripts/theme/check-render-goldens.py` to render and compare the
+Run `python3 plugins/theme/libexec/check-render-goldens.py` to render and compare the
 checked-in fixtures in `tests/fixtures/theme-render/`, one per combination of:
 Ghostty, Kitty, Alacritty, WezTerm, Foot, tmux, the Neovim colour scheme and
 the Neovim lualine theme; Maui and Berlin; light and dark; macOS,

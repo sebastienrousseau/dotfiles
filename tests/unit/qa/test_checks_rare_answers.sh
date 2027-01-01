@@ -48,7 +48,7 @@ with_functions plugins/config/libexec/lint.sh cmd_lint 'require_source_dir() { p
 assert_equals "64|unknown lint mode 'other'" "$RC|$OUT" "and nothing is checked"
 
 test_start "a_kernel_setting_that_cannot_be_kept_is_reported"
-with_functions scripts/tuning/linux.sh persist_settings 'PROFILE=server; tuning_linux() { echo "Memory|vm.swappiness|10"; }; ui_err() { echo "$2"; }; sudo() { cat >written; return "$ANSWER"; }
+with_functions plugins/system/libexec/tuning/linux.sh persist_settings 'PROFILE=server; tuning_linux() { echo "Memory|vm.swappiness|10"; }; ui_err() { echo "$2"; }; sudo() { cat >written; return "$ANSWER"; }
   ANSWER=0; persist_settings; tail -n 2 written; ANSWER=1; persist_settings; echo "went on"'
 assert_equals "1|# Memory
 vm.swappiness = 10

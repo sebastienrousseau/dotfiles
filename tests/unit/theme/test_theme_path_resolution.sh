@@ -18,9 +18,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-SWITCH="$REPO_ROOT/scripts/theme/switch.sh"
-WALLPAPER_SYNC="$REPO_ROOT/scripts/theme/wallpaper-sync.sh"
-THEME_SYNC="$REPO_ROOT/bin/dot-theme-sync"
+SWITCH="$REPO_ROOT/plugins/theme/libexec/switch.sh"
+WALLPAPER_SYNC="$REPO_ROOT/plugins/theme/libexec/wallpaper-sync.sh"
+THEME_SYNC="$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 
 # --- Synthesize a sandboxed chezmoi-root layout ----------------------------
 # Layout matches the real v0.2.503 repo: .chezmoiroot at the top says

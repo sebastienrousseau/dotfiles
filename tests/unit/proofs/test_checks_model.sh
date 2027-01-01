@@ -18,30 +18,32 @@ trap 'rm -rf "${WORK:?}"' EXIT
 export HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data"
 export XDG_STATE_HOME="$WORK/state" XDG_CACHE_HOME="$WORK/cache" NO_COLOR=1 DOTFILES_SHOW_LOGO=0
 mkdir -p "$HOME"
-mkdir -p "$WORK/tree/scripts/diagnostics"
+mkdir -p "$WORK/tree/plugins/"{doctor,shell,security}/libexec "$WORK/tree/plugins/shell/data"
 ln -s "$REPO_ROOT/lib" "$WORK/tree/lib"
-ln -s "$REPO_ROOT/scripts/diagnostics/doctor" "$WORK/tree/scripts/diagnostics/doctor"
-ln -s "$REPO_ROOT/scripts/security" "$WORK/tree/scripts/security"
+ln -s "$REPO_ROOT/plugins/doctor/libexec/diagnose" "$WORK/tree/plugins/doctor/libexec/diagnose"
+ln -s "$REPO_ROOT/plugins/doctor/libexec/check-cmd.sh" "$WORK/tree/plugins/doctor/libexec/check-cmd.sh"
+ln -s "$REPO_ROOT/plugins/security/libexec/settings.sh" "$WORK/tree/plugins/security/libexec/settings.sh"
 
-# without_main SCRIPT FROM: a copy in WORK/tree without its lines from FROM on,
+# without_main PART/SCRIPT FROM: a copy in WORK/tree without its lines from FROM on,
 # which run it, so that its functions can be called.
 without_main() {
-  local copy="$WORK/tree/scripts/diagnostics/$1.sh"
-  cp "$REPO_ROOT/scripts/diagnostics/$1.sh" "$WORK/whole"
+  local file="plugins/${1%/*}/libexec/${1##*/}.sh"
+  local copy="$WORK/tree/$file"
+  cp "$REPO_ROOT/$file" "$WORK/whole"
   sed "/^$2\$/,\$d" "$WORK/whole" >"$copy"
 }
-without_main health _health_main
-without_main doctor _doctor_main
-without_main alias-governance _gov_main
-without_main security-score print_header
+without_main doctor/health _health_main
+without_main doctor/diagnose _doctor_main
+without_main shell/alias-governance _gov_main
+without_main security/security-score print_header
 
 health() (
-  source "$WORK/tree/scripts/diagnostics/health.sh" --json
+  source "$WORK/tree/plugins/doctor/libexec/health.sh" --json
   run_checks() { for result in $results; do check a "$result" b; done; }
   _health_main
 )
 doctor() (
-  source "$WORK/tree/scripts/diagnostics/doctor.sh"
+  source "$WORK/tree/plugins/doctor/libexec/diagnose.sh"
   for section in $(compgen -A function _doctor_); do
     case "$section" in
       _doctor_main | _doctor_summary) ;;
@@ -55,7 +57,7 @@ doctor() (
 test_start "health_json_holds_a_message_as_it_is"
 message='C:\path "quoted" \n'
 got="$(
-  source "$WORK/tree/scripts/diagnostics/health.sh" --json
+  source "$WORK/tree/plugins/doctor/libexec/health.sh" --json
   run_checks() { check 'a\b' warn "$message"; }
   _health_main 2>/dev/null
 )"
@@ -71,6 +73,10 @@ checks_row() {
   [[ "$one" == "$other" ]] || one="$one, and doctor $other"
   printf '%s\t%s\t%s\n' "$1" "$(score_of "$WORK/out")" "$one"
 }
+test_start "the_scripts_find_all_they_load"
+results=pass
+assert_equals "" "$({ health && doctor; } 2>&1 >/dev/null | grep -F "No such file")" "in the copy"
+
 test_start "the_checks_add_up_as_in_the_model"
 proof_replay checks checks_row
 
@@ -83,7 +89,7 @@ points_row() { # inside the subshell below, so that the script loads once
   printf '%s\t%s\t%s\n' "$1" "$(score_of "$WORK/out")" "$(sed -n 's/^ *"grade": "\(.*\)",$/\1/p' "$WORK/out")"
 }
 differences="$(
-  source "$WORK/tree/scripts/diagnostics/security-score.sh" --json
+  source "$WORK/tree/plugins/security/libexec/security-score.sh" --json
   set +e
   proof_replay checks-points points_row 2>&1
 )"
@@ -92,7 +98,7 @@ assert_equals "" "$(grep -A9 'Actual' <<<"$differences")" "no row differs"
 
 version_row() { printf '%s\t%s\t%s\n' "$1" "$2" "$(version_ge "v$1" "$2" && echo yes || echo no)"; }
 test_start "versions_compare_as_in_the_model"
-source "$WORK/tree/scripts/diagnostics/alias-governance.sh"
+source "$WORK/tree/plugins/shell/libexec/alias-governance.sh"
 set +e
 proof_replay versions version_row
 

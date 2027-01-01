@@ -6,16 +6,68 @@
 schema = "cli/manifest.v1"
 name = "top"
 domain = "top"
-version = "0.2.582"
+version = "0.2.583"
 summary = "what the machine and its agents are doing"
 default = "tui"
-# `dot top` alone prints a status card; it has no other command. Usage by
-# model, agent and project is `dot ai cost show`.
-commands = []
+# `dot top` alone is the live view, or a status card. What was spent, by model,
+# agent and project, is `dot ai cost show`.
 
 [entry]
 command = "dot-top"
 fallback = true
+
+[[objects]]
+name = "record"
+summary = "recordings of the machine and its agents"
+default = "show"
+
+[[objects]]
+name = "report"
+summary = "what each agent did and took"
+default = "show"
+
+[[commands]]
+object = "record"
+verb = "start"
+effect = "write"
+summary = "Record until ctrl+c; keeps 30 days"
+
+[[commands]]
+object = "record"
+verb = "show"
+effect = "read"
+output = "top/record.v1"
+summary = "Go through the recordings on the same screen"
+
+[[commands.flags]]
+long = "days"
+value = "number"
+summary = "The last N days, 1 (today) to 30"
+
+[[commands.flags]]
+long = "json"
+summary = "List the recorded days as JSON (top/record.v1)"
+
+[[commands]]
+object = "report"
+verb = "show"
+effect = "read"
+output = "top/report.v1"
+summary = "What each agent did and took, from the recordings"
+
+[[commands.flags]]
+long = "by"
+value = "group"
+summary = "By agent (the default), model or project"
+
+[[commands.flags]]
+long = "days"
+value = "number"
+summary = "The last N days, 1 (today) to 30"
+
+[[commands.flags]]
+long = "json"
+summary = "Print it as JSON (top/report.v1)"
 
 [[aliases]]
 name = "intelligence"

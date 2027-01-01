@@ -10,13 +10,25 @@
 .local/bin/standards-sync
 # `dot ai cost show --runs` took its place in 0.2.577.
 .claude/skills/vibe/tools/delegate-report
-# dot-ui and dot-ai-tui are Rust programs from 0.2.581 on: their Go sources go.
+# dot-ui is a Rust program from 0.2.581 on: its Go sources go.
 .local/share/dot-ui/*.go
 .local/share/dot-ui/go.*
 .local/share/dot-ui/testdata
+# dot-ai-tui is dot-ai from 0.2.583 on: what dot put in its folder goes.
 .local/share/dot-ai-tui/*.go
 .local/share/dot-ai-tui/go.*
 .local/share/dot-ai-tui/testdata
+.local/share/dot-ai-tui/src
+.local/share/dot-ai-tui/man
+.local/share/dot-ai-tui/benches
+.local/share/dot-ai-tui/fuzz
+.local/share/dot-ai-tui/tests
+.local/share/dot-ai-tui/clippy.toml
+.local/share/dot-ai-tui/rustfmt.toml
+.local/share/dot-ai-tui/Cargo.*
+.local/share/dot-ai-tui/FEATURES.md
+.local/share/dot-ai-tui/README.md
+.local/share/dot-ai-tui/LICENSE-*
 # What older releases installed and this one does not (.chezmoitemplates/
 # dropped-files), where it is still exactly as we shipped it. The apply that
 # removes one saves it first, like any file it changes: `dot doctor rollback`.

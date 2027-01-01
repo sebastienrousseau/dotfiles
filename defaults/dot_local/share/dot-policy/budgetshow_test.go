@@ -127,11 +127,11 @@ func TestBudgetShowRefusesABadPolicyAndArguments(t *testing.T) {
 
 func TestCostBySessionRunsTheCostReport(t *testing.T) {
 	f := newFixture(t, "")
-	bin := f.write("bin/dot-ai-tui", "#!/bin/sh\nprintf '%s\\n' \"$*\" >\"$0.args\"\nprintf 'claude/a\\t1.5\\nodd line\\n'\n")
+	bin := f.write("bin/dot-ai", "#!/bin/sh\nprintf '%s\\n' \"$*\" >\"$0.args\"\nprintf 'claude/a\\t1.5\\nodd line\\n'\n")
 	if err := os.Chmod(bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	f.env["DOT_AI_TUI_BIN"] = bin
+	f.env["DOT_AI_BIN"] = bin
 	costs, err := costBySession(func(k string) string { return f.env[k] }, "1")
 	if err != nil || len(costs) != 1 || costs["claude/a"] != 1.5 {
 		t.Fatalf("%v %v", costs, err)
@@ -139,7 +139,7 @@ func TestCostBySessionRunsTheCostReport(t *testing.T) {
 	if args, _ := os.ReadFile(bin + ".args"); string(args) != "cost --by session --days 1 --tsv\n" {
 		t.Fatalf("args: %q", args)
 	}
-	f.env["DOT_AI_TUI_BIN"] = bin + "-missing"
+	f.env["DOT_AI_BIN"] = bin + "-missing"
 	if _, err := costBySession(func(k string) string { return f.env[k] }, "1"); err == nil {
 		t.Fatal("a missing binary gave costs")
 	}

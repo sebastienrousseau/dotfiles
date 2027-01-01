@@ -10,7 +10,7 @@ public import Init.Core
 @[expose] public section
 
 /-! What must hold of the shares of a window and of the order of the threads in
-`dot ai` (`defaults/dot_local/share/dot-ai-tui/src/decide.rs`), and of what is
+`dot ai` (`defaults/dot_local/share/dot-ai/src/decide.rs`), and of what is
 kept when two screens show one thread. Each claim also says that the call
 returns, for every argument there is. -/
 

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2034 # SANDBOX_ENV is cli_sandbox.sh's
 # `dot security status` and `dot security firewall|telemetry|dns|lock|usb
-# show` (scripts/security/settings-show.sh, settings.sh): for each setting a machine where it is
+# show` (plugins/security/libexec/settings-show.sh, settings.sh): for each setting a machine where it is
 # on, one where it is off, and one where it cannot be read, which is unknown
 # and never a pass. Every system tool is a stub; what has none is missing.
 set -uo pipefail

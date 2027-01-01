@@ -71,8 +71,8 @@ assert_equals 0 "$RC" "rc: nothing to regenerate is not a failure"
 
 test_start "prewarm_runs_the_source_prewarm_script"
 with="$WORK/with-src"
-mkdir -p "$with/scripts/ops"
-printf 'echo prewarm-ran\n' >"$with/scripts/ops/prewarm.sh"
+mkdir -p "$with/plugins/shell/libexec"
+printf 'echo prewarm-ran\n' >"$with/plugins/shell/libexec/prewarm.sh"
 XDG_CACHE_HOME="$WORK/no-cache" in_module "$SHELL_MOD" "$with" cmd_prewarm
 assert_equals 0 "$RC" "rc"
 assert_file_contains "$OUT" "prewarm-ran" "the source's prewarm.sh runs"
@@ -96,6 +96,22 @@ chmod +x "$WORK/bin/chezmoi"
 PATH="$WORK/bin:$PATH" in_module "$CONFIG_MOD" "" cmd_status
 assert_equals 2 "$RC" "rc is chezmoi's"
 assert_file_contains "$OUT" "chezmoi: source state is broken" "chezmoi's own message is shown"
+
+test_start "config_status_and_diff_without_a_source_say_what_to_do"
+cat >"$WORK/bin/chezmoi" <<EOF
+#!/usr/bin/env bash
+[[ "\$1" == source-path ]] && echo "$WORK/none" && exit 0
+echo "chezmoi: \$*"
+[[ "\$*" == *--source* ]]
+EOF
+for verb in status diff; do
+  PATH="$WORK/bin:$PATH" in_module "$CONFIG_MOD" "" "cmd_$verb"
+  assert_equals 1 "$RC" "$verb fails"
+  assert_file_contains "$OUT" "dot config init" "and says what sets a source up"
+  assert_not_contains "chezmoi: $verb" "$(cat "$OUT")" "and what chezmoi said is not shown"
+  PATH="$WORK/bin:$PATH" in_module "$CONFIG_MOD" "" "cmd_$verb" --source="$WORK"
+  assert_file_contains "$OUT" "chezmoi: $verb --source=$WORK" "with a source on the command line it is"
+done
 
 test_start "config_cd_without_a_source_fails"
 in_module "$CONFIG_MOD" "" cmd_cd

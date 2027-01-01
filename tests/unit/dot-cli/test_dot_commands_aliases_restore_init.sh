@@ -92,21 +92,24 @@ ERR="$WORK/err.txt"
 # the deprecations table.
 # ---------------------------------------------------------------------------
 ALIAS_SRC="$WORK/alias-src"
-mkdir -p "$ALIAS_SRC/scripts/diagnostics" "$ALIAS_SRC/scripts/dot/data"
-cat >"$ALIAS_SRC/scripts/diagnostics/aliases-manifest.sh" <<EOF
+mkdir -p "$ALIAS_SRC/plugins/shell/libexec" "$ALIAS_SRC/plugins/shell/data"
+cat >"$ALIAS_SRC/plugins/shell/libexec/aliases-manifest.sh" <<EOF
 #!$REAL_BASH
 printf '%s\t%s\t%s\t%s\n' gs 'git status' aliases.sh 12
 printf '%s\t%s\t%s\t%s\n' ll 'eza -l' aliases.sh 20
 printf '%s\t%s\t%s\t%s\n' old 'legacy thing' aliases.sh 30
 EOF
-chmod +x "$ALIAS_SRC/scripts/diagnostics/aliases-manifest.sh"
+chmod +x "$ALIAS_SRC/plugins/shell/libexec/aliases-manifest.sh"
 printf 'old\tnew\tv1.0.0\tuse new instead\n' \
-  >"$ALIAS_SRC/scripts/dot/data/alias-deprecations.tsv"
-cat >"$ALIAS_SRC/scripts/diagnostics/aliases-cheatsheet.sh" <<EOF
+  >"$ALIAS_SRC/plugins/shell/data/alias-deprecations.tsv"
+# The module beside the stand-ins: it starts the scripts of its own folder.
+ln -s "$ALIASES" "$ALIAS_SRC/plugins/shell/libexec/aliases.sh"
+ALIASES="$ALIAS_SRC/plugins/shell/libexec/aliases.sh"
+cat >"$ALIAS_SRC/plugins/shell/libexec/aliases-cheatsheet.sh" <<EOF
 #!$REAL_BASH
 printf '# Cheatsheet\n'
 EOF
-chmod +x "$ALIAS_SRC/scripts/diagnostics/aliases-cheatsheet.sh"
+chmod +x "$ALIAS_SRC/plugins/shell/libexec/aliases-cheatsheet.sh"
 
 # aliases <snippet> — source utils.sh + aliases.sh with the fixture tree as
 # the resolved source dir, then run the snippet. Stdout is captured; stderr

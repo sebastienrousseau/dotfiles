@@ -83,4 +83,39 @@ theorem strict_is_never_softer (parts : List Part) (h : success true parts = tru
   have := h.2 p hp
   cases p <;> simp_all [good]
 
+/-!
+## Which parts of `dot` are on
+
+`dot cli remove` switches a part off and `dot cli install` switches it on
+(`plugins/cli/libexec/parts.sh`); `_dot_table_fragments` of `lib/dot/names.sh`
+reads the commands of those that are on.
+-/
+
+/-- What `dot` itself needs. -/
+def needed (part : String) : Bool := ["cli", "config", "ui"].contains part
+
+/-- The parts whose commands there are, of `all`, with `off` in the file. -/
+def on (off all : List String) : List String :=
+  all.filter fun p => needed p || !off.contains p
+
+/-- `dot cli install PART`: every line but that part's. -/
+def switchOn (off : List String) (part : String) : List String := off.filter (· != part)
+
+/-- **What `dot` needs is there, whatever the file says**, so that a part can
+always be switched on again. -/
+theorem needed_is_always_on (off all : List String) (p : String) (h : p ∈ all)
+    (n : needed p = true) : p ∈ on off all := by
+  simp [on, h, n]
+
+/-- **Switching a part off takes that one alone.** -/
+theorem others_stay_on (off all : List String) (p q : String) (h : q ≠ p) :
+    q ∈ on (p :: off) all ↔ q ∈ on off all := by
+  simp [on, h]
+
+/-- **A part that is switched on again is there**, and the others are as they were. -/
+theorem switched_on_is_there (off all : List String) (p : String) (h : p ∈ all) :
+    p ∈ on (switchOn off p) all ∧ ∀ q, q ≠ p → (q ∈ on (switchOn off p) all ↔ q ∈ on off all) := by
+  refine ⟨by simp [on, switchOn, h], fun q hq => ?_⟩
+  simp [on, switchOn, hq]
+
 end Dotfiles.Parts

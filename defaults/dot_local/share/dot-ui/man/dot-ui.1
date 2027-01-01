@@ -1,0 +1,93 @@
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" Copyright (c) 2015-2026 Sebastien Rousseau
+.TH DOT\-UI 1 "" "dot\-ui @VERSION@" "User Commands"
+.SH NAME
+dot\-ui \- draw the steps, tables and lists of dot
+.SH SYNOPSIS
+.B dot\-ui
+.I command
+.RI [ options ]
+.SH DESCRIPTION
+.B dot\-ui
+draws what the commands of
+.B dot
+say, in the colours of the active theme. Without it they print plain text.
+Without a terminal it draws one still picture.
+.SH COMMANDS
+.TP
+.B run
+Show steps and their state, live, from one JSON event on each line of standard input.
+.TP
+.B table
+Print a table. Each line is a row, its cells separated by the character 0x1f, and the headers come first.
+.TP
+.B pick
+Let a person choose one of the lines of standard input, on the terminal, and print it.
+.SH OPTIONS
+.TP
+.BI \-\-header " TEXT"
+For pick: the line above the list.
+.TP
+.BI \-\-prompt " TEXT"
+For pick: what stands before the search.
+.TP
+.BR \-h ", " \-\-help
+Show the help and exit.
+.TP
+.BR \-v ", " \-\-version
+Print the version and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+It was drawn, or something was chosen.
+.TP
+.B 1
+Nothing was chosen, or the output could not be written.
+.TP
+.B 2
+There is no such command, or no terminal to choose on.
+.TP
+.B 130
+ctrl+c ended the steps.
+.TP
+.B 141
+Whoever read the output is gone.
+.SH ENVIRONMENT
+.TP
+.B DOT_UI_SNAPSHOT
+With 1, draw one still picture.
+.TP
+.B DOT_UI_ACCENT
+The colour of what stands out, as #rgb or #rrggbb.
+.TP
+.B DOT_UI_SUCCESS
+The colour of what worked, as #rgb or #rrggbb.
+.TP
+.B DOT_UI_WARNING
+The colour of a warning, as #rgb or #rrggbb.
+.TP
+.B DOT_UI_ERROR
+The colour of an error, as #rgb or #rrggbb.
+.TP
+.B DOT_UI_INFO
+The colour of a remark, as #rgb or #rrggbb.
+.TP
+.B DOT_UI_BORDER
+The colour of lines, as #rgb or #rrggbb.
+.TP
+.B DOT_UI_BG
+The colour behind the text, which the others must be readable on, as #rgb or #rrggbb.
+.TP
+.B NO_COLOR
+When it is set, no colours are used.
+.TP
+.B CLICOLOR_FORCE
+With 1, colours are used without a terminal too.
+.SH EXAMPLES
+.TP
+.B ls | dot\-ui pick \-\-header Files
+Choose a file and print its name.
+.SH REPORTING BUGS
+https://github.com/sebastienrousseau/dotfiles/issues
+.SH SEE ALSO
+.BR dot (1)

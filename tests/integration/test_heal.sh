@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2030,SC2031
-# Integration tests for scripts/ops/heal.sh
+# Integration tests for plugins/doctor/libexec/heal.sh
 # Tests self-healing capability structure and safety
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
-HEAL_SCRIPT="$REPO_ROOT/scripts/ops/heal.sh"
+HEAL_SCRIPT="$REPO_ROOT/plugins/doctor/libexec/heal.sh"
 
 # ── Script existence and structure ──────────────────────────────
 

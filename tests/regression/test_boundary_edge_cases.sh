@@ -77,7 +77,7 @@ test_start "edge_apply_flock_guard"
 assert_file_contains "$REPO_ROOT/scripts/ops/chezmoi-apply.sh" "flock" "apply must use flock where available"
 
 test_start "edge_rollback_has_lock"
-assert_file_contains "$REPO_ROOT/scripts/ops/rollback.sh" "lock" "rollback must have lock mechanism"
+assert_file_contains "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" "lock" "rollback must have lock mechanism"
 
 # ═══════════════════════════════════════════════════════════════
 # 4. LARGE/DEGENERATE INPUT
@@ -341,7 +341,7 @@ else
 fi
 
 test_start "edge_prewarm_uses_mkdir_p"
-assert_file_contains "$REPO_ROOT/scripts/ops/prewarm.sh" "mkdir -p" "prewarm must use mkdir -p for cache dirs"
+assert_file_contains "$REPO_ROOT/plugins/shell/libexec/prewarm.sh" "mkdir -p" "prewarm must use mkdir -p for cache dirs"
 
 # ═══════════════════════════════════════════════════════════════
 # 17. DEPENDENCY CHECKS — command -v pattern

@@ -6,7 +6,7 @@
 /-!
 # Which of two versions is the newer
 
-`version_ge` of `scripts/diagnostics/alias-governance.sh`, which decides
+`version_ge` of `plugins/shell/libexec/alias-governance.sh`, which decides
 that a deprecated alias has to go: three numbers, compared from the left.
 -/
 

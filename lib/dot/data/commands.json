@@ -522,7 +522,12 @@
       {
        "long": "name",
        "value": "name",
-       "summary": "With --bg: its name (default <agent>-<n>)"
+       "summary": "With --bg: its name (default: docs/SESSIONS.md)"
+      },
+      {
+       "long": "role",
+       "value": "role",
+       "summary": "What it does here, as in CLA-dotfiles-review"
       },
       {
        "long": "cwd",
@@ -1121,7 +1126,7 @@
     {
      "spelling": "cli list",
      "effect": "read",
-     "summary": "Installed plugins",
+     "summary": "Installed plugins, and the parts that are off",
      "built": true
     },
     {
@@ -1134,7 +1139,7 @@
     {
      "spelling": "cli install",
      "effect": "write",
-     "summary": "Install a plugin",
+     "summary": "Install a plugin, or switch a part of dot on",
      "built": true,
      "usage": "<name> [--yes | --dry-run]",
      "flags": [
@@ -1172,7 +1177,7 @@
     {
      "spelling": "cli remove",
      "effect": "write",
-     "summary": "Remove a plugin dot installed",
+     "summary": "Remove a plugin dot installed, or switch a part off",
      "built": true,
      "usage": "<name> [--yes | --dry-run]",
      "flags": [
@@ -1243,6 +1248,23 @@
       {
        "long": "json",
        "summary": "Print the sessions as cli/agent-event.v1"
+      },
+      {
+       "long": "live",
+       "summary": "Only the sessions of the last 24 hours"
+      },
+      {
+       "long": "costs",
+       "value": "file",
+       "summary": "Add what each session cost, from this table"
+      },
+      {
+       "long": "unwired",
+       "summary": "Name the agents that do not report to dot yet"
+      },
+      {
+       "long": "broken",
+       "summary": "Name the agents whose hook calls a dot that is gone"
       }
      ],
      "output": "cli/agent-event.v1"
@@ -3039,7 +3061,13 @@
      "effect": "read",
      "summary": "Aliases and where each is defined; a term searches them",
      "built": true,
-     "usage": "[<text>]"
+     "usage": "[<text>]",
+     "flags": [
+      {
+       "long": "tsv",
+       "summary": "Print name, value, file and line of each, separated by tabs"
+      }
+     ]
     },
     {
      "spelling": "shell alias check",
@@ -3540,8 +3568,67 @@
    "group": "sessions",
    "summary": "what the machine and its agents are doing",
    "default": "tui",
-   "objects": [],
-   "commands": [],
+   "objects": [
+    {
+     "name": "record",
+     "summary": "recordings of the machine and its agents",
+     "default": "show"
+    },
+    {
+     "name": "report",
+     "summary": "what each agent did and took",
+     "default": "show"
+    }
+   ],
+   "commands": [
+    {
+     "spelling": "top record start",
+     "effect": "write",
+     "summary": "Record until ctrl+c; keeps 30 days",
+     "built": true
+    },
+    {
+     "spelling": "top record show",
+     "effect": "read",
+     "summary": "Go through the recordings on the same screen",
+     "built": true,
+     "flags": [
+      {
+       "long": "days",
+       "value": "number",
+       "summary": "The last N days, 1 (today) to 30"
+      },
+      {
+       "long": "json",
+       "summary": "List the recorded days as JSON (top/record.v1)"
+      }
+     ],
+     "output": "top/record.v1"
+    },
+    {
+     "spelling": "top report show",
+     "effect": "read",
+     "summary": "What each agent did and took, from the recordings",
+     "built": true,
+     "flags": [
+      {
+       "long": "by",
+       "value": "group",
+       "summary": "By agent (the default), model or project"
+      },
+      {
+       "long": "days",
+       "value": "number",
+       "summary": "The last N days, 1 (today) to 30"
+      },
+      {
+       "long": "json",
+       "summary": "Print it as JSON (top/report.v1)"
+      }
+     ],
+     "output": "top/report.v1"
+    }
+   ],
    "aliases": [
     {
      "name": "intelligence",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Sourced by scripts/dot/commands/*.sh, scripts/diagnostics/*, scripts/ops/*; inherits set -euo pipefail.
+# Sourced by scripts/dot/commands/*.sh, the plugins, scripts/ops/*; inherits set -euo pipefail.
 ## Dotfiles CLI UI Component Library — Single Source of Truth.
 ##
 ## All CLI output MUST go through these primitives.  No raw printf with
@@ -321,6 +321,8 @@ _ui_export_theme_colors() {
   [[ "${_UI_COLORS_EXPORTED:-0}" == "1" ]] && return 0
   _UI_COLORS_EXPORTED=1
   local file key value
+  # Without a theme of the person's own, a Beonux has its colours.
+  ! command -v beonux-assist >/dev/null 2>&1 || export DOT_UI_BEONUX=1
   file="$(_ui_palette_file)"
   [[ -f "$file" ]] || return 0
   while IFS='=' read -r key value; do
@@ -504,5 +506,5 @@ _ui_load_later ui-progress.sh ui_spinner_start ui_spinner_stop ui_progress ui_ru
 _ui_has_gum() { [[ "$UI_ENABLED" = "1" ]]; }
 _ui_load_later ui-ask.sh ui_can_ask ui_confirm ui_gum_menu_ok ui_not_agreed
 _ui_load_later ui-steps.sh ui_steps_begin ui_step ui_step_progress ui_step_wait ui_steps_end
-_ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end
+_ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end _ui_fold
 unset -f _ui_load_later

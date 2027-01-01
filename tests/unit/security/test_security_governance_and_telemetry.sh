@@ -5,9 +5,9 @@
 # Behavioural coverage for three security-side scripts, all driven with
 # sandbox stubs so nothing on the host is scanned, disabled or re-keyed:
 #
-#   scripts/diagnostics/secret-governance.sh — staged-content secret scan
-#   scripts/security/telemetry-kill.sh       — opt-in telemetry disabling
-#   scripts/secrets/age-init.sh              — age key + chezmoi config setup
+#   plugins/secret/libexec/secret-governance.sh — staged-content secret scan
+#   plugins/security/libexec/telemetry-kill.sh       — opt-in telemetry disabling
+#   plugins/secret/libexec/age-init.sh              — age key + chezmoi config setup
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,9 +15,9 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-GOVERNANCE="$REPO_ROOT/scripts/diagnostics/secret-governance.sh"
-TELEMETRY="$REPO_ROOT/scripts/security/telemetry-kill.sh"
-AGE_INIT="$REPO_ROOT/scripts/secrets/age-init.sh"
+GOVERNANCE="$REPO_ROOT/plugins/secret/libexec/secret-governance.sh"
+TELEMETRY="$REPO_ROOT/plugins/security/libexec/telemetry-kill.sh"
+AGE_INIT="$REPO_ROOT/plugins/secret/libexec/age-init.sh"
 REAL_BASH="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT

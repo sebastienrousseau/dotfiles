@@ -18,7 +18,7 @@ The pages of this manual write `~/.dotfiles` for the source. After an install wi
 | `~/.dotfiles/defaults/.chezmoidata.toml` | Global defaults: theme, profile, version, features, install pins |
 | `~/.dotfiles/defaults/.chezmoidata/hardware.toml` | `[hardware]` defaults and `[machines.<name>]` presets (macbook-t2, surface-pro, geekom-a9) |
 | `~/.dotfiles/defaults/.chezmoidata/keybinds.toml` | Modifier hierarchy matrix |
-| `~/.dotfiles/defaults/.chezmoidata/apple.toml` | **Generated** Apple palette data (`scripts/theme/apple.py --write-data`) |
+| `~/.dotfiles/defaults/.chezmoidata/apple.toml` | **Generated** colours of the tmux bars (`make colours`, from `lib/dot/colour/colours.toml`) |
 | `~/.dotfiles/defaults/.chezmoidata/secrets-patterns.toml` | Atuin `history_filter` patterns |
 | `~/.dotfiles/defaults/.theme-manifest/themes.toml` | **Generated** theme palettes, do not edit |
 | `~/.dotfiles/defaults/.chezmoiignore.tmpl` | Paths excluded from `chezmoi apply`, per OS and feature flag |
@@ -42,7 +42,7 @@ The pages of this manual write `~/.dotfiles` for the source. After an install wi
 An excerpt of `defaults/.chezmoidata.toml`:
 
 ```toml
-dotfiles_version = "0.2.582"
+dotfiles_version = "0.2.583"
 profile = "laptop"
 
 machine = ""
@@ -89,8 +89,8 @@ To change a key for one machine, put it under `[data]` in the per-host file belo
 
 | Key | Default | What it does |
 |:---|:---|:---|
-| `dotfiles_version` | `0.2.582` | Version of these dotfiles. A release sets it; do not change it. |
-| `previous_dotfiles_version` | `0.2.581` | The version before it. A release sets it; do not change it. |
+| `dotfiles_version` | `0.2.583` | Version of these dotfiles. A release sets it; do not change it. |
+| `previous_dotfiles_version` | `0.2.582` | The version before it. A release sets it; do not change it. |
 | `profile` | `laptop` | Kind of machine: `laptop`, `desktop`, `server` or `minimal`. See [Profiles](../../reference/PROFILES.md). |
 | `machine` | empty | Name of a hardware preset in `defaults/.chezmoidata/hardware.toml`, for the screen settings of Niri and Kanshi. |
 | `theme` | `maui-dark` | The palette in use. `dot theme set` writes it. |
@@ -173,7 +173,7 @@ Presets shipped: `macbook-t2`, `surface-pro`, `geekom-a9`. A preset replaces `[h
 
 ## `.theme-manifest/themes.toml` Schema
 
-**Generated: the shipped set by a maintainer (`scripts/theme/rebuild-themes.sh --shipped`), and your own, `~/.local/share/dotfiles/themes.toml`, by `dot theme rebuild`. Both have this shape. Do not edit them by hand.**
+**Generated: the shipped set by a maintainer (`plugins/theme/libexec/rebuild-themes.sh --shipped`), and your own, `~/.local/share/dotfiles/themes.toml`, by `dot theme rebuild`. Both have this shape. Do not edit them by hand.**
 
 ```toml
 [themes.<name>]

@@ -153,7 +153,7 @@ for tool in claude all; do
 done
 
 test_start "the_cockpit_stays_out_of_a_pipe"
-standin "$WORK/tui/dot-ai-tui" 'echo cockpit'
+standin "$WORK/tui/dot-ai" 'echo cockpit'
 assert_equals "plain" "$(PATH="$WORK/tui:$PATH" lib _ai_cockpit)" "the plain list is printed"
 
 test_start "status_fails_when_it_could_not_ask"
@@ -170,18 +170,6 @@ fi
 test_start "start_refuses_an_option_it_does_not_know"
 ai_fn _ai_rt_start_opts --no-such-option claude
 assert_equals "1" "$?" "and does not take it for the agent"
-
-test_start "a_full_roster_offers_nothing_to_install"
-offers() {
-  dot_can_ask() { :; }
-  _ai_can_offer
-}
-missing=(claude)
-ai_fn offers
-assert_equals "0" "$?" "a missing tool is offered"
-missing=()
-ai_fn offers
-assert_equals "1" "$?" "but not none"
 
 test_start "wait_refuses_an_option_it_does_not_know"
 (ulimit -t 5 && ai_fn cmd_ai_wait --no-such-option) >/dev/null 2>&1
@@ -286,8 +274,8 @@ assert_contains "not built" "$out" "and says so"
 # ── dot doctor, config, secret, system ──────────────────────────────────────
 test_start "a_doctor_that_prints_json_warns_of_nothing_else"
 # doctor ARG...: dot doctor, with a stand-in for its script.
-mkdir -p "$WORK/src/scripts/diagnostics"
-echo 'echo ran' >"$WORK/src/scripts/diagnostics/doctor-unified.sh"
+mkdir -p "$WORK/src/plugins/doctor/libexec"
+echo 'echo ran' >"$WORK/src/plugins/doctor/libexec/doctor-unified.sh"
 doctor() {
   (
     source "$REPO_ROOT/plugins/doctor/libexec/doctor.sh"

@@ -187,17 +187,17 @@ assert_true '[[ "$(cp_alias_count "$REPO_ROOT/defaults/.chezmoitemplates/aliases
 # ═══════════════════════════════════════════════════════════════
 
 test_start "critical_doctor_script_exists"
-assert_file_exists "$REPO_ROOT/scripts/diagnostics/doctor.sh" "doctor.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/diagnose.sh" "doctor.sh must exist"
 
 test_start "critical_doctor_syntax"
-cp_out="$(cp_env bash "$REPO_ROOT/scripts/diagnostics/doctor.sh" --json 2>/dev/null)" || true
+cp_out="$(cp_env bash "$REPO_ROOT/plugins/doctor/libexec/diagnose.sh" --json 2>/dev/null)" || true
 assert_contains '"results"' "$cp_out" "doctor runs to its report (--json document with results)"
 
 test_start "critical_health_script_exists"
-assert_file_exists "$REPO_ROOT/scripts/diagnostics/health.sh" "health.sh must exist"
+assert_file_exists "$REPO_ROOT/plugins/doctor/libexec/health.sh" "health.sh must exist"
 
 test_start "critical_smoke_test_syntax"
-cp_out="$(cp_env bash "$REPO_ROOT/scripts/diagnostics/smoke-test.sh" 2>&1)" || true
+cp_out="$(cp_env bash "$REPO_ROOT/plugins/doctor/libexec/smoke-test.sh" 2>&1)" || true
 assert_true 'grep -qE "([0-9]+ failed +[0-9]+ passed|All [0-9]+ tests passed)" <<<"$cp_out"' "the smoke test runs to its summary"
 
 # ═══════════════════════════════════════════════════════════════
@@ -251,7 +251,7 @@ assert_file_not_exists "$CP_WORK/destructive.spy" "no rm, chezmoi or mv is run w
 
 test_start "critical_prewarm_syntax"
 rm -rf "$CP_WORK/home/.cache"
-cp_env bash "$REPO_ROOT/scripts/ops/prewarm.sh" >/dev/null 2>&1 || true
+cp_env bash "$REPO_ROOT/plugins/shell/libexec/prewarm.sh" >/dev/null 2>&1 || true
 assert_file_contains "$CP_WORK/home/.cache/bash/starship-init.bash" "starship-init-for-bash" "prewarm writes the starship init cache"
 
 cp_apply 1
@@ -327,9 +327,6 @@ assert_file_exists "$REPO_ROOT/bin/dot" "dot executable must exist"
 
 test_start "critical_bin_tour_exists"
 assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_tour" "tour executable must exist"
-
-test_start "critical_bin_dot_ai_exists"
-assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_dot-ai" "dot-ai executable must exist"
 
 test_start "critical_bin_extract_exists"
 assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_extract" "extract executable must exist"

@@ -29,8 +29,6 @@ FALSE_WARNINGS = (
     re.compile(r"news_sitemap: field 'news_publication_date' could not parse date \"\""),
     # Any line of a page that holds "..": a relative link, "cd ../..", an ellipsis.
     re.compile(r"Potential path traversal detected: "),
-    # The link's text is an image with an alt text, which is discernible.
-    re.compile(r"\[a11y\] security/SCORECARD/index\.html . \[2\.4\.4\] <a> has no discernible text: href=https://scorecard\.dev/"),
     # The two summary lines: each finding is judged by itself, the a11y ones
     # above and the quality gate's in its report (FALSE_FINDINGS).
     re.compile(r"\[a11y\] \d+ issue\(s\) across \d+ page\(s\)"),

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Behavioural tests targeting the F1 core mutation survivors across:
-#   scripts/ops/rollback.sh
+#   plugins/doctor/libexec/rollback.sh
 #   plugins/secret/libexec/secret/secrets_provider.sh
 #   plugins/secret/libexec/secrets.sh
 #   bin/dot
@@ -17,7 +17,7 @@ source "$SCRIPT_DIR/../../framework/terminal.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/core-mut-kills.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-# --- 1. scripts/ops/rollback.sh:418 (missing backup/source dir) & :587 (interactive y) ---
+# --- 1. plugins/doctor/libexec/rollback.sh:418 (missing backup/source dir) & :587 (interactive y) ---
 test_start "rollback_restore_file_rejects_missing_backup_dir"
 (
   export HOME="$WORK/rb_home"
@@ -32,7 +32,7 @@ test_start "rollback_restore_file_rejects_missing_backup_dir"
     [[ "$line" == 'main "$@"' ]] && continue
     [[ "$line" == *'SCRIPT_DIR='* ]] && line="SCRIPT_DIR=\"$rb_ops\""
     printf '%s\n' "$line" >>"$rb_copy"
-  done <"$REPO_ROOT/scripts/ops/rollback.sh"
+  done <"$REPO_ROOT/plugins/doctor/libexec/rollback.sh"
   source "$rb_copy"
   restore_file "$WORK/no_such_backup/foo" "$HOME/foo" "$WORK/no_such_backup" >/dev/null 2>&1
 )
@@ -43,10 +43,10 @@ mkdir -p "$WORK/rb_int/.local/share" "$WORK/rb_int/.local/state"
 export XDG_RUNTIME_DIR="$WORK" # the rollback lock is here, not the machine's
 printf 'restored-content\n' >"$WORK/rb_int/.zshrc"
 HOME="$WORK/rb_int" XDG_DATA_HOME="$WORK/rb_int/.local/share" XDG_STATE_HOME="$WORK/rb_int/.local/state" \
-  NO_COLOR=1 bash "$REPO_ROOT/scripts/ops/rollback.sh" backup >/dev/null 2>&1
+  NO_COLOR=1 bash "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" backup >/dev/null 2>&1
 printf 'broken-content\n' >"$WORK/rb_int/.zshrc"
 HOME="$WORK/rb_int" XDG_DATA_HOME="$WORK/rb_int/.local/share" XDG_STATE_HOME="$WORK/rb_int/.local/state" \
-  NO_COLOR=1 at_terminal y bash "$REPO_ROOT/scripts/ops/rollback.sh" rollback-to 1 >/dev/null 2>&1
+  NO_COLOR=1 at_terminal y bash "$REPO_ROOT/plugins/doctor/libexec/rollback.sh" rollback-to 1 >/dev/null 2>&1
 assert_equals 0 $? "interactive y exits 0"
 assert_equals "restored-content" "$(cat "$WORK/rb_int/.zshrc")" "interactive y restores the backed-up file"
 

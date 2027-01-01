@@ -1,0 +1,62 @@
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" Copyright (c) 2015-2026 Sebastien Rousseau
+.TH DOT\-MCP 1 "" "dot\-mcp @VERSION@" "User Commands"
+.SH NAME
+dot\-mcp \- the MCP server of dot
+.SH SYNOPSIS
+.B dot\-mcp
+.I command
+.SH DESCRIPTION
+.B dot\-mcp
+answers AI tools that speak the Model Context Protocol: they ask it about this
+computer and its dotfiles. It reads standard input and writes standard output,
+and listens on no port. Every tool only reads.
+.PP
+AI tools start it as
+.BR "dot mcp serve" .
+.SH COMMANDS
+.TP
+.B serve
+Answer on standard input and output, until the input ends.
+.TP
+.B tools
+Print the tools and resources that it has, as JSON.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Show the help and exit.
+.TP
+.BR \-v ", " \-\-version
+Print the version and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+It worked.
+.TP
+.B 1
+Reading or writing failed; standard error says why.
+.TP
+.B 2
+There is no such command, or none was given.
+.SH ENVIRONMENT
+.TP
+.B MCP_POLICY_CONFIG
+The file of the MCP policy, in place of the one in the checkout or in ~/.config/dotfiles/.
+.TP
+.B MCP_REGISTRY_CONFIG
+The same for the registry of servers.
+.TP
+.B AGENT_PROFILE_CONFIG
+The same for the profiles of agents.
+.SH FILES
+.TP
+.I ~/.config/dotfiles/
+The three files above, when there is no checkout.
+.SH EXAMPLES
+.TP
+.B dot\-mcp tools
+See what an AI tool can ask.
+.SH REPORTING BUGS
+https://github.com/sebastienrousseau/dotfiles/issues
+.SH SEE ALSO
+.BR dot (1)

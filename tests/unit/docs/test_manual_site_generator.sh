@@ -107,7 +107,7 @@ sections:
       - README.md
       - 01-long.md
 YML
-printf '# Overview\n\nWhat *this* `is`.\n\n## Part <one>\n' >"$m/README.md"
+printf '# Overview\n\nWhat *this* `is`.\n\n## Part <one>\n\n## Part two\n' >"$m/README.md"
 printf '# Guides\n\n- a list, not a lead\n' >"$m/02-guides/README.md"
 printf '# Long\n\n%s\n' "$(printf 'word%.0s ' {1..60})" >"$m/02-guides/01-long.md"
 out="$(gen prepare "$m" "$o" /manual/)"
@@ -117,9 +117,9 @@ assert_equals "manual: prepared 4 pages in $o" "$out" "the pages are counted"
 assert_equals "./02-guides/01-long.md ./02-guides/index.md ./index.md ./overview.md" \
   "$(cd "$o" && find . -name '*.md' | sort | paste -sd' ' -)" "a section's README is its index, the root README is the overview"
 test_start "manual_gen_titles_and_descriptions"
-assert_equals ".dotfiles Manual|Overview — .dotfiles Manual" "$(field "$o/index.md" title)|$(field "$o/overview.md" title)" "the landing page has the manual's title"
-assert_equals "What this is.|Guides — the .dotfiles manual." \
-  "$(field "$o/overview.md" description)|$(field "$o/02-guides/index.md" description)" "the lead describes the page, or its title does"
+assert_equals "The .dotfiles Manual: concepts, tutorials, reference|Overview — .dotfiles Manual" "$(field "$o/index.md" title)|$(field "$o/overview.md" title)" "the landing page has the manual's title"
+assert_equals "What this is. Covers Part, Part two. A page of the .dotfiles manual for macOS, Linux, WSL and PowerShell.|Guides. A page of the .dotfiles manual for macOS, Linux, WSL and PowerShell." \
+  "$(field "$o/overview.md" description)|$(field "$o/02-guides/index.md" description)" "the lead describes the page, or what it covers does"
 assert_equals "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…" \
   "$(field "$o/02-guides/01-long.md" description)" "a long lead is cut at a word"
 test_start "manual_gen_eyebrow_and_crumb_name_the_group"
@@ -130,18 +130,18 @@ test_start "manual_gen_pager_follows_the_contents"
 assert_equals "/manual/overview/|/manual/ /manual/02-guides/|/manual/02-guides/" \
   "$(for f in index overview 02-guides/01-long; do field "$o/$f.md" pager | grep -o 'href="[^"]*"' | cut -d'"' -f2 | paste -sd' ' -; done | paste -sd'|' -)" "previous and next, none past the ends"
 test_start "manual_gen_contents_list_escapes_headings"
-assert_equals '<li><a href="#part">Part &lt;one&gt;</a></li>' "$(field "$o/overview.md" toc_items)" "one entry per H2"
+assert_contains '<ul><li><a href="#part">Part &lt;one&gt;</a></li><li><a href="#part-two">Part two</a></li></ul>' "$(field "$o/overview.md" toc)" "one entry per H2"
 
 # ── finalize ─────────────────────────────────────────────────────────────
 site="$WORK/site"
 mkdir -p "$site/a" "$site/b" "$site/c"
 cat >"$site/a/index.html" <<'HTML'
-<html><body><h1 id="a">A</h1><div class="prose"><h2>!!!</h2><h2>Good</h2><h2>Upgrading to 0.2.581</h2><h3>Good</h3></div>
-<nav class="pager"></nav><a href="https://example.com/x">ext</a><a href="#good">ok</a></body></html>
+<html><body><h1 id="a">A</h1><div class="docs-body"><h2>!!!</h2><h2>Good</h2><h2>Upgrading to 0.2.581</h2><h3>Good</h3></div>
+<div class="docs-meta"></div><nav class="pager"></nav><a href="https://example.com/x">ext</a><a href="#good">ok</a></body></html>
 HTML
 printf '<html><body><p>no prose block</p></body></html>\n' >"$site/b/index.html"
 cat >"$site/c/index.html" <<'HTML'
-<html><body><div class="prose"><h2>C</h2></div><nav class="pager"></nav>
+<html><body><div class="docs-body"><h2>C</h2></div><div class="docs-meta"></div><nav class="pager"></nav>
 <a href="#nowhere">x</a><a href="/manual/missing/">x</a><a href="/manual/a/#absent">x</a><a href="/manual/a/?q=1#good">x</a></body></html>
 HTML
 out="$(gen finalize "$site" /manual/)"

@@ -39,7 +39,7 @@
 # in the sandbox so the write lands there.
 #
 # `dot theme set` is NOT in that list, despite an earlier note here saying so.
-# scripts/theme/switch.sh and bin/dot-theme-sync resolve the data file from
+# plugins/theme/libexec/switch.sh and plugins/theme/libexec/dot-theme-sync resolve the data file from
 # CHEZMOI_SOURCE_DIR, then $HOME/.dotfiles, then $HOME/.local/share/chezmoi,
 # and refuse when none exists — verified by pointing $HOME/.dotfiles at a
 # synthetic tree while running the checkout's bin/dot: the synthetic tree was
@@ -104,7 +104,7 @@ fm_sandbox_setup() {
   # never returned under it).
   unset ZDOTDIR
   # XDG_RUNTIME_DIR matters as much as the other four, and is easy to miss
-  # because most commands never touch it. scripts/ops/rollback.sh locks
+  # because most commands never touch it. plugins/doctor/libexec/rollback.sh locks
   # "${XDG_RUNTIME_DIR:-/tmp}/dotfiles-rollback.lock", so leaving it unset
   # sends that lock to a machine-global /tmp path shared by every test
   # process the runner has in flight. When another one holds it, `flock -n`
@@ -290,7 +290,7 @@ fm_repo_copy() {
 }
 
 # fm_repo_copy_aliases — a second, heavier copy that also carries
-# scripts/diagnostics (the alias manifest and cheatsheet generators) and the
+# plugins/shell (the alias manifest and cheatsheet generators) and the
 # chezmoi-tracked alias templates they read. Kept separate from fm_repo_copy
 # because `dot config check` walks whatever is in the tree it is pointed at, and
 # dragging .chezmoitemplates into the lint copy tripled that row's runtime.
@@ -301,7 +301,7 @@ fm_repo_copy_aliases() {
     return 0
   }
   fm_repo_copy "$dest" >/dev/null
-  trace_copy "$REPO_ROOT/scripts/diagnostics" "$dest/scripts/diagnostics" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/plugins/shell" "$dest/plugins/shell" 2>/dev/null || true
   trace_copy "$REPO_ROOT/defaults/.chezmoitemplates" "$dest/defaults/.chezmoitemplates" 2>/dev/null || true
   printf '%s\n' "$dest"
 }

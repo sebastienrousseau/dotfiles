@@ -84,7 +84,7 @@ Structural slots (`c0`/black, `c7`/white, `c8`, `c15`) are computed from the bac
 
 ### Stage 6 — WCAG AAA Contrast Enforcement
 
-`scripts/theme/aaa.py` is the single pass that enforces WCAG AAA. A colour that fails keeps its hue and chroma and moves only in CIELAB lightness, away from the surfaces it is drawn on, until every pairing reaches 7:1:
+`plugins/theme/libexec/aaa.py` is the single pass that enforces WCAG AAA on a theme, with the maths of the colour library (`lib/dot/colour`). A colour that fails keeps its hue and chroma and moves only in CIELAB lightness, away from the surfaces it is drawn on, until every pairing reaches 7:1:
 
 | Text slot | Surface | Minimum Ratio |
 |:---|:---|---:|
@@ -102,7 +102,7 @@ For the accent, the engine moves lightness in Lab space until `accent_text` (bla
 
 ## Wallpaper Discovery
 
-`scripts/theme/rebuild-themes.sh` (run by `dot theme rebuild`) looks for wallpapers in two places:
+`plugins/theme/libexec/rebuild-themes.sh` (run by `dot theme rebuild`) looks for wallpapers in two places:
 
 ### System Wallpapers
 
@@ -140,12 +140,12 @@ Decoded:
 </dict>
 ```
 
-`scripts/theme/merge-wallpaper.sh` combines separate dark+light files into a single dynamic HEIC with this metadata:
+`plugins/theme/libexec/merge-wallpaper.sh` combines separate dark+light files into a single dynamic HEIC with this metadata:
 
 ```sh
-bash scripts/theme/merge-wallpaper.sh           # merge all pairs
-bash scripts/theme/merge-wallpaper.sh macos-tahoe  # merge a specific family
-bash scripts/theme/merge-wallpaper.sh --dry-run # preview
+bash plugins/theme/libexec/merge-wallpaper.sh           # merge all pairs
+bash plugins/theme/libexec/merge-wallpaper.sh macos-tahoe  # merge a specific family
+bash plugins/theme/libexec/merge-wallpaper.sh --dry-run # preview
 ```
 
 macOS then auto-switches the displayed image based on the current Light/Dark mode — no application-level logic required.

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# The background jobs in `dot doctor` (lib/dot/doctor-jobs.sh): quiet when all
+# The background jobs in `dot doctor` (plugins/doctor/libexec/diagnose/jobs.sh): quiet when all
 # is well, and for a job that is not, what is wrong with the command that
 # repairs it. The whole way, from the job to the report of `dot doctor`, is
 # tests/integration/test_upgraded_home.sh; that no job is left out,
@@ -33,7 +33,7 @@ jobs_say() {
     _warn() { echo "warn $1: $2"; }
     _fail() { echo "fail $1: $2"; }
     pretty_path() { local t="~"; printf "%s" "${1/#$HOME/$t}"; }
-    source "$1/lib/dot/doctor-jobs.sh"
+    source "$1/plugins/doctor/libexec/diagnose/jobs.sh"
     _doctor_jobs' _ "$REPO_ROOT" 2>&1
 }
 agent() { # NAME PROGRAM

@@ -53,7 +53,8 @@ These work with every command:
 | `dot ai update` | `--check` | List the pins with a newer release; change nothing |
 | `dot ai update` | `--yes`, `-y` | Update every installed AI tool without asking |
 | `dot ai start` | `--bg` | In its own terminal (herdr-core or tmux) |
-| `dot ai start` | `--name <name>` | With --bg: its name (default <agent>-<n>) |
+| `dot ai start` | `--name <name>` | With --bg: its name (default: docs/SESSIONS.md) |
+| `dot ai start` | `--role <role>` | What it does here, as in CLA-dotfiles-review |
 | `dot ai start` | `--cwd <dir>` | With --bg: the directory it starts in |
 | `dot ai start` | `--sandbox` | In the OS sandbox, writing only here (the default) |
 | `dot ai start` | `--no-sandbox` | Without the sandbox: it can reach what you can |
@@ -104,6 +105,10 @@ These work with every command:
 | `dot cli new` | `--lang <language>` | bash (the default), go or rust |
 | `dot cli new` | `--dir <checkout>` | The dotfiles checkout it joins |
 | `dot cli hook status` | `--json` | Print the sessions as cli/agent-event.v1 |
+| `dot cli hook status` | `--live` | Only the sessions of the last 24 hours |
+| `dot cli hook status` | `--costs <file>` | Add what each session cost, from this table |
+| `dot cli hook status` | `--unwired` | Name the agents that do not report to dot yet |
+| `dot cli hook status` | `--broken` | Name the agents whose hook calls a dot that is gone |
 | `dot cli hook install` | `--agent <name>` | Only for this agent |
 | `dot cli hook install` | `--dry-run`, `-n` | Print the change and make none |
 | `dot cli hook remove` | `--agent <name>` | Only for this agent |
@@ -214,6 +219,7 @@ These work with every command:
 | `dot session restore` | `--yes`, `-y` | Start them without asking |
 | `dot session restore` | `--dry-run`, `-n` | Only list them |
 | `dot shell status` | `--json` | Print the result as JSON with a versioned schema |
+| `dot shell alias list` | `--tsv` | Print name, value, file and line of each, separated by tabs |
 | `dot shell alias status` | `--tiers` | Show which ecosystem tiers are enabled |
 | `dot shell alias export` | `--output <file>`, `-o` | Write it to this file |
 | `dot system update` | `--yes`, `-y` | Answer yes to every question |
@@ -236,6 +242,11 @@ These work with every command:
 | `dot tool export` | `--output <file>`, `-o` | Write it to this file |
 | `dot tool export` | `--pretty` | Print it over several lines |
 | `dot tool export` | `--compact` | Print it on one line |
+| `dot top record show` | `--days <number>` | The last N days, 1 (today) to 30 |
+| `dot top record show` | `--json` | List the recorded days as JSON (top/record.v1) |
+| `dot top report show` | `--by <group>` | By agent (the default), model or project |
+| `dot top report show` | `--days <number>` | The last N days, 1 (today) to 30 |
+| `dot top report show` | `--json` | Print it as JSON (top/report.v1) |
 | `dot ui select` | `--header <text>` | The line above the list |
 | `dot ui select` | `--prompt <text>` | What stands before the search |
 | `dot ui run` | `--label <text>` | What the line says |

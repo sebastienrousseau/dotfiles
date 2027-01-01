@@ -38,16 +38,16 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **179 features have a theorem about a decision of their own**, such as which
+- **180 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **88 commands have a contract** and no theorem of their own: they only
+- **90 commands have a contract** and no theorem of their own: they only
   read. `Reads` gives for each what it needs, and a test runs the real
   command where all is there, where only that is there, where each part of it
   is missing, and with an option that does not exist. It leaves every file as
   it was, and its exit status says whether it worked. That is seen in those
   runs, not proved for all; what the command prints is tested elsewhere. What
   is proved is that no reading command is without a contract.
-- **747 have one only about the way there**: the command is reached with its
+- **762 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it.
 
@@ -92,13 +92,14 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Restore` | A `dot doctor restore --git` never costs a file that is only here: one git does not know, ignored ones and other checkouts too, that lies where a restored file goes, below it or above it stops the restore, on a disk that ignores case too, and so does an edit hidden from git; changes git knows are in a stash first; no answer from git restores nothing |
 | `Cert` | A CA that is named is never replaced by the key in `~/.ssh`; a certificate is reported as removed only when the named CA revoked it |
 | `Tools` | Old tool versions go only with `--yes`, in words that are all understood, and never the release `dot` runs from; mise gets the words as typed or nothing, each tool one plain word; a new project or plugin takes the place of nothing |
+| `Top` | `dot top record` and `dot top report` run the program `dot-top` only when it knows the word; without it they say what to install, and no other word reaches it |
 | `Sessions` | `dot session` and `dot ai send`: a name selects one session and never the one you are in; a command is saved word for word; a session is forgotten only when it ended; only lost ones start again, each once, and none unasked |
 | `Starts` | `dot ai start` and `dot ai run`: a sandbox that was asked for is never lost, wherever the word stands; the task does not decide how the agent starts; no word of a prompt is lost; a one-shot goes only to an agent dot knows |
 | `Fleet` | One bad or repeated entry in the hosts file stops the push before any machine is contacted; it is a success only when it was on every machine; no machine's name can be an option of `ssh`; a push to one machine with a word more sends nothing; a policy that could not be set is as it was |
 | `Quiet` | `dot ui run` ends with the command's own status, and shows all that it printed when it fails |
 | `Protect` | `dot security ... apply` changes nothing in a dry run or before you agreed; it says "set" only of what it read back, and it fails when the setting is off, or when it cannot be read and a command failed; the firewall is not switched on after a step that failed. After an apply that worked its own check passes, or it says what is left for you. `dot system settings apply` tries every setting, and says "complete" only when each was taken |
 | `Machine` | `dot system update` tries every step and fails if one failed; it does not pull over work of yours, and no old tool version goes that may be the only one, nor when mise gives no answer. `clean` prunes only the caches of dot, and only when you agreed. What `schedule` says is planned is the job that is there. `icloud apply` replaces no folder that holds something |
-| `Parts` | Eleven commands that report on several things end with 0 only when each was looked at and is good, or a warning; a part that failed, or that gave no answer, is never a success, whatever the others are |
+| `Parts` | Eleven commands that report on several things end with 0 only when each was looked at and is good, or a warning; a part that failed, or that gave no answer, is never a success, whatever the others are. A part that is switched off takes no other with it, what `dot` needs is never off, and one that is switched on again is there |
 | `Config` | `dot config`: `sync --check` changes nothing, and is refused beside `--pull`; `add` and `edit` hand on what was named or nothing; `save` commits only what you agreed to, never the words of an agent that failed; `init` runs nobody's repository without your word, and moves what was there aside; `import` writes only in the folders its question named |
 | `Hooks` | `dot cli hook install` and `remove` change only dot's own entries in the settings of Claude, Gemini and Codex: yours stay, in their order, and so does a `notify` of your own |
 | `Modules` | `dot cli install` costs you no file: what it replaces is put aside; `update` changes nothing of yours, all or nothing, and one that stops half way is undone; `remove` takes only what the module put there and no other module has or may have; `registry set` changes one line, which reads back as given |

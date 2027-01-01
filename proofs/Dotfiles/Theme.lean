@@ -8,8 +8,8 @@ import Dotfiles.Table
 /-!
 # Colours that can be read, and a switch that can be undone
 
-`contrast`, `_passes`, `_walk` and `legible` of `scripts/theme/aaa.py`, and
-the snapshots of `lib/dot/theme-transaction.sh`.
+`contrast`, `_passes`, `_walk` and `legible` of `plugins/theme/libexec/aaa.py`, and
+the snapshots of `plugins/theme/libexec/sync/transaction.sh`.
 -/
 
 namespace Dotfiles.Theme

@@ -15,7 +15,7 @@
 #     which under `set -u` is an unbound-variable error on 3.2 (fatal
 #     regardless of errexit). Empty tables aborted the command.
 #   * tools/ci/check-copyright-headers.sh, tools/ci/run-coverage.sh and
-#     scripts/diagnostics/secret-governance.sh used `mapfile`, a bash 4
+#     plugins/secret/libexec/secret-governance.sh used `mapfile`, a bash 4
 #     builtin, so they exited 127 on macOS — the copyright check and
 #     the staged-secret scan silently did nothing.
 #
@@ -42,7 +42,7 @@ _scan() {
     [[ -d "$dir" ]] || continue
     hits+="$(grep -rnE "$pattern" "$dir" --include='*.sh' 2>/dev/null || true)"$'\n'
     # `bin` is in PORTABLE_DIRS but its executables carry no .sh suffix, so
-    # --include skipped every one of them — bin/dot, bin/dot-theme-sync and
+    # --include skipped every one of them — bin/dot, plugins/theme/libexec/dot-theme-sync and
     # the rest were never scanned by any check in this file. That is how a
     # `declare -g` reached macOS users: bash 3.2 rejects the flag outright
     # and the script dies. Extensionless files with a bash shebang count.
@@ -79,7 +79,7 @@ assert_equals "printf -v a '%b' \"\$1\"" "$(printf '%s\n' "printf -v a '%b' \"\$
   grep -E "$only_b")" "the search finds that form only"
 
 # ── declare -g ───────────────────────────────────────────────────────
-# bin/dot-theme-sync shipped `declare -g` and broke on every macOS box
+# plugins/theme/libexec/dot-theme-sync shipped `declare -g` and broke on every macOS box
 # whose first bash is /bin/bash 3.2: "declare: -g: invalid option", and
 # the script dies. The gate below checked mapfile, readarray and
 # declare -A but not -g, so nothing caught it until a theme test crashed
@@ -118,7 +118,7 @@ assert_equals "" "$(_scan '\$\{[^}]*/[^/}]+/\\?~\}')" "a path is shortened with 
 
 # ── bash 4 associative arrays ────────────────────────────────────────
 # A script may legitimately use them if it declares the requirement and
-# re-execs under a newer bash (scripts/theme/rebuild-themes.sh does).
+# re-execs under a newer bash (plugins/theme/libexec/rebuild-themes.sh does).
 # Those carry a BASH_VERSINFO guard, so exempt them; everything else
 # has to work on 3.2 as-is.
 test_start "no_associative_arrays"
@@ -164,7 +164,7 @@ if [[ -x /bin/bash ]] && /bin/bash --version 2>/dev/null | head -1 | grep -q 've
   for f in lib/dot/ui.sh lib/dot/utils.sh \
     tools/ci/check-copyright-headers.sh \
     tools/ci/run-coverage.sh \
-    scripts/diagnostics/secret-governance.sh; do
+    plugins/secret/libexec/secret-governance.sh; do
     [[ -f "$f" ]] || continue
     /bin/bash -n "$f" 2>/dev/null || parse_failures+="$f "
   done

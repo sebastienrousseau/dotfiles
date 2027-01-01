@@ -66,7 +66,7 @@ for anything beyond a one-line edit.
 |---|---|---|---|
 | `vibe` skill | `defaults/dot_claude/skills/vibe/` | `~/.claude/skills/vibe/` | Claude Code slash commands (`/vibe`, `/vibe-report`, etc.) |
 | Delegator binary | `defaults/dot_claude/skills/vibe/tools/executable_vibe-delegate` | `~/.claude/skills/vibe/tools/vibe-delegate` | Runs the cheap-model task in a pseudo-TTY, parses streaming JSON, syntax-checks changes, logs the run |
-| Reporter | `defaults/dot_local/share/dot-ai-tui/src/cost/runs.rs` | `dot ai cost show --runs` | Reads the run log: runs, failures, time, files changed and logged cost per agent, and the latest failures. `dot ai delegate` is retired: it now runs `dot ai start --bg <agent> "<task>"` and `dot ai wait` (ADR-024) |
+| Reporter | `defaults/dot_local/share/dot-ai/src/cost/runs.rs` | `dot ai cost show --runs` | Reads the run log: runs, failures, time, files changed and logged cost per agent, and the latest failures. `dot ai delegate` is retired: it now runs `dot ai start --bg <agent> "<task>"` and `dot ai wait` (ADR-024) |
 | Unified log hook | `_ai_log_run` in `ai.sh` | runs inside `run_ai_with_context` | Records one run per `dot ai <provider>` invocation through `~/.local/bin/dot-ai-log` |
 | Log store | runtime-managed | `~/.local/share/dotfiles-ai.db` | SQLite, one row per run; `dot ai cost show` reads it. `dot-ai-log` imports the legacy `delegate-runs.jsonl` on first write |
 

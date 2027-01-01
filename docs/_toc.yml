@@ -1,5 +1,5 @@
 # Site navigation for doc.dotfiles.io, in reading order.
-# Built by tools/docs/build-site.sh with ssg and the Lucid theme; the
+# Built by tools/docs/build-site.sh with ssg and the Opensource theme; the
 # manual has its own contents in docs/manual/_toc.yml and lives at /manual/.
 
 sections:
@@ -39,7 +39,6 @@ sections:
     files:
       - ARCHITECTURE.md
       - architecture/AI_COST_OPTIMIZATION.md
-      - architecture/ARCHITECTURE.md
       - architecture/INTEROP.md
       - architecture/REPO_LAYOUT.md
       - architecture/THEME_COMPATIBILITY_CONTRACTS.md
@@ -49,6 +48,7 @@ sections:
       - STRUCTURE.md
       - NAMING_CONVENTIONS.md
       - AI.md
+      - SESSIONS.md
       - OPENCODE.md
       - ECOSYSTEM.md
       - COMPARISON.md
@@ -81,7 +81,6 @@ sections:
       - operations/RELEASE_PIPELINE.md
       - operations/RELIABILITY.md
       - operations/RFC_v0_2_503_reorganization.md
-      - operations/ROADMAP.md
       - operations/ROADMAP_2026.md
       - operations/ROADMAP_V0_2_503.md
       - operations/TESTING.md
@@ -154,6 +153,7 @@ sections:
       - adr/ADR-024-agent-runtime-verbs.md
       - adr/ADR-025-enforced-ai-policy.md
       - adr/ADR-026-terminal-programs-in-rust.md
+      - adr/ADR-027-one-word-for-each-part.md
 
   - group: "Migration"
     files:
@@ -176,6 +176,7 @@ sections:
     files:
       - GOVERNANCE.md
       - MAINTAINERS.md
+      - how-these-pages-are-made.md
       - GOLD-STANDARD-AUDIT.md
 
   - group: "Articles"

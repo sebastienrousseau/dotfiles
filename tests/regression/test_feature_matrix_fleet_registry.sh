@@ -870,6 +870,30 @@ test_fm_registry_installed() {
   rm -rf "$mod"
 }
 
+test_fm_cli_part_off() {
+  test_start "fm_cli_part_off_is_a_preview_first"
+  fm_run cli remove fleet
+  fm_expect_rc 0
+  fm_expect_out "Preview only"
+  test_start "fm_cli_part_off"
+  fm_run cli remove fleet --yes
+  fm_expect_rc 0
+  fm_run fleet list
+  fm_expect_rc 127
+  test_start "fm_cli_part_off_help_says_so"
+  fm_run help fleet
+  fm_expect_out "is switched off"
+}
+
+test_fm_cli_part_on() {
+  test_start "fm_cli_part_on"
+  fm_run cli install fleet --yes
+  fm_expect_rc 0
+  fm_run help fleet
+  fm_expect_rc 0
+  fm_expect_no_forbidden
+}
+
 test_fm_registry_set_url() {
   local url
   url="$(fm_registry_url)"
@@ -1318,6 +1342,8 @@ test_fm_registry_install_yes
 test_fm_registry_install_sha_mismatch
 test_fm_registry_install_errors
 test_fm_registry_installed
+test_fm_cli_part_off
+test_fm_cli_part_on
 test_fm_registry_set_url
 test_fm_registry_set_url_invalid
 test_fm_config_registry_toml

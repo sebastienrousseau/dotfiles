@@ -81,15 +81,21 @@ assert_equals "0.3" "$(printf '%s' "$OUT" | jq -r .specVersion)" "raw card"
 # The fixed name is wiped on entry, so at most one such tree ever exists.
 FAKE="${TMPDIR:-/tmp}/dotfiles-cov-agent-fakeroot"
 rm -rf "$FAKE"
-mkdir -p "$FAKE/scripts/diagnostics" "$FAKE/.well-known"
+mkdir -p "$FAKE/scripts" "$FAKE/plugins" "$FAKE/.well-known"
 ln -s "$REPO_ROOT/lib" "$FAKE/lib"
 ln -s "$REPO_ROOT/scripts/dot" "$FAKE/scripts/dot"
-ln -s "$REPO_ROOT/plugins" "$FAKE/plugins"
-cat >"$FAKE/scripts/diagnostics/a2a-conformance.sh" <<'EOF'
+ln -s "$REPO_ROOT"/plugins/* "$FAKE/plugins/"
+# The agent part is a folder of its own, so that a stand-in never lands in the real one.
+rm -f "$FAKE/plugins/agent"
+mkdir -p "$FAKE/plugins/agent/libexec"
+ln -s "$REPO_ROOT"/plugins/agent/[!l]* "$FAKE/plugins/agent/"
+ln -s "$REPO_ROOT"/plugins/agent/libexec/* "$FAKE/plugins/agent/libexec/"
+rm -f "$FAKE/plugins/agent/libexec/a2a-conformance.sh"
+cat >"$FAKE/plugins/agent/libexec/a2a-conformance.sh" <<'EOF'
 #!/usr/bin/env bash
 echo "stub-conformance $*"
 EOF
-chmod +x "$FAKE/scripts/diagnostics/a2a-conformance.sh"
+chmod +x "$FAKE/plugins/agent/libexec/a2a-conformance.sh"
 FAKE_META="$FAKE/plugins/agent/dot-agent"
 fmeta() {
   shift # `agent`

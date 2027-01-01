@@ -44,7 +44,7 @@ run() {
   [[ "$state" != *" key "* ]] || echo made-up >"$SSH/id_ed25519"
   [[ "$state" != *" cert "* ]] || echo made-up >"$SSH/id_ed25519-cert.pub"
   if env -i HOME="$WORK/home" PATH="$BIN" WORK="$WORK" FAILS="$fails" USER=tester NO_COLOR=1 \
-    SSH_CERT_CA_URL="$url" "${BASH:-bash}" "$REPO_ROOT/scripts/security/ssh-cert.sh" "$2" >/dev/null 2>&1; then
+    SSH_CERT_CA_URL="$url" "${BASH:-bash}" "$REPO_ROOT/plugins/secret/libexec/ssh-cert.sh" "$2" >/dev/null 2>&1; then
     printf yes
   else
     printf no

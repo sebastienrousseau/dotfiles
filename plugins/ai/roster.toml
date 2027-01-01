@@ -10,7 +10,7 @@
 #   plugins/ai/dot-plugin.toml                   `dot ai start` values
 #   plugins/agent/dot-plugin.toml                `dot agent policy show` values
 #   defaults/dot_local/bin/executable_tmux-ai    providers it launches
-#   defaults/dot_local/share/dot-ai-tui/src/roster.rs   the screen of dot ai
+#   defaults/dot_local/share/dot-ai/src/roster.rs   the screen of dot ai
 #
 # Fields:
 #   name       what users type: `dot ai start <name>`
@@ -38,11 +38,13 @@
 #   sign_in    the files hidden from the other agents (default: its state)
 #   keys       environment variables that sign it in; other secrets are dropped
 #   keychain   true when it signs in from the macOS keychain
+#   code       the three capitals that begin the name of its sessions
 schema = "ai/roster.v1"
 
 [[tool]]
 name = "claude"
 bin = "claude"
+code = "CLA"
 title = "Claude Code"
 summary = "Anthropic's flagship agentic coder"
 native = "install_claude_native"
@@ -59,6 +61,7 @@ keychain = true
 [[tool]]
 name = "codex"
 bin = "codex"
+code = "OAI"
 title = "Codex CLI"
 summary = "OpenAI's autonomous coding agent"
 group = "agents"
@@ -73,6 +76,7 @@ keys = ["OPENAI_API_KEY", "CODEX_API_KEY"]
 [[tool]]
 name = "copilot"
 bin = "copilot"
+code = "COP"
 title = "Copilot CLI"
 summary = "GitHub Copilot in the terminal"
 group = "agents"
@@ -87,6 +91,7 @@ keys = ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]
 [[tool]]
 name = "goose"
 bin = "goose"
+code = "GOO"
 title = "Goose"
 summary = "Block's open-source coding agent"
 native = "install_goose_native"
@@ -100,6 +105,7 @@ keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API
 [[tool]]
 name = "crush"
 bin = "crush"
+code = "CRU"
 title = "Crush"
 summary = "Charm's glamorous TUI coding agent"
 group = "agents"
@@ -113,6 +119,7 @@ keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API
 [[tool]]
 name = "amp"
 bin = "amp"
+code = "AMP"
 title = "Amp"
 summary = "Sourcegraph's agentic coder"
 native = "install_amp_native"
@@ -126,6 +133,7 @@ keys = ["AMP_API_KEY"]
 [[tool]]
 name = "continue"
 bin = "cn"
+code = "CNT"
 title = "Continue CLI"
 summary = "Continue's open-source terminal coding agent"
 aliases = ["cn"]
@@ -141,6 +149,7 @@ keys = ["OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CONTINUE_API_
 [[tool]]
 name = "kimi"
 bin = "kimi"
+code = "KIM"
 title = "Kimi CLI"
 summary = "Moonshot AI's terminal coding agent"
 native = "install_kimi_native"
@@ -154,6 +163,7 @@ keys = ["KIMI_API_KEY", "MOONSHOT_API_KEY"]
 [[tool]]
 name = "perplexity"
 bin = "perplexity"
+code = "PPX"
 title = "Perplexity CLI"
 summary = "Perplexity Computer: a cloud agent that works on this machine"
 native = "install_perplexity_native"
@@ -167,6 +177,7 @@ keys = ["PERPLEXITY_API_KEY"]
 [[tool]]
 name = "agy"
 bin = "agy"
+code = "AGY"
 title = "Antigravity CLI"
 summary = "Google's Antigravity agent"
 native = "install_agy_native"
@@ -181,6 +192,7 @@ keys = ["GEMINI_API_KEY", "GOOGLE_API_KEY"]
 [[tool]]
 name = "ollama"
 bin = "ollama"
+code = "OLM"
 title = "Ollama"
 summary = "Run local & cloud open models"
 group = "local"
@@ -193,6 +205,7 @@ keys = ["OLLAMA_API_KEY"]
 [[tool]]
 name = "opencode"
 bin = "opencode"
+code = "OPC"
 title = "OpenCode"
 summary = "Open-source terminal coding agent"
 group = "coding"
@@ -206,6 +219,7 @@ keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API
 [[tool]]
 name = "aider"
 bin = "aider"
+code = "AID"
 title = "Aider"
 summary = "Git-aware AI pair programmer"
 group = "coding"
@@ -219,6 +233,7 @@ keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API
 [[tool]]
 name = "autohand"
 bin = "autohand"
+code = "AUT"
 title = "Autohand Code"
 summary = "Autonomous multi-file coding agent"
 group = "coding"
@@ -230,6 +245,7 @@ keys = ["AUTOHAND_API_KEY"]
 [[tool]]
 name = "qwen"
 bin = "qwen"
+code = "QWN"
 title = "Qwen Code"
 summary = "Alibaba Qwen coding assistant"
 group = "coding"
@@ -323,3 +339,87 @@ role = "mcp"
 package = "github:sebastienrousseau/passmcp-lsp"
 chat = false
 cockpit = false
+
+# Codes of the tools that dot ai does not install, so that no two tools ever
+# share one. bins: the programs that are named with it. session: those of them
+# that a shell starts in a session (all, unless said): no servers, no editors.
+
+[[code]]
+code = "AMZ"
+title = "Amazon Q / Kiro CLI"
+bins = ["kiro-cli"]
+
+[[code]]
+code = "GRK"
+title = "Grok Build CLI"
+bins = ["grok"]
+
+[[code]]
+code = "DEV"
+title = "Devin CLI"
+bins = ["devin"]
+
+[[code]]
+code = "CUR"
+title = "Cursor Agent CLI"
+bins = ["cursor-agent"]
+
+[[code]]
+code = "WND"
+title = "Windsurf CLI"
+bins = ["windsurf"]
+session = []
+
+[[code]]
+code = "CLN"
+title = "Cline CLI"
+bins = ["cline"]
+
+[[code]]
+code = "KIL"
+title = "Kilo CLI"
+bins = ["kilo"]
+
+[[code]]
+code = "HER"
+title = "Hermes Agent"
+bins = ["hermes"]
+
+[[code]]
+code = "OCW"
+title = "OpenClaw"
+bins = ["openclaw"]
+
+[[code]]
+code = "GEM"
+title = "Gemini CLI"
+bins = ["gemini"]
+
+[[code]]
+code = "LCP"
+title = "llama.cpp"
+bins = ["llama-cli", "llama-server"]
+session = ["llama-cli"]
+
+[[code]]
+code = "VLM"
+title = "vLLM"
+bins = ["vllm"]
+session = []
+
+[[code]]
+code = "LMS"
+title = "LM Studio CLI"
+bins = ["lms"]
+session = []
+
+[[code]]
+code = "MLX"
+title = "Apple MLX"
+bins = ["mlx_lm.chat", "mlx_lm.server"]
+session = []
+
+[[code]]
+code = "ORT"
+title = "Local API router or proxy"
+bins = []

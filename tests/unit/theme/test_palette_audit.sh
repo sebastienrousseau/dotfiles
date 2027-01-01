@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-AUDIT="$REPO_ROOT/scripts/theme/audit-palettes.py"
+AUDIT="$REPO_ROOT/plugins/theme/libexec/audit-palettes.py"
 CATALOG="$REPO_ROOT/defaults/.theme-manifest/themes.toml"
 WORK="$(mktemp -d -t dot-palette-audit.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT

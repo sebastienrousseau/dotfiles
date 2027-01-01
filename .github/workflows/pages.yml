@@ -1,7 +1,7 @@
 name: Pages
 
 # Builds and deploys the docs/ site to GitHub Pages (custom domain:
-# doc.dotfiles.io) with ssg and the vendored Lucid theme
+# doc.dotfiles.io) with ssg and the vendored Opensource theme
 # (tools/docs/build-site.sh: the docs pages, the landing page and the manual
 # under /manual/, with every internal link checked, and the sitemap and
 # hreflang alternates checked against the built pages). Pull requests that
@@ -49,7 +49,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build site (ssg + Lucid)
+    name: Build site (ssg + Opensource)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -61,6 +61,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the dates on the pages come from git
 
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -79,7 +80,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/ssg" ssg
           echo "$RUNNER_TEMP/ssg" >>"$GITHUB_PATH"
 
-      - name: Build the site with ssg (Lucid theme) into ./site
+      - name: Build the site with ssg (Opensource theme) into ./site
         # python3 (standard library only) is preinstalled on the runner.
         run: bash tools/docs/build-site.sh --out site
 

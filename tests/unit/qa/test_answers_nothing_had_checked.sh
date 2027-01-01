@@ -39,14 +39,14 @@ with_functions "$PARTS/functions/misc/caffeine.sh" caffeine_check_active 'CAFFEI
 assert_equals "0|rc=1" "$RC|$OUT" "and says so by its status"
 
 test_start "all_points_are_ok_and_some_are_part"
-with_functions scripts/diagnostics/security-score.sh add_points 'TOTAL_POINTS=0 MAX_POINTS=0 JSON_OUTPUT=false VERBOSE=true UI_ENABLED=0 _GL_OK=v _GL_FAIL=x GREEN="" YELLOW="" RED="" NC=""
+with_functions plugins/security/libexec/security-score.sh add_points 'TOTAL_POINTS=0 MAX_POINTS=0 JSON_OUTPUT=false VERBOSE=true UI_ENABLED=0 _GL_OK=v _GL_FAIL=x GREEN="" YELLOW="" RED="" NC=""
   _cat_add() { :; }; ui_status() { echo "$*"; }; add_points a 5 5 one; add_points a 2 5 two; add_points a 0 5 three'
 assert_equals "0" "$RC" "three lines are written"
 assert_contains "[OK]" "$(sed -n 1p <<<"$OUT")" "5 of 5"
 assert_contains "[PART]" "$(sed -n 2p <<<"$OUT")" "2 of 5"
 
 test_start "a_score_has_its_colour_from_its_limit_on"
-with_functions scripts/diagnostics/security-score.sh print_summary 'MAX_POINTS=100 JSON_OUTPUT=false GREEN=green YELLOW=yellow RED=red NC=.; ui_header() { :; }; grade_of() { echo "$1"; }
+with_functions plugins/security/libexec/security-score.sh print_summary 'MAX_POINTS=100 JSON_OUTPUT=false GREEN=green YELLOW=yellow RED=red NC=.; ui_header() { :; }; grade_of() { echo "$1"; }
   _print_categories() { :; }; _print_recommendations() { :; }; for TOTAL_POINTS in 80 79 60 59; do print_summary 2>/dev/null; done'
 assert_equals "green yellow yellow red" "$(grep -oE 'green|yellow|red' <<<"$OUT" | tr '\n' ' ' | sed 's/ $//')" "80, 79, 60 and 59"
 

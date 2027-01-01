@@ -17,57 +17,57 @@ cmd_doctor() {
   # P9: the private build caches had no pruning; warn when they grow.
   [[ " $* " == *" --json "* || " $* " == *" -j "* ]] || dot_build_cache_warn
   # Prefer the unified doctor script (doctor-unified.sh)
-  if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/diagnostics/doctor-unified.sh" ]; then
-    exec bash "$src_dir/scripts/diagnostics/doctor-unified.sh" "$@"
-  elif [ -n "$src_dir" ] && [ -f "$src_dir/scripts/diagnostics/doctor.sh" ]; then
-    exec bash "$src_dir/scripts/diagnostics/doctor.sh" "$@"
+  if [ -n "$src_dir" ] && [ -f "$src_dir/plugins/doctor/libexec/doctor-unified.sh" ]; then
+    exec bash "$src_dir/plugins/doctor/libexec/doctor-unified.sh" "$@"
+  elif [ -n "$src_dir" ] && [ -f "$src_dir/plugins/doctor/libexec/diagnose.sh" ]; then
+    exec bash "$src_dir/plugins/doctor/libexec/diagnose.sh" "$@"
   fi
   exec chezmoi doctor "$@"
 }
 
 cmd_heal() {
-  run_script "scripts/ops/heal.sh" "Heal script" "$@"
+  run_own_script "heal.sh" "Heal script" "$@"
 }
 
 cmd_health() {
-  run_script "scripts/diagnostics/health.sh" "Health dashboard" "$@"
+  run_own_script "health.sh" "Health dashboard" "$@"
 }
 
 cmd_scorecard() {
-  run_script "scripts/diagnostics/scorecard.sh" "Scorecard" "$@"
+  run_own_script "scorecard.sh" "Scorecard" "$@"
 }
 
 cmd_perf() {
-  run_script "scripts/diagnostics/perf.sh" "Performance profiling" "$@"
+  run_own_script "perf.sh" "Performance profiling" "$@"
 }
 
 cmd_conflicts() {
-  run_script "scripts/diagnostics/conflicts.sh" "Conflicts report" "$@"
+  run_own_script "conflicts.sh" "Conflicts report" "$@"
 }
 
 cmd_snapshot() {
-  run_script "scripts/diagnostics/snapshot.sh" "Snapshot" "$@"
+  run_own_script "snapshot.sh" "Snapshot" "$@"
 }
 
 cmd_rollback() {
-  run_script "scripts/ops/rollback.sh" "Rollback script" "$@"
+  run_own_script "rollback.sh" "Rollback script" "$@"
 }
 
 cmd_drift() {
   local src_dir
   src_dir="$(resolve_source_dir)"
-  if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/diagnostics/drift-dashboard.sh" ]; then
-    exec bash "$src_dir/scripts/diagnostics/drift-dashboard.sh" "$@"
+  if [ -n "$src_dir" ] && [ -f "$src_dir/plugins/doctor/libexec/drift-dashboard.sh" ]; then
+    exec bash "$src_dir/plugins/doctor/libexec/drift-dashboard.sh" "$@"
   fi
   exec chezmoi status "$@"
 }
 
 cmd_benchmark() {
-  run_script "scripts/diagnostics/benchmark.sh" "Benchmark script" "$@"
+  run_own_script "benchmark.sh" "Benchmark script" "$@"
 }
 
 cmd_restore() {
-  run_script "plugins/doctor/libexec/restore.sh" "Restore script" "$@"
+  run_own_script "restore.sh" "Restore script" "$@"
 }
 
 # Both run from the source tree: before the first apply the helpers are not in
@@ -102,7 +102,7 @@ cmd_metrics() {
 }
 
 cmd_backup() {
-  run_script "scripts/security/backup.sh" "Backup script" "$@"
+  run_own_script "backup.sh" "Backup script" "$@"
 }
 
 # Every subcommand is cmd_<name> (dashes become underscores); health-check

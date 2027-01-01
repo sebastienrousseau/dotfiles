@@ -308,7 +308,7 @@ jobs:
 
           # Test scripts that are likely to have BSD/GNU differences
           test_scripts=(
-            "scripts/diagnostics/health.sh"
+            "plugins/doctor/libexec/health.sh"
             "lib/dot/ui.sh"
             "lib/dot/utils.sh"
           )

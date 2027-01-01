@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "ai"
 domain = "ai"
-version = "0.2.582"
+version = "0.2.583"
 summary = "install, route and run coding agents"
 default = "tui"
 
@@ -108,7 +108,12 @@ summary = "In its own terminal (herdr-core or tmux)"
 [[commands.flags]]
 long = "name"
 value = "name"
-summary = "With --bg: its name (default <agent>-<n>)"
+summary = "With --bg: its name (default: docs/SESSIONS.md)"
+
+[[commands.flags]]
+long = "role"
+value = "role"
+summary = "What it does here, as in CLA-dotfiles-review"
 
 [[commands.flags]]
 long = "cwd"

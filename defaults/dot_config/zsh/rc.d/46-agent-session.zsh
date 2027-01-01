@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 # SPDX-License-Identifier: Apache-2.0 OR MIT
-# Portfolio agent session wrapper (AGENTS.md 10.1 & 10.2): interactive
-# launches of agy, claude, codex and gemini run inside a tmux session
-# named after the repository.
+# Agent session wrapper (AGENTS.md 10.1 & 10.2): an AI tool that is started by
+# hand runs in a tmux session named after it and the repository
+# (docs/SESSIONS.md). dot-agent-session runs it here when it must not.
 
 if [[ -o interactive ]]; then
-  for _dot_agent_cmd in agy claude codex gemini; do
+  # roster: for
+  for _dot_agent_cmd in claude codex copilot goose crush amp cn kimi perplexity agy ollama opencode aider autohand qwen kiro-cli grok devin cursor-agent cline kilo hermes openclaw gemini llama-cli; do
     functions[$_dot_agent_cmd]="
       if (( \${+commands[dot-agent-session]} )); then
         dot-agent-session ${_dot_agent_cmd} \"\$@\"

@@ -25,7 +25,7 @@ unset PROFILE_SOURCED
 PROFILE_SOURCED=$$
 
 # --- AI shell helpers and cockpit ---
-# run_onchange_25-build-dot-ai-tui builds ~/.local/bin/dot-ai-tui on apply.
+# run_onchange_25-build-dot-ai builds ~/.local/bin/dot-ai on apply.
 # On, unless the user set another value.
 export DOTFILES_AI="${DOTFILES_AI:-1}"
 

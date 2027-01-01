@@ -2,6 +2,68 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.583] - 2027-01-01
+
+### Added
+
+- A part of `dot` that is not installed is named as such, not as an unknown command.
+- Manual pages for the programs: `man dot-policy`, `dot-mcp`, `dot-ui` and `dot-ai`.
+- `dot-ui`, `dot-mcp` and `dot-policy` answer `--help` with their commands and options.
+- `dot cli remove ai --yes` switches a part of `dot` off, and `dot cli install ai --yes` switches it on again. Its commands, help and completions go; its settings and data stay. Every part but `cli`, `config` and `ui` can be off. With `ai` off, the next `dot apply` also removes the screen of `dot ai`.
+- `dot ai --version`, `dot top --version` and the same for each part print its name and version in one line.
+- `tmux-sessionizer` lists the sessions of your other computers with `Ctrl-R`, and opens one in a new window. Name the computers in `TMUX_SESSIONIZER_HOSTS`.
+- `dot top` opens the live view of the `dot-top` program on a terminal of Linux or macOS, when it is installed in a version that has one. Everywhere else it prints the status card, as before. Its first line tells what needs you: an agent that waits, a spent budget, full memory or heat. `dot top record start` records, `dot top record show` goes through the recording on the same screen, and `dot top report show` tells what each agent, project or model did and took.
+- `make install COMMAND=dot-cli` installs the command, its man page and its completions under a name that Graphviz does not have. The recipes for Debian, Fedora, CachyOS, Alpine and Nixpkgs use it, and the last three are new.
+- `dot ai start --role review claude` starts a second session of a tool in the repository, with the role in its name; with `--bg` too. A background agent's session is marked with its role and its sandbox.
+- The bar and `tmux-sessionizer` show what each session's agent does (`running`, `blocked`, `idle` or `error`), and the picker shows its screen. `tmux-sessionizer --clean` ends the sessions of agents that are over, after it named them. In a tmux over SSH the bar shows the computer's name first.
+- `tools/release/parts.py` lists the parts of a release (repository, commit, version, licence, path, digest) and puts a tree together from folders with that list alone, without a network. It copies nothing until every part is what the list says.
+- `dot ai` marks where a crash or a power cut ended an answer: "Cut off here" stands in the thread, and the agent that goes on with it is told.
+
+### Changed
+
+- `dot <command> --help` no longer takes longer for the commands at the end of the list: `dot ui --help` now takes about half as long, and so does `dot version --help`.
+- The program of `dot ai` is `dot-ai`, no longer `dot-ai-tui`. The next `dot apply` renames yours and keeps the old name beside it until 0.2.584. The old script `dot-ai`, which sent its words to Claude, is never started again, not even after a rollback brings it back. `DOT_AI_BIN` takes the place of `DOT_AI_TUI_BIN`.
+- `dot ai list` only lists. It no longer asks to install what is missing, or which tool to start: `dot ai install` and `dot ai` do that.
+- `dot ai` keeps its threads, undo copies and socket in `~/.local/state/dot/ai`. The next `dot ai` moves what is in `~/.local/state/dot-ai` and leaves a link there. End the agents that run in the sandbox before you update: those started earlier do not have the new folder hidden from them.
+- `DOT_AI_STATUS_TTL` and `DOT_AI_PROBE_JOBS` take the place of `DOTFILES_AI_STATUS_TTL` and `DOTFILES_AI_PROBE_JOBS`, which work until 0.2.584. `dot ai ask` no longer needs a program of its own in `~/.local/bin`.
+- doc.dotfiles.io has the Opensource theme of ssg in the colours of a Beonux, light and dark. The menu opens at the part you read, and each page links to its source.
+- Each page of doc.dotfiles.io names its author and the day it last changed, and links to how the pages are written and checked. Its title and description say what is on it.
+- `dot-ui` and `dot ai` have the same colours now, also where no theme of yours is applied: Apple's system colours, or on a Beonux those of its own design system. Text is at 7:1 or more in light and in dark, and no two colours with different meanings look alike. The manual's grey text, buttons and code are at 7:1 as well.
+- No part of `dot` opens a file of another part or of the host any more: a part asks by command, and any of them can be left out. `dot shell alias list --tsv` and `dot cli hook status --unwired` give the answers that they need.
+- A session of an AI tool is named after the tool and the repository, such as `CLA-dotfiles`, in at most 24 characters. `dot-agent-session --role review` starts a second one, and your own begins with `MASTER`. A session with an old name is joined while its agent runs. See `docs/SESSIONS.md`.
+- bash, Nushell and PowerShell start AI tools in a session too, and so does every tool that `dot ai` knows, not only Claude Code, Codex, Antigravity and Gemini CLI.
+- `ssh` tells the other computer that the terminal is `xterm-256color`: tmux did not open where `xterm-ghostty` or `xterm-kitty` is unknown.
+- The scripts behind `dot agent`, `attest`, `doctor`, `fleet`, `mcp`, `secret`, `security`, `shell`, `system`, `theme` and `tool` are now in `plugins/<part>/libexec/`, no longer in `scripts/`. The commands are the same. This lets each part move to a repository of its own.
+- A program that has a repository of its own can be installed from there. The
+  dotfiles name the one file they accept, so neither mise nor cosign is needed.
+
+### Fixed
+
+- `dot doctor rollback` no longer asks Claude why the rollback was needed, which cost money and sent your recent commits and changed files without asking. It says how to ask.
+- `dot ai install` says why a tool cannot be installed when it has no fixed version, not only that it failed.
+- On a narrow terminal, `dot ai` without an AI gives each command to copy a line of its own, and the summary over a command goes on under itself by whole words.
+- The manual pages of the domains end in `.1dot`, so a package of a program such as `dot-top` can bring its own, and removing `dot` leaves that one alone.
+- `dot fleet posture` no longer waits for ever for a check that does not answer. After five minutes (`DOT_FLEET_CHECK_TIMEOUT`) the check is unknown.
+- `dot ai start --bg ollama` opens a chat with your model, as it does in front. It opened Ollama's own menu, and the task was typed into that. The task is typed as soon as Ollama shows its prompt, not after 30 seconds.
+- `dot doctor` on a computer whose files came with its system, such as Beonux, lists what that system leaves out as a note and no longer as an error or a warning. What it calls optional is no warning anywhere. Without the benchmark it says that the startup was not measured, and no longer blames hyperfine.
+- The tmux bar shows the folder whole or not at all: a narrow window showed a piece of it, such as `nal`. In an account without `tmux-status` a new session opens without an error in its pane.
+- A yank in Neovim over SSH reaches the clipboard of the computer you sit at, outside tmux as well.
+- The session picker opens and ends the session you chose. Before, choosing one that had ended meanwhile could end another whose name began the same.
+- `tmks` ends your other tmux sessions and leaves those of AI agents running.
+- zsh draws the starship prompt that a system such as Beonux has set up. It showed the text of starship's command instead.
+- On Ubuntu and Debian, zsh no longer asks about insecure folders in every new terminal. It took the first key you typed for the answer.
+- In a home that cannot be written, zsh and bash start without their errors, and with the prompt and the tools they have elsewhere.
+- In an account without a dotfiles source, as on a ready-made image, `dot apply`, `dot status` and `dot diff` say so and what sets one up, and `dot doctor` advises neither `install.sh` nor a link that only the dotfiles make.
+- `dot doctor` on a Mac with a minimal setup no longer reports a failure for
+  an Ollama that was never installed. It says how to install it.
+- The nightly run that uses each area for real waits for tmux, reads `dot ai list` as it is now, brings mise before it needs it, and shows what runs when a step hangs; it then ends the programs that step started.
+- `tmux-sessionizer --name <folder>` and `--help` answer without fzf and tmux, and `--list` and `--clean` without fzf.
+- Shift+Tab goes back through the completions in zsh and bash. In zsh with vi's keys it ended the typing instead.
+- `dot ai` no longer tells an agent that another assistant began a conversation when it was the same one.
+- `dot-theme-sync`, `dot fleet apply`, the installer check and the Rust setup ask their questions without a pipe that could turn a yes into a no. A test refuses new ones.
+- `dot ai` measures the Beonux colours on the page that Beonux Terminal really has.
+- Zathura's search hits keep the text under them readable, at 7:1 or more.
+
 ## [0.2.582] - 2026-12-31
 
 ### Security
@@ -2989,6 +3051,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.583]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.582...v0.2.583
 [0.2.582]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.581...v0.2.582
 [0.2.581]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.580...v0.2.581
 [0.2.580]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.579...v0.2.580

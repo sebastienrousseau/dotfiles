@@ -10,8 +10,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 DOT_CLI="$REPO_ROOT/bin/dot"
-DOCTOR_UNIFIED="$REPO_ROOT/scripts/diagnostics/doctor-unified.sh"
-SCORECARD="$REPO_ROOT/scripts/diagnostics/scorecard.sh"
+DOCTOR_UNIFIED="$REPO_ROOT/plugins/doctor/libexec/doctor-unified.sh"
+SCORECARD="$REPO_ROOT/plugins/doctor/libexec/scorecard.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
@@ -20,33 +20,33 @@ cov_setup_sandbox
 # stub that records its name and arguments, so each flag's routing is
 # observed without running heal, health or the benchmarks for real.
 DU="$DOTFILES_COV_TMPDIR/doctor-unified"
-mkdir -p "$DU/scripts/diagnostics" "$DU/scripts/ops" "$DU/tests"
-cp "$DOCTOR_UNIFIED" "$DU/scripts/diagnostics/doctor-unified.sh"
+mkdir -p "$DU/plugins/doctor/libexec" "$DU/scripts/ops" "$DU/tests"
+cp "$DOCTOR_UNIFIED" "$DU/plugins/doctor/libexec/doctor-unified.sh"
 cp -R "$REPO_ROOT/lib" "$DU/"
-for t in scripts/diagnostics/doctor.sh scripts/ops/heal.sh scripts/diagnostics/health.sh \
-  scripts/diagnostics/scorecard.sh scripts/diagnostics/smoke-test.sh \
-  scripts/diagnostics/drift-dashboard.sh tests/benchmark.sh; do
+for t in plugins/doctor/libexec/diagnose.sh plugins/doctor/libexec/heal.sh plugins/doctor/libexec/health.sh \
+  plugins/doctor/libexec/scorecard.sh plugins/doctor/libexec/smoke-test.sh \
+  plugins/doctor/libexec/drift-dashboard.sh tests/benchmark.sh; do
   printf '#!/usr/bin/env bash\necho "%s $*"\n' "$t" >"$DU/$t"
 done
 # routed <args...>: the "<target> <args>" line doctor-unified ran.
-routed() { NO_COLOR=1 bash "$DU/scripts/diagnostics/doctor-unified.sh" "$@" 2>/dev/null | tail -1; }
+routed() { NO_COLOR=1 bash "$DU/plugins/doctor/libexec/doctor-unified.sh" "$@" 2>/dev/null | tail -1; }
 
 test_start "doctor_unified_flag_aliases"
-for pair in "--heal -H scripts/ops/heal.sh" "--audit -a scripts/diagnostics/health.sh" \
-  "--score -s scripts/diagnostics/scorecard.sh" "--smoke -m scripts/diagnostics/smoke-test.sh" \
-  "--drift -d scripts/diagnostics/drift-dashboard.sh" "--benchmark -b tests/benchmark.sh"; do
+for pair in "--heal -H plugins/doctor/libexec/heal.sh" "--audit -a plugins/doctor/libexec/health.sh" \
+  "--score -s plugins/doctor/libexec/scorecard.sh" "--smoke -m plugins/doctor/libexec/smoke-test.sh" \
+  "--drift -d plugins/doctor/libexec/drift-dashboard.sh" "--benchmark -b tests/benchmark.sh"; do
   read -r long short target <<<"$pair"
   assert_equals "$target |$target " "$(routed "$long")|$(routed "$short")" "$long and $short both run $target"
 done
 
 test_start "doctor_unified_default_and_passthrough"
-assert_equals "scripts/diagnostics/doctor.sh -j -A|scripts/diagnostics/doctor.sh --json --ai" \
+assert_equals "plugins/doctor/libexec/diagnose.sh -j -A|plugins/doctor/libexec/diagnose.sh --json --ai" \
   "$(routed -j -A)|$(routed --json --ai)" "with no mode flag doctor.sh runs, and -j/-A/--json/--ai pass through"
 
 test_start "doctor_unified_missing_target_fails"
-rm -f "$DU/scripts/diagnostics/smoke-test.sh"
+rm -f "$DU/plugins/doctor/libexec/smoke-test.sh"
 rc=0
-NO_COLOR=1 bash "$DU/scripts/diagnostics/doctor-unified.sh" -m >/dev/null 2>&1 || rc=$?
+NO_COLOR=1 bash "$DU/plugins/doctor/libexec/doctor-unified.sh" -m >/dev/null 2>&1 || rc=$?
 assert_equals "1" "$rc" "a mode whose script is missing exits 1"
 
 test_start "scorecard_flag_alias"
@@ -78,7 +78,7 @@ fi
 
 test_start "snapshot_short_flags_runtime"
 snapshot_state_dir="$(mktemp -d)"
-XDG_STATE_HOME="$snapshot_state_dir" bash "$REPO_ROOT/scripts/diagnostics/snapshot.sh" -b >/dev/null 2>&1 || true
+XDG_STATE_HOME="$snapshot_state_dir" bash "$REPO_ROOT/plugins/doctor/libexec/snapshot.sh" -b >/dev/null 2>&1 || true
 if [[ -f "$snapshot_state_dir/dot/config/snapshots/baseline.json" ]]; then
   ((TESTS_PASSED++))
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: snapshot -b writes baseline"
@@ -86,7 +86,7 @@ else
   ((TESTS_FAILED++))
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: snapshot -b should write baseline"
 fi
-XDG_STATE_HOME="$snapshot_state_dir" bash "$REPO_ROOT/scripts/diagnostics/snapshot.sh" -b -f >/dev/null 2>&1 || true
+XDG_STATE_HOME="$snapshot_state_dir" bash "$REPO_ROOT/plugins/doctor/libexec/snapshot.sh" -b -f >/dev/null 2>&1 || true
 rm -rf "$snapshot_state_dir"
 
 test_start "help_reference_mentions_short_flags"

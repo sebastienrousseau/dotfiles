@@ -30,9 +30,17 @@ out="$(python3 "$TOOL" compare "$WORK/rbase.json" "$WORK/rhead.json")"
 assert_equals 1 $? "seeded +41%/+25ms regression fails A/B gate"
 assert_contains '"regressed": true' "$out" "reports regressed=true"
 
+# A busy runner once put more than 10 ms between two runs of `true`. Which
+# difference counts is tested above; these two are about the live run.
 test_start "live_interleaved_run_passes_identical_commands"
-python3 "$TOOL" run --base-cmd "true" --head-cmd "true" --iters 6 >/dev/null 2>&1
+out="$(python3 "$TOOL" run --base-cmd "true" --head-cmd "true" --iters 6 --min-delta-ms 1000 2>&1)"
 assert_equals 0 $? "identical live commands pass interleaved run"
+assert_contains '"regressed": false' "$out" "reports regressed=false"
+
+test_start "live_interleaved_run_fails_a_slower_head"
+out="$(python3 "$TOOL" run --base-cmd "true" --head-cmd "sleep 0.5" --iters 4 --min-delta-ms 100 2>&1)"
+assert_equals 1 $? "a head that is half a second slower fails"
+assert_contains '"regressed": true' "$out" "reports regressed=true"
 
 test_start "crashing_command_fails_loudly"
 python3 "$TOOL" run --base-cmd "true" --head-cmd "exit 2" --iters 4 >/dev/null 2>&1

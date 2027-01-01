@@ -7,7 +7,7 @@
 # stub magick (two frames for dyn*), and a sandbox wallpaper directory. The
 # script is run by its path in the repository, relative to the sandbox, so
 # the coverage runner counts the lines for the real file.
-# Covers scripts/theme/rebuild-themes.sh and scripts/theme/rebuild/discover.sh.
+# Covers plugins/theme/libexec/rebuild-themes.sh and plugins/theme/libexec/rebuild/discover.sh.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -49,13 +49,13 @@ sysbin "$WORK/sysbin" magick
 # setup [wallpaper...]: fresh sandbox; W is its root.
 setup() {
   W="$WORK/c$((++N))"
-  mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/scripts/theme" "$W/stubs"
+  mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/plugins/theme/libexec" "$W/stubs"
   echo defaults >"$W/home/.dotfiles/.chezmoiroot"
   mkdir -p "$W/lib/dot"
-  ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$REPO_ROOT/lib/dot/theme-catalog.sh" "$W/lib/dot/"
-  ln -s "$REPO_ROOT/scripts/theme/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/rebuild" "$REPO_ROOT/scripts/theme/fallback-themes.toml" "$W/scripts/theme/"
-  trace_as "$W/scripts/theme/rebuild/discover.sh" "$REPO_ROOT/scripts/theme/rebuild/discover.sh"
-  cat >"$W/scripts/theme/extract-theme.py" <<'PY'
+  ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$W/lib/dot/"
+  ln -s "$REPO_ROOT/plugins/theme/libexec/rebuild-themes.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild" "$REPO_ROOT/plugins/theme/libexec/sync" "$REPO_ROOT/plugins/theme/libexec/fallback-themes.toml" "$W/plugins/theme/libexec/"
+  trace_as "$W/plugins/theme/libexec/rebuild/discover.sh" "$REPO_ROOT/plugins/theme/libexec/rebuild/discover.sh"
+  cat >"$W/plugins/theme/libexec/extract-theme.py" <<'PY'
 import sys
 a = sys.argv[1:]
 name, src = a[a.index("--name") + 1], a[a.index("--source") + 1]
@@ -74,7 +74,7 @@ N=0
 # rt [args...]: run the sandboxed script; sets OUT and RC.
 rt() {
   OUT="$(cd "$W" && env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$W/home" XDG_CACHE_HOME="$W/home/.cache" PATH="$W/stubs:${SYSBIN:-$WORK/sysbin}" \
-    TERM=dumb LANG=C.UTF-8 DOTFILES_THEME_SYSTEM=1 DOTFILES_THEME_SYSTEM_ROOT="$W/sys" "$REAL_BASH" scripts/theme/rebuild-themes.sh "$@" </dev/null 2>&1)"
+    TERM=dumb LANG=C.UTF-8 DOTFILES_THEME_SYSTEM=1 DOTFILES_THEME_SYSTEM_ROOT="$W/sys" "$REAL_BASH" plugins/theme/libexec/rebuild-themes.sh "$@" </dev/null 2>&1)"
   RC=$?
 }
 themes() { cat "$W/home/.local/share/dotfiles/themes.toml" 2>/dev/null; }
@@ -122,20 +122,26 @@ rt --force
 assert_contains "Results: 2 generated, 0 cached, 2 failed" "$OUT" "--force ignores the cache"
 
 test_start "rebuild_generator_change_invalidates_the_cache"
-printf '\n# changed\n' >>"$W/scripts/theme/extract-theme.py"
+printf '\n# changed\n' >>"$W/plugins/theme/libexec/extract-theme.py"
 rt
 assert_equals "yes:yes" "$(has "$OUT" 'Generator changed'):$(has "$OUT" 'Results: 2 generated, 0 cached')" "a new generator rebuilds"
 
 test_start "rebuild_aaa_pass_change_invalidates_the_cache"
 rt
-printf '# v1\n' >"$W/scripts/theme/aaa.py"
+printf '# v1\n' >"$W/plugins/theme/libexec/aaa.py"
 rt
 assert_equals "yes:yes" "$(has "$OUT" 'Generator changed'):$(has "$OUT" 'Results: 2 generated, 0 cached')" "a new AAA pass rebuilds"
 rt
 assert_contains "Results: 0 generated, 2 cached" "$OUT" "an unchanged AAA pass reuses the cache"
-printf '# v1\n' >"$W/scripts/theme/apple.py"
+printf '# v1\n' >"$W/plugins/theme/libexec/apple.py"
 rt
-assert_contains "Results: 2 generated, 0 cached" "$OUT" "a new Apple colour table rebuilds"
+assert_contains "Results: 2 generated, 0 cached" "$OUT" "a new way to take Apple's colours rebuilds"
+for file in colours.toml maths.py system.py; do
+  mkdir -p "$W/lib/dot/colour"
+  printf '# v1\n' >"$W/lib/dot/colour/$file"
+  rt
+  assert_contains "Results: 2 generated, 0 cached" "$OUT" "so does another $file of the colour library"
+done
 
 test_start "rebuild_drops_orphaned_cache_entries"
 printf 'x' >"$W/home/.cache/dotfiles/themes/gone-dark.toml"
@@ -254,7 +260,7 @@ assert_contains 'skipping sys$(y).png' "$OUT" "and is named as skipped"
 test_start "extractor_writes_valid_toml_for_any_value"
 # Called directly (not through rebuild), a quote in the path must stay data.
 got="$(
-  python3 - "$REPO_ROOT/scripts/theme" <<'PY'
+  python3 - "$REPO_ROOT/plugins/theme/libexec" <<'PY'
 import importlib.util, sys, tomllib
 spec = importlib.util.spec_from_file_location("et", sys.argv[1] + "/extract-theme.py")
 et = importlib.util.module_from_spec(spec)
@@ -282,7 +288,7 @@ assert_equals "True True True dark q True True True" "$got" "values round-trip t
 
 test_start "extractor_cli_refuses_a_bad_theme_name"
 out="$(
-  python3 - "$REPO_ROOT/scripts/theme" <<'PY' 2>&1
+  python3 - "$REPO_ROOT/plugins/theme/libexec" <<'PY' 2>&1
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("et", sys.argv[1] + "/extract-theme.py")
 et = importlib.util.module_from_spec(spec)
@@ -301,7 +307,7 @@ assert_contains "invalid theme name" "$out" "and says why"
 # ── Dependencies, the cache, and the job limit ─────────────────────────────
 test_start "rebuild_without_the_extractor_is_an_error"
 setup ok.png
-rm "$W/scripts/theme/extract-theme.py"
+rm "$W/plugins/theme/libexec/extract-theme.py"
 rt
 assert_equals "1:yes" "$RC:$(has "$OUT" 'extract-theme.py not found')" "a missing extractor stops the rebuild"
 
@@ -312,7 +318,7 @@ for t in head tr basename find sort wc grep mkdir cat rm date awk dirname sed sh
   p="$(command -v "$t" 2>/dev/null)" && ln -s "$p" "$W/tools/$t"
 done
 OUT="$(cd "$W" && env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$W/home" XDG_CACHE_HOME="$W/home/.cache" PATH="$W/stubs:$W/tools" TERM=dumb \
-  "$REAL_BASH" scripts/theme/rebuild-themes.sh </dev/null 2>&1)"
+  "$REAL_BASH" plugins/theme/libexec/rebuild-themes.sh </dev/null 2>&1)"
 RC=$?
 assert_equals "1:yes" "$RC:$(has "$OUT" 'python3 required')" "python3 is required"
 
@@ -333,7 +339,7 @@ for tool in shasum sha256sum; do
   SYSBIN="$WORK/nodigest" rt
   SYSBIN="$WORK/nodigest" rt
   assert_contains "Results: 0 generated, 2 cached" "$OUT" "an unchanged generator reuses the cache"
-  printf '\n# changed\n' >>"$W/scripts/theme/extract-theme.py"
+  printf '\n# changed\n' >>"$W/plugins/theme/libexec/extract-theme.py"
   SYSBIN="$WORK/nodigest" rt
   assert_contains "Results: 2 generated, 0 cached" "$OUT" "a changed one rebuilds"
 done
@@ -358,7 +364,7 @@ assert_equals "yes:yes" "$(has "$(themes)" '[themes.shipped-dark]'):$(has "$(the
 test_start "rebuild_runs_at_most_four_jobs_at_once"
 setup a.png b.png c.png d.png e.png f.png g.png h.png
 mkdir -p "$W/conc"
-cat >"$W/scripts/theme/extract-theme.py" <<PY
+cat >"$W/plugins/theme/libexec/extract-theme.py" <<PY
 import os, sys, time
 d = "$W/conc"
 me = os.path.join(d, str(os.getpid()))

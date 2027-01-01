@@ -10,7 +10,7 @@ line lost there, or one table named twice, and no command of dot applies.
 three about encryption.
 
 The code is `_profile_set` and `_set_host_profile` of
-plugins/config/libexec/config.sh, and scripts/secrets/age-init.sh. A line is
+plugins/config/libexec/config.sh, and plugins/secret/libexec/age-init.sh. A line is
 read as those two write it, `name = "value"`; what TOML allows beyond that is
 not modelled.
 -/

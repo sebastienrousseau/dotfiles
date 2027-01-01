@@ -31,14 +31,14 @@ assert_equals 1 "$rc" "bash script missing -o pipefail fails preamble check"
 test_start "enforce_policies_catches_world_writable_and_exec_text"
 _run_pol_repo() {
   local dir="$1" file="$2" mode="$3"
-  mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$WORK/pol-home"
-  cp "$REPO_ROOT/scripts/security/enforce-policies.sh" "$REPO_ROOT"/scripts/security/policy-{checks,files}.sh "$dir/scripts/security/"
+  mkdir -p "$dir/plugins/security/libexec" "$dir/lib/dot" "$WORK/pol-home"
+  cp "$REPO_ROOT/plugins/security/libexec/enforce-policies.sh" "$REPO_ROOT"/plugins/security/libexec/policy-{checks,files}.sh "$dir/plugins/security/libexec/"
   cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   git -C "$dir" init -q
   printf '#!/usr/bin/env bash\nset -euo pipefail\necho a\n' >"$dir/$file"
   chmod "$mode" "$dir/$file"
   git -C "$dir" add "$file"
-  HOME="$WORK/pol-home" XDG_STATE_HOME="$WORK/pol-home/state" bash "$dir/scripts/security/enforce-policies.sh" >"$WORK/pol.out" 2>&1
+  HOME="$WORK/pol-home" XDG_STATE_HOME="$WORK/pol-home/state" bash "$dir/plugins/security/libexec/enforce-policies.sh" >"$WORK/pol.out" 2>&1
 }
 
 rc=0

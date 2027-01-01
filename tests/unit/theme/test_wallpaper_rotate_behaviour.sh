@@ -11,7 +11,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
-ROTATE="$REPO_ROOT/scripts/theme/wallpaper-rotate.sh"
+ROTATE="$REPO_ROOT/plugins/theme/libexec/wallpaper-rotate.sh"
 REAL_BASH="$(command -v bash)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-rotate.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT

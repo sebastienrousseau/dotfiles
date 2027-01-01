@@ -11,23 +11,39 @@
 # The table is built from the route fragments (P2.1, ADR-020): each plugin's
 # plugins/<domain>/commands.txt and lib/dot/data/groups.txt, merged by
 # lib/dot/table-merge.awk into a cache, $XDG_CACHE_HOME/dot/cli/commands.txt.
-# The cache's first line is its key (format, version, source tree and the
-# fragment list), and it is replaced whole, so a reader never pairs one
-# tree's key with another's table. It is rebuilt when the key differs or a
-# fragment is newer; release archives date every file 1970, so an upgrade
-# is caught by the version in the key, not by mtime. A tree with no
-# fragments reads lib/dot/data/commands.txt, the generated merge of the
-# bundled fragments, which the build tools read too.
+# The cache's first line is its key (format, version, source tree, fragments),
+# and it is replaced whole. It is rebuilt when the key differs or a fragment is
+# newer; release archives date every file 1970, so the version tells an
+# upgrade. A tree with no fragments reads their merge, lib/dot/data/commands.txt.
 _DOT_TABLE=""
 _DOT_TABLE_FORMAT="dot-cli-table/5"
+
+_dot_part_needed() { [[ "$1" == cli || "$1" == config || "$1" == ui ]]; } # by dot itself
+# _dot_parts_off: the parts that `dot cli remove` switched off, in
+# _DOT_PARTS_OFF as " ai fleet ". One that dot needs is never off.
+_dot_parts_off() {
+  local name
+  _DOT_PARTS_FILE="${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dot/parts-off" _DOT_PARTS_OFF=" "
+  [[ -r "$_DOT_PARTS_FILE" ]] || return 0
+  while IFS= read -r name || [[ -n "$name" ]]; do
+    [[ ! "$name" =~ ^[a-z]+$ ]] || _dot_part_needed "$name" || _DOT_PARTS_OFF+="$name "
+  done <"$_DOT_PARTS_FILE"
+}
 
 # _dot_table_fragments SRC: set _DOT_FRAGS to SRC's fragments, groups first,
 # then the plugins in byte order; false when SRC has none.
 _dot_table_fragments() {
-  local LC_COLLATE=C f
+  local LC_COLLATE=C f name
+  _dot_parts_off
   _DOT_FRAGS=("$1/lib/dot/data/groups.txt")
   for f in "$1"/plugins/*/commands.txt; do
-    [[ -f "$f" ]] && _DOT_FRAGS+=("$f")
+    [[ -f "$f" ]] || continue
+    # Cutting up every path costs 3% of a start: only when a part is off.
+    if [[ "$_DOT_PARTS_OFF" != " " ]]; then
+      name="${f%/*}"
+      [[ "$_DOT_PARTS_OFF" != *" ${name##*/} "* ]] || continue
+    fi
+    _DOT_FRAGS+=("$f")
   done
   [[ -f "${_DOT_FRAGS[0]}" && ${#_DOT_FRAGS[@]} -gt 1 ]]
 }
@@ -102,18 +118,6 @@ _dot_record() {
   local re=$'\n'"$1\\|$2\\|([^"$'\n'"]*)"
   [[ $_DOT_TABLE =~ $re ]] || return 1
   _REC="${BASH_REMATCH[1]}"
-}
-
-# _dot_version_ge A B: true when dotted version A is at least B.
-_dot_version_ge() {
-  local IFS=. i
-  # shellcheck disable=SC2206 # split on dots on purpose
-  local -a a=($1) b=($2)
-  for i in 0 1 2; do
-    ((${a[i]:-0} > ${b[i]:-0})) && return 0
-    ((${a[i]:-0} < ${b[i]:-0})) && return 1
-  done
-  return 0
 }
 
 # _dot_lookup NAME: what NAME is at the top level. Sets _NAME_KIND to dom,
@@ -403,6 +407,14 @@ _dot_entry_rest() {
   return 0
 }
 
+# _dot_part_version PART OPTION: `dot PART --version` prints the version of the
+# part, one line for a program to read (ADR-027).
+_dot_part_version() {
+  [[ $# -eq 2 && ("$2" == --version || "$2" == -V) ]] && _dot_record dom "$1" || return 0
+  printf 'dot-%s %s\n' "$1" "$VERSION"
+  exit 0
+}
+
 # _dot_names WORD...: the command line bin/dot should route, in _ARGV; no
 # command at all shows the overview.
 _dot_names() {
@@ -414,6 +426,7 @@ _dot_names() {
     exit 0
   fi
   [[ "$1" != @* ]] || dot_not_a_command "" "$1" # @<domain> is the resolver's own
+  _dot_part_version "$@"
   _dot_old_name "$@"
   set -- "${_ARGV[@]}"
   _WORDS=("$@")

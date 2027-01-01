@@ -139,7 +139,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot doctor` | --heal / -H | `test_fm_doctor_heal` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --audit / -a | `test_fm_doctor_audit` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --json / -j, --ai / -A passthrough | `test_fm_doctor_json` | `run:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot doctor` | --benchmark / -b | `test_fm_smoke_doctor_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs scripts/diagnostics/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
+| `dot doctor` | --benchmark / -b | `test_fm_smoke_doctor_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs plugins/doctor/libexec/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
 | `dot heal` → `dot doctor fix` | (default) | `test_fm_heal_status_matches_its_repairs` | `run:heal` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot heal` → `dot doctor fix` | --dry-run / -n | `test_fm_heal_dry_run` | `run:heal-dry-run` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot health` → `dot doctor status` | (default) | `test_fm_health_renders_the_dashboard` | `run:health` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
@@ -204,7 +204,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot ai list` | (status table, cached probes) | `test_fm_ai_tools` | `run:ai-tools` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai tools` | install (old spelling of `dot ai install`) | `test_fm_smoke_ai_tools_install` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — installs AI CLIs through mise/native installers (network, mutates $HOME) |
 | `dot ai status` | agent sessions of the last 24 h and their state (`--json`: the records) | `test_fm_ai_status_lists_agent_sessions` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot ai list` | DOTFILES_AI_STATUS_TTL / DOTFILES_AI_PROBE_JOBS control the probe cache | `test_fm_env_dotfiles_ai_status_ttl` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot ai list` | DOT_AI_STATUS_TTL / DOT_AI_PROBE_JOBS control the probe cache | `test_fm_env_dotfiles_ai_status_ttl` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot ai cost` | (default, --since N) | `test_fm_ai_cost` | `run:ai-cost` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai check` | (default) | `test_fm_ai_doctor` | `run:ai-doctor` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai run` | "<prompt>" (usage without prompt) | `test_fm_ai_run_usage` | `run:ai-run-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -484,6 +484,8 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot registry install` → `dot cli install` | missing name (exit 1) / unknown module (exit 1) / unknown option (exit 2) | `test_fm_registry_install_errors` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry install` → `dot cli install` | rejects an archive whose sha256 does not match (exit 1) | `test_fm_registry_install_sha_mismatch` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry installed` → `dot cli list` | (default) | `test_fm_registry_installed` | `run:registry-installed` | `examples/example-dot-registry.sh` | `docs/manual/command-index.md` | regression |
+| `dot cli remove` | <part> (preview) / --yes (switches a part of dot off) | `test_fm_cli_part_off` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot cli install` | <part> --yes (switches a part of dot on again) | `test_fm_cli_part_on` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry url` → `dot cli registry show` | (default) | `test_fm_registry_url` | `run:registry-url` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry set-url` → `dot cli registry set` | <https-or-file url> (writes registry.toml) | `test_fm_registry_set_url` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry set-url` → `dot cli registry set` | rejects non-https (exit 1) / missing url (exit 1) | `test_fm_registry_set_url_invalid` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -568,7 +570,7 @@ hunted through the table.
 
 | Command | Variant | Why it cannot be measured in CI |
 |---------|---------|----------------------------------|
-| `dot doctor` | --benchmark / -b | runs scripts/diagnostics/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
+| `dot doctor` | --benchmark / -b | runs plugins/doctor/libexec/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
 | `dot health` → `dot doctor status` | --fix / -f, --force / -F | --fix re-applies chezmoi and rewrites shell configs in $HOME |
 | `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | needs a pseudo-terminal |
 | `dot teleport` → `dot fleet push` | user@host | opens an SSH session to a remote host (network) |
@@ -643,7 +645,7 @@ is still clean:
 - `dot fleet policy set`: `defaults/dot_config/dotfiles/agent-profiles.json`
 
 `dot theme set` is NOT one of them, contrary to an earlier note here.
-scripts/theme/switch.sh and bin/dot-theme-sync resolve the data file from
+plugins/theme/libexec/switch.sh and plugins/theme/libexec/dot-theme-sync resolve the data file from
 `$CHEZMOI_SOURCE_DIR`, then `$HOME/.dotfiles`, then
 `$HOME/.local/share/chezmoi`, and refuse with "Dotfiles source not found"
 when none exists — measured by pointing `$HOME/.dotfiles` at a synthetic tree

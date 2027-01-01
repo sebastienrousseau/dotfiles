@@ -118,9 +118,9 @@ assert_equals "0" "$RC" "it succeeds"
 assert_contains "git" "$OUT" "with the commands of its history"
 
 test_start "aliases_without_their_script_name_what_is_missing"
-with_functions plugins/shell/libexec/aliases.sh "alias_manifest_path emit_alias_manifest" 'require_source_dir() { echo "$HOME/src"; }; die() { echo "$1"; exit 1; }; emit_alias_manifest'
-assert_equals "1|Alias manifest script not found: $H/src/scripts/diagnostics/aliases-manifest.sh" "$RC|$OUT" "the script"
-with_functions scripts/diagnostics/aliases-cheatsheet.sh pick_alias 'printf "ll\tls -l\t/x/\n" >m; tmp_manifest=m; pick_alias zz; echo "[$REPLY]"; pick_alias ll; echo "[$REPLY]"'
+with_functions plugins/shell/libexec/aliases.sh "emit_alias_manifest" 'require_source_dir() { echo "$HOME/src"; }; die() { echo "$1"; exit 1; }; emit_alias_manifest'
+assert_equals "1|Alias manifest script not found: $WORK/aliases-manifest.sh" "$RC|$OUT" "the script"
+with_functions plugins/shell/libexec/aliases-cheatsheet.sh pick_alias 'printf "ll\tls -l\t/x/\n" >m; tmp_manifest=m; pick_alias zz; echo "[$REPLY]"; pick_alias ll; echo "[$REPLY]"'
 assert_equals "0|[]
 [ls -l]" "$RC|$OUT" "and an alias that is not there stands for nothing"
 
@@ -142,14 +142,14 @@ iCloud links: macOS only' "$RC|$OUT" "in words and as JSON"
 
 # ── themes ───────────────────────────────────────────────────────────────────
 test_start "a_theme_from_a_system_wallpaper_says_so"
-with_functions scripts/theme/switch.sh "load_own_sources wallpaper_source" 'printf "[themes.sea-dark]\nsource = \"system\"\n[themes.dog-dark]\nsource = \"/p.heic\"\n" >own
+with_functions plugins/theme/libexec/switch.sh "load_own_sources wallpaper_source" 'printf "[themes.sea-dark]\nsource = \"system\"\n[themes.dog-dark]\nsource = \"/p.heic\"\n" >own
   dot_theme_own_file() { echo own; }; load_own_sources; for f in sea dog cat; do wallpaper_source "$f"; echo "$REPLY"; done'
 assert_equals "0|System
 Custom
 Shipped" "$RC|$OUT" "and one of your own, and one of the release"
 
 test_start "without_a_pair_of_themes_the_default_is_set"
-with_functions scripts/theme/switch/picker.sh "switch_family toggle_theme" 'DEFAULT_DARK=maui-dark; set_theme() { echo "$1"; }; current_theme() { echo "$NOW"; }
+with_functions plugins/theme/libexec/switch/picker.sh "switch_family toggle_theme" 'DEFAULT_DARK=maui-dark; set_theme() { echo "$1"; }; current_theme() { echo "$NOW"; }
   theme_family() { echo x; }; paired_families() { :; }; NOW=odd; switch_family; for NOW in odd sea-dark sea-light; do toggle_theme; done'
 assert_equals "0|maui-dark
 maui-dark
@@ -157,7 +157,7 @@ sea-light
 sea-dark" "$RC|$OUT" "for a family, and for a toggle from a theme with neither end"
 
 test_start "a_missing_frame_falls_back_to_the_picture"
-with_functions scripts/theme/wallpaper-sync.sh _ws_magick_heic 'mkdir w; magick() { : >t-0.png; : >t-1.png; }; _ws_magick_heic a.heic t.png w/a.png 7; _ws_magick_heic a.heic t.png w/a.png 1; ls w'
+with_functions plugins/theme/libexec/wallpaper-sync.sh _ws_magick_heic 'mkdir w; magick() { : >t-0.png; : >t-1.png; }; _ws_magick_heic a.heic t.png w/a.png 7; _ws_magick_heic a.heic t.png w/a.png 1; ls w'
 assert_equals "0|w/a.png
 w/a-1.png
 a-0.png
@@ -231,7 +231,7 @@ test_start "the_wallpaper_is_for_the_theme_of_the_source_that_is_named"
 with_lib tests/framework/assertions.sh 'mkdir -p co/defaults .dotfiles; echo defaults >co/.chezmoiroot
   echo "theme = \"nowhere-dark\"" >co/defaults/.chezmoidata.toml; echo "theme = \"other-dark\"" >.dotfiles/.chezmoidata.toml
   unset CHEZMOI_SOURCE_DIR; export DOTFILES_THEME_SYSTEM_ROOT="$HOME/none"
-  for source in "$HOME/co" "$HOME/gone"; do DOTFILES_DIR="$source" "$BASH" "$ROOT/scripts/theme/wallpaper-sync.sh" | grep -o "no wallpaper for [^ ]*"; done'
+  for source in "$HOME/co" "$HOME/gone"; do DOTFILES_DIR="$source" "$BASH" "$ROOT/plugins/theme/libexec/wallpaper-sync.sh" | grep -o "no wallpaper for [^ ]*"; done'
 assert_equals "0|no wallpaper for nowhere-dark
 no wallpaper for other-dark" "$RC|$OUT" "and for ~/.dotfiles when that one is gone"
 

@@ -15,9 +15,15 @@ namespace Dotfiles.Starts
 
 def dash (w : String) : Bool := w.toList.head? == some '-'
 
+/-- `_DOT_RT_ROLES`: what an agent can be started as. -/
+def roles : List String :=
+  ["boss", "human", "orch", "plan", "arch", "ui", "code", "edit", "test", "review", "debug", "perf", "sec", "data",
+   "api", "ops", "release", "monitor", "docs", "eval", "search", "shell"]
+
 /-- What the options ask: the sandbox on or off, or nothing; the network. -/
 structure Opts where
   name : Option String := none
+  role : Option String := none
   cwd : Option String := none
   box : Option Bool := none
   net : Bool := true
@@ -38,6 +44,10 @@ def opts (o : Opts) : List String → Option (Opts × List String)
       | v :: rest =>
         if dash v then none
         else opts (if w = "--name" then { o with name := some v } else { o with cwd := some v }) rest
+    else if w = "--role" then
+      match rest with
+      | [] => none
+      | v :: rest => if v ∈ roles then opts { o with role := some v } rest else none
     else if dash w then none
     else some (o, w :: rest)
 
@@ -53,12 +63,14 @@ theorem opts_box (words : List String) (o o' : Opts) (rest : List String)
     (h : opts o words = some (o', rest)) (no : "--no-sandbox" ∉ words)
     (asked : o.box = some true ∨ "--sandbox" ∈ words) : o'.box = some true ∨ "--sandbox" ∈ rest := by
   have d : dash "--sandbox" = true := by decide
+  have r : "--sandbox" ∉ roles := by decide
   fun_induction opts o words <;> grind
 
 theorem opts_net (words : List String) (o o' : Opts) (rest : List String)
     (h : opts o words = some (o', rest))
     (asked : o.net = false ∨ "--no-network" ∈ words) : o'.net = false ∨ "--no-network" ∈ rest := by
   have d : dash "--no-network" = true := by decide
+  have r : "--no-network" ∉ roles := by decide
   fun_induction opts o words <;> simp_all
   all_goals grind
 
@@ -87,7 +99,7 @@ def wantsBg : List String → Bool
   | w :: rest =>
     if !dash w then false
     else if w = "--bg" then true
-    else if w = "--name" ∨ w = "--cwd" then
+    else if w = "--name" ∨ w = "--role" ∨ w = "--cwd" then
       match rest with
       | [] => false
       | _ :: rest => wantsBg rest
@@ -96,7 +108,7 @@ def wantsBg : List String → Bool
 /-- **The task does not decide how the agent starts:** from the agent on, no
 word is an option of dot's, whatever it says. -/
 theorem the_task_is_only_text (flags : List String) (agent : String) (task other : List String)
-    (known : ∀ f ∈ flags, dash f = true ∧ f ≠ "--name" ∧ f ≠ "--cwd") (h : dash agent = false) :
+    (known : ∀ f ∈ flags, dash f = true ∧ f ≠ "--name" ∧ f ≠ "--role" ∧ f ≠ "--cwd") (h : dash agent = false) :
     wantsBg (flags ++ agent :: task) = wantsBg (flags ++ agent :: other) := by
   induction flags with
   | nil =>
@@ -108,7 +120,7 @@ theorem the_task_is_only_text (flags : List String) (agent : String) (task other
     have ih := ih fun g hg => known g (List.mem_cons_of_mem _ hg)
     simp only [List.cons_append]
     unfold wantsBg
-    simp [k.1, k.2.1, k.2.2, ih]
+    simp [k.1, k.2.1, k.2.2.1, k.2.2.2, ih]
 
 /-! ## Once -/
 

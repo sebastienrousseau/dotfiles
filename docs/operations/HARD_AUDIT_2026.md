@@ -539,7 +539,7 @@ Compliance summary: **EU CRA reporting binds 2026-09-11**. Today we have no CRA 
 
 R4 competitor agent verified state across 17 competitor projects (chezmoi, yadm, GNU Stow, rcm, home-manager, dotbot, dotdrop, Mathias, holman, Paul Irish, thoughtbot/laptop, geerlingguy, Oh My Zsh, Prezto, Starship, Powerlevel10k, Sheldon/zinit, comtrya). **Verdict per OS:**
 
-- **macOS**: 80% of the Mathias bar. We ship `Brewfile{,.cask,.cli}` (~426 lines), `mas-cli`, ~35 `defaults write` keys, `duti` defaults, and opt-in `scripts/tuning/macos.sh`. Mathias ships ~500 `defaults` keys plus Dock layout, hostname, FileVault, firewall — we ship none of those at the on-by-default tier.
+- **macOS**: 80% of the Mathias bar. We ship `Brewfile{,.cask,.cli}` (~426 lines), `mas-cli`, ~35 `defaults write` keys, `duti` defaults, and opt-in `plugins/system/libexec/tuning/macos.sh`. Mathias ships ~500 `defaults` keys plus Dock layout, hostname, FileVault, firewall — we ship none of those at the on-by-default tier.
 - **Linux**: strong on the Niri/Wayland side (niri, waybar, foot, fuzzel, mako, swaylock, kanshi all present) but **zero Hyprland, zero Sway, zero i3** — that single gap excludes us from the 2026 rice meta where ML4W/JaKooLit/end-4 dominate r/unixporn.
 - **Windows**: PowerShell profile + smoke test only. No `winget configure` DSC YAML, no Windows Terminal `settings.json`, no oh-my-posh theme, no scoop manifest, no PSResourceGet module list. A Windows-primary user gets ~nothing on first install.
 - **Distribution**: not in Homebrew tap, AUR, Scoop, awesome-dotfiles, dotfiles.github.io inspiration, r/unixporn flair, or the GitHub `dotfiles`/`chezmoi`/`hyprland`/`windows-dotfiles` topic top pages. **The framework is invisible to the channels that convert to stars.**
@@ -552,7 +552,7 @@ R4 competitor agent verified state across 17 competitor projects (chezmoi, yadm,
 | **A2** | **Discoverability** — one PR each to `webpro/awesome-dotfiles` and `dotfiles.github.io/inspiration`; tag the repo `dotfiles`, `chezmoi`, `hyprland`, `windows-dotfiles`, `unixporn`; one r/unixporn post showing `dot theme rebuild` extracting a wallpaper palette across 7 terminals + neovim + GTK simultaneously | 4 PRs + 1 social post | **S** (1-day) |
 | **A3** | **Hyprland config** | Add `dot_config/hypr/{hyprland,hyprpaper,hyprlock}.conf.tmpl` driven by the same `themes.toml` + reuse kanshi/fuzzel/mako | **M** (3-day) |
 | **A4** | **Windows: `winget configure` + Windows Terminal `settings.json.tmpl` + oh-my-posh theme** | Three files; DSC YAML one-shot bootstrap, themed terminal, themed prompt — all driven from the existing palette pipeline | **M** (4-day) |
-| **A5** | **macOS `defaults write` parity with Mathias** | Expand `run_onchange_20-darwin-defaults.sh.tmpl` from ~35 to ~200 keys; add `dockutil` Dock layout; add `pmset`/`socketfilterfw`/`scutil` block; promote `scripts/tuning/macos.sh` from opt-in to first-run default | **S** (2-day) |
+| **A5** | **macOS `defaults write` parity with Mathias** | Expand `run_onchange_20-darwin-defaults.sh.tmpl` from ~35 to ~200 keys; add `dockutil` Dock layout; add `pmset`/`socketfilterfw`/`scutil` block; promote `plugins/system/libexec/tuning/macos.sh` from opt-in to first-run default | **S** (2-day) |
 
 **Cheapest single step that moves the needle**: a screenshot/video r/unixporn post of `dot theme rebuild`. The wallpaper-driven theming pipeline is genuinely differentiated — no competitor's signing/attestation story reaches the rice/aesthetic cohort that converts to stars fastest. Pair with the awesome-dotfiles PR.
 

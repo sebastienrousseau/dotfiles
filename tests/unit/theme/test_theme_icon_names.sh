@@ -19,7 +19,7 @@ names="$(
   {
     sed -n 's/^gtk_icon = "\(.*\)"$/\1/p' \
       "$REPO_ROOT/defaults/.theme-manifest/themes.toml" \
-      "$REPO_ROOT/scripts/theme/fallback-themes.toml"
+      "$REPO_ROOT/plugins/theme/libexec/fallback-themes.toml"
     sed -n 's/^QS_ICON_THEME=//p' "$REPO_ROOT/defaults/dot_config/environment.d/90-wayland.conf"
     sed -n -e 's/^ *"iconThemeDark": "\(.*\)",\{0,1\}$/\1/p' \
       -e 's/^ *"iconThemeLight": "\(.*\)",\{0,1\}$/\1/p' \

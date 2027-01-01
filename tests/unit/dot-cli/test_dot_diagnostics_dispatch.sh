@@ -92,7 +92,7 @@ done
 test_start "doctor_prefers_the_unified_doctor"
 diag doctor --json
 assert_equals 0 "$RC" "rc"
-handed_to "scripts/diagnostics/doctor-unified.sh --json"
+handed_to "plugins/doctor/libexec/doctor-unified.sh --json"
 
 # doctor_from SRC ARGS…: cmd_doctor with the source dir resolving to SRC.
 doctor_from() {
@@ -108,11 +108,11 @@ doctor_from() {
 
 test_start "doctor_falls_back_to_the_legacy_doctor"
 legacy_src="$DOTFILES_COV_TMPDIR/legacy-src"
-mkdir -p "$legacy_src/scripts/diagnostics"
-: >"$legacy_src/scripts/diagnostics/doctor.sh"
+mkdir -p "$legacy_src/plugins/doctor/libexec"
+: >"$legacy_src/plugins/doctor/libexec/diagnose.sh"
 doctor_from "$legacy_src" --json
 assert_equals 0 "$RC" "rc"
-handed_to "$legacy_src/scripts/diagnostics/doctor.sh --json"
+handed_to "$legacy_src/plugins/doctor/libexec/diagnose.sh --json"
 assert_output_not_contains "doctor-unified.sh" "cat '$DISPATCH_LOG'"
 
 test_start "doctor_falls_back_to_chezmoi_doctor"
@@ -133,7 +133,7 @@ out_has "Unknown doctor command: doctor heal" "refusal"
 test_start "drift_hands_off_to_the_drift_dashboard"
 diag drift --json
 assert_equals 0 "$RC" "rc"
-handed_to "scripts/diagnostics/drift-dashboard.sh --json"
+handed_to "plugins/doctor/libexec/drift-dashboard.sh --json"
 
 # Each remaining arm is a one-line `run_script` hand-off; assert the pairing
 # of subcommand to target script (and that arguments are forwarded).
@@ -145,20 +145,20 @@ run_script_case() {
   handed_to "$target --flag-forwarded"
 }
 
-run_script_case heal scripts/ops/heal.sh
-run_script_case health scripts/diagnostics/health.sh
-run_script_case health-check scripts/diagnostics/health.sh
-run_script_case scorecard scripts/diagnostics/scorecard.sh
-run_script_case score scripts/diagnostics/scorecard.sh
-run_script_case perf scripts/diagnostics/perf.sh
-run_script_case conflicts scripts/diagnostics/conflicts.sh
-run_script_case snapshot scripts/diagnostics/snapshot.sh
-run_script_case rollback scripts/ops/rollback.sh
-run_script_case benchmark scripts/diagnostics/benchmark.sh
-run_script_case verify scripts/diagnostics/verify.sh
+run_script_case heal plugins/doctor/libexec/heal.sh
+run_script_case health plugins/doctor/libexec/health.sh
+run_script_case health-check plugins/doctor/libexec/health.sh
+run_script_case scorecard plugins/doctor/libexec/scorecard.sh
+run_script_case score plugins/doctor/libexec/scorecard.sh
+run_script_case perf plugins/doctor/libexec/perf.sh
+run_script_case conflicts plugins/doctor/libexec/conflicts.sh
+run_script_case snapshot plugins/doctor/libexec/snapshot.sh
+run_script_case rollback plugins/doctor/libexec/rollback.sh
+run_script_case benchmark plugins/doctor/libexec/benchmark.sh
+run_script_case verify plugins/doctor/libexec/verify.sh
 run_script_case restore plugins/doctor/libexec/restore.sh
 run_script_case chaos scripts/ops/chaos.sh
-run_script_case smoke-test scripts/diagnostics/smoke-test.sh
+run_script_case smoke-test plugins/doctor/libexec/smoke-test.sh
 
 test_start "load_bench_runs_from_the_source_tree"
 diag load-bench --quick
@@ -213,7 +213,7 @@ rm "${SDK:?}/sdk.sh"
 printf 'source "%s"\ndot_ui_command_banner() { echo "banner: $1"; }\n' "$REPO_ROOT/lib/dot/sdk.sh" >"$SDK/sdk.sh"
 export DOT_SDK="$SDK"
 diag backup
-handed_to "scripts/security/backup.sh"
+handed_to "plugins/doctor/libexec/backup.sh"
 out_has "banner: Security" "a backup is a matter of security"
 diag snapshot
 out_has "banner: Diagnostics" "a snapshot is not"

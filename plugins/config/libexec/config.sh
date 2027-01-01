@@ -11,12 +11,24 @@ SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 
 # _need_chezmoi: exit 127 with what to do when chezmoi is missing.
 _need_chezmoi() {
   command -v chezmoi >/dev/null 2>&1 && return 0
   ui_err "chezmoi" "not installed; dot doctor fix installs it" >&2
   exit 127
+}
+
+# _need_source ARG...: in an account without dotfiles there is nothing to compare.
+# A source named on the command line is chezmoi's matter.
+_need_source() {
+  _need_chezmoi
+  [[ " $*" != *" --source"* && " $*" != *" -S"* ]] || return 0
+  dot_home_without_source || return 0
+  ui_err "Dotfiles source" "none in this account, so there is nothing to compare. 'dot config init <github-user>' sets it up" >&2
+  exit 1
 }
 
 cmd_apply() {
@@ -74,7 +86,7 @@ cmd_add() {
 }
 
 cmd_diff() {
-  _need_chezmoi
+  _need_source "$@"
   local src_dir
   src_dir="$(resolve_source_dir)"
   if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/ops/chezmoi-diff.sh" ]; then
@@ -91,6 +103,7 @@ cmd_status() {
   out="$(chezmoi status "$@" 2>&1)" || rc=$?
   ui_header "Dotfiles Status"
   if [[ "$rc" -ne 0 ]]; then
+    _need_source "$@"
     ui_err "chezmoi" "exited $rc"
     [[ -n "$out" ]] && printf "%s\n" "$out"
     return "$rc"

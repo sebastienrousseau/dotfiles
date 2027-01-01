@@ -15,7 +15,7 @@ lives in mise's global config, and `dot system update` moves it to the
 newest release and applies that, with no git involved:
 
 ```bash
-mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.582'
+mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.583'
 export SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"
 bash "$SOURCE_DIR/install.sh"
 ```
@@ -36,10 +36,10 @@ directory. The archive
 carries SLSA build provenance (keyless, via Fulcio + Rekor):
 
 ```bash
-gh release download v0.2.582 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
-gh attestation verify dot-0.2.582.tar.gz --repo sebastienrousseau/dotfiles
-tar -xzf dot-0.2.582.tar.gz
-make -C dot-0.2.582 install PREFIX=/usr/local
+gh release download v0.2.583 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
+gh attestation verify dot-0.2.583.tar.gz --repo sebastienrousseau/dotfiles
+tar -xzf dot-0.2.583.tar.gz
+make -C dot-0.2.583 install PREFIX=/usr/local
 ```
 
 [`release-install-smoke.yml`](../../../.github/workflows/release-install-smoke.yml)
@@ -138,7 +138,7 @@ profile per machine and flip session flags when you need less.
 | `DOTFILES_FAST=1` | environment | Skip heavy layers (zinit, completions, lazy runtime managers) | [Configuration](../../../README.md#configuration) |
 | `DOTFILES_ULTRA_FAST=1` | environment | Bare minimum shell: paths, aliases, prompt | [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md) |
 | `DOTFILES_DEFER_TOOLS=1` *(default)* | environment | Resolve heavy binaries asynchronously after the first prompt | `defaults/dot_config/zsh/dot_zshrc.tmpl` |
-| `DOTFILES_AI=1` *(default)* | environment | `1` loads the zsh AI helper scripts; `1` also lets apply build `dot-ai-tui` (`0` is off) | [`docs/reference/PROFILES.md`](../../../docs/reference/PROFILES.md) |
+| `DOTFILES_AI=1` *(default)* | environment | `1` loads the zsh AI helper scripts; `1` also lets apply build `dot-ai` (`0` is off) | [`docs/reference/PROFILES.md`](../../../docs/reference/PROFILES.md) |
 | `DOTFILES_ARTIFACT_MODE=1` | environment | Minimal prompt plus the async Bento dashboard | [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md) |
 | `DOTFILES_DEBUG=1` / `DOTFILES_TRACE=1` | environment | zsh prints how long each start-up stage took / writes every command it runs to `~/.local/state/dot/shell/debug.log` | [`docs/manual/03-reference/03-environment.md`](../../../docs/manual/03-reference/03-environment.md) |
 | `EVALCACHE_DISABLE=true` | environment | Bypass `_cached_eval` for debugging | [Features](../../../README.md#features) |

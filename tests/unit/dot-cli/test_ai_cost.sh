@@ -4,7 +4,7 @@
 # test-needs: cargo network
 # shellcheck disable=SC1090,SC1091,SC2016
 # dot ai cost show (plan P1.3): the cockpit binary's cost report, built from
-# defaults/dot_local/share/dot-ai-tui and run through bin/dot in a sandboxed
+# defaults/dot_local/share/dot-ai and run through bin/dot in a sandboxed
 # home holding one Claude Code transcript (with a subagent) and one Codex
 # rollout. The binary's own tests cover the pricing; this covers the route,
 # the flags and the output a person and a script read.
@@ -24,9 +24,9 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-cost.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 H="$WORK/home"
 mkdir -p "$H/bin"
-if ! (cd "$REPO_ROOT/defaults/dot_local/share/dot-ai-tui" && CARGO_TARGET_DIR="$WORK/target" cargo build --quiet --locked) >"$WORK/build.log" 2>&1 ||
-  ! cp "$WORK/target/debug/dot-ai-tui" "$H/bin/"; then
-  echo "SKIP: dot-ai-tui does not build here: $(tail -1 "$WORK/build.log")"
+if ! (cd "$REPO_ROOT/defaults/dot_local/share/dot-ai" && CARGO_TARGET_DIR="$WORK/target" cargo build --quiet --locked) >"$WORK/build.log" 2>&1 ||
+  ! cp "$WORK/target/debug/dot-ai" "$H/bin/"; then
+  echo "SKIP: dot-ai does not build here: $(tail -1 "$WORK/build.log")"
   echo "RESULTS:0:0:0"
   exit 0
 fi

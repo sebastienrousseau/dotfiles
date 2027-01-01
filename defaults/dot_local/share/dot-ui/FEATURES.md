@@ -8,6 +8,8 @@ or when a row names none.
 | Feature | Tests |
 | :--- | :--- |
 | `--version`, `-v` and `version` print the version | `the_version_is_printed_for_each_spelling` `the_built_program_says_its_version` |
+| `--help`, `-h` and `help` name each command and option | `help_is_printed_for_each_spelling` |
+| the manual page names what `--help` names | `the_manual_page_of_dot_ui_names_what_help_names` |
 | no command or an unknown one: status 2 | `an_unknown_command_leaves_the_drawing_to_the_shell` |
 | output that cannot be written: status 1 | `output_that_cannot_be_written_is_an_error` `a_live_view_says_when_it_cannot_write` |
 | without a terminal, or with `DOT_UI_SNAPSHOT=1`: one still frame | `output_that_is_no_terminal_gets_plain_text` `a_still_frame_has_nothing_running` `a_still_picture_is_no_list` |

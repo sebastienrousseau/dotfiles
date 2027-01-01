@@ -12,7 +12,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 MIGRATE="$REPO_ROOT/install/migrate/migrate-state-to-domains.sh"
-ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh" # what dot doctor rollback runs
+ROLLBACK="$REPO_ROOT/plugins/doctor/libexec/rollback.sh" # what dot doctor rollback runs
 WORK="$(mktemp -d)"
 SLEEPER=""
 trap '[[ -z "$SLEEPER" ]] || kill "$SLEEPER" 2>/dev/null; rm -rf "$WORK"' EXIT

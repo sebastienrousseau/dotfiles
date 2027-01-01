@@ -263,16 +263,16 @@ test_fm_policy_shows_every_check() {
 test_fm_policy_audit_log_location() {
   # The audit log is state, not source. It used to be hardcoded to
   # <repo>/.security-audit.log, so every run — this suite included — wrote
-  # into the checkout. Drive a repo copy carrying scripts/security so the
+  # into the checkout. Drive a repo copy carrying plugins/security so the
   # negative assertion is on a tree nothing else has ever written to, and
   # require the log under XDG_STATE_HOME (the sandbox's) instead.
   local repo log
   repo="$(fm_repo_copy)"
-  [[ -d "$repo/scripts/security" ]] || cp -R "$REPO_ROOT/scripts/security" "$repo/scripts/security"
+  [[ -d "$repo/plugins/security" ]] || cp -R "$REPO_ROOT/plugins/security" "$repo/plugins/security"
   log="$XDG_STATE_HOME/dot/security/security-audit.log"
   rm -f "$log"
   test_start "fm_policy_audit_log_location"
-  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/scripts/security/enforce-policies.sh"
+  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/plugins/security/libexec/enforce-policies.sh"
   fm_expect_rc 0
   test_start "fm_policy_audit_log_is_under_xdg_state"
   fm_expect_file "$log"

@@ -21,6 +21,25 @@ _dot_module_command() {
   done
 }
 
+# _dot_part_off_stop WORD: stop when it is a part that is switched off.
+_dot_part_off_stop() {
+  [[ "${_DOT_PARTS_OFF:-}" == *" $1 "* ]] || return 0
+  echo "dot: 'dot $1' is switched off; 'dot cli install $1 --yes' brings it back [dot.cli.E0001]" >&2
+  exit 127
+}
+
+# _dot_part_missing_stop WORD: stop when it is a part of dot that this one does
+# not have. The groups name every part, whatever is installed.
+_dot_part_missing_stop() {
+  local kind parts
+  [[ "$_NAME_KIND" != dom ]] || return 0
+  while IFS='|' read -r kind _ _ parts _; do
+    [[ "$kind" == grp && " $parts " == *" $1 "* ]] || continue
+    echo "dot: 'dot $1' is a part of dot that is not installed here [dot.cli.E0001]" >&2
+    exit 127
+  done <"${BASH_SOURCE[0]%/*}/data/groups.txt"
+}
+
 # _dot_user_command WORD ARGS...: a module's command or, from before
 # plugins, ~/.config/dotfiles/commands/WORD.sh, then
 # dot-WORD beside bin/dot or on PATH. Those are user-writable, and ADR-016
@@ -30,8 +49,10 @@ _dot_module_command() {
 # domain (`dot ui`, dot-ui).
 _dot_user_command() {
   local word="$1" user cmd self
+  _dot_part_off_stop "$word"
   [[ "$_NAME_KIND" != dom && "$word" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || return 0
   _dot_module_command "$@"
+  _dot_part_missing_stop "$word"
   shift
   user="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/commands/$word.sh"
   self="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"

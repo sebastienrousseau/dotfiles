@@ -37,7 +37,7 @@ harnesses live in two modules:
 | `fuzz` | 5 | ports of the shell helpers: this is the package OSS-Fuzz and ClusterFuzzLite compile |
 | `defaults/dot_local/share/dot-mcp` | 5 | the real MCP server, in-module — everything a peer can put on the wire |
 
-The terminal programs are Rust. `dot-ai-tui` has cargo-fuzz targets
+The terminal programs are Rust. `dot-ai` has cargo-fuzz targets
 ([below](#in-rust-cargo-fuzz)). `dot-ui` has none: its
 [`tests/any_input.rs`](../../defaults/dot_local/share/dot-ui/tests/any_input.rs)
 gives every parser thousands of random inputs from a fixed seed, on every pull
@@ -67,7 +67,7 @@ covers, and a matrix test fails if a harness is missing from it.
 ### In Rust (cargo-fuzz)
 
 The screen of `dot ai` has its targets in
-`defaults/dot_local/share/dot-ai-tui/fuzz`. `rust-helpers.yml` replays the
+`defaults/dot_local/share/dot-ai/fuzz`. `rust-helpers.yml` replays the
 corpus of each and then fuzzes it for 60 seconds, on every pull request that
 changes the crate. To run one, from the crate's folder:
 `cargo +nightly fuzz run <target>`.
@@ -83,7 +83,7 @@ changes the crate. To run one, from the crate's folder:
 `FuzzStepApply` and `FuzzFuzzyMatch` were `dot-ui`'s while it was Go; its tests
 `the_bar_is_never_shorter_or_longer_than_itself` and
 `any_choice_is_harmless_and_matches_itself` hold those two now.
-`FuzzHighlight` and `FuzzRenderTranscript` were `dot-ai-tui`'s. In Rust it
+`FuzzHighlight` and `FuzzRenderTranscript` were `dot-ai`'s. In Rust it
 colours no code by language, and `every_size_is_drawn_without_a_line_too_wide`
 draws its screen in every size of window.
 
@@ -121,7 +121,7 @@ Add a harness when:
 - a new regex appears in `lib/dot/utils.sh`,
 - a new "construct a URL / path / shell-eval string" code path lands,
 - a new function in `dot-mcp` parses what a peer sends: add it in-module,
-- a new function in `dot-ai-tui` parses a file or what an agent writes: add a
+- a new function in `dot-ai` parses a file or what an agent writes: add a
   target to its `fuzz` folder and to the list in `rust-helpers.yml`.
 
 ## Running locally

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# Behavioural coverage for scripts/diagnostics/workstation-attestation.sh:
+# Behavioural coverage for plugins/attest/libexec/workstation-attestation.sh:
 # the jq guard, explicit --write paths, the fleet-store env fallback, the
 # agent-mode state file, the human fleet summary and the --verify hand-off
 # (with a stub wasmtime, so no WebAssembly toolchain is needed).
@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REAL_REPO="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-TEST_SCRIPT="$REAL_REPO/scripts/diagnostics/workstation-attestation.sh"
+TEST_SCRIPT="$REAL_REPO/plugins/attest/libexec/workstation-attestation.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/workstation-attest-cov.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

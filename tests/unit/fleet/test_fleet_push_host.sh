@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# `dot fleet push user@host` (scripts/ops/teleport.sh), with an ssh that only
+# `dot fleet push user@host` (plugins/fleet/libexec/teleport.sh), with an ssh that only
 # records that it was called.
 set -uo pipefail
 
@@ -19,7 +19,7 @@ chmod +x "${WORK:?}/stubs/ssh" "${WORK:?}/stubs/chezmoi"
 
 push() {
   : >"$WORK/ssh.log"
-  OUT="$(HOME="$WORK/home" PATH="$WORK/stubs:$PATH" bash "$REPO_ROOT/scripts/ops/teleport.sh" "$@" 2>&1 </dev/null)"
+  OUT="$(HOME="$WORK/home" PATH="$WORK/stubs:$PATH" bash "$REPO_ROOT/plugins/fleet/libexec/teleport.sh" "$@" 2>&1 </dev/null)"
   RC=$?
 }
 

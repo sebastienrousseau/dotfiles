@@ -79,7 +79,7 @@ tool|list --json|tool.sh|list-json
 tool|list -j|tool.sh|list-json
 tool|list --nix x|tool.sh|tools x
 tool|list --packages x|tool.sh|packages x
-tool|list --locked x|scripts/diagnostics/version-locks.sh|x
+tool|list --locked x|plugins/tool/libexec/version-locks.sh|x
 tool|install x|tool.sh|env install x
 tool|update x|tool.sh|env upgrade x
 tool|remove x|tool.sh|env prune x

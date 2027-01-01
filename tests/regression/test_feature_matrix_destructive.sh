@@ -50,7 +50,7 @@ real_checkout_intact() {
 }
 
 UNINSTALL_TARGETS=(
-  .local/bin/dot .local/bin/dot-ai .local/bin/dot-theme-sync .local/bin/tour
+  .local/bin/dot .local/bin/ai-update .local/bin/dot-theme-sync .local/bin/tour
   .config/chezmoi/chezmoi.toml
   .cache/dotfiles/x .cache/zsh/x .cache/bash/x
   .local/state/dotfiles/x .local/state/dot/cli/x .local/share/dotfiles.log
@@ -76,7 +76,7 @@ test_fm_uninstall_declined() {
 
 test_fm_uninstall_force() {
   fresh_isolated_sandbox
-  plant "${UNINSTALL_TARGETS[@]/#/$HOME/}" "$HOME/.config/keep/me.conf" "$HOME/.local/bin/not-ours"
+  plant "${UNINSTALL_TARGETS[@]/#/$HOME/}" "$HOME/.config/keep/me.conf" "$HOME/.local/bin/not-ours" "$HOME/.local/bin/dot-ai"
   mkdir -p "$HOME/.config/chezmoi"
   printf 'AGE-SECRET-KEY-1PLANTED\n' >"$HOME/.config/chezmoi/key.txt"
   # It wrote every command as it is now: an edited one would be kept.
@@ -100,6 +100,9 @@ test_fm_uninstall_force() {
   local f left=""
   for f in "${UNINSTALL_TARGETS[@]}" .dotfiles; do [[ -e "$HOME/$f" ]] && left="$left $f"; done
   if [[ -z "$left" ]]; then fm_pass "all managed paths removed"; else fm_fail "still present:$left"; fi
+  # A built program is not in chezmoi's record, so uninstall leaves it and says so.
+  test_start "fm_uninstall_force_names_the_programs_it_leaves"
+  fm_expect_out "rm ~/.local/bin/dot-ai"
   test_start "fm_uninstall_force_keeps_unmanaged_files"
   if [[ -f "$HOME/.config/keep/me.conf" && -f "$HOME/.local/bin/not-ours" ]]; then
     fm_pass "unmanaged files kept"

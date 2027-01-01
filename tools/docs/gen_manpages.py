@@ -5,8 +5,11 @@
 
   share/man/man1/dot.1            the domains by group, the family flags,
                                   shortcuts, deprecated names, exit codes
-  share/man/man1/dot-<domain>.1   one page per domain: its objects and
-                                  commands, each command's effect and flags
+  share/man/man1/dot-<domain>.1dot  one page per domain: its objects and
+                                  commands, each command's effect and flags.
+                                  Not .1: that name is for the program
+                                  dot-<domain>, whose package has its page;
+                                  `man dot-<domain>` shows that one first
 
 The commands come from lib/dot/data/commands.txt (the plugin manifests),
 the family flags and exit codes from schemas/cli/flags.json, and the prose
@@ -163,7 +166,7 @@ def pages(root: pathlib.Path) -> dict[str, str]:
     table, (version, date) = rows(root), release(root)
     out = {"dot.1": main_page(root, table, version, date)}
     for domain in sorted(r[1] for r in table if r[0] == "dom"):
-        out[f"dot-{domain}.1"] = domain_page(domain, table, version, date)
+        out[f"dot-{domain}.1dot"] = domain_page(domain, table, version, date)
     return out
 
 

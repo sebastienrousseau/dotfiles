@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-HEAL_SCRIPT="$REPO_ROOT/scripts/ops/heal.sh"
+HEAL_SCRIPT="$REPO_ROOT/plugins/doctor/libexec/heal.sh"
 
 echo "Testing Wave 1: heal.sh fixes..."
 

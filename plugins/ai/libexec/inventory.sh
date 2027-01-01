@@ -130,7 +130,7 @@ inv_rows() {
   inv_probe "$dir"
   # Exit 3 names each agent whose configuration it could not read, on stderr.
   [[ "${INV_PINNED_ONLY:-0}" == 1 ]] ||
-    unwired="$(bash "$SCRIPT_DIR/../../cli/libexec/hook-install.sh" unwired 2>"$dir/left")" || true
+    unwired="$(dot_ask cli hook status --unwired 2>"$dir/left")" || true
   for i in "${!AI_ROSTER_NAMES[@]}"; do
     [[ -f "$dir/$i" ]] || continue
     name="${AI_ROSTER_NAMES[$i]}"

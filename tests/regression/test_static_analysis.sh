@@ -23,8 +23,8 @@ source "$SCRIPT_DIR/../framework/assertions.sh"
 CHANGED_SCRIPTS=(
   plugins/ai/libexec/ai.sh
   scripts/ops/chezmoi-apply.sh
-  scripts/ops/prewarm.sh
-  scripts/ops/ai-setup.sh
+  plugins/shell/libexec/prewarm.sh
+  plugins/ai/libexec/ai-setup.sh
   scripts/uninstall.sh
   defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh
   defaults/.chezmoitemplates/aliases/default/default.aliases.sh
@@ -666,7 +666,7 @@ while IFS= read -r f; do
     printf '    syntax error: %s\n' "$(basename "$f")"
     failures=$((failures + 1))
   fi
-done < <(find "$REPO_ROOT/scripts/diagnostics" -name "*.sh" -type f 2>/dev/null)
+done < <(find "$REPO_ROOT/plugins/doctor/libexec" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all diagnostics scripts must pass bash -n"
 
 # ═══════════════════════════════════════════════════════════════
@@ -680,7 +680,7 @@ while IFS= read -r f; do
     printf '    syntax error: %s\n' "$(basename "$f")"
     failures=$((failures + 1))
   fi
-done < <(find "$REPO_ROOT/scripts/security" -name "*.sh" -type f 2>/dev/null)
+done < <(find "$REPO_ROOT/plugins/security/libexec" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all security scripts must pass bash -n"
 
 # ═══════════════════════════════════════════════════════════════
@@ -742,7 +742,7 @@ while IFS= read -r f; do
     printf '    syntax error: %s\n' "$(basename "$f")"
     failures=$((failures + 1))
   fi
-done < <(find "$REPO_ROOT/scripts/theme" -name "*.sh" -type f 2>/dev/null)
+done < <(find "$REPO_ROOT/plugins/theme/libexec" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all theme scripts must pass bash -n"
 
 # ═══════════════════════════════════════════════════════════════

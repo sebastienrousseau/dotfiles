@@ -37,16 +37,16 @@ check "$ROOT" "$FIXTURE" || rc=$?
 assert_equals "0" "$rc" "make install placed exactly the fixture's tree: $(cat "$WORK/out")"
 
 test_start "a_path_missing_from_the_install_fails"
-grep -v '^share/man/man1/dot-system\.1$' "$FIXTURE" >"$WORK/short.txt"
+grep -v '^share/man/man1/dot-system\.1dot$' "$FIXTURE" >"$WORK/short.txt"
 cp "$FIXTURE" "$WORK/full.txt"
-rm "$ROOT/share/man/man1/dot-system.1"
+rm "$ROOT/share/man/man1/dot-system.1dot"
 rc=0
 check "$ROOT" "$WORK/full.txt" || rc=$?
 assert_equals "1" "$rc" "a page the fixture lists is gone"
-assert_contains "missing: share/man/man1/dot-system.1" "$(cat "$WORK/out")" "and is named"
+assert_contains "missing: share/man/man1/dot-system.1dot" "$(cat "$WORK/out")" "and is named"
 
 test_start "an_extra_installed_path_fails"
-: >"$ROOT/share/man/man1/dot-system.1"
+: >"$ROOT/share/man/man1/dot-system.1dot"
 : >"$ROOT/share/doc/dotfiles/stray.txt"
 rc=0
 check "$ROOT" "$FIXTURE" || rc=$?
@@ -58,7 +58,7 @@ test_start "a_fixture_line_with_no_installed_path_fails"
 rc=0
 check "$ROOT" "$WORK/short.txt" || rc=$?
 assert_equals "1" "$rc" "dropping a line from the fixture fails the check"
-assert_contains "extra: share/man/man1/dot-system.1" "$(cat "$WORK/out")" "the installed page is now unlisted"
+assert_contains "extra: share/man/man1/dot-system.1dot" "$(cat "$WORK/out")" "the installed page is now unlisted"
 
 test_start "a_missing_program_directory_fails"
 mv "$ROOT/lib/dotfiles/scripts" "$WORK/scripts.moved"
@@ -102,7 +102,7 @@ test_start "a_file_uninstall_leaves_behind_fails_the_smoke"
 mkdir -p "$WORK/leaky"
 cp -R "$WORK/pkg/dot-$version" "$WORK/leaky/dot-$version"
 cat >"$WORK/leak.sed" <<'SED'
-/^[[:space:]]*rm -f .*FISHCOMPDIR/ s| "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"||
+/^[[:space:]]*rm -f .*FISHCOMPDIR/ s| "$(DESTDIR)$(FISHCOMPDIR)/$(COMMAND).fish"||
 SED
 sed -f "$WORK/leak.sed" "$WORK/pkg/dot-$version/Makefile" >"$WORK/leaky/dot-$version/Makefile"
 tar -czf "$WORK/leaky.tar.gz" -C "$WORK/leaky" "dot-$version"
@@ -114,7 +114,7 @@ assert_contains "left after uninstall: share/fish/vendor_completions.d/dot.fish"
 test_start "the_fixture_lists_one_page_per_domain"
 want="$( (
   echo dot.1
-  awk -F'|' '$1 == "dom" {print "dot-" $2 ".1"}' "$REPO_ROOT/lib/dot/data/commands.txt"
+  awk -F'|' '$1 == "dom" {print "dot-" $2 ".1dot"}' "$REPO_ROOT/lib/dot/data/commands.txt"
 ) | LC_ALL=C sort)"
 got="$(sed -n 's|^share/man/man1/||p' "$FIXTURE" | LC_ALL=C sort)"
 assert_equals "$want" "$got" "share/man/man1 in the fixture follows the command table's domains"

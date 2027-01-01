@@ -165,10 +165,15 @@ _bom_serial() {
     sed -E 's/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*/urn:uuid:\1-\2-8\3-8\4-\5/'
 }
 
+# _bom_dot ARG...: dot, or the one that BOM_DOT names.
+_bom_dot() {
+  if [[ -n "${BOM_DOT:-}" ]]; then bash "$BOM_DOT" "$@"; else dot_ask "$@"; fi
+}
+
 bom_export() {
   local bom inventory
   has_command jq || die "dot agent export needs jq"
-  inventory="$(bash "${BOM_DOT:-$BOM_DIR/../../../bin/dot}" ai inventory show --json </dev/null 2>/dev/null)" ||
+  inventory="$(_bom_dot ai inventory show --json </dev/null 2>/dev/null)" ||
     die "dot ai inventory show gave no answer"
   bom="$(bom_servers | jq -s --argjson inventory "$inventory" --argjson known "$(bom_known)" \
     --argjson packages "$(_bom_packages)" --arg models "$(bom_models)" --arg ollama "$(bom_ollama)" \

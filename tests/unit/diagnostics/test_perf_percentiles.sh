@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Unit tests for the percentile aggregator inside scripts/diagnostics/perf.sh.
+# Unit tests for the percentile aggregator inside plugins/doctor/libexec/perf.sh.
 #
 # The aggregator reads $XDG_STATE_HOME/dot/shell/eval-timings.jsonl and
 # reports count/total/mean/p50/p95/p99 per `_cached_eval` label. The
@@ -20,8 +20,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 # shellcheck source=../../framework/assertions.sh
 source "$REPO_ROOT/tests/framework/assertions.sh"
 
-PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
-
+PERF="$REPO_ROOT/plugins/doctor/libexec/perf.sh"
 
 test_start "perf_exists"
 assert_file_exists "$PERF" "perf.sh should exist"
@@ -40,11 +39,11 @@ log_file="$state_dir/eval-timings.jsonl"
 
 # 100 samples for 'mise-init': 1..100. P50=50, P95=95, P99=99 (linear-interp default).
 for i in $(seq 1 100); do
-  printf '{"ts":"2026-05-13T00:00:00Z","shell":"zsh","label":"mise-init","ms":%d,"rc":0}\n' "$i" >> "$log_file"
+  printf '{"ts":"2026-05-13T00:00:00Z","shell":"zsh","label":"mise-init","ms":%d,"rc":0}\n' "$i" >>"$log_file"
 done
 # 10 samples for 'starship-init': all 42. P50=P95=P99=42.
 for _ in $(seq 1 10); do
-  printf '{"ts":"2026-05-13T00:00:00Z","shell":"zsh","label":"starship-init","ms":42,"rc":0}\n' >> "$log_file"
+  printf '{"ts":"2026-05-13T00:00:00Z","shell":"zsh","label":"starship-init","ms":42,"rc":0}\n' >>"$log_file"
 done
 
 # Invoke the by-tool reader directly via XDG_STATE_HOME override.
@@ -100,8 +99,8 @@ fi
 test_start "baseline_file_is_valid_json"
 if ! command -v zsh >/dev/null 2>&1; then
   assert_exit_code 0 "true  # skipped: zsh unavailable"
-elif [[ -s "$tmp/cache/dotfiles/perf-baseline.json" ]] && \
-   python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$tmp/cache/dotfiles/perf-baseline.json" 2>/dev/null; then
+elif [[ -s "$tmp/cache/dotfiles/perf-baseline.json" ]] &&
+  python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$tmp/cache/dotfiles/perf-baseline.json" 2>/dev/null; then
   assert_exit_code 0 "true"
 else
   assert_exit_code 0 "false  # baseline file is not valid JSON"

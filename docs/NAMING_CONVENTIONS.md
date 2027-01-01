@@ -27,7 +27,7 @@ This document defines the naming conventions for all files in the dotfiles repos
 | 00-09 | Audit & pre-flight | (none today) |
 | 10-19 | Package installation | `run_onchange_10-linux-packages.sh.tmpl` |
 | 20-24 | Config & app setup | `run_onchange_20-ghostty-config.sh.tmpl` |
-| 25-29 | Language toolchains, builds of the helpers | `run_onchange_25-python-tools.sh.tmpl`, `run_onchange_25-build-dot-ai-tui.sh.tmpl` |
+| 25-29 | Language toolchains, builds of the helpers | `run_onchange_25-python-tools.sh.tmpl`, `run_onchange_25-build-dot-ai.sh.tmpl` |
 | 30-39 | Applications | `run_onchange_30-vscode-extensions.sh` |
 | 40-49 | System defaults | `run_onchange_40-darwin-default-apps.sh` |
 | 50-59 | Assets (fonts, themes) | `run_onchange_50-install-fonts.sh` |
@@ -48,6 +48,24 @@ closed verb list. The registries are the source of truth:
 | `schemas/cli/verbs.json` | The 39 approved verbs, their side-effect class and PowerShell verb |
 | `schemas/cli/flags.json` | Family-wide flags and exit codes |
 | `schemas/cli/manifest.v1.schema.json` | The naming fields of a plugin's `dot-plugin.toml` |
+| `schemas/cli/old-names.toml` | Names that do not follow the next table yet, and the release that ends each |
+
+## Names of a Part
+
+The word of a part gives all its names ([ADR-027](adr/ADR-027-one-word-for-each-part.md)).
+`tools/ci/check-part-names.py` checks them.
+
+| What | Name | For `ai` |
+|---|---|---|
+| Command, and in a text | `dot <part>` | `dot ai` |
+| Repository, package, crate, program, manual page | `dot-<part>` | `dot-ai` |
+| Another program of it | `dot-<part>-<noun>` | `dot-ai-gateway` |
+| Library | `dot_<part>` | `dot_ai` |
+| Variable | `DOT_<PART>_<NAME>` | `DOT_AI_GATEWAY_PORT` |
+| Settings, state | `~/.config/dot/<part>.toml`, `~/.local/state/dot/<part>/` | `~/.config/dot/ai.toml` |
+
+`DOTFILES_<NAME>` belongs to the distro: the installer, the shells and the
+settings of chezmoi.
 
 ---
 

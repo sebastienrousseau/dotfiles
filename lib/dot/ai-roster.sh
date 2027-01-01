@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Sourced by the ai plugin (through $DOT_SDK: it is part of the plugin SDK),
-# scripts/diagnostics/doctor.sh and scripts/ops/ai-setup.sh.
+# plugins/doctor/libexec/diagnose.sh and plugins/ai/libexec/ai-setup.sh.
 # Lookups over the AI roster. The data (lib/dot/data/ai-roster.sh) is
 # generated from plugins/ai/roster.toml by tools/docs/gen_roster.py; no AI
 # tool list is written by hand anywhere else.
@@ -31,6 +31,9 @@ _ai_roster_find() {
 
 # ai_roster_bin <name|alias>: the tool's binary; 1 for a name not in the roster.
 ai_roster_bin() { _ai_roster_get "$AI_ROSTER_BIN_OF" "$1"; }
+
+# ai_roster_code <binary>: the three capitals its sessions begin with.
+ai_roster_code() { _ai_roster_get "$AI_ROSTER_CODE_OF" "$1"; }
 
 # ai_roster_package <binary>: its mise package; 1 when it has none.
 ai_roster_package() { _ai_roster_get "$AI_ROSTER_PACKAGE_OF" "$1"; }

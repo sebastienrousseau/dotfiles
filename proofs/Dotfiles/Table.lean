@@ -87,6 +87,8 @@ def objects : List Row :=
    ⟨"system icloud", "status", "", "iCloud Drive links for the macOS home folders"⟩,
    ⟨"theme wallpaper", "show", "", "the current wallpaper"⟩,
    ⟨"theme font", "list", "", "installed fonts"⟩,
+   ⟨"top record", "show", "", "recordings of the machine and its agents"⟩,
+   ⟨"top report", "show", "", "what each agent did and took"⟩,
    ⟨"ui table", "show", "", "render a table"⟩]
 
 /-- The `cmd` records -/
@@ -142,11 +144,11 @@ def commands : List Row :=
    ⟨"attest show", "@attest show", "read", "The workstation attestation"⟩,
    ⟨"attest export", "@attest export", "read", "Write attestation evidence"⟩,
    ⟨"attest verify", "@attest verify", "read", "Verify evidence"⟩,
-   ⟨"cli list", "@cli list", "read", "Installed plugins"⟩,
+   ⟨"cli list", "@cli list", "read", "Installed plugins, and the parts that are off"⟩,
    ⟨"cli show", "@cli show", "read", "One plugin in detail"⟩,
-   ⟨"cli install", "@cli install", "write", "Install a plugin"⟩,
+   ⟨"cli install", "@cli install", "write", "Install a plugin, or switch a part of dot on"⟩,
    ⟨"cli update", "@cli update", "write", "Update one installed plugin, or all of them"⟩,
-   ⟨"cli remove", "@cli remove", "write", "Remove a plugin dot installed"⟩,
+   ⟨"cli remove", "@cli remove", "write", "Remove a plugin dot installed, or switch a part off"⟩,
    ⟨"cli verify", "@cli verify", "read", "Check installed plugins against what was published"⟩,
    ⟨"cli new", "@cli new", "write", "Create a plugin that runs, in a checkout"⟩,
    ⟨"cli completion show", "@cli completion show", "read", "Print a completion script"⟩,
@@ -271,6 +273,9 @@ def commands : List Row :=
    ⟨"tool set", "@tool set", "write", "Pin a toolchain version"⟩,
    ⟨"tool export", "@tool export", "read", "Print the tool environment"⟩,
    ⟨"tool new", "@tool new", "write", "Create a project from a template"⟩,
+   ⟨"top record start", "@top record start", "write", "Record until ctrl+c; keeps 30 days"⟩,
+   ⟨"top record show", "@top record show", "read", "Go through the recordings on the same screen"⟩,
+   ⟨"top report show", "@top report show", "read", "What each agent did and took, from the recordings"⟩,
    ⟨"ui show", "@ui show", "read", "The primitives on offer"⟩,
    ⟨"ui select", "@ui select", "read", "Pick one of the lines on standard input"⟩,
    ⟨"ui run", "@ui run", "write", "Run a command behind one line; show its output if it fails"⟩,
@@ -456,6 +461,7 @@ def options : List Row :=
    ⟨"ai update", "yes", "y", ""⟩,
    ⟨"ai start", "bg", "", ""⟩,
    ⟨"ai start", "name", "", "name"⟩,
+   ⟨"ai start", "role", "", "role"⟩,
    ⟨"ai start", "cwd", "", "dir"⟩,
    ⟨"ai start", "sandbox", "", ""⟩,
    ⟨"ai start", "no-sandbox", "", ""⟩,
@@ -506,6 +512,10 @@ def options : List Row :=
    ⟨"cli new", "lang", "", "language"⟩,
    ⟨"cli new", "dir", "", "checkout"⟩,
    ⟨"cli hook status", "json", "", ""⟩,
+   ⟨"cli hook status", "live", "", ""⟩,
+   ⟨"cli hook status", "costs", "", "file"⟩,
+   ⟨"cli hook status", "unwired", "", ""⟩,
+   ⟨"cli hook status", "broken", "", ""⟩,
    ⟨"cli hook install", "agent", "", "name"⟩,
    ⟨"cli hook install", "dry-run", "n", ""⟩,
    ⟨"cli hook remove", "agent", "", "name"⟩,
@@ -616,6 +626,7 @@ def options : List Row :=
    ⟨"session restore", "yes", "y", ""⟩,
    ⟨"session restore", "dry-run", "n", ""⟩,
    ⟨"shell status", "json", "", ""⟩,
+   ⟨"shell alias list", "tsv", "", ""⟩,
    ⟨"shell alias status", "tiers", "", ""⟩,
    ⟨"shell alias export", "output", "o", "file"⟩,
    ⟨"system update", "yes", "y", ""⟩,
@@ -638,6 +649,11 @@ def options : List Row :=
    ⟨"tool export", "output", "o", "file"⟩,
    ⟨"tool export", "pretty", "", ""⟩,
    ⟨"tool export", "compact", "", ""⟩,
+   ⟨"top record show", "days", "", "number"⟩,
+   ⟨"top record show", "json", "", ""⟩,
+   ⟨"top report show", "by", "", "group"⟩,
+   ⟨"top report show", "days", "", "number"⟩,
+   ⟨"top report show", "json", "", ""⟩,
    ⟨"ui select", "header", "", "text"⟩,
    ⟨"ui select", "prompt", "", "text"⟩,
    ⟨"ui run", "label", "", "text"⟩]
@@ -751,7 +767,7 @@ def flags : List (String × Bool) :=
    ("ai_theme_providers.qwen", true),
    ("ai_theme_providers.opencode", true)]
 
-/-- `_linear` of `scripts/theme/aaa.py`, in units of 1e-12 -/
+/-- `_linear` of `lib/dot/colour/maths.py`, in units of 1e-12 -/
 def linear : List Nat :=
   [0,
    303526984,

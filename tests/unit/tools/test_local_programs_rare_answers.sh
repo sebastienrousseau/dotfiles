@@ -51,8 +51,8 @@ assert_equals "0|[] --new a b" "$RC|$OUT" "and gets every word"
 test_start "a_question_without_the_dotfiles_says_what_to_set"
 stand_in chezmoi 'exit 1'
 RC=0
-OUT="$(cd "$WORK/home" && HOME="$WORK/home" DOTFILES_DIR='' PATH="$WORK/bin:$PATH" "$BASH" "$BIN/executable_dot-ai" why 2>&1)" || RC=$?
-assert_equals "1|dot-ai: the dotfiles were not found. Set DOTFILES_DIR to their folder." "$RC|$OUT" "and stops"
+OUT="$(cd "$WORK/home" && HOME="$WORK/home" DOTFILES_DIR='' PATH="$WORK/bin:$PATH" "$BASH" "$REPO_ROOT/plugins/ai/libexec/ask.sh" why 2>&1)" || RC=$?
+assert_equals "1|dot ai ask: the dotfiles were not found. Set DOTFILES_DIR to their folder." "$RC|$OUT" "and stops"
 
 test_start "the_load_of_zsh_is_averaged_over_its_runs"
 stand_in zsh 'n=$(cat n 2>/dev/null || echo 0); echo $((n + 2)) >n; echo $((n + 2))'
@@ -92,7 +92,7 @@ with_functions defaults/dot_local/bin/executable_tmux-status agent_cutoff 'agent
 assert_true '[[ "$OUT" == "-864 20 20" || "$OUT" == "-865 20 20" ]]' "as date says it: $OUT"
 
 test_start "another_sed_gets_the_words_it_needs"
-with_functions bin/dot-theme-sync _sed_i 'sed() { [[ "$1" != --version ]] || return 1; printf "[%s]" "$@"; }; _sed_i s/a/b/ file; echo
+with_functions plugins/theme/libexec/dot-theme-sync _sed_i 'sed() { [[ "$1" != --version ]] || return 1; printf "[%s]" "$@"; }; _sed_i s/a/b/ file; echo
   sed() { [[ "$1" != --version ]] || return 0; printf "[%s]" "$@"; }; _sed_i s/a/b/ file; rc=0; _sed_i one || rc=$?; echo "$rc"'
 assert_equals "0|[-i][][s/a/b/][file]
 [-i][s/a/b/][file]1" "$RC|$OUT" "BSD's an empty suffix, GNU's none, and nobody a lone word"

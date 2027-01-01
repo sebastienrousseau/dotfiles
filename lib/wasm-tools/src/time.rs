@@ -4,7 +4,7 @@
 //! Conversion from the one timestamp format the evidence record uses into
 //! Unix seconds.
 //!
-//! `scripts/diagnostics/workstation-attestation.sh` stamps its records with
+//! `plugins/attest/libexec/workstation-attestation.sh` stamps its records with
 //! `date -u +%Y-%m-%dT%H:%M:%SZ`, so exactly one shape has to be understood:
 //! a 20-byte RFC 3339 instant in UTC, second precision, `Z` suffix. Parsing
 //! it here rather than shelling out keeps the freshness check inside the

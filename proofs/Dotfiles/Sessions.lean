@@ -17,12 +17,12 @@ namespace Dotfiles.Sessions
 /-! ## Names -/
 
 def nameChar (c : Char) : Bool :=
-  ('a' ≤ c && c ≤ 'z') || ('0' ≤ c && c ≤ '9') || c == '-' || c == '_'
+  ('A' ≤ c && c ≤ 'Z') || ('a' ≤ c && c ≤ 'z') || ('0' ≤ c && c ≤ '9') || c == '-' || c == '_'
 
 /-- `dot_rt_name_ok` -/
 def nameOk : List Char → Bool
   | [] => false
-  | c :: rest => c != '-' && nameChar c && rest.all nameChar && decide (rest.length < 32)
+  | c :: rest => c != '-' && nameChar c && rest.all nameChar && decide (rest.length < 48)
 
 /-- `_dot_rt_one`, asked before tmux is given a name to type into or stop. -/
 def one (name : List Char) : Bool := !name.isEmpty && !name.contains ':'

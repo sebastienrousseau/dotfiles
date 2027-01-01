@@ -66,7 +66,7 @@ chmod +x "${WORK:?}/bin/mise"
 RC=0
 OUT="$(env -i HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/home" TMPDIR="$WORK/home" TERM=xterm LANG=C \
   PATH="$WORK/bin:/usr/bin:/bin" "$PY" "$REPO_ROOT/tests/framework/pty_run.py" --timeout 60 \
-  --after "MISE ASKED" --send '\x03' -- "${BASH:-bash}" "$REPO_ROOT/scripts/diagnostics/doctor.sh")" || RC=$?
+  --after "MISE ASKED" --send '\x03' -- "${BASH:-bash}" "$REPO_ROOT/plugins/doctor/libexec/diagnose.sh")" || RC=$?
 assert_contains "MISE ASKED" "$OUT" "mise was asked"
 assert_equals 130 "$RC" "mise ends as if it had failed; dot doctor stops all the same"
 assert_not_contains "Performance" "$OUT" "and no later check runs"

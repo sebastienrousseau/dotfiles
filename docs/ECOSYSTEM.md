@@ -7,7 +7,7 @@ render_with_liquid: false
 
 # Ecosystem
 
-**`dotfiles` is the lead repository of a lockstep product family** (`dotfiles`, `dot-top`, `dotfiles.github.io`; see [ADR-019](adr/ADR-019-family-repository-split.md) and [ADR-021](adr/ADR-021-family-lockstep-version.md)). Bundled plugins remain in-tree behind strict manifest boundaries until the family release driver and plugin template pass their dry runs (Decision D4). This page is the CI-checked inventory of what lives where.
+**`dotfiles` is the lead repository of a lockstep product family** (`dotfiles`, `dot-ai`, `dot-ui`, `dot-mcp`, `dot-policy`, `dot-top`, `dotfiles.github.io`; see [ADR-019](adr/ADR-019-family-repository-split.md) and [ADR-021](adr/ADR-021-family-lockstep-version.md)). Bundled plugins remain in-tree behind strict manifest boundaries until the family release driver and plugin template pass their dry runs (Decision D4). This page is the CI-checked inventory of what lives where.
 
 ## What lives where
 
@@ -17,7 +17,7 @@ render_with_liquid: false
 | Configuration tree | `defaults/` (chezmoi source, rebased via `.chezmoiroot`) | Same reason, inverted: the config depends on the CLI's template data. |
 | **MCP governance surface and server** | `plugins/mcp/` → `dot mcp`, server in `defaults/dot_local/share/dot-mcp/` (Go), discovery card at `.well-known/mcp/server-card.json` | See below. |
 | **A2A agent card** | `.well-known/agent-card.json`, shown by `dot agent card show --a2a` and checked by `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
-| The screen of `dot ai` | `defaults/dot_local/share/dot-ai-tui/` (Rust: [ADR-026](adr/ADR-026-terminal-programs-in-rust.md)) | Tested by `rust-helpers.yml`. Ships as part of the config tree; useless without it. |
+| The screen of `dot ai` | `defaults/dot_local/share/dot-ai/` (Rust: [ADR-026](adr/ADR-026-terminal-programs-in-rust.md)) | Tested by `rust-helpers.yml`. Ships as part of the config tree; useless without it. |
 | `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Rust) | Tested by `rust-helpers.yml`. Same reasoning. |
 | **WASM verifier** | `lib/wasm-tools/` (Rust, crate `dot-sys`), built for `wasm32-wasip1` and run under `wasmtime` by `dot attest verify` | See below. |
 | Module registry | `docs/registry.json` + schema in `docs/schema/`, served over Pages, validated by `tools/ci/check-registry.sh` | A JSON document, not a service. |
@@ -43,9 +43,10 @@ configuration. The table is generated from
 | `dot-security` | `dot security` | plugin | `plugins/security` | 1 | ships inside .dotfiles |
 | `dot-ui` | `dot-ui` | binary | `defaults/dot_local/share/dot-ui`, `plugins/ui` | 1 | ships inside .dotfiles |
 | `dot-mcp` | `dot mcp` | plugin | `plugins/mcp`, `defaults/dot_local/share/dot-mcp` | 1 | ships inside .dotfiles |
+| `dot-policy` | `dot-policy` | binary | `defaults/dot_local/share/dot-policy` | 1 | ships inside .dotfiles |
 | `dot-secrets` | `dot secret` | plugin | `plugins/secret` | 2 | ships inside .dotfiles |
 | `dot-agent` | `dot agent` | plugin | `plugins/agent` | 2 | ships inside .dotfiles |
-| `dot-ai` | `dot ai` | plugin | `plugins/ai`, `defaults/dot_local/share/dot-ai-tui` | 2 | ships inside .dotfiles |
+| `dot-ai` | `dot ai` | plugin | `plugins/ai`, `defaults/dot_local/share/dot-ai` | 1 | ships inside .dotfiles |
 | `dot-theme` | `dot theme` | plugin | `plugins/theme` | 3 | ships inside .dotfiles |
 | `dot-doctor` | `dot doctor` | plugin | `plugins/doctor` | 3 | ships inside .dotfiles |
 | `dot` | `dot` | cli | `bin/dot`, `lib/dot`, `plugins` | final split | ships inside .dotfiles |
@@ -77,25 +78,25 @@ file that is there.
 <!-- BEGIN GENERATED: docs/family-files.toml -->
 <!-- Do not edit: run `make generate` after changing docs/family-files.toml. -->
 
-| File | `dotfiles` | `dot-top` | `dotfiles.github.io` |
-|---|---|---|---|
-| Licence texts | yes | yes | yes |
-| SECURITY.md | yes | yes | yes |
-| CONTRIBUTING.md | yes | yes | yes |
-| CODE_OF_CONDUCT.md | yes | yes | yes |
-| GOVERNANCE.md | yes | yes | governed by dotfiles |
-| SUPPORT.md | yes | yes | yes |
-| AGENTS.md | yes | yes | the rules of dotfiles apply |
-| CHANGELOG.md | yes | yes | its releases follow those of dotfiles |
-| DEVELOPMENT.md | yes | yes | one build command, in the README |
-| CITATION.cff | yes | cite dotfiles, which ships it | cite dotfiles, which it presents |
-| Issue forms | yes | yes | yes |
-| Pull request template | yes | yes | yes |
-| Dependabot | yes | yes | yes |
-| .editorconfig | yes | yes | yes |
-| Pre-commit hooks | yes | its CI runs the checks | its CI runs the checks |
-| Release keys | yes | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc |
-| PRIVACY.md | yes | stores nothing | a page of the site: dotfiles.io/privacy |
+| File | `dotfiles` | `dot-top` | `dot-ai` | `dot-ui` | `dot-mcp` | `dot-policy` | `dotfiles.github.io` |
+|---|---|---|---|---|---|---|---|
+| Licence texts | yes | yes | yes | yes | yes | yes | yes |
+| SECURITY.md | yes | yes | yes | yes | yes | yes | yes |
+| CONTRIBUTING.md | yes | yes | yes | yes | yes | yes | yes |
+| CODE_OF_CONDUCT.md | yes | yes | yes | yes | yes | yes | yes |
+| GOVERNANCE.md | yes | yes | yes | yes | yes | yes | governed by dotfiles |
+| SUPPORT.md | yes | yes | yes | yes | yes | yes | yes |
+| AGENTS.md | yes | yes | yes | yes | yes | yes | the rules of dotfiles apply |
+| CHANGELOG.md | yes | yes | yes | yes | yes | yes | its releases follow those of dotfiles |
+| DEVELOPMENT.md | yes | yes | yes | yes | yes | yes | one build command, in the README |
+| CITATION.cff | yes | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which ships it | cite dotfiles, which it presents |
+| Issue forms | yes | yes | yes | yes | yes | yes | yes |
+| Pull request template | yes | yes | yes | yes | yes | yes | yes |
+| Dependabot | yes | yes | yes | yes | yes | yes | yes |
+| .editorconfig | yes | yes | yes | yes | yes | yes | yes |
+| Pre-commit hooks | yes | its CI runs the checks | its CI runs the checks | its CI runs the checks | its CI runs the checks | its CI runs the checks | its CI runs the checks |
+| Release keys | yes | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc |
+| PRIVACY.md | yes | stores nothing | in that of dotfiles | in that of dotfiles | in that of dotfiles | in that of dotfiles | a page of the site: dotfiles.io/privacy |
 
 <!-- END GENERATED -->
 
@@ -116,7 +117,7 @@ implements `initialize`, `notifications/initialized`, `ping`,
 `resources/templates/list` and `logging/setLevel`, and shuts down
 cleanly on EOF. It is a Go module,
 [`defaults/dot_local/share/dot-mcp`](../defaults/dot_local/share/dot-mcp/README.md),
-deployed to `~/.local/bin/dot-mcp` alongside `dot-ui` and `dot-ai-tui`.
+deployed to `~/.local/bin/dot-mcp` alongside `dot-ui` and `dot-ai`.
 
 Four tools are served, all read-only, each a fixed `dot` argument vector
 run without a shell: `mcp-doctor`, `agent-mode`, `workstation-attestation`
@@ -192,7 +193,7 @@ That is fixed. The crate now:
 - builds for **`wasm32-wasip1`** (`cargo build --release --target
   wasm32-wasip1`), producing `dot-sys.wasm`;
 - has a consumer — `dot attest verify`
-  (`scripts/diagnostics/attest-verify.sh`) runs the module under
+  (`plugins/attest/libexec/attest-verify.sh`) runs the module under
   `wasmtime` and hands it the evidence record on stdin;
 - reports `"engine": "wasm"` **only when it really ran as
   WebAssembly**. The constant is `cfg`-selected: the host build of the
@@ -289,7 +290,7 @@ gh release download --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'  
 # The compiled helpers: apply installs the release's attested binaries, and
 # compiles them only when it cannot, or is told to (DOT_BUILD_FROM_SOURCE=1)
 #   defaults/run_onchange_24-build-dot-ui.sh.tmpl
-#   defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl
+#   defaults/run_onchange_25-build-dot-ai.sh.tmpl
 #   defaults/run_onchange_26-build-dot-mcp.sh.tmpl
 
 # A registry module

@@ -141,6 +141,7 @@ test_start "install_of_unpinned_package_refused"
 r="$(lib '_ai_mise_pkg() { echo npm:not-pinned; }; ai_install_tool something Something')"
 assert_equals "1|" "$(rc_of "$r")|$(cat "$CALLS")" \
   "dot ai install fails for a package with no pin and never runs mise"
+assert_contains "no pinned version in [ai_tools]" "$r" "and says why"
 
 test_start "upgrade_proposes_bumps"
 r="$(lib 'ai_pin_bumps')"

@@ -66,7 +66,7 @@ Environment toggles:
 
 ## Governance
 
-`scripts/diagnostics/secret-governance.sh` scans for likely secret
+`plugins/secret/libexec/secret-governance.sh` scans for likely secret
 patterns. It runs:
 
 - on demand, as `dot secret check`

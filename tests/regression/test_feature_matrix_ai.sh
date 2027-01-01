@@ -40,7 +40,7 @@ fm_seed_ai_cache() {
 test_fm_ai_tools() {
   fm_seed_ai_cache
   test_start "fm_ai_tools"
-  DOTFILES_AI_STATUS_TTL=99999 fm_run ai list
+  DOT_AI_STATUS_TTL=99999 fm_run ai list
   fm_expect_rc 0
   test_start "fm_ai_tools_shows_the_status_table"
   fm_expect_out "AI CLI Status"
@@ -71,7 +71,7 @@ test_fm_env_dotfiles_ai_status_ttl() {
   # version string can only appear if the cache was used.
   fm_seed_ai_cache
   test_start "fm_env_dotfiles_ai_status_ttl"
-  DOTFILES_AI_STATUS_TTL=99999 fm_run ai list
+  DOT_AI_STATUS_TTL=99999 fm_run ai list
   fm_expect_rc 0
   test_start "fm_env_dotfiles_ai_status_ttl_uses_the_cache"
   fm_expect_out "9.9.9-fixture"
@@ -86,10 +86,10 @@ test_fm_smoke_ai_tools_install() {
 
 test_fm_ai_cost() {
   # `ai cost` (and `ai cost show`) is the cockpit binary's cost report,
-  # dot-ai-tui cost; tests/unit/dot-cli/test_ai_cost.sh runs the real one. A
+  # dot-ai cost; tests/unit/dot-cli/test_ai_cost.sh runs the real one. A
   # stand-in on the sandbox PATH shows both spellings reach it with their
   # flags, whatever the host has installed.
-  local bin="$FM_SANDBOX/bin/dot-ai-tui"
+  local bin="$FM_SANDBOX/bin/dot-ai"
   printf '#!/bin/sh\nprintf "cost-report %%s\\n" "$*"\n' >"$bin"
   chmod +x "$bin"
   test_start "fm_ai_cost"

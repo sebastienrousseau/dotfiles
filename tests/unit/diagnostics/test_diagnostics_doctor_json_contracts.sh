@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Contract tests for `doctor --json` (scripts/diagnostics/doctor.sh).
+# Contract tests for `doctor --json` (plugins/doctor/libexec/diagnose.sh).
 #
 # The feature-matrix row runs --json against the host and can only say
 # "it looked like JSON". These runs build a private HOME + shim bin so
@@ -30,7 +30,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 # while each child's own stderr is discarded (see the branches suite).
 exec 21>&2
 
-DOCTOR_FILE="$REPO_ROOT/scripts/diagnostics/doctor.sh"
+DOCTOR_FILE="$REPO_ROOT/plugins/doctor/libexec/diagnose.sh"
 
 # The assertions parse with the host's jq; the doctor child never sees it
 # (its PATH is the sandbox only, where a jq shim serves benches/bench.sh).
@@ -267,17 +267,17 @@ assert_equals "pass pass pass" \
   "$(_jq '[.results[] | select(.check == "zsh" or .check == "rg" or .check == "sops") | .status] | join(" ")')" \
   "zsh, rg and sops rows are pass"
 
-# ── R2: fish and nu hidden — two warnings, still healthy ──────────────
+# ── R2: fish and nu hidden: they are optional, so nothing is warned of ──
 tools=()
 # shellcheck disable=SC2086
 while IFS= read -r t; do tools+=("$t"); done < <(printf '%s\n' $FULL_TOOLS | grep -vx -e fish -e nu)
 _fixture r2 "${tools[@]}"
 _run_json
-_assert_contract "json_warned" 0 0 2 "healthy" "2 warning(s)."
-test_start "json_warned_rows_named"
+_assert_contract "json_optional" 0 0 0 "healthy" "All checks passed."
+test_start "json_optional_rows_named"
 assert_equals "fish nu" \
-  "$(_jq '[.results[] | select(.status == "warn") | .check] | sort | join(" ")')" \
-  "the two warn rows are the hidden optional tools"
+  "$(_jq '[.results[] | select(.message == "optional (not installed)" and .check != "antigravity") | .check] | sort | join(" ")')" \
+  "the two hidden tools are named as optional"
 
 # ── R3: rg and sops hidden too — two failures, unhealthy ────────────────
 tools=()
@@ -285,7 +285,7 @@ tools=()
 while IFS= read -r t; do tools+=("$t"); done < <(printf '%s\n' $FULL_TOOLS | grep -vx -e fish -e nu -e rg -e sops)
 _fixture r3 "${tools[@]}"
 _run_json
-_assert_contract "json_failed" 1 2 2 "unhealthy" "2 error(s), 2 warning(s). Run 'dot doctor fix' to repair."
+_assert_contract "json_failed" 1 2 0 "unhealthy" "2 error(s), 0 warning(s). Run 'dot doctor fix' to repair."
 test_start "json_failed_rows_named"
 assert_equals "rg sops" \
   "$(_jq '[.results[] | select(.status == "fail") | .check] | sort | join(" ")')" \
@@ -300,11 +300,11 @@ while IFS= read -r t; do tools+=("$t"); done < <(printf '%s\n' $FULL_TOOLS | gre
 _fixture r5 "${tools[@]}"
 rm -rf "$S_HOME/.local/state/dot/provision"
 _run_json
-_assert_contract "json_configs_only" 0 0 4 "healthy" "4 warning(s)."
+_assert_contract "json_configs_only" 0 0 2 "healthy" "2 warning(s)."
 test_start "json_configs_only_rows_named"
-assert_equals "fish nu rg sops" \
+assert_equals "rg sops" \
   "$(_jq '[.results[] | select(.status == "warn") | .check] | sort | join(" ")')" \
-  "the hidden toolchain tools warn alongside the optional ones"
+  "the hidden tools of the toolchain warn, the optional ones do not"
 test_start "json_configs_only_says_how_to_provision"
 assert_equals "install.sh --provision" \
   "$(_jq '[.results[] | select(.check == "rg") | .message] | first' | grep -oE 'install\.sh --provision')" \

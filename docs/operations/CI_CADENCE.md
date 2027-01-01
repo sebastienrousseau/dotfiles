@@ -38,7 +38,7 @@ trigger is path-filtered.
 
 | Workflow | Triggers | Schedule (UTC) | Why this cadence |
 |---|---|---|---|
-| `anneal.yml` | push `main` (paths), PR (paths), dispatch | — | Proves the decisions of `dot-ui` and `dot-ai-tui` with Anneal (alpha). It reports, and blocks nothing. |
+| `anneal.yml` | push `main` (paths), PR (paths), dispatch | — | Proves the decisions of `dot-ui` and `dot-ai` with Anneal (alpha). It reports, and blocks nothing. |
 | `branch-drift-guard.yml` | schedule + dispatch | Mon 07:00 (weekly) | Long-lived branches must not silently drift from `main`; a weekly check is enough. |
 | `cflite_pr.yml` | PR (paths) | — | Builds the ClusterFuzzLite fuzzers on PRs that touch them; fuzzing itself runs in `fuzz.yml`. |
 | `ci.yml` | push `main` + `v*.*.*` tags (paths), PR (paths), merge queue, schedule, dispatch | Mon 06:00 (weekly) | Lint / test on every PR; weekly schedule catches drift from external dependencies (apt mirrors, Homebrew bottles) even when no code lands. |
@@ -78,7 +78,7 @@ trigger is path-filtered.
 | `release-package-dot.yml` | dispatch | — | Signs and publishes what `release-build.yml` builds; never scheduled. |
 | `reliability-gate.yml` | PR, push `main`, dispatch | — | Reliability audit on every PR; no scheduled cadence. |
 | `reusable-*.yml` (×7) | `workflow_call` | — | Called by other workflows; not directly triggered. |
-| `rust-helpers.yml` | push `main` (paths), PR (paths), dispatch | — | `dot-ui` and `dot-ai-tui`: tests on Linux and macOS, oldest and newest Rust, lints, coverage, the time of each feature, and the fuzz targets of `dot-ai-tui`. |
+| `rust-helpers.yml` | push `main` (paths), PR (paths), dispatch | — | `dot-ui` and `dot-ai`: tests on Linux and macOS, oldest and newest Rust, lints, coverage, the time of each feature, and the fuzz targets of `dot-ai`. |
 | `rust.yml` | push `main` (paths), PR (paths), dispatch | — | Rust `dot-sys` build and tests, only when that code changes. |
 | `sbom-diff.yml` | PR | — | Generates SBOM diff per PR. |
 | `scorecard.yml` | branch-protection change, schedule, push `main`, dispatch | Mon 06:00 (weekly) | OpenSSF Scorecard. |

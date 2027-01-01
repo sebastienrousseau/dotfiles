@@ -73,14 +73,14 @@ test_start "a_log_of_exactly_the_limit_is_cut"
 with_lib lib/dot/sdk.sh 'mkdir -p Library/Logs .local/share; printf "0123456789abcde\n%.0s" {1..65536} >Library/Logs/dot-theme-auto.log
   cp Library/Logs/dot-theme-auto.log Library/Logs/ollama.launchd.log; cp Library/Logs/dot-theme-auto.log .local/share/dotfiles.log
   truncate_one() { head -c 1048575 "$1" >part; cat part >"$1"; rm -f part; }; truncate_one Library/Logs/ollama.launchd.log
-  "$BASH" "$ROOT/scripts/tools/log-rotate.sh" >/dev/null; wc -c <Library/Logs/dot-theme-auto.log; wc -c <Library/Logs/ollama.launchd.log; ls .local/share'
+  "$BASH" "$ROOT/plugins/system/libexec/log-rotate.sh" >/dev/null; wc -c <Library/Logs/dot-theme-auto.log; wc -c <Library/Logs/ollama.launchd.log; ls .local/share'
 assert_equals "0|262128
 1048575
 dotfiles.log
 dotfiles.log.1.gz" "$RC|$(tr -d ' ' <<<"$OUT")" "its last quarter stays; one a byte smaller is left"
 
 test_start "a_log_without_room_for_its_rest_is_left"
-with_functions scripts/tools/log-rotate.sh trim_job_logs 'MAX_SIZE_BYTES=4; mkdir -p Library/Logs; echo "many words" >Library/Logs/ollama.launchd.log
+with_functions plugins/system/libexec/log-rotate.sh trim_job_logs 'MAX_SIZE_BYTES=4; mkdir -p Library/Logs; echo "many words" >Library/Logs/ollama.launchd.log
   mktemp() { return 1; }; rc=0; trim_job_logs || rc=$?; echo "$rc"; cat Library/Logs/ollama.launchd.log'
 assert_equals "0|1
 many words" "$RC|$OUT" "and that is said"
@@ -89,13 +89,13 @@ many words" "$RC|$OUT" "and that is said"
 records='THEME_TXN_OPERATION_DIR=.; : >chezmoi-records.tsv
   _theme_txn_chezmoi_record_changes() { printf "\t\t\nset\t/h/a\t{\"mode\":1}\ndelete\t/h/b\t\n"; }'
 test_start "a_theme_rollback_restores_what_chezmoi_noted"
-with_lib lib/dot/theme-transaction.sh "$records"'
+with_lib plugins/theme/libexec/sync/transaction.sh "$records"'
   chezmoi() { printf "%s\n" "$*"; }; _theme_txn_restore_chezmoi_records'
 assert_equals '0|state set --bucket=entryState --key=/h/a --value={"mode":1}
 state delete --bucket=entryState --key=/h/b' "$RC|$OUT" "one note is put back and one goes"
 
 test_start "a_theme_rollback_says_which_notes_stay_wrong"
-with_lib lib/dot/theme-transaction.sh "$records"'
+with_lib plugins/theme/libexec/sync/transaction.sh "$records"'
   chezmoi() { return 1; }
   _theme_txn_restore_files() { :; }; _theme_txn_release_lock() { :; }; _theme_txn_prune() { :; }
   _theme_txn_write_journal() { printf "%s: %s\n" "$@"; }
@@ -171,13 +171,13 @@ assert_equals "0|$(cd "$H/tree" && pwd -P)" "$RC|$OUT" "the folder it is in"
 test_start "a_backup_of_a_folder_that_is_gone_fails"
 H="$WORK/gone"
 RC=0
-OUT="$(HOME="$WORK" DOTFILES_BACKUP_SRC="$H" DOTFILES_BACKUP_DIR="$WORK/kept" NO_COLOR=1 "$BASH" "$REPO_ROOT/scripts/security/backup.sh" 2>&1)" || RC=$?
+OUT="$(HOME="$WORK" DOTFILES_BACKUP_SRC="$H" DOTFILES_BACKUP_DIR="$WORK/kept" NO_COLOR=1 "$BASH" "$REPO_ROOT/plugins/doctor/libexec/backup.sh" 2>&1)" || RC=$?
 assert_equals "1" "$RC" "it fails"
 assert_contains "no folder $H" "$OUT" "and names the folder"
 assert_false "[[ -e '$WORK/kept' ]]" "and makes no archive"
 
 test_start "a_backup_without_a_home_names_no_folder_to_leave_out"
-with_functions scripts/security/backup.sh _backup_left_out 'HOME="$HOME/gone"; rc=0; _backup_left_out /a /b 2>/dev/null || rc=$?; echo "$rc"'
+with_functions plugins/doctor/libexec/backup.sh _backup_left_out 'HOME="$HOME/gone"; rc=0; _backup_left_out /a /b 2>/dev/null || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$OUT" "it fails"
 
 test_start "import_refuses_an_option_it_does_not_know"
@@ -188,7 +188,7 @@ assert_contains "unknown option '--yess'" "$OUT" "which names it"
 
 # ── heal ─────────────────────────────────────────────────────────────────────
 test_start "a_link_that_works_again_is_kept"
-with_lib lib/dot/sdk.sh 'FIXES_APPLIED=0; source "$ROOT/scripts/ops/heal-system.sh"
+with_lib lib/dot/sdk.sh 'FIXES_APPLIED=0; source "$ROOT/plugins/doctor/libexec/heal-system.sh"
   touch there; ln -s there link; _remove_broken_link "$HOME/link" there; ls link'
 assert_equals "0" "$RC" "$OUT"
 assert_contains "works again; kept" "$OUT" "it says so"

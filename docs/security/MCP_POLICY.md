@@ -72,7 +72,7 @@ its tools have been read again:
 ```bash
 # after `chezmoi apply` installed the new version, print its entry, read it,
 # and put it in mcp-tools.json with the new "package"
-python3 scripts/diagnostics/mcp-tools.py record --server git -- \
+python3 plugins/mcp/libexec/mcp-tools.py record --server git -- \
   ~/.local/share/dot-mcp/python/git/venv/bin/mcp-server-git
 ```
 

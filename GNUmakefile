@@ -17,7 +17,7 @@
 # Layout installed (FHS, relocatable via the variables below):
 #   $(BINDIR)/dot                       -> $(LIBEXECDIR)/bin/dot (symlink)
 #   $(LIBEXECDIR)/                      bin/ lib/ scripts/ share/ defaults/ ...
-#   $(MANDIR)/man1/dot.1, dot-<domain>.1
+#   $(MANDIR)/man1/dot.1, dot-<domain>.1dot
 #   $(BASHCOMPDIR)/dot
 #   $(ZSHCOMPDIR)/_dot
 #   $(FISHCOMPDIR)/dot.fish
@@ -34,6 +34,9 @@ BASHCOMPDIR ?= $(DATADIR)/bash-completion/completions
 ZSHCOMPDIR ?= $(DATADIR)/zsh/site-functions
 FISHCOMPDIR ?= $(DATADIR)/fish/vendor_completions.d
 BUILDDIR ?= build
+# The command's name, and that of its man page and completions. Graphviz has a
+# `dot` too, so a distribution, where both can be installed, sets dot-cli.
+COMMAND ?= dot
 INSTALL ?= install
 INSTALL_DATA ?= $(INSTALL) -m 0644
 # Relative symlink target from $(BINDIR) to $(LIBEXECDIR)/bin/dot. Relative
@@ -63,7 +66,7 @@ $(BUILDDIR)/completions/_dot: lib/dot/data/commands.txt schemas/cli/flags.json t
 # (tests/fixtures/install-tree.txt, WP-B3.4).
 DIST_VARS = PREFIX="$(PREFIX)" DESTDIR="$(DESTDIR)" BINDIR="$(BINDIR)" DATADIR="$(DATADIR)" \
   MANDIR="$(MANDIR)" DOCDIR="$(DOCDIR)" LIBEXECDIR="$(LIBEXECDIR)" BASHCOMPDIR="$(BASHCOMPDIR)" \
-  ZSHCOMPDIR="$(ZSHCOMPDIR)" FISHCOMPDIR="$(FISHCOMPDIR)" INSTALL="$(INSTALL)" DOT_LINK="$(DOT_LINK)"
+  ZSHCOMPDIR="$(ZSHCOMPDIR)" FISHCOMPDIR="$(FISHCOMPDIR)" INSTALL="$(INSTALL)" COMMAND="$(COMMAND)" DOT_LINK="$(DOT_LINK)"
 
 install: ## Install into $(DESTDIR)$(PREFIX) (FHS layout)
 	rm -rf "$(BUILDDIR)/stage"

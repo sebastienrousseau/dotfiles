@@ -100,8 +100,9 @@ def archive(root: Path) -> Iterator[str]:
             yield f"{page}:{number}: cites a section of a roadmap that no longer has sections"
 
 
-# Built on their own (docs/manual, docs/site), the site's first page, or a record.
-UNLISTED = ("docs/manual/", "docs/site/", "docs/archive/", "docs/index.md")
+# Built on their own (docs/manual, docs/site), the site's first page, a record,
+# or a page that moved: finalize-site.py leads from its address to the new one.
+UNLISTED = ("docs/manual/", "docs/site/", "docs/archive/", "docs/index.md", "docs/architecture/ARCHITECTURE.md", "docs/operations/ROADMAP.md")
 
 
 def contents(root: Path) -> Iterator[str]:

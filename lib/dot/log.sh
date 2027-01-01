@@ -336,14 +336,14 @@ dot_log_prune() {
 # Plain-text logs outside log.v1 (O6). They keep their own formats; each
 # writer logs one text_log event per run naming its file (dot_log_pointer),
 # so `grep '"event":"text_log"' $XDG_STATE_HOME/dot/*/log.jsonl` finds them:
-#   dot/doctor/rollback.log       scripts/ops/rollback.sh
-#   dot/doctor/heal.log           scripts/ops/heal.sh
+#   dot/doctor/rollback.log       plugins/doctor/libexec/rollback.sh
+#   dot/doctor/heal.log           plugins/doctor/libexec/heal.sh
 #   dot/system/last-run.log       dot system schedule run
 #   dot/ai/watch.log              the watcher's service (launchd output)
 # Not yet pointed at (their writers are outside lib/dot, plugins and
 # scripts/ops, or their top level is over the complexity baseline):
 #   dot/config/update/last.log    scripts/ops/chezmoi-update.sh --async
-#   dot/security/security-audit.log  scripts/security/enforce-policies.sh
+#   dot/security/security-audit.log  plugins/security/libexec/enforce-policies.sh
 #   dot/security/audit-bypass.log    scripts/git-hooks/pre-push
 
 # dot_log_pointer FILE WRITER: a text_log event naming FILE and the WRITER

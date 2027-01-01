@@ -11,7 +11,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/cmd_test_helpers.sh"
 
-SWITCH_SH="$REPO_ROOT/scripts/theme/switch.sh"
+SWITCH_SH="$REPO_ROOT/plugins/theme/libexec/switch.sh"
 
 # --- Sandbox -----------------------------------------------------------------
 TMPHOME="$(mktemp -d)"
@@ -25,10 +25,10 @@ mkdir -p "$XDG_STATE_HOME/dot" "$XDG_CONFIG_HOME"
 # to apply.
 mkdir -p "$TMPHOME/dotfiles/.chezmoidata" "$TMPHOME/dotfiles/.theme-manifest"
 export CHEZMOI_SOURCE_DIR="$TMPHOME/dotfiles"
-cat > "$TMPHOME/dotfiles/.chezmoidata.toml" <<'EOF'
+cat >"$TMPHOME/dotfiles/.chezmoidata.toml" <<'EOF'
 theme = "Solar-dark"
 EOF
-cat > "$TMPHOME/dotfiles/.theme-manifest/themes.toml" <<'EOF'
+cat >"$TMPHOME/dotfiles/.theme-manifest/themes.toml" <<'EOF'
 [themes.Solar-dark]
 mode = "dark"
 family = "Solar"
@@ -44,7 +44,7 @@ export PATH="$MOCK_BIN:$PATH"
 LOG="$TMPHOME/mock.log"
 
 for cmd in gsettings kreadconfig6 kwriteconfig6 systemctl qdbus; do
-  cat > "$MOCK_BIN/$cmd" <<EOF
+  cat >"$MOCK_BIN/$cmd" <<EOF
 #!/usr/bin/env bash
 printf '$cmd %s\n' "\$*" >> "$LOG"
 exit 0
@@ -53,15 +53,15 @@ EOF
 done
 
 # dot-theme-sync mock — records theme name it was applied with.
-cat > "$MOCK_BIN/dot-theme-sync" <<EOF
+cat >"$MOCK_BIN/dot-theme-sync" <<EOF
 #!/usr/bin/env bash
 printf 'dot-theme-sync %s\n' "\$*" >> "$LOG"
 exit 0
 EOF
 chmod +x "$MOCK_BIN/dot-theme-sync"
 
-_run() { ( bash "$SWITCH_SH" "$@" ); }
-_reset_log() { : > "$LOG"; }
+_run() { (bash "$SWITCH_SH" "$@"); }
+_reset_log() { : >"$LOG"; }
 
 # ---------------------------------------------------------------------------
 # Sunrise/sunset resolution ladder
@@ -77,13 +77,16 @@ _contains "env sunrise=00:00" "$out" "labels env resolution"
 
 test_start "ambient_default_labels_when_no_env"
 _reset_log
-out="$(unset DOT_THEME_SUNRISE DOT_THEME_SUNSET; _run ambient run 2>&1)"
+out="$(
+  unset DOT_THEME_SUNRISE DOT_THEME_SUNSET
+  _run ambient run 2>&1
+)"
 _contains "defaults sunrise=07:00" "$out" "falls back to defaults"
 
 test_start "ambient_sunwait_labels_when_location_and_binary_present"
 _reset_log
 # Mock sunwait to always return known times.
-cat > "$MOCK_BIN/sunwait" <<'EOF'
+cat >"$MOCK_BIN/sunwait" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
   list)
@@ -96,8 +99,10 @@ esac
 exit 0
 EOF
 chmod +x "$MOCK_BIN/sunwait"
-out="$(unset DOT_THEME_SUNRISE DOT_THEME_SUNSET; \
-       DOT_THEME_LOCATION="51.5N,0.13W" _run ambient run 2>&1)"
+out="$(
+  unset DOT_THEME_SUNRISE DOT_THEME_SUNSET
+  DOT_THEME_LOCATION="51.5N,0.13W" _run ambient run 2>&1
+)"
 _contains "sunwait(51.5N,0.13W)" "$out" "labels sunwait resolution"
 _contains "sunrise=06:00" "$out" "uses sunwait sunrise value"
 _contains "sunset=18:00" "$out" "uses sunwait sunset value"
@@ -105,14 +110,16 @@ _contains "sunset=18:00" "$out" "uses sunwait sunset value"
 test_start "ambient_ignores_bad_sunwait_output"
 _reset_log
 # Sunwait returns garbage — should fall through to defaults, not blow up.
-cat > "$MOCK_BIN/sunwait" <<'EOF'
+cat >"$MOCK_BIN/sunwait" <<'EOF'
 #!/usr/bin/env bash
 echo "not a time"
 exit 0
 EOF
 chmod +x "$MOCK_BIN/sunwait"
-out="$(unset DOT_THEME_SUNRISE DOT_THEME_SUNSET; \
-       DOT_THEME_LOCATION="1N,1E" _run ambient run 2>&1)"
+out="$(
+  unset DOT_THEME_SUNRISE DOT_THEME_SUNSET
+  DOT_THEME_LOCATION="1N,1E" _run ambient run 2>&1
+)"
 _contains "defaults sunrise=07:00" "$out" "falls through when sunwait output invalid"
 
 # ---------------------------------------------------------------------------
@@ -121,9 +128,9 @@ _contains "defaults sunrise=07:00" "$out" "falls through when sunwait output inv
 
 test_start "ambient_enable_writes_service_and_timer_units"
 _reset_log
-_run ambient enable > /dev/null 2>&1
-if [[ -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.service" ]] \
-   && [[ -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.timer" ]]; then
+_run ambient enable >/dev/null 2>&1
+if [[ -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.service" ]] &&
+  [[ -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.timer" ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else
@@ -141,9 +148,9 @@ _r3=$?
 assert_equals 0 $((_r1 + _r2 + _r3)) "hourly + 30s + Persistent all present"
 
 test_start "ambient_disable_removes_units"
-_run ambient disable > /dev/null 2>&1
-if [[ ! -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.service" ]] \
-   && [[ ! -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.timer" ]]; then
+_run ambient disable >/dev/null 2>&1
+if [[ ! -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.service" ]] &&
+  [[ ! -f "$XDG_CONFIG_HOME/systemd/user/dot-theme-ambient.timer" ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else

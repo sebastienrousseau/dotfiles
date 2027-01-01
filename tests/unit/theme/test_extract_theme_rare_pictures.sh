@@ -45,7 +45,7 @@ extract() {
   shift
   RC=0
   OUT="$(env HOME="$WORK/home" WORK="$WORK" PATH="$WORK/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 ${vars[@]+"${vars[@]}"} \
-    python3 "$REPO_ROOT/scripts/theme/extract-theme.py" "$@" 2>"$WORK/err")" || RC=$?
+    python3 "$REPO_ROOT/plugins/theme/libexec/extract-theme.py" "$@" 2>"$WORK/err")" || RC=$?
   ERR="$(cat "$WORK/err")"
 }
 # value PATH...: one value of the theme in OUT.

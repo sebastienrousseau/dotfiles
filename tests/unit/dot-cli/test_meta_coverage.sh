@@ -142,8 +142,9 @@ for d in zsh bash fish nushell; do mkdir -p "$XDG_CACHE_HOME/$d"; done
 : >"$XDG_CACHE_HOME/bash/x-init.bash"
 : >"$XDG_CACHE_HOME/fish/x-init.fish"
 : >"$XDG_CACHE_HOME/nushell/x.nu"
-mkdir -p "$FX/scripts/ops"
-printf 'echo prewarm-ran\n' >"$FX/scripts/ops/prewarm.sh"
+# The fixture links to the repository's file: take the link away first.
+rm -f "${FX:?}/plugins/shell/libexec/prewarm.sh"
+printf 'echo prewarm-ran\n' >"$FX/plugins/shell/libexec/prewarm.sh"
 shell_run cache-refresh
 assert_equals "0" "$DOT_FIXTURE_RC" "prewarm exits 0"
 assert_contains "prewarm-ran" "$DOT_FIXTURE_OUT" "prewarm script executed"
@@ -208,8 +209,8 @@ assert_contains "docker run --rm -it dotfiles-sandbox" "$DOT_FIXTURE_OUT" "docke
 
 # ── mcp ───────────────────────────────────────────────────────────────────
 test_start "mcp_flag_first_defaults_to_doctor"
-mkdir -p "$FX/scripts/diagnostics"
-printf 'echo "doctor args: $*"\n' >"$FX/scripts/diagnostics/mcp-doctor.sh"
+rm -f "$FX/plugins/mcp/libexec/mcp-doctor.sh" # a link to the real one
+printf 'echo "doctor args: $*"\n' >"$FX/plugins/mcp/libexec/mcp-doctor.sh"
 mcp_run --json
 assert_contains "doctor args: --json" "$DOT_FIXTURE_OUT" "flag passes to doctor"
 mcp_run

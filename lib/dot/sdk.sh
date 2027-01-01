@@ -10,9 +10,11 @@
 # share it), agent-sandbox.sh (the ai and agent plugins share it),
 # fleet-hosts.sh (the fleet and ai plugins share it), generations.sh (the
 # config and doctor plugins share it), source-tree.sh (which tree is applied),
+# whole-file.sh (a file written whole or not at all),
 # launchd.sh (the ai and system plugins share it), install-go-helper.sh (the
 # mcp plugin shares it with the apply), parts.sh (what a check's parts add
-# up to; the ai and config plugins share it), and source-verify.sh and mise-source.sh
+# up to; the ai and config plugins share it), provision-state.sh (the installer
+# and the doctor share it), and source-verify.sh and mise-source.sh
 # (dot system update shares them with scripts/ops/chezmoi-update.sh).
 # tools/ci/check-plugin-imports.py fails a plugin that sources
 # anything else outside its own directory.
@@ -141,6 +143,33 @@ run_script() {
     echo "$label not found." >&2
     exit 1
   fi
+}
+
+## run_own_script — Run a script of the calling part, wherever the part lives.
+## A part's scripts are in its libexec/, beside or below the file that calls.
+## Usage: run_own_script <file below libexec/> <label> [args...]
+run_own_script() {
+  local dir="${BASH_SOURCE[1]%/*}" file="$1" label="$2"
+  shift 2
+  [[ "$dir" == */libexec ]] || dir="$dir/libexec"
+  if [[ ! -f "$dir/$file" ]]; then
+    echo "$label not found." >&2
+    exit 1
+  fi
+  exec bash "$dir/$file" "$@"
+}
+
+## dot_ask — Run another part's command, wherever that part is installed.
+## Usage: dot_ask <part> [args...]; its output and exit code are the command's,
+## and dot itself answers for a part that is not there.
+dot_ask() {
+  bash "${_DOT_SDK_DIR%/lib/dot}/bin/dot" "$@"
+}
+
+## dot_part_here — Whether a part is installed, without asking for anything.
+## Usage: dot_part_here <part>
+dot_part_here() {
+  [[ -f "${_DOT_SDK_DIR%/lib/dot}/plugins/$1/dot-plugin.toml" ]]
 }
 
 ## require_source_dir — Print source dir path or exit 1 if not found.
@@ -364,7 +393,7 @@ dot_ui_command_banner() {
   local section="${1:-Dot}"
   local cmd="${DOT_COMMAND:-${2:-}}"
   shift 2 || true
-  local version summary
+  local version summary REPLY
 
   for arg in "$@"; do
     case "$arg" in
@@ -387,6 +416,7 @@ dot_ui_command_banner() {
   if [[ -n "$cmd" ]]; then
     ui_key_value "Command" "dot ${cmd}"
   fi
-  ui_key_value "Summary" "$summary"
+  _ui_fold "$summary" 17
+  ui_key_value "Summary" "$REPLY"
   printf "\n"
 }

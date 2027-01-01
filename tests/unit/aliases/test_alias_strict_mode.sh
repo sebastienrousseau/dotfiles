@@ -109,10 +109,10 @@ assert_true 'grep -q "^rm .*-rfvi target-file" "$CALLS"' "del removes (via the s
 # A fixture tree: the real apply script and libraries, a stub governance
 # script that records the policy it was given.
 FX="$SB/repo"
-mkdir -p "$FX/scripts/ops" "$FX/scripts/diagnostics"
+mkdir -p "$FX/scripts/ops" "$FX/plugins/shell/libexec"
 cp "$REPO_ROOT/scripts/ops/chezmoi-apply.sh" "$FX/scripts/ops/"
 cp -R "$REPO_ROOT/lib" "$FX/"
-printf '#!/bin/sh\necho "governance policy=$DOTFILES_ALIAS_POLICY" >>"%s"\n' "$CALLS" >"$FX/scripts/diagnostics/alias-governance.sh"
+printf '#!/bin/sh\necho "governance policy=$DOTFILES_ALIAS_POLICY" >>"%s"\n' "$CALLS" >"$FX/plugins/shell/libexec/alias-governance.sh"
 
 # apply_script <strict>: run the fixture apply script with the stub chezmoi.
 apply_script() {

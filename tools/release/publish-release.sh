@@ -89,6 +89,13 @@ proved() {
   [[ "$count" == 0 ]] || die "$count commands have no proof of their own yet: proofs/OPEN.txt"
 }
 
+# programs_pinned: the release names a file of each program that has a
+# repository of its own, at its own version (docs/operations/RELEASE_PIPELINE.md).
+programs_pinned() {
+  python3 "$ROOT/tools/release/pin-programs.py" --release ||
+    die "release the programs first, then write their files with tools/release/pin-programs.py --version X.Y.Z"
+}
+
 # uncovered <tag>: the release's files that its signed manifest does not list.
 uncovered() {
   local dir rc=0
@@ -141,6 +148,7 @@ main() {
   local tag_pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
   [[ $# -eq 2 ]] || usage
   proved
+  programs_pinned
   if [[ "$1" == --publish ]]; then
     [[ "$2" =~ $tag_pattern ]] || usage
     publish "$2"

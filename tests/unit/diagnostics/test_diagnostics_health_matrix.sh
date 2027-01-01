@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural tests for scripts/diagnostics/health.sh across the whole
+# Behavioural tests for plugins/doctor/libexec/health.sh across the whole
 # environment matrix it reports on: every tool present, every tool absent,
 # JSON output, the --fix / --force remediation path, drifted chezmoi + git
 # state, weak SSH key modes and the gum/colour renderer on a terminal.
@@ -16,7 +16,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-SCRIPT_FILE="$REPO_ROOT/scripts/diagnostics/health.sh"
+SCRIPT_FILE="$REPO_ROOT/plugins/doctor/libexec/health.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 REAL_JQ="$(command -v jq)"
 
@@ -26,7 +26,7 @@ WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"
 
 test_start "script_exists"
-assert_file_exists "$SCRIPT_FILE" "scripts/diagnostics/health.sh must exist"
+assert_file_exists "$SCRIPT_FILE" "plugins/doctor/libexec/health.sh must exist"
 
 # ---------------------------------------------------------------------------
 # Synthetic PATH. BASE_BIN holds only the utilities health.sh needs to run at
@@ -126,7 +126,7 @@ run_health_at() {
     XDG_DATA_HOME="$SANDBOX_HOME/.local/share" \
     XDG_CACHE_HOME="$SANDBOX_HOME/.cache" \
     XDG_STATE_HOME="$SANDBOX_HOME/.local/state" \
-    "$REAL_BASH" "$tree/scripts/diagnostics/health.sh" "$@" >"$OUT"
+    "$REAL_BASH" "$tree/plugins/doctor/libexec/health.sh" "$@" >"$OUT"
 }
 
 # A per-test HOME so one test's fixtures can't leak into the next.
@@ -362,8 +362,8 @@ ln -sf "$BASE_BIN/bash" "$FULL_BIN/bash"
 # It is exercised through a tree of symlinks (behaviour only — the copy's
 # own path is not part of the measured file set).
 NOHEAL_TREE="$WORK/noheal"
-mkdir -p "$NOHEAL_TREE/scripts/diagnostics" "$NOHEAL_TREE/scripts/ops" "$NOHEAL_TREE/lib/dot"
-ln -sf "$SCRIPT_FILE" "$NOHEAL_TREE/scripts/diagnostics/health.sh"
+mkdir -p "$NOHEAL_TREE/plugins/doctor/libexec" "$NOHEAL_TREE/plugins/doctor/libexec" "$NOHEAL_TREE/lib/dot"
+ln -sf "$SCRIPT_FILE" "$NOHEAL_TREE/plugins/doctor/libexec/health.sh"
 for lib in ui.sh ui-ask.sh ui-steps.sh ui-table.sh ui-progress.sh log.sh probe.sh source-tree.sh; do
   ln -sf "$REPO_ROOT/lib/dot/$lib" "$NOHEAL_TREE/lib/dot/$lib"
 done

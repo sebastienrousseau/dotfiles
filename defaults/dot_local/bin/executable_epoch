@@ -58,7 +58,7 @@ epoch_to_date() {
 now_millis() {
   # GNU date supports %3N; macOS/BSD emits a literal 'N'. Try gdate, then
   # a python fallback, before degrading to seconds*1000.
-  if date +%s%3N 2>/dev/null | grep -qE '^[0-9]+$'; then
+  if [[ "$(date +%s%3N 2>/dev/null)" =~ ^[0-9]+$ ]]; then
     date +%s%3N
   elif command -v gdate >/dev/null 2>&1; then
     gdate +%s%3N

@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+
+[package]
+name = "dot-ai"
+version = "0.0.0" # the release sets DOT_VERSION, which --version prints
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0 OR MIT"
+description = "The screen of `dot ai`: threads with any coding agent, in the terminal"
+repository = "https://github.com/sebastienrousseau/dotfiles"
+publish = false
+
+[lib]
+name = "dot_ai"
+path = "src/lib.rs"
+bench = false # benches/ has them all
+
+[[bin]]
+name = "dot-ai"
+path = "src/main.rs"
+bench = false
+
+[[bench]]
+name = "limits"
+harness = false
+
+[dependencies]
+# The one dependency, which has none itself: this is compiled on the user's
+# machine when a release has no binary for it.
+petitcarnets = "=0.0.12"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = true
+
+[lints.rust]
+missing_docs = "deny"
+unexpected_cfgs = { level = "deny", check-cfg = ["cfg(fuzzing)"] }
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+cognitive_complexity = "deny"

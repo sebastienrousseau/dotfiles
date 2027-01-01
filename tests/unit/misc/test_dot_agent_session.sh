@@ -24,7 +24,7 @@ mkdir -p "$SANDBOX/code/staticdatagen/src"
 git -C "$SANDBOX/code/.dotfiles" init -q
 
 # Stub agents: record their argv into $AGENT_LOG.
-for agent in agy claude codex gemini; do
+for agent in agy claude codex gemini ollama; do
   cat >"$SANDBOX/bin/$agent" <<EOF
 #!/usr/bin/env bash
 printf '%s:%s\n' "$agent" "\$*" >>"\$AGENT_LOG"
@@ -52,11 +52,16 @@ case "${1:-}" in
     [[ -z "${MOCK_PANES_FAIL:-}" ]] || exit 1
     printf '%s\n' "${MOCK_PANES:-}"
     ;;
+  show-options)
+    [[ "$*" != *default-shell* ]] || printf '%s\n' "${MOCK_SHELL:-/bin/sh}"
+    ;;
   display-message)
     printf '%s\n' "${MOCK_CURRENT_SESSION:-}"
     ;;
   show-option)
-    if [[ "$*" == *@dot_sandbox* ]]; then
+    if [[ "$*" == *@dot_repo* ]]; then
+      [[ "$*" != *"=${MOCK_TAKEN:-none}:"* ]] || echo /elsewhere
+    elif [[ "$*" == *@dot_sandbox* ]]; then
       printf '%s\n' "${MOCK_SANDBOXED:-}"
     else
       printf '%s\n' "${MOCK_CONTINUUM:-off}"
@@ -105,39 +110,57 @@ MOCK_SERVER_UP=0 MOCK_SESSIONS="" MOCK_CONTINUUM="on" \
   DOT_AGENT_FORCE_TTY=1 TMUX="" \
   run_helper "$SANDBOX/code/staticdatagen/src" agy
 assert_equals "0" "$RC" "agy launch exits 0"
-assert_contains "tmux new-session -d -s staticdatagen -c" "$(cat "$TMUX_LOG")" "creates detached session named after git root"
-assert_contains "tmux send-keys -t =staticdatagen: cd $SANDBOX/code/staticdatagen && $SANDBOX/bin/agy --remote-control C-m" "$(cat "$TMUX_LOG")" "cds into the repository before starting the agent"
+assert_contains "tmux new-session -d -s AGY-staticdata -c" "$(cat "$TMUX_LOG")" "creates detached session named after git root"
+assert_contains "tmux send-keys -t =AGY-staticdata: cd $SANDBOX/code/staticdatagen && $SANDBOX/bin/agy --remote-control C-m" "$(cat "$TMUX_LOG")" "cds into the repository before starting the agent"
 assert_contains "--remote-control" "$(cat "$TMUX_LOG")" "injects --remote-control for agy"
 assert_contains "tmux show-option -gqv @continuum-restore" "$(cat "$TMUX_LOG")" "checks continuum restore on cold start"
-assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "attaches with exact session target"
+assert_contains "tmux attach-session -t =AGY-staticdata:" "$(cat "$TMUX_LOG")" "attaches with exact session target"
 
 test_start "existing_session_attaches_without_spawning_duplicate_agent"
-MOCK_SERVER_UP=1 MOCK_SESSIONS="staticdatagen" \
+MOCK_SERVER_UP=1 MOCK_SESSIONS="AGY-staticdata" \
   DOT_AGENT_FORCE_TTY=1 TMUX="" \
   run_helper "$SANDBOX/code/staticdatagen" agy
 assert_equals "0" "$RC" "exits 0"
 assert_false "grep -q 'new-session' '$TMUX_LOG'" "does not recreate existing session"
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "does not clobber existing pane with send-keys"
-assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "attaches directly to existing session"
+assert_contains "tmux attach-session -t =AGY-staticdata:" "$(cat "$TMUX_LOG")" "attaches directly to existing session"
 
 test_start "a_session_left_with_only_an_idle_shell_gets_the_agent"
 left_over() { # PANES PS [helper args...]
   local panes="$1" ps="$2"
   shift 2
-  MOCK_SESSIONS="staticdatagen" MOCK_PANES="$panes" MOCK_PS="$ps" DOT_AGENT_FORCE_TTY=1 TMUX="" \
+  MOCK_SESSIONS="${LEFT:-CLA}-staticdata" MOCK_PANES="$panes" MOCK_PS="$ps" DOT_AGENT_FORCE_TTY=1 TMUX="" \
     run_helper "$SANDBOX/code/staticdatagen" "$@"
 }
 left_over "10 zsh" "10 1 10 Ss+" claude --resume
-assert_contains " && $SANDBOX/bin/claude --name staticdatagen --remote-control staticdatagen --resume C-m" "$(cat "$TMUX_LOG")" "starts the agent with its arguments"
-assert_contains "send-keys -t =staticdatagen: C-u cd " "$(cat "$TMUX_LOG")" "on an empty line, from the repository"
-assert_contains "set-option -u -t =staticdatagen: @dot_sandbox" "$(cat "$TMUX_LOG")" "an agent outside the sandbox takes the mark off"
+assert_contains " && $SANDBOX/bin/claude --name CLA-staticdata --remote-control CLA-staticdata --resume C-m" "$(cat "$TMUX_LOG")" "starts the agent with its arguments"
+assert_contains "send-keys -t =CLA-staticdata: C-u cd " "$(cat "$TMUX_LOG")" "on an empty line, from the repository"
+assert_contains "set-option -u -t =CLA-staticdata: @dot_sandbox" "$(cat "$TMUX_LOG")" "an agent outside the sandbox takes the mark off"
 assert_false "grep -q 'new-session' '$TMUX_LOG'" "keeps the session"
-assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "and attaches"
-MOCK_SANDBOXED=on left_over "10 zsh" "10 1 10 Ss+" --via box "a b" -- codex
+assert_contains "tmux attach-session -t =CLA-staticdata:" "$(cat "$TMUX_LOG")" "and attaches"
+LEFT=OAI MOCK_SANDBOXED=on left_over "10 zsh" "10 1 10 Ss+" --via box "a b" -- codex
 assert_contains 'box a\ b -- '"$SANDBOX/bin/codex C-m" "$(cat "$TMUX_LOG")" "one for the sandbox goes in it"
 assert_false "grep -q 'set-option -u' '$TMUX_LOG'" "and the mark stays"
 
+for shell in nu pwsh; do
+  MOCK_SHELL="/opt/$shell" left_over "10 $shell" "10 1 10 Ss+" claude --resume
+  assert_contains "respawn-pane -k -t =CLA-staticdata: -c $SANDBOX/code/staticdatagen sh -c cd " "$(cat "$TMUX_LOG")" "$shell does not read what is typed: the agent takes its place"
+  assert_contains '--resume; exec "${SHELL:-sh}"' "$(cat "$TMUX_LOG")" "and the shell comes back after it"
+  assert_false "grep -q 'send-keys' '$TMUX_LOG'" "nothing is typed"
+done
+for shell in /opt/gnu /opt/nux; do
+  MOCK_SHELL="$shell" left_over "10 zsh" "10 1 10 Ss+" claude
+  assert_true "grep -q 'send-keys' '$TMUX_LOG'" "${shell##*/} is another shell"
+done
+MOCK_SHELL=/opt/nu MOCK_SESSIONS="" DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" claude
+assert_contains "new-session -d -s CLA-staticdata -c $SANDBOX/code/staticdatagen sh -c cd " "$(cat "$TMUX_LOG")" "a new session starts with it"
+assert_false "grep -q 'send-keys' '$TMUX_LOG'" "nothing is typed there either"
+
 test_start "a_session_that_is_in_use_is_only_joined"
+for name in rzsh zsh-like; do
+  left_over "10 $name" "10 1 10 Ss+" claude
+  assert_false "grep -q 'send-keys' '$TMUX_LOG'" "$name is no shell"
+done
 left_over $'10 zsh\n20 claude' $'10 1 10 Ss+\n20 1 20 Ss+' claude
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "an agent in another pane"
 left_over "10 bash" $'10 1 11 Ss\n11 10 11 S+' claude
@@ -146,15 +169,17 @@ left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 T' claude
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "an agent stopped with Ctrl-Z"
 left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 S' claude
 assert_true "grep -q 'send-keys' '$TMUX_LOG'" "a helper of the prompt is not use"
+left_over "10 sh" $'10 1 10 Ss+\n11 10 10 S+' claude
+assert_false "grep -q 'send-keys\|respawn-pane' '$TMUX_LOG'" "an agent that sh started for another shell"
 MOCK_PANES_FAIL=1 left_over "10 zsh" "10 1 10 Ss+" claude
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "nor when tmux cannot say what is in it"
 
 test_start "inside_matching_tmux_session_execs_in_place_with_claude_flags"
-MOCK_SERVER_UP=1 MOCK_SESSIONS="staticdatagen" MOCK_CURRENT_SESSION="staticdatagen" \
+MOCK_SERVER_UP=1 MOCK_SESSIONS="CLA-staticdata" MOCK_CURRENT_SESSION="CLA-staticdata" \
   DOT_AGENT_FORCE_TTY=1 TMUX="/tmp/tmux-501/default,123,0" \
   run_helper "$SANDBOX/code/staticdatagen" claude
 assert_equals "0" "$RC" "exits 0"
-assert_equals "claude:--name staticdatagen --remote-control staticdatagen" "$(cat "$AGENT_LOG")" "runs claude in place with --name and --remote-control"
+assert_equals "claude:--name CLA-staticdata --remote-control CLA-staticdata" "$(cat "$AGENT_LOG")" "runs claude in place with --name and --remote-control"
 assert_false "grep -q 'attach-session\|switch-client' '$TMUX_LOG'" "does not re-attach or switch client"
 
 test_start "words_before_the_command_go_into_the_session_and_mark_it"
@@ -164,12 +189,12 @@ chmod +x "${SANDBOX:?}/bin/box"
 via() { DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" --via box "a b" -- "$@"; }
 MOCK_SESSIONS="" via codex "a task"
 assert_equals "0" "$RC" "exits 0"
-assert_contains "tmux set-option -t =staticdatagen: @dot_sandbox on" "$(cat "$TMUX_LOG")" "a new session is marked"
-assert_contains "send-keys -t =staticdatagen: cd $SANDBOX/code/staticdatagen && "'box a\ b -- '"$SANDBOX/bin/codex"' a\ task C-m' "$(cat "$TMUX_LOG")" "and given all the words, quoted"
-MOCK_SESSIONS="staticdatagen" MOCK_SANDBOXED=on via codex
-assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "a marked session is joined"
+assert_contains "tmux set-option -t =OAI-staticdata: @dot_sandbox on" "$(cat "$TMUX_LOG")" "a new session is marked"
+assert_contains "send-keys -t =OAI-staticdata: cd $SANDBOX/code/staticdatagen && "'box a\ b -- '"$SANDBOX/bin/codex"' a\ task C-m' "$(cat "$TMUX_LOG")" "and given all the words, quoted"
+MOCK_SESSIONS="OAI-staticdata" MOCK_SANDBOXED=on via codex
+assert_contains "tmux attach-session -t =OAI-staticdata:" "$(cat "$TMUX_LOG")" "a marked session is joined"
 assert_equals "" "$(cat "$AGENT_LOG")" "and no second agent started"
-MOCK_SESSIONS="staticdatagen" via codex
+MOCK_SESSIONS="OAI-staticdata" via codex
 assert_equals $'box a b\ncodex:' "$(cat "$AGENT_LOG")" "one without the mark may hold an agent outside the sandbox: this one runs here, in it"
 assert_false "grep -q 'attach-session' '$TMUX_LOG'" "and does not join"
 assert_contains "was not started in the sandbox" "$OUT" "which it says"
@@ -180,20 +205,75 @@ assert_equals "2 " "$RC $(cat "$AGENT_LOG")" "words that never end start nothing
 TMUX="" run_helper "$SANDBOX/code/staticdatagen" --via -- codex
 assert_equals "2 " "$RC $(cat "$AGENT_LOG")" "nor does --via without any"
 
+test_start "a_role_names_a_second_session_and_the_facts_are_options"
+MOCK_SESSIONS="CLA-staticdata" DOT_AGENT_FORCE_TTY=1 TMUX="" \
+  run_helper "$SANDBOX/code/staticdatagen" --role review claude
+assert_equals "0" "$RC" "exits 0"
+assert_contains "tmux new-session -d -s CLA-staticdata-review -c" "$(cat "$TMUX_LOG")" "beside the first one"
+assert_contains "--name CLA-staticdata-review" "$(cat "$TMUX_LOG")" "Claude Code carries the same name"
+assert_contains "set-option -t =CLA-staticdata-review: @dot_agent_bin claude" "$(cat "$TMUX_LOG")" "the tool"
+assert_contains "@dot_repo $SANDBOX/code/staticdatagen" "$(cat "$TMUX_LOG")" "the repository"
+assert_contains "@dot_role review" "$(cat "$TMUX_LOG")" "and the role are options of the session"
+for role in rev "" "review; id"; do
+  DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" --role "$role" claude
+  assert_equals "2::" "$RC:$(cat "$AGENT_LOG"):$(cat "$TMUX_LOG")" "no role is called '$role'"
+done
+assert_contains "a role is one of: boss human orch plan arch ui" "$OUT" "it says which there are"
+assert_equals "${OUT##*one of: }" \
+  "$(sed -n '/^## The Roles/,/^## The Codes/s/^| `\([a-z]*\)` .*/\1/p' "$REPO_ROOT/docs/SESSIONS.md" | paste -sd ' ' -)" \
+  "docs/SESSIONS.md has the same roles"
+
+test_start "a_name_that_another_repository_has_gets_a_number"
+MOCK_SESSIONS="CLA-staticdata" MOCK_TAKEN="CLA-staticdata" DOT_AGENT_FORCE_TTY=1 TMUX="" \
+  run_helper "$SANDBOX/code/staticdatagen" claude
+assert_contains "tmux new-session -d -s CLA-staticdata-2 -c" "$(cat "$TMUX_LOG")" "the other agent is not joined"
+
+test_start "names_fit_in_24_characters"
+source "$REPO_ROOT/lib/dot/agent-runtime.sh"
+while read -r repo slug; do
+  mkdir -p "$SANDBOX/names/$repo"
+  assert_equals "$slug" "$(dot_rt_repo_slug "$repo")" "$repo in the background"
+  MOCK_SESSIONS="" DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/names/$repo" --role release claude
+  assert_contains "new-session -d -s CLA-$slug-release -c" "$(cat "$TMUX_LOG")" "$repo from the prompt"
+  bash "$REPO_ROOT/defaults/dot_local/bin/executable_tmux-sessionizer" --name "$SANDBOX/names/$repo" >"$SANDBOX/own"
+  assert_equals "MASTER-$slug" "$(cat "$SANDBOX/own")" "$repo as your own session"
+done <<'NAMES'
+dotfiles dotfiles
+.dotfiles dotfiles
+dot-top dot-top
+beonux-core beonu-core
+beonux-terminal beon-termi
+petitcarnets petitcarne
+iso20022-readiness-suite-mcp iso200-mcp
+My.Repo_X my-repo-x
+a-bcdefghijkl a-bcdef
+abcdefghijkl-m abcdefgh-m
+NAMES
+
+test_start "a_session_from_before_the_codes_is_joined_while_its_agent_runs"
+MOCK_SESSIONS="staticdatagen" MOCK_PANES="claude" DOT_AGENT_FORCE_TTY=1 TMUX="" \
+  run_helper "$SANDBOX/code/staticdatagen" claude
+assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "the same agent"
+assert_false "grep -q 'new-session' '$TMUX_LOG'" "and no second one started"
+MOCK_SESSIONS="staticdatagen" MOCK_PANES="nvim" DOT_AGENT_FORCE_TTY=1 TMUX="" \
+  run_helper "$SANDBOX/code/staticdatagen" claude
+assert_contains "tmux new-session -d -s CLA-staticdata -c" "$(cat "$TMUX_LOG")" "your own session is left alone"
+assert_false "grep -q 'send-keys -t =staticdatagen:' '$TMUX_LOG'" "and nothing is typed in it"
+
 test_start "inside_different_tmux_session_switches_client_to_repo_session"
 MOCK_SERVER_UP=1 MOCK_SESSIONS="xml" MOCK_CURRENT_SESSION="xml" \
   DOT_AGENT_FORCE_TTY=1 TMUX="/tmp/tmux-501/default,123,0" \
   run_helper "$SANDBOX/code/.dotfiles" codex
 assert_equals "0" "$RC" "exits 0"
-assert_contains "tmux new-session -d -s dotfiles -c" "$(cat "$TMUX_LOG")" "strips leading dot from .dotfiles repo name"
-assert_contains "tmux switch-client -t =dotfiles:" "$(cat "$TMUX_LOG")" "switches client from xml to dotfiles"
+assert_contains "tmux new-session -d -s OAI-dotfiles -c" "$(cat "$TMUX_LOG")" "strips leading dot from .dotfiles repo name"
+assert_contains "tmux switch-client -t =OAI-dotfiles:" "$(cat "$TMUX_LOG")" "switches client from xml to dotfiles"
 
 test_start "outside_git_repo_uses_sanitized_cwd_name"
 MOCK_SERVER_UP=1 MOCK_SESSIONS="" \
   DOT_AGENT_FORCE_TTY=1 TMUX="" \
   run_helper "$SANDBOX/plain/my.dir" gemini
 assert_equals "0" "$RC" "exits 0"
-assert_contains "tmux new-session -d -s my_dir -c" "$(cat "$TMUX_LOG")" "replaces dots with underscores outside git"
+assert_contains "tmux new-session -d -s GEM-my-dir -c" "$(cat "$TMUX_LOG")" "the folder names it outside git"
 
 test_start "passthrough_on_non_tty_subcommands_and_info_flags"
 MOCK_SERVER_UP=1 MOCK_SESSIONS="" \
@@ -220,14 +300,21 @@ assert_equals "claude:doctor" "$(cat "$AGENT_LOG")" "claude doctor subcommand by
 DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" gemini mcp
 assert_equals "gemini:mcp" "$(cat "$AGENT_LOG")" "gemini mcp subcommand bypasses tmux"
 
+DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" ollama list
+assert_equals "ollama:list|" "$(cat "$AGENT_LOG")|$(cat "$TMUX_LOG")" "a command of ollama needs no session"
+DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" ollama
+assert_equals "ollama:|" "$(cat "$AGENT_LOG")|$(cat "$TMUX_LOG")" "nor does its menu"
+MOCK_SESSIONS="" DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" ollama run m
+assert_contains "new-session" "$(cat "$TMUX_LOG")" "its chat has one"
+
 DOT_AGENT_FORCE_TTY=1 DOT_AGENT_NO_TMUX=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" agy
 assert_equals "agy:" "$(cat "$AGENT_LOG")" "DOT_AGENT_NO_TMUX=1 bypasses tmux"
 
 test_start "positional_prompt_enters_interactive_session_and_keeps_default_flags"
-MOCK_SERVER_UP=1 MOCK_SESSIONS="staticdatagen" MOCK_CURRENT_SESSION="staticdatagen" \
+MOCK_SERVER_UP=1 MOCK_SESSIONS="CLA-staticdata" MOCK_CURRENT_SESSION="CLA-staticdata" \
   DOT_AGENT_FORCE_TTY=1 TMUX="/tmp/tmux-501/default,123,0" \
   run_helper "$SANDBOX/code/staticdatagen" claude "explain parser"
-assert_equals "claude:--name staticdatagen --remote-control staticdatagen explain parser" "$(cat "$AGENT_LOG")" "positional prompt still receives default claude flags"
+assert_equals "claude:--name CLA-staticdata --remote-control CLA-staticdata explain parser" "$(cat "$AGENT_LOG")" "positional prompt still receives default claude flags"
 
 test_start "continuum_restore_waits_for_restore_process_only_when_enabled"
 cat >"$SANDBOX/bin/pgrep" <<'EOF'
@@ -255,7 +342,7 @@ assert_equals "0" "$(wc -l <"$PGREP_LOG" | tr -d ' ')" "skips pgrep polling when
 rm -f "$SANDBOX/bin/pgrep"
 
 test_start "does_not_duplicate_explicit_user_flags"
-MOCK_SERVER_UP=1 MOCK_SESSIONS="staticdatagen" MOCK_CURRENT_SESSION="staticdatagen" \
+MOCK_SERVER_UP=1 MOCK_SESSIONS="CLA-staticdata" MOCK_CURRENT_SESSION="CLA-staticdata" \
   DOT_AGENT_FORCE_TTY=1 TMUX="/tmp/tmux-501/default,123,0" \
   run_helper "$SANDBOX/code/staticdatagen" claude --name custom --remote-control custom
 assert_equals "claude:--name custom --remote-control custom" "$(cat "$AGENT_LOG")" "preserves user --name and --remote-control"
@@ -270,7 +357,7 @@ if command -v zsh >/dev/null 2>&1; then
     TMUX_LOG="$SANDBOX/tmux.log" DOT_AGENT_CONTINUUM_WAIT=0 \
     PATH="$SANDBOX/bin:/usr/bin:/bin" \
     zsh -f -i -c "cd '$SANDBOX/code/staticdatagen' && source '$ZSH_FRAGMENT' && agy" >/dev/null 2>&1
-  assert_contains "tmux new-session -d -s staticdatagen" "$(cat "$SANDBOX/tmux.log")" "interactive zsh wrapper routes agy through dot-agent-session"
+  assert_contains "tmux new-session -d -s AGY-staticdata" "$(cat "$SANDBOX/tmux.log")" "interactive zsh wrapper routes agy through dot-agent-session"
 fi
 
 test_start "fish_conf_fragment_syntax_and_interactive_wrappers"
@@ -284,7 +371,7 @@ if FISH_BIN="$(command -v fish)"; then
     TMUX_LOG="$SANDBOX/tmux.log" DOT_AGENT_CONTINUUM_WAIT=0 \
     PATH="$SANDBOX/bin:/usr/bin:/bin" \
     "$FISH_BIN" --no-config -i -c "cd '$SANDBOX/code/staticdatagen'; and source '$FISH_FRAGMENT'; and agy" >/dev/null 2>&1
-  assert_contains "tmux new-session -d -s staticdatagen" "$(cat "$SANDBOX/tmux.log")" "interactive fish wrapper routes agy through dot-agent-session"
+  assert_contains "tmux new-session -d -s AGY-staticdata" "$(cat "$SANDBOX/tmux.log")" "interactive fish wrapper routes agy through dot-agent-session"
 fi
 
 test_start "new_session_cds_when_tmux_server_cwd_was_deleted"

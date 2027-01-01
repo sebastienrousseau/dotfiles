@@ -168,10 +168,10 @@ the file, and counts a mutant as *killed* only if one of them fails.
 python3 tools/ci/mutation-test.py --base origin/main --min-score 90
 
 # Every eligible line of one file
-python3 tools/ci/mutation-test.py --full scripts/ops/rollback.sh
+python3 tools/ci/mutation-test.py --full plugins/doctor/libexec/rollback.sh
 
 # See the mutants without running anything
-python3 tools/ci/mutation-test.py --list-mutants --full scripts/ops/rollback.sh
+python3 tools/ci/mutation-test.py --list-mutants --full plugins/doctor/libexec/rollback.sh
 ```
 
 Rules that keep the score honest:

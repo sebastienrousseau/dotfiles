@@ -24,7 +24,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 exec 21>&2
 
 CONFIGS_FILE="$REPO_ROOT/scripts/security/lock-configs.sh"
-SCREEN_FILE="$REPO_ROOT/scripts/security/lock-screen.sh"
+SCREEN_FILE="$REPO_ROOT/plugins/security/libexec/lock-screen.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox

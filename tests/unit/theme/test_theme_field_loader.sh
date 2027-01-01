@@ -36,7 +36,7 @@ document_font = "Doc Font"
 mode = "light"
 TOML
 
-source "$REPO_ROOT/bin/dot-theme-sync"
+source "$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 
 test_start "loader_does_not_execute_shell_syntax_in_values"
 _load_theme_fields "Evil-dark"

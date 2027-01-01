@@ -59,6 +59,14 @@ wave = 1
 latest_release = ""
 
 [[component]]
+repo = "dot-policy"
+command = "dot-policy"
+kind = "binary"
+home = ["defaults/dot_local/share/dot-policy"]
+wave = 1
+latest_release = ""
+
+[[component]]
 repo = "dot-secrets"
 command = "dot secret"
 kind = "plugin"
@@ -78,8 +86,8 @@ latest_release = ""
 repo = "dot-ai"
 command = "dot ai"
 kind = "plugin"
-home = ["plugins/ai", "defaults/dot_local/share/dot-ai-tui"]
-wave = 2
+home = ["plugins/ai", "defaults/dot_local/share/dot-ai"]
+wave = 1
 latest_release = ""
 
 [[component]]

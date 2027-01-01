@@ -1,0 +1,538 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+## dot-theme-sync — Fast theme switching with config regeneration + IPC reload.
+##
+## Sets the active theme in .chezmoidata.toml, regenerates config files via
+## targeted chezmoi apply, then signals running applications to reload.
+##
+## # Usage
+##   dot-theme-sync                    # Regenerate configs + reload running apps
+##   dot-theme-sync macos-monterey-light   # Set theme + regenerate + reload
+##   dot-theme-sync maui-dark --auto   # Resolve Maui while retaining auto mode
+##   dot-theme-sync --full             # Full chezmoi apply + reload
+##   dot-theme-sync --help             # Show this help
+##
+## # Supported Applications
+##   Ghostty   — chezmoi apply + runtime config reload
+##   Tmux      — chezmoi apply + source-file reload
+##   AI CLIs   — provider adapters + terminal appearance inheritance
+##   Niri      — screen transition
+##   Neovim    — --remote-expr colorscheme switch (direct IPC, no file needed)
+##   Browsers  — desktop color-scheme sync + Firefox content preference
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=sync/transaction.sh
+source "$SCRIPT_DIR/sync/transaction.sh"
+# shellcheck source=sync/state.sh
+source "$SCRIPT_DIR/sync/state.sh"
+# shellcheck source=sync/plan.sh
+source "$SCRIPT_DIR/sync/plan.sh"
+# shellcheck source=sync/render.sh
+source "$SCRIPT_DIR/sync/render.sh"
+# shellcheck source=sync/terminals.sh
+source "$SCRIPT_DIR/sync/terminals.sh"
+# shellcheck source=sync/desktop.sh
+source "$SCRIPT_DIR/sync/desktop.sh"
+# shellcheck source=sync/macos.sh
+source "$SCRIPT_DIR/sync/macos.sh"
+# shellcheck source=sync/browsers.sh
+source "$SCRIPT_DIR/sync/browsers.sh"
+# shellcheck source=sync/niri.sh
+source "$SCRIPT_DIR/sync/niri.sh"
+# shellcheck source=sync/nvim.sh
+source "$SCRIPT_DIR/sync/nvim.sh"
+# shellcheck source=sync/dms.sh
+source "$SCRIPT_DIR/sync/dms.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
+# shellcheck source=sync/catalog.sh
+source "$SCRIPT_DIR/sync/catalog.sh"
+
+# =============================================================================
+# Constants & Colors
+# =============================================================================
+
+# _theme_sync_colours: the escapes, only on a terminal and never under
+# NO_COLOR or TERM=dumb (ADR-020 N14; lib/dot/ui.sh's ui_init rule).
+_theme_sync_colours() {
+  RESET="" BOLD="" DIM="" GREEN="" YELLOW="" BLUE="" RED="" CYAN=""
+  [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]] || return 0
+  RESET=$'\033[0m' BOLD=$'\033[1m' DIM=$'\033[90m' GREEN=$'\033[32m'
+  YELLOW=$'\033[33m' BLUE=$'\033[34m' RED=$'\033[31m' CYAN=$'\033[36m'
+}
+_theme_sync_colours
+readonly RESET BOLD DIM GREEN YELLOW BLUE RED CYAN
+
+# Platform detection (R10: declare and assign separately)
+PLATFORM="$(uname -s)"
+readonly PLATFORM
+
+# Portable sed -i. Which sed it is counts, not which system: Homebrew puts
+# GNU sed on a Mac.
+_sed_i() {
+  [[ $# -ge 2 ]] || return 1 # R5: validate args
+  if sed --version >/dev/null 2>&1; then
+    sed -i "$@" # GNU
+  else
+    sed -i '' "$@" # BSD (macOS)
+  fi
+}
+
+# Timing — record start in nanoseconds (fallback to seconds * 1000)
+if date +%s%N &>/dev/null && [[ "$(date +%s%N)" != *N ]]; then
+  START_NS=$(date +%s%N)
+  _elapsed_ms() { echo $((($(date +%s%N) - START_NS) / 1000000)); }
+else
+  START_S=$(date +%s)
+  _elapsed_ms() { echo $((($(date +%s) - START_S) * 1000)); }
+fi
+
+# =============================================================================
+# Source Directory Resolution
+# =============================================================================
+
+if ! SRC_DIR="$(dot_source_tree "$(cd "$SCRIPT_DIR/../../.." && pwd)")"; then
+  printf '%s\n' "${RED}error${RESET}: dotfiles source directory not found" >&2
+  exit 1
+fi
+
+# Descend into the chezmoi source subdir when .chezmoiroot is present (v0.2.503+)
+CHEZMOI_SRC="$SRC_DIR"
+if [[ -f "$SRC_DIR/.chezmoiroot" ]]; then
+  _sub="$(head -1 "$SRC_DIR/.chezmoiroot" | tr -d '[:space:]')"
+  [[ -n "$_sub" && -d "$SRC_DIR/$_sub" ]] && CHEZMOI_SRC="$SRC_DIR/$_sub"
+fi
+
+readonly DATA_FILE="$CHEZMOI_SRC/.chezmoidata.toml"
+THEMES_FILE="$(dot_theme_catalog "$CHEZMOI_SRC/.theme-manifest/themes.toml")"
+readonly THEMES_FILE
+# The palette.v1 contract (rendered from defaults/dot_config/dotfiles/
+# palette.env.tmpl): what readers outside the theme engine take colours from.
+readonly PALETTE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/palette.env"
+readonly CHEZMOI_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi/chezmoi.toml"
+
+# =============================================================================
+# Output Helpers
+# =============================================================================
+
+_ok() { printf '  %s✓%s  %-12s %s%s%s\n' "$GREEN" "$RESET" "$1" "$DIM" "$2" "$RESET"; }
+_skip() { printf '  %s·%s  %-12s %s%s%s\n' "$DIM" "$RESET" "$1" "$DIM" "$2" "$RESET"; }
+_err() { printf '  %s✗%s  %-12s %s%s%s\n' "$RED" "$RESET" "$1" "$DIM" "$2" "$RESET"; }
+_info() { printf '  %s→%s  %-12s %s%s%s\n' "$BLUE" "$RESET" "$1" "$DIM" "$2" "$RESET"; }
+
+join_lines() {
+  local delimiter="$1"
+  awk -v d="$delimiter" '
+    NF {
+      if (seen++) {
+        printf "%s", d
+      }
+      printf "%s", $0
+    }
+    END {
+      if (seen) {
+        printf "\n"
+      }
+    }
+  '
+}
+# =============================================================================
+# Application Reload Functions
+# =============================================================================
+
+# Track results for summary
+declare -a RELOADED=()
+declare -a SKIPPED=()
+
+reload_wallpaper() {
+  local script="$SRC_DIR/plugins/theme/libexec/wallpaper-sync.sh"
+
+  if [[ ! -x "$script" ]] && [[ ! -f "$script" ]]; then
+    SKIPPED+=("wallpaper")
+    _skip "Wallpaper" "sync script not found"
+    return
+  fi
+
+  local wp_output
+  wp_output="$(bash "$script" 2>&1)" || true
+
+  if grep -q "Applied via\|Applied wallpaper\|matched" <<<"$wp_output"; then
+    RELOADED+=("wallpaper")
+    _ok "Wallpaper" "applied"
+  elif grep -q "skipping\|not found\|no " <<<"$wp_output"; then
+    SKIPPED+=("wallpaper")
+    _skip "Wallpaper" "no custom wallpaper (add to ~/Pictures/Wallpapers/)"
+  else
+    SKIPPED+=("wallpaper")
+    _skip "Wallpaper" "sync unavailable"
+  fi
+}
+
+# =============================================================================
+# Usage
+# =============================================================================
+
+usage() {
+  printf '%s\n' "${BOLD}dot-theme-sync${RESET} — fast theme switching"
+  echo ""
+  printf '%s\n' "${BOLD}USAGE${RESET}"
+  printf '  %s\n' "dot-theme-sync                    Regenerate configs + reload running apps"
+  printf '  %s\n' "dot-theme-sync <theme-name>       Set theme + regenerate + reload"
+  printf '  %s\n' "dot-theme-sync <theme-name> --auto Set resolved theme and follow OS mode"
+  printf '  %s\n' "dot-theme-sync <theme-name> --plan Preview a pure operation plan"
+  printf '  %s\n' "dot-theme-sync <theme-name> --plan --json Emit the versioned JSON plan"
+  printf '  %s\n' "dot-theme-sync --full             Full chezmoi apply + reload"
+  printf '  %s\n' "dot-theme-sync --help             Show this help"
+  echo ""
+  printf '%s\n' "${BOLD}APPLICATIONS${RESET}"
+  printf '  %s\n' "Ghostty    chezmoi apply + runtime reload"
+  printf '  %s\n' "Tmux       chezmoi apply + source-file reload"
+  printf '  %s\n' "AI CLIs    adaptive themes for Codex, Claude, Gemini, agy, Qwen, OpenCode, Aider"
+  printf '  %s\n' "Niri       screen transition"
+  printf '  %s\n' "Browsers   desktop sync + Firefox content preference"
+  printf '  %s\n' "Neovim     remote-expr colorscheme switch (direct IPC)"
+}
+
+# =============================================================================
+# Parallel reload orchestrator
+# =============================================================================
+# Runs the independent reload_* steps concurrently, replays their captured
+# output in the original sequential order, and merges their RELOADED /
+# SKIPPED arrays back into the parent shell's globals. Subshells can't
+# mutate parent-scope arrays, so each parallel task writes its result to
+# `$dir/<name>.status` and the parent reads them after `wait`.
+#
+# Dependency: reload_dms must run *after* reload_desktop because DMS's
+# matugen worker reads the gsettings state that reload_desktop writes.
+# We handle this as wave 2, running in the parent shell so it can update
+# RELOADED / SKIPPED directly.
+#
+# Perf: baseline sequential reloads on this box are ~314 ms; parallelised
+# they drop to max(individual)+overhead ~150 ms — about a 20-25% cut on
+# a full apply that's otherwise chezmoi-dominated.
+
+# _reload_task <task> <theme>: one of the reloads that can run in parallel.
+_reload_task() {
+  case "$1" in
+    ghostty) reload_ghostty ;;
+    kitty) reload_kitty ;;
+    tmux) reload_tmux ;;
+    niri) reload_niri ;;
+    desktop) reload_desktop "$2" ;;
+    wallpaper) reload_wallpaper ;;
+    browsers) reload_browsers "$2" ;;
+    nvim) reload_nvim "$2" ;;
+  esac
+}
+
+# _merge_reload_status <file>: add a task's RELOADED and SKIPPED lines to
+# this shell's arrays.
+_merge_reload_status() {
+  local kind names name
+  while read -r kind names; do
+    for name in $names; do
+      case "$kind" in
+        RELOADED) RELOADED+=("$name") ;;
+        SKIPPED) SKIPPED+=("$name") ;;
+      esac
+    done
+  done <"$1"
+}
+
+_run_reloads_parallel() {
+  local theme="$1"
+  local _pdir
+  _pdir="$(mktemp -d)"
+  # Wave 1 — every reload with no dependency on gsettings state from
+  # reload_desktop can run in parallel. Each subshell reinitialises its
+  # local RELOADED / SKIPPED arrays so it can emit a definitive status.
+  local -a tasks=(ghostty kitty tmux niri desktop wallpaper browsers nvim)
+  local task
+  for task in "${tasks[@]}"; do
+    (
+      RELOADED=()
+      SKIPPED=()
+      _reload_task "$task" "$theme"
+      # Emit final arrays to the status channel. `printf '%s\n'` with a
+      # single blank fallback keeps parsing sane even when both are empty.
+      {
+        printf 'RELOADED %s\n' "${RELOADED[*]:-}"
+        printf 'SKIPPED %s\n' "${SKIPPED[*]:-}"
+      } >"$_pdir/$task.status"
+    ) >"$_pdir/$task.out" 2>&1 &
+  done
+  wait
+
+  # Replay in canonical order, aggregate status.
+  for task in "${tasks[@]}"; do
+    [[ ! -f "$_pdir/$task.out" ]] || cat "$_pdir/$task.out"
+    [[ ! -f "$_pdir/$task.status" ]] || _merge_reload_status "$_pdir/$task.status"
+  done
+
+  # Wave 2 — reload_dms reads the gsettings that reload_desktop just
+  # wrote, so it runs sequentially after wave 1. Runs in the main shell,
+  # updates arrays directly, no status-file round-trip needed.
+  reload_dms
+
+  rm -rf "$_pdir"
+}
+
+# _theme_sync_reload <theme>: signal running applications to reload. Wave 1 =
+# independent steps in parallel; wave 2 = reload_dms (must run after
+# reload_desktop so DMS's matugen worker reads the freshly-written gsettings
+# state). DOT_THEME_SEQUENTIAL=1 forces the old sequential order for
+# debugging.
+_theme_sync_reload() {
+  local theme="$1"
+  if [[ "${DOT_THEME_SEQUENTIAL:-0}" != "1" ]]; then
+    _run_reloads_parallel "$theme"
+    return
+  fi
+  reload_ghostty
+  reload_kitty
+  reload_tmux
+  reload_niri
+  reload_desktop "$theme"
+  reload_dms
+  reload_wallpaper
+  reload_browsers "$theme"
+  reload_nvim "$theme"
+}
+
+# =============================================================================
+# Main
+# =============================================================================
+
+# The _theme_sync_* steps read and set main's locals (bash's dynamic scope):
+# the do_* switches, the request (new_theme, target_theme,
+# requested_preference, lock_timeout, operation_id) and the state before it
+# (prev_theme, prev_preference).
+
+# _theme_sync_set_switch <arg>: turn on the switch that takes no value, false
+# when <arg> is not one.
+_theme_sync_set_switch() {
+  case "$1" in
+    --full) do_full=true ;;
+    --force | -f) do_force=true ;;
+    --dry-run | -n) do_dry_run=true ;;
+    --auto) do_auto=true ;;
+    --plan) do_plan=true ;;
+    --json) do_json=true ;;
+    *) return 1 ;;
+  esac
+}
+
+# _theme_sync_parse <args>: accept a flag before OR after the theme name.
+_theme_sync_parse() {
+  while [[ $# -gt 0 ]]; do
+    case "${1:-}" in
+      --help | -h)
+        usage
+        exit 0
+        ;;
+      --lock-timeout)
+        shift
+        [[ $# -gt 0 ]] || {
+          printf '%s\n' "${RED}error${RESET}: --lock-timeout requires seconds"
+          exit 1
+        }
+        lock_timeout="$1"
+        ;;
+      --lock-timeout=*) lock_timeout="${1#--lock-timeout=}" ;;
+      "") ;;
+      -*)
+        _theme_sync_set_switch "$1" || {
+          printf '%s\n' "${RED}error${RESET}: unknown flag '$1'"
+          usage
+          exit 1
+        }
+        ;;
+      *) new_theme="$1" ;;
+    esac
+    shift
+  done
+}
+
+# _theme_sync_is_active: the requested theme is already active and there's no
+# explicit --force / --full. Users who want to re-render after editing
+# configs pass --force; scripts that fire `dot theme set X` repeatedly don't
+# pay the ~700 ms tax per call.
+_theme_sync_is_active() {
+  [[ "$do_full" == false && "$do_force" == false ]] || return 1
+  [[ -n "$new_theme" && "$new_theme" == "$prev_theme" ]] || return 1
+  [[ "$requested_preference" == "$prev_preference" ]]
+}
+
+# _theme_sync_dry_run: print what would change, mutating nothing.
+_theme_sync_dry_run() {
+  _info "Theme" "$target_theme"
+  _info "Dry-run" "no writes will be performed"
+  if [[ -n "$new_theme" ]]; then
+    _info "Would" "write theme=\"$new_theme\" to $CHEZMOI_CFG"
+    _info "Would" "set theme mode to $requested_preference"
+  fi
+  _info "Would" "regenerate all installed theme-dependent configs"
+  _info "Would" "reload: ghostty tmux niri desktop dms wallpaper browsers nvim"
+  _info "Would" "detected DE: $(_detect_linux_de)"
+  _ok "Dry-run" "complete — no changes made"
+}
+
+# _theme_sync_preview: the runs that change nothing print their report and
+# exit here: --plan, a theme that is already active, --dry-run.
+_theme_sync_preview() {
+  # Planning is intentionally pure: no lock, state directory, temporary file,
+  # renderer, reload command, or network access is touched.
+  if [[ "$do_plan" == true ]]; then
+    emit_theme_plan "$do_json" "$target_theme" "$requested_preference" "$operation_id"
+    exit 0
+  fi
+
+  # Header
+  printf '%s\n' "${BOLD}${CYAN}dot-theme-sync${RESET}"
+  echo ""
+
+  if _theme_sync_is_active; then
+    _info "Theme" "$new_theme"
+    _ok "Idempotent" "already active — pass --force to re-apply"
+    exit 0
+  fi
+  if [[ "$do_dry_run" == true ]]; then
+    _theme_sync_dry_run
+    exit 0
+  fi
+}
+
+# _theme_sync_begin: acquire the process-wide theme lock and snapshot every
+# installed target before the first write. The EXIT guard restores snapshots
+# on any required failure or signal, then records the outcome in a bounded
+# local journal.
+_theme_sync_begin() {
+  local transaction_targets=()
+  local transaction_target
+  while IFS= read -r transaction_target; do
+    [[ -n "$transaction_target" ]] && transaction_targets+=("$transaction_target")
+  done < <(_theme_transaction_target_lines "$do_full" | awk '!seen[$0]++')
+  if ! _theme_txn_begin "$prev_theme" "$target_theme" "$requested_preference" \
+    "$lock_timeout" "${transaction_targets[@]}"; then
+    _err "Transaction" "could not acquire lock or snapshot targets"
+    return 1
+  fi
+  trap '_theme_txn_exit_guard "$?"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  _info "Operation" "$THEME_TXN_OPERATION_ID"
+}
+
+# _theme_sync_render: regenerate config files with the new theme data.
+_theme_sync_render() {
+  if [[ "$do_full" != true ]]; then
+    apply_theme_configs && return 0
+    _err "Transaction" "required configuration apply failed — rolling back"
+    return 1
+  fi
+  _info "Chezmoi" "full apply..."
+  if ! _theme_chezmoi_apply --dry-run --force; then
+    _err "Chezmoi" "required full apply failed validation — transaction will roll back"
+    return 1
+  elif ! _theme_chezmoi_apply --force; then
+    _err "Chezmoi" "required full apply failed — transaction will roll back"
+    return 1
+  fi
+  _ok "Chezmoi" "full apply completed"
+}
+
+# _theme_names NAME...: the names with a comma between them.
+_theme_names() {
+  local names="$*"
+  printf '%s' "${names// /, }"
+}
+
+# _theme_sync_summary: how long it took, what reloaded and what was skipped.
+_theme_sync_summary() {
+  local elapsed names
+  echo ""
+  elapsed="$(_elapsed_ms)"
+  names="$(_theme_names ${RELOADED[@]+"${RELOADED[@]}"})"
+  if [[ -n "$names" ]]; then
+    printf '%s\n' "${GREEN}${BOLD}Done${RESET} ${DIM}in ${elapsed}ms${RESET} — reloaded ${BOLD}${names}${RESET}"
+  else
+    printf '%s\n' "${YELLOW}${BOLD}Done${RESET} ${DIM}in ${elapsed}ms${RESET} — no running apps to reload"
+  fi
+  names="$(_theme_names ${SKIPPED[@]+"${SKIPPED[@]}"})"
+  [[ -z "$names" ]] || printf '%s\n' "${DIM}Skipped: ${names}${RESET}"
+}
+
+# _theme_sync_apply: the switch itself, under the transaction.
+_theme_sync_apply() {
+  local theme
+  _theme_sync_begin || return 1
+
+  # If a new theme was specified, persist it as machine-local state.
+  if [[ -n "$new_theme" ]]; then
+    write_theme "$new_theme" "$requested_preference"
+  fi
+
+  # Read the active theme and print exactly once. When `new_theme` was
+  # supplied it's the same value `current_theme` returns now, so the
+  # earlier "set to $new_theme" line was just noise; we print the
+  # canonical active theme regardless of how we got here.
+  theme="$(current_theme)"
+  _validate_theme_name "$theme" || return 1
+  _info "Theme" "$theme"
+  echo ""
+
+  _theme_sync_render || return 1
+  sync_ai_cli_themes
+  sync_ghostty_macos_config
+  echo ""
+
+  _theme_sync_reload "$theme"
+
+  # Required read-back verification. Optional application reload failures are
+  # already represented as typed skips and do not invalidate the core commit.
+  if [[ "$(current_theme)" != "$theme" || "$(current_theme_mode)" != "$requested_preference" ]]; then
+    _err "Verify" "active theme state does not match the plan — rolling back"
+    return 1
+  fi
+
+  _theme_txn_finalize "succeeded" "verified active theme state"
+
+  # Record theme change in the history stack so `dot theme undo` can
+  # step back through recent choices. Skipped when apply was a no-op.
+  _record_theme_history "$prev_theme" "$theme"
+  _theme_sync_summary
+}
+
+main() {
+  local do_full=false do_force=false do_dry_run=false
+  local do_auto=false do_plan=false do_json=false
+  local lock_timeout="" # empty: DOT_THEME_LOCK_TIMEOUT, else the library's default
+  local new_theme=""
+  _theme_sync_parse "$@"
+  if [[ "$do_json" == true && "$do_plan" != true ]]; then
+    printf '%s\n' "${RED}error${RESET}: --json requires --plan" >&2
+    exit 1
+  fi
+
+  local prev_theme prev_preference target_theme requested_preference operation_id
+  prev_theme="$(current_theme)"
+  prev_preference="$(current_theme_mode)"
+  target_theme="${new_theme:-$prev_theme}"
+  _validate_theme_name "$target_theme" || exit 1
+  requested_preference="$(_theme_txn_preference "$new_theme" "$target_theme" "$do_auto")"
+  operation_id="$(_theme_txn_new_id)"
+
+  _theme_sync_preview
+  _theme_sync_apply
+}
+
+# Source guard: only run main when executed directly, not when sourced by
+# tests. Under bash, `${BASH_SOURCE[0]}` is the script's own path and `$0`
+# is the entry-point invocation — they match on direct execution and differ
+# under `source`. Default-empty for `set -u` compatibility when sourced.
+if [[ "${BASH_SOURCE[0]:-}" == "${0:-}" ]]; then
+  main "$@"
+fi

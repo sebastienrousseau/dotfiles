@@ -6,8 +6,8 @@ set -euo pipefail
 # checkout's checks on a linked worktree's commit.
 repo_root="$(git rev-parse --show-toplevel)"
 
-if [[ -x "${repo_root}/scripts/diagnostics/secret-governance.sh" ]]; then
-  "${repo_root}/scripts/diagnostics/secret-governance.sh"
+if [[ -x "${repo_root}/plugins/secret/libexec/secret-governance.sh" ]]; then
+  "${repo_root}/plugins/secret/libexec/secret-governance.sh"
 fi
 
 if [[ -x "${repo_root}/scripts/git-hooks/pre-commit-audit.sh" ]]; then

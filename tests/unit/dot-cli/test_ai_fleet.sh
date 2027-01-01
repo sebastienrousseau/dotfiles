@@ -5,7 +5,7 @@
 # dot ai status --fleet and dot ai check --on (plan P1.4), through bin/dot
 # in a sandboxed home. A fake ssh runs each command with bash in a home of
 # the host's own, where dot answers `ai status --json` and `ai check` from
-# fixtures and dot-ai-tui gives each session's cost; a host whose name
+# fixtures and dot-ai gives each session's cost; a host whose name
 # starts with "down" does not answer.
 set -uo pipefail
 
@@ -34,7 +34,7 @@ rec() { printf '{"schema":"cli/agent-event.v1","time":"%s","agent":"%s","session
 # This machine: one claude session, no cost binary.
 rec claude here-1 idle >"$H/.local/state/dot/cli/agents/claude/here-1.json"
 
-# A host's home: dot answers from its fixtures; dot-ai-tui from costs.tsv.
+# A host's home: dot answers from its fixtures; dot-ai from costs.tsv.
 remote_home() { # TARGET RECORDS COSTS
   local home="$WORK/remote/$1"
   mkdir -p "$home/bin" "$home/.local/bin"
@@ -48,14 +48,19 @@ case "$*" in
   "ai check") echo "AI doctor on $(basename "$HOME")"; exit "$(cat "$HOME/check-rc" 2>/dev/null || echo 3)" ;;
 esac
 EOF
-  printf '#!/bin/bash\n[[ "$*" == "cost --by session --tsv" ]] && cat "$HOME/costs.tsv"\n' >"$home/.local/bin/dot-ai-tui"
-  chmod +x "$home/bin/dot" "$home/.local/bin/dot-ai-tui"
+  printf '#!/bin/bash\n[[ "$*" == "cost --by session --tsv" ]] && cat "$HOME/costs.tsv"\n' >"$home/.local/bin/dot-ai"
+  chmod +x "$home/bin/dot" "$home/.local/bin/dot-ai"
 }
 remote_home u@alpha.test "$(rec claude a-1 blocked)
 $(rec codex a-2 running)
 " "claude/a-1	2.5
 codex/a-2	0.125
 "
+# alpha is at 0.2.582, whose dot-ai is a script that asks Claude: it is not to run.
+ALPHA="${WORK:?}/remote/u@alpha.test"
+mv "${ALPHA:?}/.local/bin/dot-ai" "${ALPHA:?}/.local/bin/dot-ai-tui"
+printf '#!/bin/bash\n# Dotfiles AI RAG (Retrieval-Augmented Generation)\n: >"$HOME/asked"\n' >"$ALPHA/.local/bin/dot-ai"
+chmod +x "${ALPHA:?}/.local/bin/dot-ai"
 remote_home u@beta.test "$(rec gemini b-1 idle)
 " ""
 
@@ -103,6 +108,9 @@ assert_contains "beta       gemini     idle" "$OUT" "beta's session"
 assert_contains "here-1" "$OUT" "this machine's own"
 assert_contains "down: no answer (ssh: connect to host down.test port 22: Connection refused)" "$OUT" "the host that did not answer, and why"
 assert_contains "4 sessions on 3 of 4 hosts, 1 blocked" "$OUT" "a summary"
+
+test_start "status_fleet_never_starts_the_script_of_before"
+assert_file_not_exists "$ALPHA/asked" "no question went to Claude"
 
 test_start "status_fleet_json"
 ai status --fleet --json

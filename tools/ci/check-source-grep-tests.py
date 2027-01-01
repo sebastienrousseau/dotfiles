@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 """Reject tests that inspect source text instead of running the code.
 
-A test that greps `scripts/ops/rollback.sh` for a regex proves the
+A test that greps `plugins/doctor/libexec/rollback.sh` for a regex proves the
 text is there, not that the behaviour holds: it passes with the guard
 inverted and fails when the line is merely reworded. The mutation gate
 (tools/ci/mutation-test.py) cannot count such a test as a kill, and a

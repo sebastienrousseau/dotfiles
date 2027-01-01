@@ -19,19 +19,13 @@ few specialised subtrees.
 |---|---|---|
 | `scripts/dot/commands/` | The last legacy route handlers: `diagnostics.sh`, `manual.sh`, `meta.sh`. Every other domain lives in `plugins/<domain>/`. Sources `lib/dot/*.sh`. | Dispatched by `bin/dot` and plugins |
 | `scripts/dot/powershell/` | Native PowerShell module (`Dot.psm1`), exporting ten functions (`Get-DotVersion`, `Invoke-DotHelp`, `Test-DotAgentsSync`, `Invoke-DotChezmoi`, `Get-DotStatus`, `Get-DotSourcePath`, `Invoke-DotDoctor`, `Get-DotEnvironment`, `Get-DotAgents`, `Get-DotFleetStatus`). | `bin/dot.ps1` |
-| `scripts/dot/data/` | `alias-deprecations.tsv`. | `scripts/dot/commands/*` |
-| `scripts/diagnostics/` | `doctor.sh` and its helpers — long-form environment health check. | `dot doctor` |
 | `scripts/security/` | Security-domain ops: `check-disclosure-key-expiry.sh`, `lock-configs.sh`, etc. | `dot security`, CI |
-| `scripts/secrets/` | Secret-bucket utilities (rotation, audit). | `dot secret` subcommands |
-| `scripts/theme/` | Wallpaper-to-palette extraction plus deterministic contrast, xterm-256, and color-vision auditing. | `dot theme rebuild`, `make audit-palettes` |
-| `scripts/tools/` | Tool-helpers shipped via `dot tool` (e.g. `cmatrix.sh`, `emoji-picker.sh`, `figlet-banner.sh`, `log-rotate.sh`). Runtime-invoked. | `dot tool`, `dot tool` |
-| `scripts/tuning/` | Opt-in OS tuning scripts (`macos.sh`, `linux.sh`). | `dot system settings apply`, manual invocation |
-| `scripts/ops/` | Repo-wide ops: `rollback.sh`, etc. | `dot doctor rollback`, maintenance |
-| `scripts/fonts/` | Nerd Font install helpers. | `dot theme font install` |
+| `scripts/theme/` | What an image or an apply installs once: cursors, file and tray icons, the boot logo and the lock icon. | `run_onchange_after_38-tray-icons.sh`, manual |
+| `scripts/tools/` | Tool-helpers shipped via `dot tool` (e.g. `cmatrix.sh`, `emoji-picker.sh`, `figlet-banner.sh`). Runtime-invoked. | shell functions |
+| `scripts/ops/` | What applies, updates, bundles and removes the dotfiles. A script of one `dot` part is in `plugins/<part>/libexec/`. | `dot config`, `dot ai setup`, maintenance |
 | `scripts/git-hooks/` | Git hooks not managed by chezmoi (kept here for portable install). | `install/provision/*` |
 | `scripts/qa/` | Quality-assurance helpers (PowerShell contract tests, version-consistency checks, scorecard snapshot, etc). | `reliability-gate.yml` (its `powershell-contract` job among others), `doc-drift.yml`, `dot-cli-bench.yml`, `npm-publish.yml` |
 | `scripts/ci/` | Compat shims for pinned reusable workflows; the canonical scripts are in `tools/ci/`. | Old workflow pins |
-| `scripts/nvim/` | `headless-upgrade.lua`: Lazy sync that waits for plugin, parser and tool work. | `dot system update` |
 | `scripts/version-sync.sh` | Propagates canonical `defaults/.chezmoidata.toml` version metadata to generated surfaces. | Release flow |
 | `scripts/release-preflight` | Rejects version drift, reused immutable tags, and installer checksum drift before release. | Release flow / CI |
 | `scripts/verify-release-versions` | Asserts every human-visible version surface matches `defaults/.chezmoidata.toml`. | Release flow / CI |

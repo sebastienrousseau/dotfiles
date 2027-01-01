@@ -9,7 +9,7 @@ encrypted file. A cut-off backup that looks like a good one is found out on
 the day it is needed.
 
 The code is `dot_write_whole` in lib/dot/whole-file.sh, and
-scripts/security/backup.sh for what a backup leaves out.
+plugins/doctor/libexec/backup.sh for what a backup leaves out.
 -/
 
 namespace Dotfiles.Whole

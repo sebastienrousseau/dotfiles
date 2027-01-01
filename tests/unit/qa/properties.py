@@ -113,7 +113,7 @@ class Order(Case):
         pairs = list(self.pairs())
         rows = [(".".join(map(str, a)), ".".join(map(str, b))) for a, b in pairs]
         self.agree(rows, [a >= b for a, b in pairs],
-                   verdicts("lib/dot/names.sh", '_dot_version_ge "$1" "$2"', rows))
+                   verdicts("lib/dot/old-names.sh", '_dot_version_ge "$1" "$2"', rows))
         self.agree(rows, [b < a for a, b in pairs],
                    verdicts("install.sh", 'chezmoi_older_than "$1" "chezmoi version v$2, commit x"', rows))
 
@@ -239,9 +239,9 @@ class Containment(Case):
 class Colour(Case):
     @classmethod
     def setUpClass(cls):
-        cls.aaa = load("scripts/theme/aaa.py")
-        cls.extract = load("scripts/theme/extract-theme.py")
-        cls.audit = load("scripts/theme/audit-palettes.py")
+        cls.maths = load("lib/dot/colour/maths.py")
+        cls.extract = load("plugins/theme/libexec/extract-theme.py")
+        cls.audit = load("plugins/theme/libexec/audit-palettes.py")
 
     def colours(self):
         corners = [(0, 0, 0), (255, 255, 255), (255, 0, 0), (0, 255, 0), (0, 0, 255), (10, 11, 12)]
@@ -249,34 +249,34 @@ class Colour(Case):
 
     def test_a_colour_survives_the_way_to_cielab_and_back(self):
         for rgb in self.colours():
-            self.assertEqual(rgb, self.aaa.hex_rgb(self.aaa.rgb_hex(rgb)))
-            for back in (self.aaa._rgb(*self.aaa._lab(rgb)),
+            self.assertEqual(rgb, self.maths.hex_rgb(self.maths.rgb_hex(rgb)))
+            for back in (self.maths.rgb_of(*self.maths.lab(rgb)),
                          self.extract.lab_to_rgb(*self.extract.rgb_to_lab(*rgb))):
                 self.assertLessEqual(max(abs(a - b) for a, b in zip(rgb, back, strict=True)), 1, (rgb, back))
 
     def test_contrast_is_a_symmetric_ratio_that_every_script_agrees_on(self):
         colours = self.colours()
         for left, right in zip(colours, reversed(colours), strict=True):
-            ratio = self.aaa.contrast(left, right)
-            self.assertEqual(ratio, self.aaa.contrast(right, left))
-            self.assertEqual(1.0, self.aaa.contrast(left, left))
+            ratio = self.maths.contrast(left, right)
+            self.assertEqual(ratio, self.maths.contrast(right, left))
+            self.assertEqual(1.0, self.maths.contrast(left, left))
             self.assertTrue(1.0 <= ratio <= 21.0, ratio)
             self.assertAlmostEqual(ratio, self.extract.contrast_ratio(left, right), places=2)
             self.assertAlmostEqual(ratio, self.audit.contrast(left, right), places=2)
-        self.assertAlmostEqual(21.0, self.aaa.contrast((0, 0, 0), (255, 255, 255)), places=6)
+        self.assertAlmostEqual(21.0, self.maths.contrast((0, 0, 0), (255, 255, 255)), places=6)
 
     def test_lighter_never_measures_darker(self):
         for rgb in self.colours():
             channel = self.rng.randrange(3)
             brighter = tuple(min(255, c + 1) if i == channel else c for i, c in enumerate(rgb))
-            self.assertGreaterEqual(self.aaa.luminance(brighter), self.aaa.luminance(rgb))
+            self.assertGreaterEqual(self.maths.luminance(brighter), self.maths.luminance(rgb))
 
     def test_text_made_legible_reaches_seven_to_one(self):
         for rgb in self.colours()[:CASES]:
             dark = self.rng.random() < 0.5
             surface = tuple(self.rng.randrange(0, 40) if dark else self.rng.randrange(225, 256) for _ in range(3))
-            text = self.aaa.legible(self.aaa.rgb_hex(rgb), [self.aaa.rgb_hex(surface)])
-            self.assertGreaterEqual(self.aaa.contrast(self.aaa.hex_rgb(text), surface), 7.0, (rgb, surface, text))
+            text = self.maths.legible(self.maths.rgb_hex(rgb), [self.maths.rgb_hex(surface)])
+            self.assertGreaterEqual(self.maths.contrast(self.maths.hex_rgb(text), surface), 7.0, (rgb, surface, text))
 
 
 if __name__ == "__main__":

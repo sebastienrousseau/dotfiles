@@ -18,7 +18,7 @@ trap 'rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/bin" "$WORK/home" "$WORK/run"
 
 # Each stand-in writes its name, its arguments and mise's own switch.
-for name in dot-ai-tui dot-ui fzf gum mise hyperfine; do
+for name in dot-ai dot-ui fzf gum mise hyperfine; do
   printf '%s\n' '#!/bin/sh' 'echo "${0##*/} $* [${CLX_NO_PROGRESS:-}]" >>"$CALLS"' \
     'case "${0##*/} $1" in "gum style") shift $(($# - 1)); echo "$1" ;; esac' >"$WORK/bin/$name"
 done
@@ -44,9 +44,9 @@ started() { [[ $'\n'"$CALLS" == *$'\n'"$1 "* ]]; }
 
 test_start "plain_opens_no_ai_screen"
 dot_on_tty ai
-assert_true "started dot-ai-tui" "without the option, the screen opens"
+assert_true "started dot-ai" "without the option, the screen opens"
 dot_on_tty ai --plain
-assert_false "started dot-ai-tui" "with it, the screen stays closed"
+assert_false "started dot-ai" "with it, the screen stays closed"
 assert_equals "0" "$RC" "and dot ai lists the agents instead"
 assert_contains "Claude" "$OUT" "by name"
 

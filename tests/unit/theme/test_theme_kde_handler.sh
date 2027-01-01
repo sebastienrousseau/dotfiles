@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Behavioural tests for _apply_kde_desktop in bin/dot-theme-sync using
+# Behavioural tests for _apply_kde_desktop in plugins/theme/libexec/dot-theme-sync using
 # PATH-injected mocks. The GNOME box this runs on has no KDE session,
 # so we simulate one by:
 #   1. Sourcing dot-theme-sync (source guard prevents main() from firing)
@@ -15,7 +15,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-SCRIPT_FILE="$REPO_ROOT/bin/dot-theme-sync"
+SCRIPT_FILE="$REPO_ROOT/plugins/theme/libexec/dot-theme-sync"
 
 TMPHOME="$(mktemp -d)"
 trap 'rm -rf "$TMPHOME"' EXIT
@@ -23,7 +23,7 @@ export HOME="$TMPHOME"
 mkdir -p "$TMPHOME/dotfiles/.chezmoidata" "$TMPHOME/dotfiles/.theme-manifest" "$TMPHOME/Pictures/Wallpapers"
 export CHEZMOI_SOURCE_DIR="$TMPHOME/dotfiles"
 touch "$TMPHOME/dotfiles/.chezmoidata.toml"
-cat > "$TMPHOME/dotfiles/.theme-manifest/themes.toml" <<'EOF'
+cat >"$TMPHOME/dotfiles/.theme-manifest/themes.toml" <<'EOF'
 [themes.Solar-dark]
 mode = "dark"
 family = "Solar"
@@ -38,7 +38,7 @@ export PATH="$MOCK_BIN:$PATH"
 LOG="$TMPHOME/kde.log"
 
 for cmd in kwriteconfig6 plasma-apply-colorscheme plasma-apply-wallpaperimage qdbus gsettings; do
-  cat > "$MOCK_BIN/$cmd" <<EOF
+  cat >"$MOCK_BIN/$cmd" <<EOF
 #!/usr/bin/env bash
 printf '$cmd %s\n' "\$*" >> "$LOG"
 exit 0
@@ -55,7 +55,7 @@ export DOTFILES_WALLPAPER_DIR="$TMPHOME/Pictures/Wallpapers"
 _load_theme_fields "Solar-dark"
 _resolve_theme_wallpapers "Solar-dark"
 
-_reset_log() { : > "$LOG"; }
+_reset_log() { : >"$LOG"; }
 
 # ---------------------------------------------------------------------------
 # Colour scheme routing
@@ -81,7 +81,8 @@ assert_equals 0 $? "light mode -> plasma-apply-colorscheme BreezeLight"
 test_start "kde_accent_writes_green_hex_when_macos_accent_3"
 _reset_log
 TH_MACOS_ACCENT=3
-_load_theme_fields "Solar-dark"; _resolve_theme_wallpapers "Solar-dark"
+_load_theme_fields "Solar-dark"
+_resolve_theme_wallpapers "Solar-dark"
 _apply_kde_desktop "dark" "Adwaita-dark" "Papirus-Dark"
 grep -q 'kwriteconfig6 --file kdeglobals --group General --key AccentColor #2ecc71' "$LOG"
 assert_equals 0 $? "macos_accent=3 -> #2ecc71"

@@ -9,7 +9,7 @@ dispatcher and `dot help` use: lib/dot/data/commands.txt, routes.txt,
 help-details.txt and help-specs.txt. The names of the provisioning scripts
 are there too, for proofs/Dotfiles/SetupState.lean, the [features] flags with
 their defaults, for Flags.lean, and the brightness of the 256 values of a
-colour channel, as scripts/theme/aaa.py computes it, for Theme.lean.
+colour channel, as lib/dot/colour/maths.py computes it, for Theme.lean.
 
     tools/ci/gen_proof_table.py            # rewrite it
     tools/ci/gen_proof_table.py --check    # exit 1 when it is stale
@@ -113,7 +113,7 @@ def render(root: pathlib.Path) -> str:
                       [lean_str(n) for n in provisioning(root)])
             + listing("flags", "(String × Bool)", "`[features]` of `defaults/.chezmoidata.toml`",
                       [f"({lean_str(name)}, {str(on).lower()})" for name, on in flags(root)])
-            + listing("linear", "Nat", "`_linear` of `scripts/theme/aaa.py`, in units of 1e-12",
+            + listing("linear", "Nat", "`_linear` of `lib/dot/colour/maths.py`, in units of 1e-12",
                       [str(linear(v)) for v in range(256)])
             + "end Dotfiles.Table\n")
 

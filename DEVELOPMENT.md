@@ -206,12 +206,12 @@ does not exist.
 | `ci-enforced.yml` | Security / Infrastructure Scan | `checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/` | unrestricted | — |
 | `ci-enforced.yml` | Test / ${{ matrix.os }} | `make test` | unrestricted | — |
 | `ci-enforced.yml` | Test / Unit Tests | `make test-unit` | reusable | — |
-| `ci-enforced.yml` | Lint / Tests run the code | `python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py && python3 tools/ci/check-names.py` | unrestricted | — |
+| `ci-enforced.yml` | Lint / Tests run the code | `python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py && python3 tools/ci/check-names.py && python3 tools/ci/check-part-names.py` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Install pins | `make lint` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet | `python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet (Go) | `python3 tools/ci/complexity_polyglot.py --lang go` | unrestricted | — |
 | `ci-enforced.yml` | Test / Mutation | `python3 tools/ci/mutation-test.py --base origin/main --min-score 90` | unrestricted | — |
-| `ci-enforced.yml` | Security / Policy Script | `bash scripts/security/enforce-policies.sh` | unrestricted | — |
+| `ci-enforced.yml` | Security / Policy Script | `bash plugins/security/libexec/enforce-policies.sh` | unrestricted | — |
 | `ci-enforced.yml` | Toolchain / mise install (Linux) | `mise install` | unrestricted | — |
 | `ci-enforced.yml` | Proofs | `make proofs` | unrestricted | — |
 | `ci-enforced.yml` | Coverage | `make lint` | reusable | — |
@@ -261,9 +261,9 @@ does not exist.
 | `coverage.yml` | Coverage / bash 3.2 | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
 | `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
 | `cross-platform-test.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
-| `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
-| `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
-| `cross-platform-test.yml` | Compatibility Report | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash plugins/doctor/libexec/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash plugins/doctor/libexec/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | Compatibility Report | `bash -n over every .sh, then bash plugins/doctor/libexec/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Cross-Platform Tests | none: aggregates the jobs above | unrestricted | — |
 | `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` | unrestricted | — |
 | `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` (in the container) | unrestricted | — |
@@ -305,6 +305,7 @@ does not exist.
 | `install-routes.yml` | Install routes / Nix | `nix flake check && nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
 | `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |
 | `install-routes.yml` | Install routes / Arch PKGBUILD | `bash tools/ci/build-aur-package.sh dot-<version>.tar.gz` (as root in an Arch container) | unrestricted | — |
+| `install-routes.yml` | Install routes / for ${{ matrix.name }} | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / lint .deb and .rpm | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / ${{ matrix.name }} | `bash tools/ci/package-smoke.sh <package> <version>` (as root in a container of the system) | unrestricted | — |
 | `install-routes.yml` | Install routes / packaging guide | `bash tools/ci/drill-packager.sh archive <version> dot-<version>.tar.gz` | unrestricted | — |
@@ -326,10 +327,10 @@ does not exist.
 | `nightly.yml` | Nightly Summary Report | none: aggregates the jobs above | unrestricted | — |
 | `npm-publish.yml` | publish-npm | none: publishes on release | unrestricted | — |
 | `npm-publish.yml` | publish-gpr | none: publishes on release | unrestricted | — |
-| `pages.yml` | Build site (ssg + Lucid) | `make docs` | unrestricted | — |
+| `pages.yml` | Build site (ssg + Opensource) | `make docs` | unrestricted | — |
 | `pages.yml` | Deploy to Pages | none: deploys to GitHub Pages | unrestricted | — |
-| `perf-baseline.yml` | Perf / Baseline | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
-| `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
+| `perf-baseline.yml` | Perf / Baseline | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
+| `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
 | `policy-bundle-release.yml` | Package Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Attest Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Policy Bundle Release Summary | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
@@ -367,10 +368,10 @@ does not exist.
 | `reusable-security-baseline.yml` | Security Baseline | `make sbom` | allow-listed | — |
 | `reusable-shell-lint.yml` | Shell Lint | `make lint-shell` | unrestricted | — |
 | `reusable-test-suite.yml` | Test Suite | `RUN_INTEGRATION=1 ./tests/framework/test_runner.sh --jobs auto` | unrestricted | — |
-| `rust-helpers.yml` | ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo test --locked` | unrestricted | — |
-| `rust-helpers.yml` | ${{ matrix.crate }} / coverage >= 99.5% | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo llvm-cov --fail-under-lines 99.5` | unrestricted | — |
-| `rust-helpers.yml` | ${{ matrix.crate }} / each feature within its time | `cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo bench` | unrestricted | — |
-| `rust-helpers.yml` | dot-ai-tui / fuzz / ${{ matrix.target }} | `cd defaults/dot_local/share/dot-ai-tui && cargo +nightly fuzz run <target> -- -max_total_time=60` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd defaults/dot_local/share/<dot-ui or dot-ai> && cargo test --locked` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / coverage >= 99.5% | `cd defaults/dot_local/share/<dot-ui or dot-ai> && cargo llvm-cov --fail-under-lines 99.5` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / each feature within its time | `cd defaults/dot_local/share/<dot-ui or dot-ai> && cargo bench` | unrestricted | — |
+| `rust-helpers.yml` | dot-ai / fuzz / ${{ matrix.target }} | `cd defaults/dot_local/share/dot-ai && cargo +nightly fuzz run <target> -- -max_total_time=60` | unrestricted | — |
 | `rust.yml` | Test / ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd lib/wasm-tools && cargo test` | unrestricted | — |
 | `rust.yml` | WebAssembly / wasm32-wasip1 under wasmtime | `cd lib/wasm-tools && cargo build --target wasm32-wasip1` | unrestricted | — |
 | `rust.yml` | Lint / rustfmt | `cd lib/wasm-tools && cargo fmt --check` | unrestricted | — |
@@ -392,7 +393,7 @@ does not exist.
 | `security-enhanced.yml` | Security / Dependencies | `python3 tools/ci/check-dependency-baseline.py && python3 tools/ci/check-rust-supply-chain.py && python3 tools/ci/check-osv-lockfiles.py` | unrestricted | — |
 | `security-enhanced.yml` | Security / Infrastructure | `checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/` | unrestricted | — |
 | `security-enhanced.yml` | Security / Container | `detect-secrets scan --baseline .secrets.baseline` | unrestricted | — |
-| `security-enhanced.yml` | Security / Policy Enforcement | `bash scripts/security/enforce-policies.sh` | reusable | — |
+| `security-enhanced.yml` | Security / Policy Enforcement | `bash plugins/security/libexec/enforce-policies.sh` | reusable | — |
 | `security-enhanced.yml` | Security / Attestation | `detect-secrets scan --baseline .secrets.baseline` | unrestricted | — |
 | `security-enhanced.yml` | Security Summary | none: aggregates the jobs above | unrestricted | — |
 | `security-release.yml` | Release / SBOM | none: SBOM, signatures and provenance for a release | unrestricted | — |
@@ -402,7 +403,7 @@ does not exist.
 | `sync-versions.yml` | Verify Version Sync | `./scripts/version-sync.sh --verify` | allow-listed | — |
 | `sync-versions.yml` | Verify Version Sync (Protected Branch) | `./scripts/version-sync.sh --verify` | allow-listed | — |
 | `sync-versions.yml` | Sync Version Numbers | `./scripts/version-sync.sh --verify` | allow-listed | — |
-| `theme-contracts.yml` | Theme renders / ${{ matrix.os }} | `bash tests/unit/theme/test_render_goldens.sh && python3 scripts/theme/check-render-goldens.py` | unrestricted | — |
+| `theme-contracts.yml` | Theme renders / ${{ matrix.os }} | `bash tests/unit/theme/test_render_goldens.sh && python3 plugins/theme/libexec/check-render-goldens.py` | unrestricted | — |
 | `update-deps.yml` | Update Dependencies | none: scheduled dependency update | unrestricted | — |
 | `update-deps.yml` | Update Neovim Plugins | none: scheduled dependency update | unrestricted | — |
 | `verify-gpg-wkd.yml` | Verify in-repo ↔ WKD fingerprint | `bash scripts/security/check-disclosure-key-expiry.sh` | unrestricted | — |
@@ -461,8 +462,8 @@ make generate     # regenerate everything
 make check-drift  # fail if anything is stale (what CI does)
 ```
 
-The man pages, `dot.1` and one `dot-<domain>.1` per domain, are build
-products and are not committed (`share/man/man1/*.1` is ignored).
+The man pages, `dot.1` and one `dot-<domain>.1dot` per domain, are build
+products and are not committed (git ignores them).
 `tools/docs/generate-manpage.sh` writes them from the command table
 (prose in `tools/docs/man/dot.1.in`): `make man` into `share/man/man1`,
 `make -f GNUmakefile` into `build/`, the release tarball

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/top-report.v1.schema.json",
+  "title": "dot top report v1 (what each agent did and took)",
+  "description": "Printed by `dot top report show --json`, from the recordings of `dot top record start`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "by",
+    "days",
+    "recorded_seconds",
+    "unreadable_bytes",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "top/report.v1"
+    },
+    "version": {
+      "type": "string",
+      "description": "Of dot-top"
+    },
+    "by": {
+      "enum": [
+        "agent",
+        "model",
+        "project"
+      ]
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "How many days, today included"
+    },
+    "recorded_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How long was recorded in them"
+    },
+    "unreadable_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Parts of the recordings that are damaged"
+    },
+    "rows": {
+      "type": "array",
+      "description": "The one that ran longest first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "running_seconds",
+          "blocked_seconds",
+          "cpu_seconds",
+          "peak_memory_bytes",
+          "measured_seconds"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The agent, model or folder"
+          },
+          "running_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "At work; two sessions at once count twice"
+          },
+          "blocked_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Waiting for a person"
+          },
+          "cpu_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Processor time, with all that it started"
+          },
+          "peak_memory_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The most at one time"
+          },
+          "measured_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long processor and memory were known; 0: nobody can tell what it took"
+          }
+        }
+      }
+    }
+  }
+}

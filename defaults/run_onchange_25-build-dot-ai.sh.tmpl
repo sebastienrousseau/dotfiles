@@ -1,0 +1,62 @@
+{{ "#!/usr/bin/env bash" }}{{/* a script only once rendered: bash cannot parse this file */}}
+# run_onchange_25-build-dot-ai.sh.tmpl
+# Installs the `dot ai` cockpit as ~/.local/bin/dot-ai when its source or
+# the version changes: the release's signed binary, or a build of the source
+# when there is none (go-build-command). Opt-in: only when
+# DOTFILES_AI=1, or when the cockpit is already installed, to keep it fresh.
+{{- if ne .chezmoi.os "windows" }}
+
+set -euo pipefail
+{{ if ne (includeTemplate "dot-ai-on" .) "true" }}
+# features.dot_ai or the part itself is off: what was installed goes. The threads, which are in
+# ~/.local/state/dot/ai, stay.
+rm -f "${HOME:?}/.local/bin/dot-ai" "${HOME:?}/.local/bin/dot-ai-tui"
+rm -rf "${HOME:?}/.local/share/dot-ai"
+{{- else }}
+
+{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-ai") }}
+# The opt-in below is read from the environment, so it is rendered here too:
+# setting DOTFILES_AI=1 later changes this line and the next apply builds.
+# opt-in: DOTFILES_AI={{ env "DOTFILES_AI" | default "0" }}
+
+SRC="$HOME/.local/share/dot-ai"
+OUT="$HOME/.local/bin/dot-ai"
+# The framework version, which `--version` prints.
+VERSION={{ .dotfiles_version | quote }}
+WITHOUT="Without it there is no dot ai cockpit."
+DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
+
+# Until 0.2.583 the program was dot-ai-tui. The one that is installed takes the
+# new name, so nothing stops working when the new one cannot be had now. The
+# old name stays until 0.2.584, for a service or a script of yours. It is the
+# program itself (one file with two names) and no link to the new name: up to
+# 0.2.582 dot-ai was a script that asks Claude whatever it gets, a rollback
+# brings that back, and what is older than this would start it as dot-ai-tui.
+OLD="$HOME/.local/bin/dot-ai-tui"
+if [[ -f "$OUT" ]] && head -n 9 "$OUT" | LC_ALL=C grep 'Dotfiles AI RAG' >/dev/null; then
+  echo "dot-ai: you changed the old command of that name; it is now $OUT.old"
+  mv "$OUT" "$OUT.old"
+fi
+if [[ -f "$OLD" && ! -L "$OLD" && ! -e "$OUT" ]]; then ln "$OLD" "$OUT" || cp -p "$OLD" "$OUT"; fi
+keep_old_name() {
+  [[ "$OUT" -ef "$OLD" && ! -L "$OLD" ]] || [[ ! -e "$OLD" && ! -L "$OLD" ]] || ln -f "$OUT" "$OLD" || cp -p "$OUT" "$OLD"
+}
+
+# Opt-in gate: build only if the fleet is in use (DOTFILES_AI=1; 0 or
+# unset is off) or the cockpit is already installed (keep it fresh
+# once a user has built it).
+if [[ "${DOTFILES_AI:-0}" != "1" && ! -x "$OUT" ]]; then
+  echo "dot-ai cockpit: opt-in — set DOTFILES_AI=1 to build it. Skipping."
+  exit 0
+fi
+
+[[ -f "$SRC/Cargo.toml" ]] || {
+  echo "dot-ai cockpit: source not deployed yet — skipping."
+  exit 0
+}
+
+{{ template "go-build-command" . }}
+dot_install_go_helper
+if [[ -x "$OUT" ]]; then keep_old_name; fi
+{{- end }}
+{{- end }}

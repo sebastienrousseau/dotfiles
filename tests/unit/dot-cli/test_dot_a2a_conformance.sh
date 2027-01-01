@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 # `dot agent card show --a2a` page in test_dot_agent_a2a.sh. This file
 # checks the shipped tree end to end.
 
-CONFORMANCE_SCRIPT="$REPO_ROOT/scripts/diagnostics/a2a-conformance.sh"
+CONFORMANCE_SCRIPT="$REPO_ROOT/plugins/agent/libexec/a2a-conformance.sh"
 
 test_start "conformance_script_exists"
 assert_file_exists "$CONFORMANCE_SCRIPT" "a2a-conformance.sh should exist"

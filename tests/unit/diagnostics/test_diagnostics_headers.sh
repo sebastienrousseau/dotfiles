@@ -11,18 +11,18 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 DOT_CLI="$REPO_ROOT/bin/dot"
-HEALTH_FILE="$REPO_ROOT/scripts/diagnostics/health.sh"
+HEALTH_FILE="$REPO_ROOT/plugins/doctor/libexec/health.sh"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
-PERF_FILE="$REPO_ROOT/scripts/diagnostics/perf.sh"
-SCORECARD_FILE="$REPO_ROOT/scripts/diagnostics/scorecard.sh"
-SECURITY_SCORE_FILE="$REPO_ROOT/scripts/diagnostics/security-score.sh"
-MCP_FILE="$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh"
-ATTEST_FILE="$REPO_ROOT/scripts/diagnostics/workstation-attestation.sh"
-BENCHMARK_FILE="$REPO_ROOT/scripts/diagnostics/benchmark.sh"
-SNAPSHOT_FILE="$REPO_ROOT/scripts/diagnostics/snapshot.sh"
-VERIFY_FILE="$REPO_ROOT/scripts/diagnostics/verify.sh"
+PERF_FILE="$REPO_ROOT/plugins/doctor/libexec/perf.sh"
+SCORECARD_FILE="$REPO_ROOT/plugins/doctor/libexec/scorecard.sh"
+SECURITY_SCORE_FILE="$REPO_ROOT/plugins/security/libexec/security-score.sh"
+MCP_FILE="$REPO_ROOT/plugins/mcp/libexec/mcp-doctor.sh"
+ATTEST_FILE="$REPO_ROOT/plugins/attest/libexec/workstation-attestation.sh"
+BENCHMARK_FILE="$REPO_ROOT/plugins/doctor/libexec/benchmark.sh"
+SNAPSHOT_FILE="$REPO_ROOT/plugins/doctor/libexec/snapshot.sh"
+VERIFY_FILE="$REPO_ROOT/plugins/doctor/libexec/verify.sh"
 AI_FILE="$REPO_ROOT/plugins/ai/libexec/ai.sh"
 
 test_start "header_helpers_available"

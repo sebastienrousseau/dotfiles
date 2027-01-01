@@ -39,4 +39,4 @@ jobs:
           bash tests/unit/theme/test_render_goldens.sh
           bash tests/unit/theme/test_theme_ownership.sh
       - name: Compare real renders with reviewed baselines
-        run: python3 scripts/theme/check-render-goldens.py
+        run: python3 plugins/theme/libexec/check-render-goldens.py

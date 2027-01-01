@@ -72,8 +72,8 @@ ai pattern list		all	yes	yes
 ai pattern list		only	yes	yes
 ai pattern list	--no-such-option	all	yes	no
 ai cost show		all	yes	yes
-ai cost show		only dot-ai-tui	yes	yes
-ai cost show		no dot-ai-tui	yes	no
+ai cost show		only dot-ai	yes	yes
+ai cost show		no dot-ai	yes	no
 ai cost show	--no-such-option	all	yes	no
 ai gateway show		all	yes	yes
 ai gateway show		only key, curl	yes	yes
@@ -360,6 +360,14 @@ tool list	--no-such-option	all	yes	no
 tool export		all	yes	yes
 tool export		only	yes	yes
 tool export	--no-such-option	all	yes	no
+top record show		all	yes	yes
+top record show		only dot-top	yes	yes
+top record show		no dot-top	yes	no
+top record show	--no-such-option	all	yes	no
+top report show		all	yes	yes
+top report show		only dot-top	yes	yes
+top report show		no dot-top	yes	no
+top report show	--no-such-option	all	yes	no
 ui show		all	yes	yes
 ui show		only	yes	yes
 ui show	--no-such-option	all	yes	no
