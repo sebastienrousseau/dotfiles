@@ -202,10 +202,11 @@ pub const fn told(state: u8, is_loaded: bool) -> u8 {
 pub const ASKED_LONG_AGO: u64 = 2;
 
 /// Whether the terminal around the tmux is asked too: only a screen that is
-/// in one, and that has colours to choose.
+/// in one, and that has colours to choose. Not for an echo: tmux 3.6 reports a
+/// change for each answer of the terminal, and to ask again would never end.
 #[must_use]
-pub const fn asks_around(is_in_tmux: bool, is_plain: bool) -> bool {
-    is_in_tmux && !is_plain
+pub const fn asks_around(is_in_tmux: bool, is_plain: bool, is_echo: bool) -> bool {
+    is_in_tmux && !is_plain && !is_echo
 }
 
 /// Whether a turn is running.

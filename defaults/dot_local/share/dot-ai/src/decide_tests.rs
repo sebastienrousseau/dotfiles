@@ -307,8 +307,9 @@ fn the_others_are_told_of_a_question_and_of_an_agent_that_left() {
 
 #[test]
 fn the_ground_is_asked_through_a_tmux_by_a_screen_with_colours() {
-    assert!(asks_around(true, false));
-    for (is_in_tmux, is_plain) in [(true, true), (false, false), (false, true)] {
-        assert!(!asks_around(is_in_tmux, is_plain));
+    for bits in 0..8 {
+        let (is_in_tmux, is_plain, is_echo) = (bits & 1 != 0, bits & 2 != 0, bits & 4 != 0);
+        let asks = asks_around(is_in_tmux, is_plain, is_echo);
+        assert_eq!(asks, bits == 1, "{is_in_tmux} {is_plain} {is_echo}");
     }
 }

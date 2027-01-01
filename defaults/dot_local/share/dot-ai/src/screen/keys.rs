@@ -37,8 +37,10 @@ pub(super) fn lend(program: Program, then: Message) -> tea::Cmd<Message> {
 impl Screen {
     /// Asks which ground the terminal has now: not every terminal says when it
     /// turned light or dark.
-    fn ask_ground(&mut self) -> tea::Cmd<Message> {
-        self.ground_asked = (self.world.now)();
+    fn ask_ground(&mut self, is_echo: bool) -> tea::Cmd<Message> {
+        if !is_echo {
+            self.ground_asked = (self.world.now)();
+        }
         let own = tea::request_background_color();
         if self.world.plain {
             return own;
@@ -46,7 +48,7 @@ impl Screen {
         // Once more a moment later: a tmux around may still have told the old
         // one, also where the person's own tmux is not ours.
         let mut asks = vec![own, tea::tick(AROUND, |_| Message::Ground)];
-        if decide::asks_around(self.world.stays_in.is_some(), self.world.plain) {
+        if decide::asks_around(self.world.stays_in.is_some(), self.world.plain, is_echo) {
             asks.push(tea::raw(ASK_AROUND));
         }
         tea::batch(asks)
@@ -55,13 +57,17 @@ impl Screen {
     /// What the person or the terminal did.
     pub(super) fn person(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {
         let by_hand = matches!(msg, tea::Msg::KeyPress(_) | tea::Msg::MouseClick(_));
-        let now = (self.world.now)();
-        // Either way: the clock may have been set back.
-        let since = now.abs_diff(self.ground_asked);
-        if by_hand && decide::is_reached(since, decide::ASKED_LONG_AGO) {
-            return tea::batch([self.ask_ground(), self.does(msg)]);
+        if by_hand && self.asked_long_ago() {
+            return tea::batch([self.ask_ground(false), self.does(msg)]);
         }
         self.does(msg)
+    }
+
+    /// Whether the last question for the ground is not from just now.
+    fn asked_long_ago(&self) -> bool {
+        // Either way: the clock may have been set back.
+        let since = (self.world.now)().abs_diff(self.ground_asked);
+        decide::is_reached(since, decide::ASKED_LONG_AGO)
     }
 
     fn does(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {
@@ -96,7 +102,8 @@ impl Screen {
             // terminal may have another ground than at the start.
             msg @ (tea::Msg::Focus | tea::Msg::ColorScheme(_)) => {
                 self.window(&msg);
-                return self.ask_ground();
+                let is_echo = matches!(msg, tea::Msg::ColorScheme(_)) && !self.asked_long_ago();
+                return self.ask_ground(is_echo);
             }
             other => self.window(&other),
         }

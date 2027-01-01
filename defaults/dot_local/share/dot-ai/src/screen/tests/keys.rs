@@ -440,4 +440,25 @@ fn a_terminal_that_says_nothing_is_asked_through_the_tmux() {
     NOW.store(1002, Ordering::Relaxed);
     assert!(sends(&mut test, "b"), "a key, a while later");
     assert!(!sends(&mut test, "c"));
+    // tmux 3.6 reports a change for each answer that the terminal gives: to
+    // ask it again would never end.
+    let before = test.output().len();
+    for _ in 0..3 {
+        assert!(
+            !sends(&mut test, "\x1b[?997;1n"),
+            "the echo of the question"
+        );
+    }
+    let asked = String::from_utf8_lossy(&test.output()[before..]).into_owned();
+    assert!(
+        asked.contains("]11;?"),
+        "the tmux is asked, which knows by now"
+    );
+    NOW.store(1004, Ordering::Relaxed);
+    assert!(sends(&mut test, "\x1b[?997;2n"), "a change, a while later");
+    assert!(!sends(&mut test, "\x1b[?997;2n"), "and its echo");
+    assert!(
+        sends(&mut test, "\x1b[I"),
+        "a person who is back is no echo"
+    );
 }
