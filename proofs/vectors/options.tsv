@@ -1,0 +1,44 @@
+agent mode run	@ plan -- true	--sandbox	a choice of no sandbox	bwrap	yes	no
+agent mode run	@ plan -- true	--no-sandbox		no bwrap	yes	no
+agent mode run	--sandbox @ plan -- true	--no-network		--unshare-net	yes	no
+ai update		--check		mise latest codex	yes	no
+cli new	greet	--lang cobol		unsupported --lang cobol	yes	no
+cli new	greet	--dir ~/own		home/own is not a dotfiles checkout	yes	no
+config check		--check		status 1	yes	no
+config check		--fix	linters	Auto-fixing with shfmt	yes	no
+doctor status		--fix	a lost link	Performance ==	yes	no
+doctor status	--fix	--force	a lost link, DOTFILES_NONINTERACTIVE=0	- .local/bin/gone	yes	no
+doctor restore		--list	a generation	Available Backups	yes	no
+doctor restore		--diff HEAD~1	a repository	+two	yes	no
+doctor rollback	backup	--verbose	a generation	Backing up	yes	no
+doctor snapshot new		--baseline		snapshots/baseline.json	yes	no
+doctor snapshot new	--baseline	--force	a baseline	✓ Snapshot	yes	no
+system update	--yes	--globals		Language globals	yes	no
+system clean	--yes	--logs		usage.jsonl	yes	no
+config save		--provider codex	a repository	using codex	yes	no
+config init	someone --yes	--no-apply		Apply after? no	yes	no
+secret cert new		--ttl 1h	a key	-V -1h:+1h	yes	no
+secret cert new		--principal me	a key	-n me	yes	no
+theme wallpaper set	rotate	--interval 7	wallpapers, no time	sleep 7	yes	no
+theme wallpaper set	rotate	--once	wallpapers, no time	status 0	yes	no
+theme wallpaper set	rotate --once	--light	wallpapers, a dark desktop	applied (light)	yes	no
+theme wallpaper set	rotate --once	--dark	wallpapers	hill-dark.jpg	yes	no
+ui run	@ -- false	--label Knitting		Knitting	yes	no
+ai start	--bg @ claude hello	--role review		-review	yes	no
+agent policy show		--no-network		no network open	yes	no
+ai check		--on box	a fleet	ssh	yes	no
+ai wait	one	--timeout 7	herdr-core	still working after 7s	yes	no
+mcp check		--strict	MCP_POLICY_CONFIG=~/none.json	status 1	yes	no
+mcp check		--tools		its tools could not be read	yes	no
+agent card check		--strict	a faulty card	status 1	yes	no
+cli hook status		--costs ~/prices.tsv	prices	 COST 	yes	no
+fleet apply		--agents	a fleet	dot cli hook install	yes	no
+fleet push		--agents	a fleet	dot cli hook install	yes	no
+fleet apply		--host nowhere	a fleet	host not found: nowhere	yes	no
+fleet push		--host nowhere	a fleet	host not found: nowhere	yes	no
+fleet apply		--cmd uptime	a fleet	/.local/bin:$PATH"; uptime	yes	no
+fleet push		--cmd uptime	a fleet	/.local/bin:$PATH"; uptime	yes	no
+fleet apply		--jobs 2	a fleet	Parallel 2	yes	no
+fleet push		--jobs 2	a fleet	Parallel 2	yes	no
+fleet apply		--verify-hosts	a fleet	known_hosts	yes	no
+fleet push		--verify-hosts	a fleet	known_hosts	yes	no

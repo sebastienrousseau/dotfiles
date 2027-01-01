@@ -292,6 +292,7 @@ _agent_mode_run() {
   else
     name="$(_agent_current_profile)"
   fi
+  [[ "${1:-}" != -- ]] || shift # the end of our own words, as `dot ui run` takes it
   [[ $# -gt 0 ]] || dot_usage_error "missing argument" "dot ${DOT_COMMAND:-agent mode run} [profile] <command> [args...]"
   _agent_ready "$name" "$1" || return
   local checkpoint_file checkpoint_id MASKED

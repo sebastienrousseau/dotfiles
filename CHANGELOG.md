@@ -9,7 +9,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot cli install <part> --yes` installs a part of `dot` that is not on your computer. The dotfiles name the one file they accept, by its SHA-256, and the part is there whole or not at all.
 - `dot cli install` and `dot cli list --available` work when the site of the registry does not answer: they take the same file from the repository on GitHub, and check the same signature.
 - The nightly drift scan installs the dotfiles before it looks. It compared an empty home before, and reported every file.
-- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. 17 options are still open.
+- The options of the commands that only read have a contract: 205 forms say what each option, word and variable makes of the answer, and a test gives every one to the real command. Every option of every command is accounted for now.
 - Every command that offers `--dry-run` is run with it and without, in a home in which the real run has something to do: the preview changes no file, tells no other program to change anything, and pauses no agent.
 - A proof says what each feature flag brings on Linux and on macOS, and a test holds the real files to it. A new flag needs such a proof.
 
@@ -21,6 +21,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot system clean --yes --logs` rotates the logs. Only `--logs` as the first word was taken, and the command refused the order that its own usage line gives.
+- `dot agent mode run plan -- make` runs `make`. The `--` was taken for the command.
 - The head of `dot` has the right version on a system image that has only the folders of `dot`. It said "unknown".
 - `dot config update --dry-run` makes no folder for a log that it does not write.
 - `dot ai` opens when a program named `dot` that is not ours does not answer: it has five seconds to say what it is.

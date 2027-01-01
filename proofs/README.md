@@ -38,7 +38,7 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **205 features have a theorem about a decision of their own**, such as which
+- **206 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
 - **90 commands have a contract** and no theorem of their own: they only
   read. `Reads` gives for each what it needs, and a test runs the real
@@ -47,7 +47,7 @@ report counts them apart:
   it was, and its exit status says whether it worked. That is seen in those
   runs, not proved for all; what the command prints is tested elsewhere. What
   is proved is that no reading command is without a contract.
-- **218 options and rows have a form**: what an option, a word or a variable
+- **262 options and rows have a form**: what an option, a word or a variable
   makes of the answer of a command that only reads. `Forms` gives for each the
   kind of answer, a phrase that is in it and each file that it writes, and a
   test gives it to the real command, and the command again without its options:
@@ -55,8 +55,10 @@ report counts them apart:
   such a command is left out unnoticed, that `--json` prints JSON and nothing
   else, and that what is refused writes nothing. `DryRuns` does the same for
   each command that changes something and offers a dry run: the preview leaves
-  nothing, and the real run does something in the same home.
-- **520 have one only about the way there**: the command is reached with its
+  nothing, and the real run does something in the same home. `Options` has the
+  options that are left: what each brings about is seen with it, and is not
+  there without it.
+- **475 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it.
 
@@ -119,6 +121,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Caches` | `dot shell clean` removes the start-up code that shells keep from their tools and no other file, and says "cleared" only when none is left; after `dot shell update` each such file is of that run |
 | `Fonts` | `dot theme font install` succeeds when every font you named is installed; one that fails stops no other and leaves the font you had; nothing is unpacked before its checksum is right; a word that is no font name stops all before anything is done |
 | `Heal` | `dot doctor fix` succeeds only when each thing it found wrong is mended, declined by you or told to be yours; a fix is counted when the thing is right again; "healthy" is said when all is; a preview names what a run would try; the run after a full repair finds nothing |
+| `Options` | Every option of every command that changes something is accounted for: by a case here, by a dry run, or by a theorem of its own |
 | `DryRuns` | Every command that offers a dry run is tried, and the preview leaves nothing but the index of modules it fetched and the log of a preview in the background |
 | `Forms` | No option of a command that only reads is without a form or off the list of the open ones; `--json` prints JSON and nothing else; only fourteen commands write a file, in any form; what is refused writes nothing |
 | `Reads` | Every command that only reads has a contract, and no command that changes something has one; it succeeds only when nothing that it needs is missing, and what it does not need cannot make it fail; an option that does not exist is refused by all but a question and an agent's hook |
@@ -259,7 +262,8 @@ the background.
   led), and files that chezmoi still lists as different after an apply that
   succeeded: those are named and do not fail the command.
 - **Forms:** that the whole answer is right: one phrase of it is looked for.
-  Seventeen options are still open, and the list of them is in `openOptions`.
+  For an option, `Options` has one phrase that is there with it and not
+  without it, which is not all that the option does.
 - **Reads:** whether what a command prints is right. The home of the test has
   stand-ins for `tmux`, `curl`, `systemctl` and the like. A machine without one
   fault and a signed posture report are not among them, so `dot doctor check`,

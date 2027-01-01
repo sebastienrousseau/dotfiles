@@ -58,6 +58,7 @@ import Vectors.Caches
 import Vectors.Fonts
 import Vectors.Forms
 import Vectors.DryRuns
+import Vectors.Options
 import Vectors.Heal
 import Vectors.Reads
 import Vectors.Effects
@@ -200,5 +201,6 @@ def main : IO Unit := do
   write "reads" ReadsVectors.rows
   write "forms" FormsVectors.rows
   write "dry-runs" DryRunsVectors.rows
+  write "options" OptionsVectors.rows
   write "effects" EffectsVectors.rows
   write "find" FindVectors.rows

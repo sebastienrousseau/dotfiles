@@ -151,7 +151,7 @@ test_start "proof_coverage_fails_for_an_option_without_a_form"
 product
 echo 'flag|theme list|json||' >>"$WORK/p/lib/dot/data/commands.txt"
 printf 'option: theme list --json\tDotfiles.Forms.t\tx\t%s\n' "$TEST" >>"$LINES"
-refuses "a form that is never run" "option: theme list --json: no row of forms.tsv or dry-runs.tsv is about it"
+refuses "a form that is never run" "option: theme list --json: no row of forms.tsv, dry-runs.tsv or options.tsv is about it"
 printf 'theme list\t--json\t\t{\tyes\tjson\tyes\tyes\t\t\n' >"$WORK/p/proofs/vectors/forms.tsv"
 check --no-lean
 assert_equals "0" "$RC" "one that is run: $OUT"

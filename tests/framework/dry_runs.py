@@ -55,16 +55,28 @@ GIVEN = {
     "a registry": {},
     "a module": {},
     "a hook": {},
+    "a faulty card": {},
+    "a baseline": {},
+    "a choice of no sandbox": {},
+    "a key": {".ssh/id_ed25519": "a stand-in\n", ".ssh/id_ed25519.pub": "a stand-in\n", ".ssh/ca_key": "a stand-in\n"},
+    "wallpapers": {"Pictures/Wallpapers/sea-light.jpg": "x\n", "Pictures/Wallpapers/hill-dark.jpg": "x\n"},
+    "prices": {"prices.tsv": "x\n"},
 }
+# Programs that are there only with these: a clock that stops, and linters.
+ALSO = {"herdr-core": {"herdr-core": """echo '{"ended": false, "children": []}'"""},
+        "no time": {"sleep": "exit 1"}, "linters": {"shellcheck": "exit 0", "shfmt": "exit 0"},
+        "a dark desktop": {"gsettings": "echo prefer-dark"}}
 # What `dot` itself did before, in that home.
-DONE = {"a module": "cli install own --yes", "a hook": "cli hook install --agent claude", "a paused agent": "agent suspend PID"}
+DONE = {"a module": "cli install own --yes", "a hook": "cli hook install --agent claude", "a paused agent": "agent suspend PID",
+        "a baseline": "doctor snapshot new --baseline", "a choice of no sandbox": "agent mode set plan --no-sandbox"}
 SERVES = """case "$*" in *own.tar.gz*) while [ "$1" != -o ]; do shift; done; cat "$HOME/own.tar.gz" >"$2"; exit ;; esac\n"""
 
 
 def stand_ins(base):
     for name in CHANGERS:
         read_only.write_program(base / name, CALLED + "exit 0")
-    for name, body in (("chezmoi", read_status.IN_STEP), ("mise", "exit 0"), ("tmux", read_status.TMUX), ("curl", SERVES + read_status.CURL)):
+    for name, body in (("chezmoi", read_status.IN_STEP), ("mise", "exit 0"), ("tmux", read_status.TMUX), ("bwrap", read_only.SANDBOX["bwrap"]),
+                       ("sandbox-exec", read_only.SANDBOX["sandbox-exec"]), ("ssh-keygen", ""), ("codex", "echo an answer"), ("curl", SERVES + read_status.CURL)):
         read_only.write_program(base / name, CALLED + body)
 
 
@@ -78,6 +90,18 @@ def publish(home, version):
     digest = hashlib.sha256((home / "own.tar.gz").read_bytes()).hexdigest()
     module = {"name": "own", "version": version, "description": "a stand-in", "sha256": digest, "archive_url": "https://example.com/own.tar.gz"}
     (home / "registry.json").write_text(json.dumps({"version": 1, "modules": [module]}))
+
+
+def faulty(home, tree):
+    """A tree whose card for other agents lacks what it signs with."""
+    root = home / "faulty"
+    for name in (".well-known", "defaults/dot_config/dotfiles"):
+        shutil.copytree(tree / name, root / name)
+    card = root / "defaults/dot_config/dotfiles/agent-card.json"
+    told = json.loads(card.read_text())
+    del told["security"]["cardSigning"]
+    card.write_text(json.dumps(told))
+    return root
 
 
 def repository(home):
@@ -100,12 +124,17 @@ def prepare(args, home, folder, given):
         for path, text in GIVEN.get(name, {}).items():
             (home / path).parent.mkdir(parents=True, exist_ok=True)
             (home / path).write_text(text.replace("HOME", str(home)))
+        for program, body in ALSO.get(name, {}).items():
+            (folder / program).unlink(missing_ok=True)
+            read_only.write_program(folder / program, CALLED + body)
     if "a lost link" in given:
         (home / ".local/bin/gone").symlink_to(home / "nowhere")
     if {"a registry", "a module"} & set(given):
         publish(home, "1.0.0")
     if "a repository" in given:
         repository(home)
+    if "a faulty card" in given:
+        env |= {"REPO_ROOT": str(faulty(home, args.tree))}
     return env | {"CALLS": str(home.parent / "calls")}
 
 

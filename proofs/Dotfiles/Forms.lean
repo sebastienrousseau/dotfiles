@@ -2,7 +2,7 @@
   SPDX-License-Identifier: Apache-2.0 OR MIT
   Copyright (c) 2015-2026 Sebastien Rousseau
 -/
-import Dotfiles.DryRuns
+import Dotfiles.Options
 import Dotfiles.Reads
 
 /-! What each form of a reading command answers.
@@ -445,20 +445,19 @@ def isOption (word : String) : Bool := word.toList.head? == some '-' && word != 
 def told (command : String) : List String :=
   (forms.filter (·.command == command)).flatMap (·.words.filter isOption)
 
-/-- The options that no form is about yet, by command. This list only shrinks. -/
-def openOptions : List (String × String) :=
-  [("agent policy show", "no-network"), ("agent card check", "strict"), ("ai check", "on"),
-   ("ai wait", "timeout"), ("cli hook status", "costs"),
-   ("config check", "check"), ("config check", "fix"), ("doctor status", "json"), ("doctor status", "fix"),
-   ("doctor status", "force"), ("doctor check", "json"),
-   ("fleet posture verify", "signers"), ("fleet posture verify", "max-age"),
-   ("mcp check", "strict"), ("mcp check", "tools"), ("secret export", "shell"), ("security score show", "json")]
+/-- The options that say what a decision with a theorem of its own is about:
+`Checks`, `Posture`, `Quote` and the score. -/
+def decided : List (String × String) :=
+  [("doctor status", "json"), ("doctor check", "json"), ("fleet posture verify", "signers"),
+   ("fleet posture verify", "max-age"), ("secret export", "shell"), ("security score show", "json")]
 
-/-- **Every option of a reading command has a form, or is in the list of the
-open ones**; a case of `DryRuns` is as good. A new option breaks this until a form says what it does. -/
+/-- **Every option of a reading command has a form**; a case of `DryRuns` or
+`Options`, or a theorem of its own, is as good. A new option breaks this until
+a form says what it does. -/
 theorem every_option_has_a_form :
     ((Table.options.filter fun o => Reads.reading.contains o.key).filter fun o =>
-      !(told o.key ++ DryRuns.told o.key).contains ("--" ++ o.a)).map (fun o => (o.key, o.a)) = openOptions := by decide +kernel
+      !(told o.key ++ DryRuns.told o.key ++ Options.told o.key).contains ("--" ++ o.a)).map
+        (fun o => (o.key, o.a)) = decided := by decide +kernel
 
 /-- Every form is one of a command that only reads. -/
 theorem forms_are_of_reading_commands : ∀ f ∈ forms, f.command ∈ Reads.reading := by decide +kernel
