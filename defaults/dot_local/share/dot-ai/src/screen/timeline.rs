@@ -159,6 +159,12 @@ fn turn(items: &[Item], at: usize, look: Look<'_>, out: &mut Vec<Row>) {
         out.push(row(theme.rule.paint(&"─".repeat(look.columns))));
         if open {
             each(&items[begin..end], at + begin, look, out);
+        } else {
+            // What is said to the person, such as why the agent was stopped,
+            // is no work, even when a last tool comes after it.
+            let said = |i: &&Item| matches!(i, Item::Note(_));
+            let said: Vec<Item> = items[begin..end].iter().filter(said).cloned().collect();
+            each(&said, at + begin, look, out);
         }
     }
     each(&items[end..], at + end, look, out);

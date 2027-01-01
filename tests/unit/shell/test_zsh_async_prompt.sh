@@ -102,7 +102,7 @@ expect() {
   buf=""
   while [[ $buf != $~1 ]]; do
     if zpty -rt S chunk 2>/dev/null; then buf+=$chunk; else sleep 0.01; fi
-    (( EPOCHREALTIME - t0 > 15 )) && { print "TIMEOUT waiting for $1"; took=99; return 1; }
+    (( EPOCHREALTIME - t0 > 15 )) && { print -r -- "TIMEOUT waiting for $1, and saw ${(qqqq)buf}"; took=99; return 1; }
   done
   took=$(( EPOCHREALTIME - t0 ))
 }
