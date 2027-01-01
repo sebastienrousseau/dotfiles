@@ -276,9 +276,12 @@ if command -v tmux >/dev/null 2>&1; then
   assert_equals "0|test " "$RC|$(marks CLA-harbor-test)" "its role, and no sandbox"
   "$WORK/tmux" kill-session -t =CLA-harbor-test:
   if bwrap --ro-bind / / true 2>/dev/null; then
+    # The agent may end at once in there, and its session with it: keep both.
+    "$WORK/tmux" set-option -gw remain-on-exit on
     ai tmux start --bg --role docs --sandbox claude
     assert_equals "0|docs on" "$RC|$(marks CLA-harbor-docs)" "its role, and the sandbox"
     "$WORK/tmux" kill-session -t =CLA-harbor-docs: 2>/dev/null
+    "$WORK/tmux" set-option -gwu remain-on-exit
   fi
 
   test_start "an_agent_without_a_hook_is_ready_when_it_shows_its_prompt"
