@@ -30,6 +30,8 @@ render() {
 }
 render dot_config/zsh/dot_zshrc.tmpl >"$H/.config/zsh/.zshrc"
 render dot_config/zsh/rc.d/30-options.zsh.tmpl >"$H/.config/zsh/rc.d/30-options.zsh"
+# As the shells of an account with the dotfiles: without the /etc/zsh/zshrc of Ubuntu.
+cat "$REPO_ROOT/defaults/dot_config/zsh/dot_zshenv" >"$H/.config/zsh/.zshenv"
 trace_copy "$REPO_ROOT/defaults/dot_bashrc" "$H/.bashrc"
 trace_copy "$REPO_ROOT/defaults/dot_config/shell/40-ls-colors.sh" "$H/.config/shell/40-ls-colors.sh"
 

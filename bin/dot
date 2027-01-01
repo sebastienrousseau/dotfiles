@@ -507,6 +507,8 @@ _has_help_flag() {
 _dot_set_route "$@"
 if [[ -n "$route" ]] && [[ "$route" != "help" ]] &&
   _has_help_flag "$@"; then
+  # What this process knows needs no second start of dot.
+  [[ "$route" != version ]] || { show_help version && exit 0; }
   exec bash "${BASH_SOURCE[0]}" help "$COMMAND"
 fi
 
