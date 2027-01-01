@@ -36,7 +36,7 @@
 
 **The .dotfiles ecosystem**
 
-- [The .dotfiles ecosystem](#the-dotfiles-ecosystem): `dot`, its satellites and the module registry
+- [The .dotfiles ecosystem](#the-dotfiles-ecosystem): every program, part and repository of the family
 
 **Library reference**
 
@@ -108,23 +108,43 @@ upgrades between versions are in
 
 ## The .dotfiles ecosystem
 
-One repository, one release train: the `dot` framework plus five
-satellites that ship inside it and version with it. The version
-number in `defaults/.chezmoidata.toml` is the compatibility contract:
-CI's `Generators / version-consistency` job checks it against every
-human-visible version surface (among them `package.json`, `bin/dot`,
-the `bento` banner, this README's badge, `CLAUDE.md`
-and [`AGENTS.md`](AGENTS.md)) on every push to `main`.
+One family, one release: every program and part below has the same version
+and is released together, so any two that carry one version fit. You install
+`dotfiles`, and it brings the others. A name without a link has no repository of its own yet and is in
+this one.
+
+<!-- BEGIN GENERATED: docs/ecosystem.toml -->
 
 | Component | Purpose | Use case |
 | :--- | :--- | :--- |
-| **`dot`** ([`bin/dot`](bin/dot) + [`lib/dot`](lib/dot/README.md)) | Bash dispatcher and shared library — lifecycle, diagnostics, themes, secrets, fleet, agents | Everything below; also shipped alone as the release archive. |
-| **`dot-ui`** ([`defaults/dot_local/share/dot-ui`](defaults/dot_local/share/dot-ui)) | Rust program that draws the tables, lists and steps of `dot` | One look for every command. An apply installs the signed release binary, or compiles it. |
-| **`dot-ai`** ([`defaults/dot_local/share/dot-ai`](defaults/dot_local/share/dot-ai)) | The screen of `dot ai` (Rust) | Threads with Claude, Codex, Copilot, OpenCode, Aider and friends on one screen: approve what they do, read the diff, commit. |
-| **`dot mcp`** ([`docs/security/MCP_POLICY.md`](docs/security/MCP_POLICY.md)) | MCP policy, supply-chain, and registry audit over `mcp-policy.json` / `mcp-registry.json` | Keep Model Context Protocol servers inside an allowlist before an agent touches them. |
-| **`dot-mcp`** ([`defaults/dot_local/share/dot-mcp`](defaults/dot_local/share/dot-mcp)) | Go stdio MCP server behind `dot mcp serve` — JSON-RPC 2.0, four read-only tools, five resources | Let an MCP client audit this workstation's policy, agent mode, attestation and drift without being able to change it. |
-| **`dot-sys`** ([`lib/wasm-tools`](lib/wasm-tools/README.md)) | Rust crate built for `wasm32-wasip1` and run under `wasmtime` | `dot attest verify`: check a workstation evidence record in a sandbox with no filesystem, network or environment, so the verdict does not depend on the machine being reviewed. |
-| **Module registry** ([`docs/operations/REGISTRY.md`](docs/operations/REGISTRY.md)) | JSON index of reusable dotfile modules, schema at [`docs/schema/dot-registry-v1.json`](docs/schema/dot-registry-v1.json) | `dot cli list --available` and `dot cli install` with SHA-256-verified archives and a chezmoi preview before apply. The published index carries this repository's own modules (`ai-policy-pack`, `claude-statusline`), and `--available` lists the whole index (a search term is ignored). |
+| [`dotfiles`](https://github.com/sebastienrousseau/dotfiles) (`chezmoi apply`) | The configuration of your shells, editor, terminal and tools, and the release that holds all the others together | Set up a computer, and keep several the same |
+| `dot` | The command that every part below belongs to, and the library that they use | Run, check and repair the setup by one name |
+| [`dot-ai`](https://github.com/sebastienrousseau/dot-ai) (`dot ai`) | One screen for all your AI coding agents, with the same keys for each | Work with Claude Code, Codex and others, also from a phone |
+| [`dot-ui`](https://github.com/sebastienrousseau/dot-ui) | The tables, lists, menus and steps that `dot` draws | Give a shell script a readable screen |
+| [`dot-top`](https://github.com/sebastienrousseau/dot-top) (`dot top`) | What the computer and its AI agents are doing | See which agent takes the processor, the memory or the money |
+| [`dot-mcp`](https://github.com/sebastienrousseau/dot-mcp) (`dot mcp`) | A read-only MCP server about your setup, and the audit of the others | Let an agent look at this computer without changing it |
+| [`dot-policy`](https://github.com/sebastienrousseau/dot-policy) | Decides what an AI agent may run, above a floor that no setting lowers | Stop an agent before it does harm |
+| [`dot-agent`](https://github.com/sebastienrousseau/dot-agent) (`dot agent`) | The modes, checkpoints and the log of AI agents | Say what agents may do, pause and resume them |
+| [`dot-fleet`](https://github.com/sebastienrousseau/dot-fleet) (`dot fleet`) | The state, updates and signed reports of many computers, by your own SSH | Manage several computers from one |
+| [`dot-secret`](https://github.com/sebastienrousseau/dot-secret) (`dot secret`) | Secrets in the keychain or encrypted with age, and short-lived SSH certificates | Keep keys out of files and of git |
+| [`dot-security`](https://github.com/sebastienrousseau/dot-security) (`dot security`) | Firewall, disk encryption, screen lock, DNS, telemetry and USB | Look at and harden a computer |
+| [`dot-attest`](https://github.com/sebastienrousseau/dot-attest) (`dot attest`) | A record of what is installed and how it is set up | Prove the state of a computer, and check it later |
+| [`dot-tool`](https://github.com/sebastienrousseau/dot-tool) (`dot tool`) | The tools on a computer, with pinned versions, by mise | Install, pin, update and remove them |
+| [`dot-session`](https://github.com/sebastienrousseau/dot-session) (`dot session`) | Named tmux sessions that survive a restart | Come back to the work where you left it |
+| `dot-theme` (`dot theme`) | One palette for every program, from a wallpaper, for light and dark | Change all colours at one time |
+| `dot-doctor` (`dot doctor`) | Health checks, repair, backup and rollback | Find out what is wrong, and put it right |
+| `dot-shell` (`dot shell`) | The aliases, history and startup caches of your shells | Keep a shell quick, and find where an alias comes from |
+| `dot-system` (`dot system`) | Updates, cleanup and scheduled maintenance | Keep a computer up to date |
+| [`dotfiles.github.io`](https://github.com/sebastienrousseau/dotfiles.github.io) | The website [dotfiles.io](https://dotfiles.io) | Read what it is, before you install it |
+| [`homebrew-tap`](https://github.com/sebastienrousseau/homebrew-tap) (`brew install`) | The formula that Homebrew reads | Install `dot` with Homebrew |
+| [`scoop-bucket`](https://github.com/sebastienrousseau/scoop-bucket) (`scoop install`) | The manifest that Scoop reads | Install `dot` with Scoop on Windows |
+
+<!-- END GENERATED -->
+
+Two more are only here: [`dot-sys`](lib/wasm-tools/README.md), which checks
+a record of `dot attest verify` in a sandbox without files or network, and the
+[module registry](docs/operations/REGISTRY.md), from which `dot cli install`
+takes reusable modules by their SHA-256.
 
 Installing each piece on its own and the drop-in configuration per agent
 host and terminal are in [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md); what

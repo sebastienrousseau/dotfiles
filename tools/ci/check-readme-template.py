@@ -13,8 +13,15 @@ Documentation section that does not open with the family's four links:
 User Manual (the published site), API reference, Development and
 Ecosystem map, labelled and ordered the same in every repository.
 
+For the whole family it also holds: a logo and a demo that come from
+cloudcdn.pro, as every image but a badge does; the badges of the template in
+its order; each section linked under Contents; the heads of the tables as in
+the template; and, where the template has an ecosystem section, the
+components of docs/ecosystem.toml, each in its row.
+
     tools/ci/check-readme-template.py            # report: annotate, exit 0
     tools/ci/check-readme-template.py --enforce  # exit 1 on any finding
+    tools/ci/check-readme-template.py --readme ../dot-ai/README.md --enforce
 
 CI runs it with --enforce in the docs-lint job (Doc Drift).
 """
@@ -27,6 +34,10 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "tools/docs"))
+
+import gen_ecosystem  # noqa: E402  (the folder is on the path from here on)
+
 H1 = re.compile(r'<h1 align="center">([^<]+)</h1>')
 H2 = re.compile(r"(?m)^## (.+?)\s*$")
 TOKEN = re.compile(r"\{\{[A-Z][A-Z0-9_]*\}\}")
@@ -100,6 +111,85 @@ def documentation_findings(readme: str) -> list[str]:
     return [f"Documentation must open with the four documentation links: {expected}"]
 
 
+IMAGE = re.compile(r"<img\b[^>]*>")
+ATTRIBUTE = re.compile(r'(\w+)="([^"]*)"')
+CDN = re.compile(r"https://cloudcdn\.pro/[\w.-]+/v\d+/")
+BADGE_HOSTS = (
+    "https://img.shields.io/",
+    "https://api.scorecard.dev/",
+    "https://www.bestpractices.dev/",
+    "https://glama.ai/mcp/servers/",
+)
+TABLE_HEAD = re.compile(r"(?m)^(\|.*\|)\n\| *:?-")
+
+
+def images_of(text: str) -> list[dict[str, str]]:
+    return [dict(ATTRIBUTE.findall(tag)) for tag in IMAGE.findall(text)]
+
+
+def image_findings(readme: str, template: str) -> list[str]:
+    """The logo, the badges and the demo of the template, each from its host."""
+    images = images_of(readme)
+    badges = [i.get("alt", "") for i in images if i.get("src", "").startswith(BADGE_HOSTS)]
+    found = [
+        f"an image that is not from cloudcdn.pro: {i.get('src', '')}"
+        for i in images
+        if not CDN.match(i.get("src", "")) and not i.get("src", "").startswith(BADGE_HOSTS)
+    ]
+    found += [f"an image without alt text: {i['src']}" for i in images if "src" in i and not i.get("alt")]
+    wanted = [i["alt"].split("{{")[0] for i in images_of(template)]
+    if any(word.startswith("Build") for word in wanted):
+        drawn = [i for i in images if CDN.match(i.get("src", ""))]
+        for what, folder in (("logo", "/logos/"), ("demo", "/demo-")):
+            if not any(folder in i["src"] for i in drawn):
+                found.append(f"no {what} from cloudcdn.pro")
+        required = ["Build", "Registry", "Docs", "OpenSSF Scorecard", "License: ", "Minimum toolchain"]
+        places = [next((n for n, b in enumerate(badges) if b.startswith(w)), -1) for w in required]
+        found += [f"missing badge: {w.strip(': ')}" for w, at in zip(required, places) if at < 0]
+        if -1 not in places and places != sorted(places):
+            found.append("the badges are not in the order of the template")
+    return found
+
+
+def contents_findings(readme: str, required: list[str]) -> list[str]:
+    """Each section has its link under Contents."""
+    sections = re.split(r"(?m)^## .*$", readme)
+    contents = sections[1] if required[:1] == ["Contents"] and len(sections) > 1 else ""
+    if "](#" not in contents:
+        return []
+    links = set(re.findall(r"\]\(#([^)]+)\)", contents))
+    anchors = {h: re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in required[1:]}
+    return [f"Contents does not link to: {h}" for h, anchor in anchors.items() if anchor not in links]
+
+
+def table_findings(readme: str, template: str) -> list[str]:
+    """A table whose head has no variable keeps it, in each section."""
+    found = []
+    for section in re.split(r"(?m)^## ", template)[1:]:
+        title = section.splitlines()[0]
+        head = TABLE_HEAD.search(section)
+        own = readme.split(f"\n## {title}\n", 1)
+        if "{{" in title or not head or "{{" in head[1] or len(own) < 2:
+            continue
+        if head[1] not in own[1].split("\n## ", 1)[0]:
+            found.append(f"{title} needs the table {head[1]}")
+    return found
+
+
+def ecosystem_findings(readme: str, required: list[str]) -> list[str]:
+    """The list of the family is that of docs/ecosystem.toml."""
+    if not any(h.endswith(" ecosystem") for h in required):
+        return []
+    components = gen_ecosystem.components_of(REPO_ROOT)
+    if gen_ecosystem.readme_table(components) in readme:
+        return []
+    absent = [c["repo"] for c in components if gen_ecosystem.readme_row(c) not in readme]
+    return [
+        "the ecosystem table is not that of docs/ecosystem.toml"
+        f" ({', '.join(absent) or 'other rows or order'}): run tools/docs/gen_ecosystem.py"
+    ]
+
+
 def findings_for(readme: str, template: str) -> list[str]:
     """Every finding for one README, or a single blocking one."""
     match = H1.search(readme)
@@ -112,6 +202,10 @@ def findings_for(readme: str, template: str) -> list[str]:
         + token_findings(readme)
         + quick_start_findings(readme)
         + docs
+        + image_findings(readme, template)
+        + contents_findings(readme, required)
+        + table_findings(readme, template)
+        + ecosystem_findings(readme, required)
     )
 
 
