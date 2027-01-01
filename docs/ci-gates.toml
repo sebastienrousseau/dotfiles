@@ -178,6 +178,9 @@ jobs.deploy = "none: deploys to GitHub Pages"
 [workflows."perf-baseline.yml"]
 local = "bash plugins/doctor/libexec/perf.sh --json"
 
+[workflows."part-check.yml"]
+local = "bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz"
+
 [workflows."policy-bundle-release.yml"]
 local = "none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them)"
 
@@ -242,6 +245,12 @@ local = "gitleaks detect --config config/gitleaks.toml"
 
 [workflows."reusable-security-baseline.yml"]
 local = "make sbom"
+
+[workflows."reusable-part-check.yml"]
+local = "bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz"
+
+[workflows."reusable-part-release.yml"]
+local = "none: signs and drafts the release of a part, from a tag of its repository"
 
 [workflows."reusable-shell-lint.yml"]
 local = "make lint-shell"

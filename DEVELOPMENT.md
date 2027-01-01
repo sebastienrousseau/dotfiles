@@ -329,6 +329,7 @@ does not exist.
 | `npm-publish.yml` | publish-gpr | none: publishes on release | unrestricted | — |
 | `pages.yml` | Build site (ssg + Opensource) | `make docs` | unrestricted | — |
 | `pages.yml` | Deploy to Pages | none: deploys to GitHub Pages | unrestricted | — |
+| `part-check.yml` | ${{ matrix.part }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | reusable | — |
 | `perf-baseline.yml` | Perf / Baseline | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
 | `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash plugins/doctor/libexec/perf.sh --json` | unrestricted | — |
 | `policy-bundle-release.yml` | Package Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
@@ -364,6 +365,11 @@ does not exist.
 | `reusable-copyright-lint.yml` | Copyright Headers | `make lint-copyright` | unrestricted | — |
 | `reusable-lua-lint.yml` | Lua Lint | `luacheck . && stylua --check .` | unrestricted | — |
 | `reusable-nix-lint.yml` | Nix Lint | `nix flake check` (root and nix/) | unrestricted | — |
+| `reusable-part-check.yml` | Pack / ${{ matrix.time }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | unrestricted | — |
+| `reusable-part-check.yml` | Both are equal | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | unrestricted | — |
+| `reusable-part-check.yml` | Try / ${{ matrix.runner }} | `bash tools/release/pack-part.sh <part>, then bash tools/release/try-part.sh <part> dist/dot-<part>-*.tar.gz` | unrestricted | — |
+| `reusable-part-release.yml` | Check | none: signs and drafts the release of a part, from a tag of its repository | reusable | — |
+| `reusable-part-release.yml` | Draft for the owner | none: signs and drafts the release of a part, from a tag of its repository | unrestricted | — |
 | `reusable-secrets-scan.yml` | Secrets Scan | `gitleaks detect --config config/gitleaks.toml` | unrestricted | — |
 | `reusable-security-baseline.yml` | Security Baseline | `make sbom` | allow-listed | — |
 | `reusable-shell-lint.yml` | Shell Lint | `make lint-shell` | unrestricted | — |

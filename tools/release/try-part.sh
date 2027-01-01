@@ -53,8 +53,35 @@ run_test() {
   echo "ok   $2"
 }
 
+# dot_with PART ARCHIVE CHECKOUT TREE: a copy of CHECKOUT at TREE, whose PART is
+# the one in ARCHIVE. Its command must answer.
+dot_with() {
+  local said
+  git clone -q --no-hardlinks "$3" "$4"
+  rm -rf "${4:?}/plugins/$1"
+  mkdir "$4/plugins/$1"
+  tar -xzf "$2" -C "$4/plugins/$1"
+  said="$(at_home "$4" bash "$4/bin/dot" "$1" --version)"
+  [[ "$said" == "dot-$1 "* ]] || die "dot $1 --version says '$said'"
+}
+
+# run_tests PART CHECKOUT TREE: the part's own tests of CHECKOUT, in TREE.
+run_tests() {
+  local file failed=0 count=0
+  own_tests "$2" "$1" >"$3.list"
+  while IFS= read -r file; do
+    mkdir -p "$(dirname "$3/$file")"
+    cp -p "$2/$file" "$3/$file"
+    run_test "$3" "$file" || failed=$((failed + 1))
+    count=$((count + 1))
+  done <"$3.list"
+  ((count > 0)) || die "no test names this part alone"
+  echo "try-part: $1: $count test files, $failed failed"
+  ((failed == 0))
+}
+
 main() {
-  local part="${1:-}" archive="${2:-}" tests="$ROOT" dot="$ROOT" work tree said file failed=0 count=0
+  local part="${1:-}" archive="${2:-}" tests="$ROOT" dot="$ROOT" work
   [[ "$part" =~ ^[a-z]+$ && -f "$archive" ]] ||
     die "usage: try-part.sh <part> <archive> [--tests <checkout>] [--dot <checkout>]" 2
   shift 2
@@ -69,24 +96,8 @@ main() {
   work="$(mktemp -d "${TMPDIR:-/tmp}/try-part.XXXXXX")"
   # shellcheck disable=SC2064 # the folder of now
   trap "rm -rf '${work:?}'" EXIT
-  tree="$work/dot"
-  git clone -q --no-hardlinks "$dot" "$tree"
-  rm -rf "${tree:?}/plugins/$part"
-  mkdir "$tree/plugins/$part"
-  tar -xzf "$archive" -C "$tree/plugins/$part"
-
-  said="$(at_home "$tree" bash "$tree/bin/dot" "$part" --version)"
-  [[ "$said" == "dot-$part "* ]] || die "dot $part --version says '$said'"
-  own_tests "$tests" "$part" >"$work/list"
-  while IFS= read -r file; do
-    mkdir -p "$(dirname "$tree/$file")"
-    cp -p "$tests/$file" "$tree/$file"
-    run_test "$tree" "$file" || failed=$((failed + 1))
-    count=$((count + 1))
-  done <"$work/list"
-  ((count > 0)) || die "no test names this part alone"
-  echo "try-part: $part: $count test files, $failed failed"
-  ((failed == 0))
+  dot_with "$part" "$archive" "$dot" "$work/dot"
+  run_tests "$part" "$tests" "$work/dot"
 }
 
 main "$@"
